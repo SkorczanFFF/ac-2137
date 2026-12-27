@@ -1,5 +1,6 @@
 import { Color, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { vehicles as kinds, wreck } from '../config/vehicles.js';
+import { emit } from '../core/events.js';
 import { say } from '../core/radio.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { modelMaterial } from '../world/library.js';
@@ -112,6 +113,7 @@ export const createVehicles = (scene, library, mission, field, onDestroyed) => {
     if (vehicle.health > 0) return;
     vehicle.alive = false;
     physics.toss(vehicle, extents[vehicle.model]);
+    emit('destroyed', { at: vehicle.position });
     onDestroyed(vehicle);
   };
 
