@@ -1,3 +1,5 @@
+export const startOrders = { guard: false, assault: false, ambush: true };
+
 export const tactics = {
   spacing: 6,
   contactRange: 140,

@@ -2,6 +2,7 @@ import { MathUtils, Vector3 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { quality } from '../core/profile.js';
 import { createPath } from './paths.js';
+import { depthInside } from './polygon.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const valley = [30, 480];
@@ -28,18 +29,6 @@ const measureRoads = (roads, line, cell, half) => {
     }
   }
   return gaps;
-};
-
-const depthInside = (polygon, x, z) => {
-  let inside = false;
-  let gap = Infinity;
-  polygon.forEach(([ax, az], i) => {
-    const [bx, bz] = polygon[(i + 1) % polygon.length];
-    if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) inside = !inside;
-    const k = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1);
-    gap = Math.min(gap, Math.hypot(ax + (bx - ax) * k - x, az + (bz - az) * k - z));
-  });
-  return inside ? gap : -gap;
 };
 
 const sculpt = ({ seed, relief, stamps, sea }, x, z, gap) => {

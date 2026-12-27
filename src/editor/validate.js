@@ -1,0 +1,164 @@
+import { models } from '../config/assets.js';
+import { goalNumbers } from '../config/goals.js';
+import { people } from '../config/people.js';
+import { startOrders } from '../config/tactics.js';
+import { vehicles } from '../config/vehicles.js';
+import { conditions } from '../core/triggers.js';
+import { createPath } from '../world/paths.js';
+import { depthInside } from '../world/polygon.js';
+
+export const limits = {
+  size: [1000, 8000], seed: [0, 9999], area: [200, 4000], relief: [0, 3], celsius: [-60, 120],
+  roads: [0, 12], roadPoints: [2, 200], roadWidth: [3, 30], roadMargin: 300,
+  stamps: [0, 64], stampRadius: [10, 3000], stampHeight: [-100, 400], seaPoints: [3, 64], seaDepth: [1, 60],
+  roadsLength: 60000, layers: [0, 24], density: [0, 60], clear: [0, 300], near: [5, 500], zoneRadius: [5, 3000], plants: 150000,
+  objects: [0, 600], turn: [-7, 7],
+  victims: [1, 50], goal: [0, 500], groups: [0, 40], count: [1, 60], people: 400, radius: [1, 300],
+  vehicles: [0, 30], offset: [-300, 300], teams: [1, 6], teamCount: [1, 12], ahead: [-200, 200], lateral: [0, 60], pace: [0.5, 6],
+  radio: [0, 30], trigger: [0, 20000], problems: 40, bytes: 2000000,
+};
+
+export const idPattern = /^(?!(?:con|prn|aux|nul|com\d|lpt\d|local)$)[a-z][a-z0-9-]{0,23}$/;
+export const armed = Object.keys(people).filter(kind => people[kind].arms);
+
+const problem = (code, path, values) => [{ code, path, ...values }];
+const short = value => String(typeof value === 'object' ? JSON.stringify(value) : value).slice(0, 40);
+const isObject = value => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const number = ([min, max]) => (value, path) => Number.isFinite(value) && value >= min && value <= max ? [] : problem('number', path, { min, max, value: short(value) });
+const whole = ([min, max]) => (value, path) => Number.isInteger(value) && value >= min && value <= max ? [] : problem('whole', path, { min, max, value: short(value) });
+const oneOf = options => (value, path) => options.includes(value) ? [] : problem('unknown', path, { value: short(value), options: options.join(', ') });
+const id = (value, path) => typeof value === 'string' && idPattern.test(value) ? [] : problem('id', path, { value: short(value) });
+const nullable = check => (value, path) => value === null ? [] : check(value, path);
+const tuple = (...checks) => (value, path) => Array.isArray(value) && value.length === checks.length
+  ? checks.flatMap((check, i) => check(value[i], `${path}[${i}]`))
+  : problem('tuple', path, { count: checks.length });
+const list = (check, [min, max]) => (value, path) => Array.isArray(value) && value.length >= min && value.length <= max
+  ? value.flatMap((item, i) => check(item, `${path}[${i}]`))
+  : problem('list', path, { min, max });
+const shape = (required, optional = {}) => (value, path) => {
+  if (!isObject(value)) return problem('object', path);
+  const inside = key => path ? `${path}.${key}` : key;
+  return [
+    ...Object.keys(required).filter(key => !Object.hasOwn(value, key)).flatMap(key => problem('missing', inside(key))),
+    ...Object.entries(value).flatMap(([key, item]) => {
+      const check = Object.hasOwn(required, key) ? required[key] : Object.hasOwn(optional, key) && optional[key];
+      return check ? check(item, inside(key)) : problem('surplus', inside(key).slice(0, 80));
+    }),
+  ];
+};
+const record = (check, [min, max]) => (value, path) => {
+  if (!isObject(value)) return problem('object', path);
+  const entries = Object.entries(value);
+  if (entries.length < min || entries.length > max) return problem('list', path, { min, max });
+  return entries.flatMap(([key, item]) => [...id(key, `${path}.${key}`), ...check(item, `${path}.${key}`)]);
+};
+const celsius = number(limits.celsius);
+const climate = (value, path) => {
+  const known = { ground: celsius, road: celsius, water: celsius, contrast: number([0, 3]), window: tuple(celsius, celsius) };
+  const extra = Object.keys(isObject(value) ? value : {}).filter(key => !Object.hasOwn(known, key));
+  const loose = (item, at) => Array.isArray(item) ? list(celsius, [1, 4])(item, at) : celsius(item, at);
+  return shape(known, Object.fromEntries(extra.map(key => [key, loose])))(value, path);
+};
+
+const coordinate = number([-limits.size[1], limits.size[1]]);
+const point = tuple(coordinate, coordinate);
+const model = oneOf(Object.keys(models));
+
+const mapShape = shape({
+  size: number(limits.size), seed: whole(limits.seed), area: number(limits.area), relief: number(limits.relief), climate,
+  roads: record(shape({ width: number(limits.roadWidth), points: list(point, limits.roadPoints) }), limits.roads),
+  stamps: list(shape({ x: coordinate, z: coordinate, radius: number(limits.stampRadius), height: number(limits.stampHeight) }), limits.stamps),
+  sea: nullable(shape({ depth: number(limits.seaDepth), points: list(point, limits.seaPoints) })),
+  vegetation: list(shape({ model, density: number(limits.density), clear: number(limits.clear) }, { near: number(limits.near), zone: tuple(coordinate, coordinate, number(limits.zoneRadius)) }), limits.layers),
+  objects: list(shape({ model, x: coordinate, z: coordinate, turn: number(limits.turn) }), limits.objects),
+});
+
+const trigger = (value, path) => [
+  ...shape({}, Object.fromEntries(Object.keys(conditions).map(name => [name, number(limits.trigger)])))(value, path),
+  ...isObject(value) && !Object.keys(value).length ? problem('emptyTrigger', path) : [],
+];
+
+const goal = (value, path) => {
+  const type = isObject(value) && Object.hasOwn(goalNumbers, value.type) ? value.type : null;
+  if (!type) return oneOf(Object.keys(goalNumbers))(value?.type, `${path}.type`);
+  return shape({ type: () => [], ...Object.fromEntries(Object.keys(goalNumbers[type]).map(key => [key, number(limits.goal)])) })(value, path);
+};
+
+const missionShape = radioKeys => shape({
+  map: id, victims: whole(limits.victims), goal,
+  radio: list(shape({ when: trigger, say: oneOf(radioKeys) }), limits.radio),
+  groups: list(shape({ kind: oneOf(Object.keys(people)), count: whole(limits.count), at: point, radius: number(limits.radius) }, { order: oneOf(Object.keys(startOrders)), when: trigger }), limits.groups),
+  vehicles: list(shape({ kind: oneOf(Object.keys(vehicles)) }, { offset: number(limits.offset), at: point, when: trigger }), limits.vehicles),
+}, {
+  escort: shape({
+    road: id, from: number(limits.trigger), to: number(limits.trigger), pace: number(limits.pace), kind: oneOf(armed),
+    teams: list(shape({ name: id, count: whole(limits.teamCount), ahead: number(limits.ahead), lateral: number(limits.lateral) }), limits.teams),
+  }),
+  objective: point,
+});
+
+const sum = (items, value) => items.reduce((total, item, i) => total + value(item, i), 0);
+
+const roadsLength = ({ roads }) => sum(Object.values(roads), ({ points }) => sum(points.slice(1), ([x, z], i) => Math.hypot(x - points[i][0], z - points[i][1])));
+const plantCount = map => sum(map.vegetation, ({ density, near, zone }) => density / 10000 * (zone ? Math.PI * zone[2] ** 2 : near ? roadsLength(map) * near * 2 : map.size ** 2));
+
+const mapBudget = map => [
+  ...roadsLength(map) > limits.roadsLength ? problem('roadsTooLong', 'roads', { max: limits.roadsLength }) : [],
+  ...plantCount(map) > limits.plants ? problem('tooManyPlants', 'vegetation', { max: limits.plants }) : [],
+];
+
+const placed = ({ size, sea }, [x, z], path, { margin = 0, afloat = false } = {}) => {
+  if (Math.max(Math.abs(x), Math.abs(z)) > size / 2 + margin) return problem('outside', path);
+  return sea && !afloat && depthInside(sea.points, x, z) > 0 ? problem('inSea', path) : [];
+};
+
+const mapSense = map => [
+  ...map.area > map.size / 2 ? problem('areaTooBig', 'area', { max: map.size / 2 }) : [],
+  ...Object.entries(map.roads).flatMap(([name, { points }]) => points.flatMap((at, i) => placed(map, at, `roads.${name}.points[${i}]`, { margin: limits.roadMargin }))),
+  ...map.objects.flatMap((item, i) => placed(map, [item.x, item.z], `objects[${i}]`, models[item.model])),
+];
+
+const missionSense = (mission, map) => {
+  const { escort, objective, groups, radio } = mission;
+  const cars = mission.vehicles;
+  const road = escort && Object.hasOwn(map.roads, escort.road) && map.roads[escort.road];
+  const length = road ? createPath(road.points).length : 0;
+  const triggers = [
+    ...radio.map(({ when }, i) => [when, `radio[${i}].when`]),
+    ...groups.map(({ when }, i) => [when, `groups[${i}].when`]),
+    ...cars.map(({ when }, i) => [when, `vehicles[${i}].when`]),
+  ].filter(([when]) => when?.route !== undefined);
+  return [
+    ...!escort && !objective ? problem('noObjective', 'objective') : [],
+    ...mission.goal.type === 'escort' && !escort ? problem('noEscort', 'escort') : [],
+    ...escort && !road ? problem('unknown', 'escort.road', { value: escort.road, options: Object.keys(map.roads).join(', ') }) : [],
+    ...road && escort.to > length ? problem('pastRoad', 'escort.to', { max: Math.floor(length) }) : [],
+    ...escort && escort.from >= escort.to ? problem('backwards', 'escort.from') : [],
+    ...mission.goal.type === 'escort' && escort && mission.goal.squad > sum(escort.teams, team => team.count) ? problem('goalTooHigh', 'goal.squad') : [],
+    ...mission.goal.type === 'escort' && mission.goal.vehicles > cars.filter(car => car.offset !== undefined).length ? problem('goalTooHigh', 'goal.vehicles') : [],
+    ...triggers.flatMap(([{ route }, path]) => !escort ? problem('routeWithoutEscort', path) : road && route > length ? problem('pastRoad', path, { max: Math.floor(length) }) : []),
+    ...objective ? placed(map, objective, 'objective') : [],
+    ...groups.flatMap(({ kind, at, order, when }, i) => [
+      ...placed(map, at, `groups[${i}].at`),
+      ...people[kind].arms && order && startOrders[order] !== Boolean(when) ? problem(when ? 'needlessTrigger' : 'missingTrigger', `groups[${i}]`, { order }) : [],
+    ]),
+    ...cars.flatMap(({ kind, at, offset }, i) => {
+      const path = `vehicles[${i}]`;
+      if (Boolean(at) === (offset !== undefined)) return problem('vehiclePlace', path);
+      if (at) return placed(map, at, `${path}.at`, vehicles[kind]);
+      return escort ? [] : problem('convoyWithoutEscort', path);
+    }),
+  ];
+};
+
+const under = (prefix, problems) => problems.map(item => ({ ...item, path: `${prefix}.${item.path}` }));
+const orElse = (problems, next) => problems.length ? problems : next();
+
+const mapStructure = map => orElse(mapShape(map, ''), () => mapBudget(map));
+const missionStructure = (mission, radioKeys) => orElse(missionShape(radioKeys)(mission, ''), () => sum(mission.groups, group => group.count) > limits.people ? problem('tooManyPeople', 'groups', { max: limits.people }) : []);
+
+export const checkStructure = ({ map, mission }, radioKeys) => [...under('map', mapStructure(map)), ...under('mission', missionStructure(mission, radioKeys))].slice(0, limits.problems);
+export const checkSense = ({ map, mission }) => [...under('map', mapSense(map)), ...under('mission', missionSense(mission, map))].slice(0, limits.problems);
+export const validateMap = map => orElse(mapStructure(map), () => mapSense(map));
+export const validatePair = (pair, radioKeys) => orElse(checkStructure(pair, radioKeys), () => checkSense(pair));

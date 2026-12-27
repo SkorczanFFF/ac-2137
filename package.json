@@ -7,7 +7,8 @@
     "dev": "vite",
     "phone": "vite --host",
     "assets": "node tools/assets.mjs",
-    "build": "vite build"
+    "build": "vite build",
+    "check": "node tools/check.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
