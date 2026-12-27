@@ -1,6 +1,7 @@
 import { on } from './core/events.js';
 import { t } from './core/i18n.js';
 import { settings } from './core/settings.js';
+import { blockPageZoom } from './core/zoom.js';
 import { hasMission } from './missions/index.js';
 import { createLoader } from './ui/loader.js';
 import { openMenuScreen } from './ui/menu.js';
@@ -30,6 +31,7 @@ const play = async () => {
 
 on('settings', applyLanguage);
 applyLanguage();
+blockPageZoom();
 
 if (hasMission(missionId)) {
   play().catch(error => {

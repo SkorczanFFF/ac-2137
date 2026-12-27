@@ -1,5 +1,5 @@
-import { missionIds } from '../missions/index.js';
-import { read, write } from './storage.js';
+import { read, write } from '../core/storage.js';
+import { missionIds } from './index.js';
 
 const times = read('progress');
 
@@ -11,8 +11,7 @@ export const isUnlocked = id => {
 };
 
 export const saveWin = (id, mode, time) => {
-  const best = bestTime(id, mode);
-  if (best <= time) return false;
+  if (!missionIds.includes(id) || bestTime(id, mode) <= time) return false;
   times[id] = { ...times[id], [mode]: time };
   write('progress', times);
   return true;

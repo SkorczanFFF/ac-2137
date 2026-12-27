@@ -42,7 +42,8 @@ export const createRules = (mission, battle) => {
       survey -= dt;
       if (survey > 0) return;
       survey = surveyStep;
-      if (messages.length && isDue(messages[0].when)) say(messages.shift().say, true);
+      const due = messages.find(({ when }) => isDue(when));
+      if (due && say(due.say)) messages.splice(messages.indexOf(due), 1);
       spotThreats();
       goal.update();
       judge();

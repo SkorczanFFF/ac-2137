@@ -40,6 +40,6 @@ export const bindPause = game => {
     if (code === 'KeyP' && !repeat) paused ? resume() : pause();
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pause(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) game.state.result ? game.pause() : pause(); });
   portrait.addEventListener('change', ({ matches }) => { if (matches) pause(); });
 };

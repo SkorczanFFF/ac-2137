@@ -1,4 +1,5 @@
 import { Color, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { blastDamage } from '../combat/blast.js';
 import { tactics } from '../config/tactics.js';
 import { vehicles as kinds, wreck } from '../config/vehicles.js';
 import { emit } from '../core/events.js';
@@ -128,7 +129,7 @@ export const createVehicles = (scene, library, mission, field) => {
   const alert = vehicle => {
     if (isAwake(vehicle) || !field.isDue(vehicle.squad.when)) return;
     vehicle.squad.awake = true;
-    say(vehicle.alarm);
+    if (vehicle.alarm) say(vehicle.alarm);
   };
 
   const blink = (vehicle, dt) => {
@@ -172,10 +173,10 @@ export const createVehicles = (scene, library, mission, field) => {
   return {
     list,
     hurt,
-    blast(origin, { blast, damage }) {
+    blast(origin, charge) {
       return list.filter(vehicle => {
         const gap = hullGap(vehicle, origin);
-        return gap < blast && hurt(vehicle, damage * (1 - gap / blast * 0.7));
+        return gap < charge.blast && hurt(vehicle, blastDamage(gap, charge));
       });
     },
     update(dt) {
@@ -188,7 +189,7 @@ export const createVehicles = (scene, library, mission, field) => {
         alert(vehicle);
         if (vehicle.convoy) driveConvoy(vehicle, dt);
         else if (vehicle.path) sail(vehicle, dt);
-        else if (isAwake(vehicle)) hunt(vehicle, dt);
+        else if (vehicle.arms && isAwake(vehicle)) hunt(vehicle, dt);
         settle(vehicle);
         blink(vehicle, dt);
         if (vehicle.afloat) (vehicle.health < vehicle.strength / 2 ? smoulder : trail)(vehicle, dt);

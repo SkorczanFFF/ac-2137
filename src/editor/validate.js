@@ -8,7 +8,7 @@ import { createPath } from '../world/paths.js';
 import { depthInside } from '../world/polygon.js';
 
 export const limits = {
-  size: [1000, 8000], seed: [0, 9999], area: [200, 4000], relief: [0, 3], celsius: [-60, 120], shade: [0, 10], albedo: [0, 1], light: [0, 5], direction: [-1, 1],
+  size: [1000, 8000], seed: [0, 9999], area: [200, 4000], relief: [0, 3], celsius: [-60, 120], contrast: [0, 3], shade: [0, 10], albedo: [0, 1], light: [0, 5], direction: [-1, 1],
   roads: [0, 12], roadPoints: [2, 200], roadWidth: [3, 60], roadMargin: 300,
   stamps: [0, 64], stampRadius: [10, 3000], stampHeight: [-100, 400], seaPoints: [3, 64], seaDepth: [1, 60], shore: [0, 30],
   roadsLength: 60000, layers: [0, 24], density: [0, 60], clear: [0, 300], near: [5, 500], zoneRadius: [5, 3000], plants: 150000,
@@ -19,6 +19,7 @@ export const limits = {
 };
 
 export const idPattern = /^(?!(?:con|prn|aux|nul|com\d|lpt\d|local)$)[a-z][a-z0-9-]{0,23}$/;
+export const radioKeysOf = texts => Object.keys(texts).filter(key => key.startsWith('radio'));
 export const armed = Object.keys(people).filter(kind => people[kind].arms);
 
 const problem = (code, path, values) => [{ code, path, ...values }];
@@ -55,16 +56,11 @@ const record = (check, [min, max]) => (value, path) => {
 };
 const celsius = number(limits.celsius);
 const [albedo, light, direction] = [limits.albedo, limits.light, limits.direction].map(number);
-const climate = (value, path) => {
-  const known = {
-    ground: celsius, road: celsius, water: celsius, contrast: number([0, 3]), shade: number(limits.shade), window: tuple(celsius, celsius),
-    albedo: shape({ land: albedo, road: albedo, water: albedo }),
-    light: shape({ moon: light, from: tuple(direction, direction, direction), sky: light, window: tuple(light, light) }),
-  };
-  const extra = Object.keys(isObject(value) ? value : {}).filter(key => !Object.hasOwn(known, key));
-  const loose = (item, at) => Array.isArray(item) ? list(celsius, [1, 4])(item, at) : celsius(item, at);
-  return shape(known, Object.fromEntries(extra.map(key => [key, loose])))(value, path);
-};
+const climate = shape({
+  ground: celsius, road: celsius, water: celsius, contrast: number(limits.contrast), shade: number(limits.shade), window: tuple(celsius, celsius),
+  albedo: shape({ land: albedo, road: albedo, water: albedo }),
+  light: shape({ moon: light, from: tuple(direction, direction, direction), sky: light, window: tuple(light, light) }),
+});
 
 const coordinate = number([-limits.size[1], limits.size[1]]);
 const point = tuple(coordinate, coordinate);
@@ -134,7 +130,11 @@ const evacuationSense = ({ goal, groups, vehicles: cars }) => goal.type !== 'eva
   ...goal.defenders > sum(groups.filter(({ kind }) => people[kind].side === 'friendly'), group => group.count) ? problem('goalTooHigh', 'goal.defenders') : [],
 ];
 
+const narrow = ([low, high], path) => low < high ? [] : problem('narrow', path);
+
 const mapSense = map => [
+  ...narrow(map.climate.window, 'climate.window'),
+  ...narrow(map.climate.light.window, 'climate.light.window'),
   ...map.area > map.size / 2 ? problem('areaTooBig', 'area', { max: map.size / 2 }) : [],
   ...Object.entries(map.roads).flatMap(([name, { points }]) => points.flatMap((at, i) => placed(map, at, `roads.${name}.points[${i}]`, { margin: limits.roadMargin }))),
   ...map.objects.flatMap((item, i) => placed(map, [item.x, item.z], `objects[${i}]`, models[item.model])),
@@ -170,6 +170,7 @@ const missionSense = (mission, map) => {
     ...cars.flatMap(({ kind, at, offset, road: along, voyage }, i) => {
       const path = `vehicles[${i}]`;
       if (Boolean(at) === (offset !== undefined)) return problem('vehiclePlace', path);
+      if (!at && vehicles[kind].side !== 'friendly') return problem('foreignConvoy', path);
       if (at) return [
         ...placed(map, at, `${path}.at`, vehicles[kind]),
         ...knownRoad(map, along, `${path}.road`),

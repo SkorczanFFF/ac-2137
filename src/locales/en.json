@@ -12,6 +12,7 @@
   "loadPhysics": "Computing ballistics",
   "loadUnits": "Identifying units",
   "loadSensor": "Cooling the sensor",
+  "loadSound": "Tuning the radio",
   "ready": "Ready for flight",
   "failed": "Loading failed",
   "victims": "VICTIMS",

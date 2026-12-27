@@ -1,4 +1,6 @@
 import { on } from '../core/events.js';
+import { blockPageZoom } from '../core/zoom.js';
+import { templateId } from '../missions/index.js';
 import { bindKeys, createBar } from './bar.js';
 import { doc, openDocument, readDraft } from './document.js';
 import { openBuiltIn, structureOf } from './files.js';
@@ -74,10 +76,11 @@ new ResizeObserver(() => {
   if (world.isReady()) draw(redraw(true));
 }).observe(stage);
 
+blockPageZoom();
 bindPointer(marks, { redraw, footprint: world.footprint, onHover: bar.point });
 bindKeys({ removeSelected, copySelected });
 
 const draft = readDraft();
 Object.assign(view, { width: stage.clientWidth || 1, height: stage.clientHeight || 1 });
 if (draft.map && !structureOf(draft).length) openDocument(draft);
-else openBuiltIn('pass').catch(fail);
+else openBuiltIn(templateId).catch(fail);
