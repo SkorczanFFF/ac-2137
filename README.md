@@ -1,96 +1,98 @@
-# AC-2137
+<h1><img src="public/logo.svg" alt="AC-2137" width="320"></h1>
 
-Gra przeglądarkowa w three.js. Lecisz nad polem walki w krążącym samolocie, patrzysz przez termowizję albo telewizję nocną i osłaniasz ludzi na ziemi ogniem z trzech dział. Misje, postacie, teksty, mapy i dźwięk są własne.
+A browser game built with three.js. You fly a circling aircraft above a battlefield, watch the ground through an infrared or night TV camera, and cover the people below with three guns. The missions, characters, texts, maps and sounds are original.
 
-| Misja | Zadanie |
+| Mission | Task |
 |---|---|
-| Przełęcz | Doprowadź oddział z karetkami do następnej wsi przez las pełen zasadzek. |
-| Port | Utrzymaj nabrzeże, aż prom z cywilami odpłynie. |
-| Rozlewisko | Zatrzymaj ciężarówki uciekające groblami i oszczędź te z jeńcami. |
-| Solnisko | Doprowadź załogę rozbitego samolotu przez sól, na której termowizja nie widzi ludzi. |
-| Szyb Czwarty | Osłaniaj strażaków przy płonącym szybie, który oślepia kamery. |
-| Strefa przemysłowa | Zniszcz zbiorniki paliwa, nie zabijając robotników. |
-| Stacja Biel | Utrzymaj dwa oddalone posterunki na lodzie. |
-| Przeprawa | Przeprowadź mieszkańców przez most i zniszcz go we właściwej chwili. |
+| The Pass | Bring a squad with two ambulances to the next village through a forest full of ambushes. |
+| The Harbour | Hold the quay until the ferry with civilians leaves. |
+| Backwater | Stop the trucks escaping over the causeways and spare the ones carrying prisoners. |
+| Salt Pan | Lead the crew of a crashed plane across salt that hides people from the infrared camera. |
+| Well Four | Cover the firefighters at a burning well that blinds the cameras. |
+| Industrial Zone | Destroy the fuel tanks without killing the workers. |
+| Station White | Hold two distant outposts on the ice. |
+| The Crossing | Get the residents over the bridge and destroy it at the right moment. |
 
-Misje odblokowują się po kolei. Warunki każdej z nich podaje odprawa. Zbyt wielu zabitych przez Ciebie cywilów lub sojuszników zawsze oznacza porażkę.
+Missions unlock one after another. The briefing lists the conditions of each one. Killing too many civilians or friendlies yourself always means defeat.
 
-## Uruchomienie
+## Getting started
 
-Potrzebny jest Node.js 26.
+You need Node.js 26.
 
 ```
 npm install
 npm run dev
 ```
 
-Gra działa pod http://localhost:5173, a edytor map i misji pod http://localhost:5173/editor.html.
+The game runs at http://localhost:5173 and the map and mission editor at http://localhost:5173/editor.html.
 
-| Polecenie | Co robi |
+| Command | What it does |
 |---|---|
-| `npm run dev` | serwer deweloperski z podglądem na żywo i zapisem z edytora do projektu |
-| `npm run phone` | to samo, ale widoczne w sieci domowej; adres dla telefonu wypisze konsola |
-| `npm run check` | sprawdza mapy, misje, teksty i modele |
-| `npm run build` | buduje wersję produkcyjną do `dist` |
-| `npm run preview` | uruchamia zbudowaną wersję z `dist` |
-| `npm run assets` | składa `public/models.glb` z paczek w `assets-src` |
+| `npm run dev` | development server with live preview and saving from the editor to the project |
+| `npm run phone` | the same, but visible in the home network; the console prints the address for the phone |
+| `npm run check` | checks maps, missions, texts and models |
+| `npm run build` | builds the production version into `dist` |
+| `npm run preview` | serves the built version from `dist` |
+| `npm run assets` | builds `public/models.glb` from the packs in `assets-src` |
 
-Przydatne adresy:
+Useful addresses:
 
-- `/?mission=works` otwiera od razu wybraną misję; nazwa to plik z `src/missions` bez rozszerzenia,
-- `/?unlocked` odblokowuje w menu wszystkie misje, dopóki jest w adresie; wygrane zapisują się jak zwykle,
-- `/?mission=local` otwiera misję, którą ostatnio uruchomiono z edytora w tej przeglądarce.
+- `/?mission=works` opens the chosen mission straight away; the name is a file in `src/missions` without its extension,
+- `/?unlocked` unlocks every mission in the menu for as long as it stays in the address; wins are saved as usual,
+- `/?mission=local` opens the mission last played from the editor in this browser.
 
-## Sterowanie
+## Controls
 
-| Akcja | Mysz i klawiatura | Telefon |
+| Action | Mouse and keyboard | Phone |
 |---|---|---|
-| Celowanie | ruch myszy | jeden palec |
-| Strzał | lewy przycisk, można przytrzymać | OGIEŃ |
-| Zoom | rolka albo szczypanie na touchpadzie | dwa palce |
-| Działo 25, 40, 105 mm | 1, 2, 3 | kółka wokół przycisku OGIEŃ |
-| Kamera | C | ikona na dole po lewej |
-| Białe albo czarne ciepłe | T | ikona na dole po lewej |
-| Śledzenie swoich | F | ikona na dole po lewej |
-| Pauza | P albo Esc | ikona u góry po lewej |
+| Aim | move the mouse | one finger |
+| Fire | left button, can be held | FIRE |
+| Zoom | wheel, or pinch on a touchpad | two fingers |
+| 25, 40, 105 mm gun | 1, 2, 3 | circles around FIRE |
+| Camera | C | icon at the bottom left |
+| White or black hot | T | icon at the bottom left |
+| Track friendlies | F | icon at the bottom left |
+| Pause | P or Esc | icon at the top left |
+
+The aircraft flies an uneven oval around the target, and the sight moves with it, so the ground slides under the crosshair. Keep correcting your aim, and fire in short bursts, because recoil lifts the sight too. The sway is stronger in realistic mode and gentler on touch screens.
 
 ## Stack
 
-| Warstwa | Narzędzie |
+| Layer | Tool |
 |---|---|
-| Grafika | three.js (WebGL2), własne shadery obu kamer |
-| Fizyka | Rapier (WebAssembly): ciała, wraki, gruz |
-| Dźwięk | Web Audio, wszystkie dźwięki powstają w kodzie |
-| Interfejs | zwykły HTML i CSS, bez frameworka |
-| Język | JavaScript, moduły ES, bez TypeScriptu |
-| Budowanie | Vite |
-| Modele | glTF, upraszczane przez glTF Transform i meshoptimizer |
-| Zapis postępu | localStorage przeglądarki, bez serwera i kont |
+| Graphics | three.js (WebGL2), custom shaders for both cameras |
+| Physics | Rapier (WebAssembly): bodies, wrecks, rubble |
+| Sound | Web Audio, every sound is generated in code |
+| Interface | plain HTML and CSS, no framework |
+| Language | JavaScript, ES modules, no TypeScript |
+| Build | Vite |
+| Models | glTF, simplified with glTF Transform and meshoptimizer |
+| Progress | the browser's localStorage, no server and no accounts |
 
-## Wdrożenie na Vercelu
+## Deploying to Vercel
 
-Wersja produkcyjna to same pliki statyczne. Ustawienia są w `vercel.json`: Vercel uruchamia `npm run check` i `npm run build`, więc zepsuta mapa zatrzyma wdrożenie.
+The production version is only static files. The settings are in `vercel.json`: Vercel runs `npm run check` and `npm run build`, so a broken map stops the deployment.
 
-Przez GitHuba: wypchnij repozytorium, w Vercelu wybierz „Add New Project” i wskaż repozytorium. Niczego nie trzeba ustawiać ręcznie. Każdy push na `main` trafi na produkcję, a inne gałęzie dostaną adresy podglądu.
+With GitHub: push the repository, choose "Add New Project" in Vercel and select the repository. Nothing needs to be set by hand. Every push to `main` goes to production, and other branches get preview addresses.
 
-Bez GitHuba, z katalogu projektu:
+Without GitHub, from the project folder:
 
 ```
 npx vercel
 npx vercel --prod
 ```
 
-Pierwsze polecenie poprosi o zalogowanie i da adres podglądu, drugie wdroży produkcję.
+The first command asks you to log in and gives a preview address, the second one deploys to production.
 
-Edytor działa także na Vercelu, ale bez zapisu do projektu. Misję można tam wypróbować i pobrać jako plik.
+The editor works on Vercel too, but it cannot save to the project. You can still try a mission there and download it as a file.
 
-Na telefonie strzelasz poziomo, a menu, odprawa, pauza i wynik działają też w pionie. Po obróceniu do pionu gra się zatrzymuje. Na Androidzie obrócenie telefonu włącza pełny ekran. Na iPhonie dodaj stronę do ekranu początkowego (Udostępnij, Do ekranu początkowego) i uruchamiaj grę stamtąd. Jakość „niska” włącza się sama na ekranach dotykowych, zmienisz ją w ustawieniach.
+On a phone you play in landscape, while the menu, briefing, pause and result also work in portrait. Turning the phone to portrait stops the game. On Android, turning the phone switches to full screen. On iPhone, add the page to the home screen (Share, Add to Home Screen) and start the game from there. Low quality is chosen automatically on touch screens, and you can change it in the settings.
 
-## Dokumentacja
+## Documentation
 
-- [Mapa kodu](docs/mapa-kodu.md): co gdzie leży i jak to działa razem
-- [Rozbudowa](docs/rozbudowa.md): jak dodać mapę, misję, pojazd, model, cel albo tekst
+- [Code map](docs/code-map.md): what is where and how it works together
+- [Extending the game](docs/extending.md): how to add a map, mission, vehicle, model, goal or text
 
-## Zasoby
+## Assets
 
-Modele pochodzą z paczek [Kenney](https://kenney.nl) na licencji CC0: Car Kit, City Kit Industrial, Nature Kit i Watercraft Kit. Paczki źródłowe nie są w repozytorium. Do zmiany modeli trzeba je rozpakować w `assets-src` tak, jak wskazują ścieżki w `src/config/assets.js`.
+The models come from the [Kenney](https://kenney.nl) packs under the CC0 licence: Car Kit, City Kit Industrial, Nature Kit and Watercraft Kit. The source packs are not in the repository. To change the models, unpack them into `assets-src` as the paths in `src/config/assets.js` show.

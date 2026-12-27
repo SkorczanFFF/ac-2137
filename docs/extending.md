@@ -1,0 +1,103 @@
+# Extending the game
+
+Run `npm run check` after every change to the data. It lists, in Polish, what is missing and in which file.
+
+## A new mission and map in the editor
+
+1. Run `npm run dev` and open http://localhost:5173/editor.html.
+2. "New" creates an empty map with a road, and "Duplicate" copies the open mission.
+3. The layers on the left are the steps to follow: map, terrain, roads, objects, plants, units, mission.
+4. "Play" opens the mission in a new tab without saving it to the project.
+5. "Save to project" creates `src/maps/<name>.json` and `src/missions/<name>.json`.
+6. Add the name, place and briefing to `mission.<name>` in `src/locales/pl.json` and `en.json`.
+7. The `campaign` list in `src/missions/index.js` sets the place in the campaign. A mission that is not on the list goes to the end.
+
+Three things have to be added in the JSON file: the route of the evacuation truck (`voyage`), the direction of defence and the second line (`sector`, `inner`), and the angle of the light (`climate.light.from`). The editor keeps them, and the points of the route and the defence can then be moved on the map. A ferry gets its route as soon as it is placed.
+
+The quickest way to open a new mission is `/?mission=<name>`, and `/?unlocked` unlocks the whole campaign in the menu.
+
+## Map fields
+
+| Field | Meaning |
+|---|---|
+| `size`, `area` | side of the map and the radius in which the player can aim (m) |
+| `seed`, `relief` | random seed and height of the mountains |
+| `climate` | temperatures, the infrared window, and the brightness and light of night TV |
+| `roads` | roads: width and points; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
+| `stamps` | hills and flat areas of fixed height |
+| `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea, or `null` |
+| `vegetation` | layers of plants: the whole map, a strip along the roads (`near`) or a circle (`zone`) |
+| `objects` | buildings and other models: position and rotation |
+
+## Mission fields
+
+| Field | Meaning |
+|---|---|
+| `map` | name of the map |
+| `goal` | goal type and its numbers |
+| `victims` | number of civilians and friendlies killed by the player that ends the mission |
+| `escort` | road, section, pace and teams of the escort |
+| `objective` | the point of the goal when there is no escort |
+| `groups` | groups of people: kind, count, place, order, trigger; `road` is the road of an attack, `sector` and `inner` are the direction of defence and the second line |
+| `vehicles` | vehicles in the convoy (`offset`) or on the map (`at`), there with a road (`road`) or a transport route (`voyage`) |
+| `radio` | messages and their triggers |
+
+Goal types (`goal.type`):
+
+| Goal | Won when | Numbers |
+|---|---|---|
+| `escort` | the squad has reached the end of the section | `squad`, `vehicles`: how many must survive |
+| `evacuation` | the transport with civilians has left | `civilians`, `defenders` |
+| `defense` | the time has passed | `seconds`, `defenders`, `vehicles` |
+| `demolition` | every building with a `charge` is destroyed | `seconds`, `defenders` |
+| `intercept` | no enemy truck is on its way any more | `escaped`: how many escapes lose the mission |
+
+In an `intercept` mission the escaping vehicles are `hauler`. Each one starts at its `when` and follows its `road` to the end, so the roads have to end outside `area`. `prison` vehicles drive the same way but carry prisoners: they do not count towards the goal, and one destroyed by the player is a victim.
+
+In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once.
+
+The `when` trigger is `{ "time": 45 }`, a second of the mission, or `{ "route": 2392 }`, the metre of the road the escort has reached. In an evacuation, `when` on civilians says when they set off for the transport.
+
+## A new model
+
+1. Unpack the pack into `assets-src`. The licence must allow use in a game.
+2. Add an entry to `src/config/assets.js`: the file, size in metres (`fit`), triangle count up close and far away, the warm spot (`warm`), its range (`warmer`) and brightness (`albedo`). Optionally `cover` is the radius of cover for people and `sunk` how deep the model sits in the ground.
+3. Run `npm run assets`.
+4. Add the name to `model` in `src/locales/editor.pl.json` and `editor.en.json`.
+
+Add a tree that should fall over in an explosion to `trees.models` in `src/config/destruction.js`. A building that should collapse needs an entry in `buildings` in the same file:
+
+| Field | Meaning |
+|---|---|
+| `health`, `walls` | strength, and the part of the height left standing as walls at the moment of collapse |
+| `shelter` | civilians hide inside |
+| `charge` | explodes when destroyed and sets off nearby charges |
+| `fire`, `blaze` | burns from the start, and how big the fire is |
+| `deck`, `cover` | a bridge span: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |
+
+## A new vehicle
+
+1. Add the model as above.
+2. Add an entry to `src/config/vehicles.js`: model, side, strength, speed and optionally a weapon. The speed is used by every vehicle that drives outside a convoy.
+3. Add the name to `vehicle` in both editor files.
+
+A vehicle with a weapon finds targets and changes position by itself. A vehicle without one drives in the convoy (`offset`) or along its own road (`at` and `road`), carries civilians (`at` and `voyage`) or stands still. With `afloat: true` it floats.
+
+## A new mission goal
+
+1. Add the starting numbers to `src/config/goals.js` and their range to `limits.goal` in `src/editor/validate.js`.
+2. Add the logic to `src/missions/goals.js`: the `status` counters, `update()` and `outcome()` with the reason for the result.
+3. Add the conditions of a sensible mission to `src/editor/validate.js`.
+4. Add the texts of the counters, reasons and briefing conditions (`limit`) to `pl.json` and `en.json`, and the names of the goal and its numbers to the editor files.
+
+## A new squad behaviour
+
+An order is one function in the `orders` object in `src/units/squads.js`. If missions should be able to use it, also add it to `startOrders` in `src/config/tactics.js` and name it in the editor files. Keep the numbers in `tactics.js`.
+
+## Texts and languages
+
+The keys are the same in both languages, and `npm run check` makes sure none is missing. A new language needs a file in `src/locales`, an entry in `src/core/i18n.js`, `src/editor/texts.js` and `tools/check.mjs`, and a place in `choices.language` in `src/core/settings.js`.
+
+## Difficulty
+
+The strongest levers are the number of enemies and the triggers in the mission file, accuracy in `people.js` and the retreat thresholds in `tactics.js`. For aiming they are `sway` and `spread` in `modes.js`, `kick` in `guns.js`, and `oval` and `swings` in `scene.js`. A good reference point: without shooting the mission is lost, while a slow and inaccurate player still has a chance to win. Play the mission several times after every change, because randomness is high.
