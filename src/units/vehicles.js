@@ -141,7 +141,7 @@ export const createVehicles = (scene, library, mission, field) => {
   const trail = (boat, dt) => {
     boat.smoke -= dt;
     if (boat.smoke > 0 || boat.pace < 2 || !isVisible(boat.position, 12)) return;
-    boat.smoke = 0.18;
+    boat.smoke = boat.size.x * 0.8 / boat.pace;
     path.set(Math.sin(boat.heading), 0, Math.cos(boat.heading)).multiplyScalar(-boat.size.z * 0.45).add(boat.position);
     effects.wake(path, boat.size.x);
   };

@@ -141,7 +141,7 @@
     { "model": "house", "x": -46, "z": -206, "turn": 1.6 },
     { "model": "house", "x": 86, "z": -206, "turn": -1.5 },
     { "model": "house", "x": -244, "z": -94, "turn": 0.6 },
-    { "model": "house", "x": -290, "z": -60, "turn": 2.5 },
+    { "model": "house", "x": -297, "z": -50, "turn": 2.5 },
     { "model": "house", "x": -262, "z": -8, "turn": 2.3 },
     { "model": "house", "x": 210, "z": -128, "turn": 0.2 },
     { "model": "house", "x": 246, "z": -128, "turn": 3 },
