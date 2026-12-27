@@ -101,7 +101,7 @@ updateHud          texts and buttons, only what has changed
 | `editor` | map and mission editor; `validate.js` guards correctness also in `npm run check` and on saving |
 | `locales` | game and editor texts in Polish and English |
 
-Outside `src`: `public/logo.svg` is the logo of the loading screen, menu, HUD and editor, `public/icon.svg` the icon of the page and the installed app, `tools/assets.mjs` builds the models, `tools/check.mjs` checks maps, missions, texts and models, and `vite.config.js` lets the development server save from the editor.
+Outside `src`: `public/logo.svg` is the logo of the loading screen, menu, HUD and editor, `public/icon.svg` the icon of the page and the installed app, `tools/assets.mjs` builds the models, `tools/check.mjs` checks maps, missions, texts and models, `tools/simulate.mjs` and `tools/study.mjs` play missions without graphics, and `vite.config.js` lets the development server save from the editor.
 
 ## Events
 

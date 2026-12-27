@@ -101,3 +101,17 @@ The keys are the same in both languages, and `npm run check` makes sure none is 
 ## Difficulty
 
 The strongest levers are the number of enemies and the triggers in the mission file, accuracy in `people.js` and the retreat thresholds in `tactics.js`. For aiming they are `sway` and `spread` in `modes.js`, `kick` in `guns.js`, and `oval` and `swings` in `scene.js`. A good reference point: without shooting the mission is lost, while a slow and inaccurate player still has a chance to win. Play the mission several times after every change, because randomness is high.
+
+To measure a change, let a simulated player play from the project folder:
+
+```
+node tools/study.mjs pass,port slow,novice 8
+HUNT=1 node tools/study.mjs port good,ace 5
+node tools/simulate.mjs pass good arcade desktop verbose
+```
+
+- The arguments are missions, players and games for each pair. Players from weakest to strongest: `novice`, `slow`, `fair`, `good`, `ace`; `none` does not shoot.
+- With `HUNT=1` the player also shoots enemies who are still waiting. In PowerShell set it with `$env:HUNT = '1'`.
+- `SIM_ROOT` points at another copy of the project, for comparing versions.
+- On The Crossing the bridge blows up at a fixed second (`SIM_BRIDGE`), even with people on it, so weak players always lose there.
+- It runs the game code without graphics, so it says nothing about looks, frame rate or how aiming feels.
