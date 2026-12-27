@@ -17,11 +17,12 @@
   "radio": [
     { "when": { "time": 0 }, "say": "radioCrew" },
     { "when": { "route": 1405 }, "say": "radioOutcrop" },
-    { "when": { "route": 1467 }, "say": "radioDust" },
+    { "when": { "route": 1425 }, "say": "radioDust" },
     { "when": { "route": 1532 }, "say": "radioWorks" },
-    { "when": { "route": 1617 }, "say": "radioStrangers" },
+    { "when": { "route": 1560 }, "say": "radioStrangers" },
     { "when": { "route": 1683 }, "say": "radioWestPlain" },
     { "when": { "route": 1772 }, "say": "radioRocks" },
+    { "when": { "route": 1790 }, "say": "radioBehind" },
     { "when": { "route": 1887 }, "say": "radioDust" },
     { "when": { "route": 1912 }, "say": "radioStrip" }
   ],
@@ -31,14 +32,15 @@
     { "kind": "civilian", "count": 10, "at": [-164, -148], "radius": 26 },
     { "kind": "hostile", "count": 7, "at": [147, 94], "radius": 14, "when": { "route": 1435 } },
     { "kind": "hostile", "count": 11, "at": [55, 15], "radius": 36, "when": { "route": 1582 } },
-    { "kind": "hostile", "count": 10, "at": [56, -315], "radius": 14, "order": "advance", "when": { "route": 1622 } },
+    { "kind": "hostile", "count": 10, "at": [128, -840], "radius": 14, "order": "advance", "when": { "route": 1496 } },
     { "kind": "hostile", "count": 11, "at": [-202, -22], "radius": 14, "when": { "route": 1817 } },
-    { "kind": "hostile", "count": 11, "at": [-207, -204], "radius": 14, "when": { "route": 1962 } }
+    { "kind": "hostile", "count": 5, "at": [-207, -204], "radius": 14, "when": { "route": 1962 } },
+    { "kind": "hostile", "count": 6, "at": [657, 542], "radius": 14, "order": "advance", "when": { "route": 1734 }, "road": "trail", "arrival": "truck" }
   ],
   "vehicles": [
-    { "kind": "technical", "at": [300, -412], "when": { "route": 1482 } },
-    { "kind": "technical", "at": [-560, 225], "when": { "route": 1697 } },
-    { "kind": "technical", "at": [-600, 180], "when": { "route": 1707 } },
-    { "kind": "technical", "at": [93, -460], "when": { "route": 1899 } }
+    { "kind": "technical", "at": [507, -695], "when": { "route": 1420 } },
+    { "kind": "technical", "at": [-808, 325], "when": { "route": 1660 } },
+    { "kind": "technical", "at": [-831, 250], "when": { "route": 1670 } },
+    { "kind": "technical", "at": [173, -853], "when": { "route": 1860 } }
   ]
 }

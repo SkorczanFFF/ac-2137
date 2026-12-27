@@ -1,7 +1,7 @@
 {
   "size": 3600,
   "seed": 23,
-  "area": 720,
+  "area": 620,
   "relief": 0.14,
   "climate": {
     "ground": 12,

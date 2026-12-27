@@ -6,7 +6,7 @@
     "road": "main",
     "from": 2240,
     "to": 3099,
-    "pace": 2.8,
+    "pace": 3.6,
     "kind": "friendly",
     "teams": [
       { "name": "point", "count": 4, "ahead": 46, "lateral": 4.5 },
@@ -16,11 +16,11 @@
   },
   "radio": [
     { "when": { "time": 0 }, "say": "radioStart" },
-    { "when": { "route": 2358 }, "say": "radioAhead" },
-    { "when": { "route": 2514 }, "say": "radioAhead" },
+    { "when": { "route": 2348 }, "say": "radioAhead" },
+    { "when": { "route": 2488 }, "say": "radioAhead" },
     { "when": { "route": 2648 }, "say": "radioHalf" },
-    { "when": { "route": 2674 }, "say": "radioAhead" },
-    { "when": { "route": 2857 }, "say": "radioAhead" }
+    { "when": { "route": 2664 }, "say": "radioAhead" },
+    { "when": { "route": 2808 }, "say": "radioAhead" }
   ],
   "groups": [
     { "kind": "civilian", "count": 14, "at": [-211, -760], "radius": 40 },

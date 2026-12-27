@@ -7,9 +7,9 @@
     { "when": { "time": 0 }, "say": "radioSabotage" },
     { "when": { "time": 8 }, "say": "radioWestStreet" },
     { "when": { "time": 22 }, "say": "radioWorkers" },
-    { "when": { "time": 40 }, "say": "radioNorth" },
-    { "when": { "time": 80 }, "say": "radioEastStreet" },
-    { "when": { "time": 115 }, "say": "radioSouthStreet" },
+    { "when": { "time": 54 }, "say": "radioNorth" },
+    { "when": { "time": 135 }, "say": "radioSouthStreet" },
+    { "when": { "time": 167 }, "say": "radioEastStreet" },
     { "when": { "time": 240 }, "say": "radioTanksLeft" },
     { "when": { "time": 360 }, "say": "radioCisterns" }
   ],
@@ -23,19 +23,32 @@
     { "kind": "civilian", "count": 6, "at": [19, 128], "radius": 22 },
     { "kind": "civilian", "count": 7, "at": [167, 162], "radius": 22 },
     { "kind": "hostile", "count": 8, "at": [-440, -92], "radius": 14, "order": "advance", "when": { "time": 8 }, "road": "avenue" },
-    { "kind": "hostile", "count": 8, "at": [-100, -440], "radius": 14, "order": "advance", "when": { "time": 46 }, "road": "north" },
-    { "kind": "hostile", "count": 8, "at": [480, -84], "radius": 14, "order": "advance", "when": { "time": 86 } },
-    { "kind": "hostile", "count": 8, "at": [96, 440], "radius": 14, "order": "advance", "when": { "time": 128 } },
-    { "kind": "hostile", "count": 8, "at": [-440, -92], "radius": 14, "order": "advance", "when": { "time": 180 }, "road": "avenue" },
-    { "kind": "hostile", "count": 9, "at": [-102, -450], "radius": 14, "order": "advance", "when": { "time": 235 }, "road": "north" },
-    { "kind": "hostile", "count": 9, "at": [98, 450], "radius": 14, "order": "advance", "when": { "time": 290 } },
-    { "kind": "hostile", "count": 10, "at": [480, -84], "radius": 14, "order": "advance", "when": { "time": 345 } },
-    { "kind": "hostile", "count": 10, "at": [-440, -92], "radius": 14, "order": "advance", "when": { "time": 395 }, "road": "avenue" }
+    {
+      "kind": "hostile",
+      "count": 8,
+      "at": [-170, -388],
+      "radius": 14,
+      "order": "advance",
+      "when": { "time": 50 },
+      "road": "north",
+      "arrival": "building"
+    },
+    { "kind": "hostile", "count": 4, "at": [131, -102], "radius": 14, "order": "advance", "when": { "time": 165 }, "arrival": "building" },
+    { "kind": "hostile", "count": 4, "at": [192, 20], "radius": 14, "order": "advance", "when": { "time": 165 }, "arrival": "building" },
+    { "kind": "hostile", "count": 8, "at": [172, 385], "radius": 14, "order": "advance", "when": { "time": 135 }, "arrival": "building" },
+    { "kind": "hostile", "count": 8, "at": [-768, -85], "radius": 14, "order": "advance", "when": { "time": 184 }, "road": "avenue", "arrival": "truck" },
+    { "kind": "hostile", "count": 5, "at": [-109, -812], "radius": 14, "order": "advance", "when": { "time": 240 }, "road": "north", "arrival": "truck" },
+    { "kind": "hostile", "count": 4, "at": [-113, -856], "radius": 14, "order": "advance", "when": { "time": 240 }, "road": "north", "arrival": "truck" },
+    { "kind": "hostile", "count": 9, "at": [172, 385], "radius": 14, "order": "advance", "when": { "time": 300 }, "arrival": "building" },
+    { "kind": "hostile", "count": 4, "at": [131, -102], "radius": 14, "order": "advance", "when": { "time": 350 }, "arrival": "building" },
+    { "kind": "hostile", "count": 4, "at": [199, 99], "radius": 14, "order": "advance", "when": { "time": 342 }, "arrival": "building" },
+    { "kind": "hostile", "count": 4, "at": [-858, -80], "radius": 14, "order": "advance", "when": { "time": 335 }, "road": "avenue", "arrival": "truck" },
+    { "kind": "hostile", "count": 4, "at": [-903, -75], "radius": 14, "order": "advance", "when": { "time": 335 }, "road": "avenue", "arrival": "truck" }
   ],
   "vehicles": [
-    { "kind": "technical", "at": [-120, -640], "when": { "time": 70 }, "road": "north" },
-    { "kind": "technical", "at": [640, -70], "when": { "time": 150 } },
-    { "kind": "technical", "at": [-640, -92], "when": { "time": 215 }, "road": "avenue" },
-    { "kind": "technical", "at": [96, 640], "when": { "time": 310 } }
+    { "kind": "technical", "at": [-105, -767], "when": { "time": 56 }, "road": "north" },
+    { "kind": "technical", "at": [772, -84], "when": { "time": 135 } },
+    { "kind": "technical", "at": [-813, -83], "when": { "time": 196 }, "road": "avenue" },
+    { "kind": "technical", "at": [115, 768], "when": { "time": 296 } }
   ]
 }
