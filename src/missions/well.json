@@ -1,0 +1,43 @@
+{
+  "map": "well",
+  "victims": 3,
+  "goal": { "type": "defense", "seconds": 410, "defenders": 5, "vehicles": 2 },
+  "objective": [0, 6],
+  "radio": [
+    { "when": { "time": 0 }, "say": "radioWell" },
+    { "when": { "time": 8 }, "say": "radioWellWest" },
+    { "when": { "time": 38 }, "say": "radioWellSmoke" },
+    { "when": { "time": 82 }, "say": "radioNorth" },
+    { "when": { "time": 128 }, "say": "radioWellClose" },
+    { "when": { "time": 146 }, "say": "radioWellWest" },
+    { "when": { "time": 186 }, "say": "radioWellSouth" },
+    { "when": { "time": 230 }, "say": "radioWellSmoke" },
+    { "when": { "time": 282 }, "say": "radioWellAll" }
+  ],
+  "groups": [
+    { "kind": "civilian", "count": 6, "at": [0, -6], "radius": 28 },
+    { "kind": "friendly", "count": 4, "at": [-66, 10], "radius": 13, "sector": [-400, 80], "inner": [-26, -14] },
+    { "kind": "friendly", "count": 4, "at": [42, -64], "radius": 13, "sector": [190, -470], "inner": [12, -32] },
+    { "kind": "friendly", "count": 4, "at": [46, 28], "radius": 12, "sector": [420, 250], "inner": [22, 12] },
+    { "kind": "hostile", "count": 10, "at": [-390, 74], "radius": 14, "order": "advance", "when": { "time": 5 }, "road": "west" },
+    { "kind": "hostile", "count": 10, "at": [345, 210], "radius": 14, "order": "advance", "when": { "time": 30 }, "road": "smoke" },
+    { "kind": "hostile", "count": 10, "at": [152, -385], "radius": 14, "order": "advance", "when": { "time": 68 }, "road": "north" },
+    { "kind": "hostile", "count": 7, "at": [160, -30], "radius": 12, "order": "ambush", "when": { "time": 140 } },
+    { "kind": "hostile", "count": 10, "at": [-490, 96], "radius": 15, "order": "advance", "when": { "time": 88 }, "road": "west" },
+    { "kind": "hostile", "count": 10, "at": [-70, 385], "radius": 16, "order": "advance", "when": { "time": 147 } },
+    { "kind": "hostile", "count": 10, "at": [330, 330], "radius": 16, "order": "advance", "when": { "time": 177 }, "road": "smoke" },
+    { "kind": "hostile", "count": 10, "at": [30, -450], "radius": 15, "order": "advance", "when": { "time": 225 }, "road": "north" },
+    { "kind": "hostile", "count": 8, "at": [-470, 230], "radius": 14, "order": "advance", "when": { "time": 234 }, "road": "west" }
+  ],
+  "vehicles": [
+    { "kind": "firetruck", "at": [-19, 15], "turn": 2.2 },
+    { "kind": "firetruck", "at": [15, 21], "turn": 3.8 },
+    { "kind": "firetruck", "at": [18, -19], "turn": -0.7 },
+    { "kind": "technical", "at": [210, -560], "when": { "time": 100 }, "road": "north" },
+    { "kind": "technical", "at": [-600, 130], "when": { "time": 140 }, "road": "west" },
+    { "kind": "technical", "at": [-160, 560], "when": { "time": 206 } },
+    { "kind": "technical", "at": [610, 378], "when": { "time": 228 }, "road": "smoke" },
+    { "kind": "technical", "at": [-660, 156], "when": { "time": 290 }, "road": "west" },
+    { "kind": "technical", "at": [225, -600], "when": { "time": 325 }, "road": "north" }
+  ]
+}

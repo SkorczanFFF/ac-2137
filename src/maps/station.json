@@ -1,0 +1,101 @@
+{
+  "size": 4000,
+  "seed": 58,
+  "area": 900,
+  "relief": 0.16,
+  "climate": {
+    "ground": -24,
+    "road": -22,
+    "water": -2,
+    "contrast": 0.9,
+    "shade": 1,
+    "window": [-32, 4],
+    "albedo": { "land": 0.72, "road": 0.5, "water": 0.06 },
+    "light": { "moon": 0.55, "from": [0.6, 0.45, -0.55], "sky": 0.22, "window": [0.02, 0.9] }
+  },
+  "roads": {
+    "west": {
+      "width": 5,
+      "points": [
+        [-2050, -330],
+        [-1600, -190],
+        [-1200, -20],
+        [-860, 90],
+        [-600, 132],
+        [-420, 118],
+        [-300, 102],
+        [-205, 98],
+        [-120, 84],
+        [-30, 48],
+        [60, 6],
+        [130, -28],
+        [205, -44]
+      ]
+    },
+    "east": {
+      "width": 5,
+      "points": [
+        [2050, 420],
+        [1620, 240],
+        [1240, 60],
+        [900, -60],
+        [640, -112],
+        [430, -112],
+        [300, -100],
+        [205, -98],
+        [120, -84],
+        [40, -54],
+        [-50, -10],
+        [-130, 24],
+        [-205, 42]
+      ]
+    },
+    "north": {
+      "width": 4,
+      "points": [[-620, -2050], [-560, -1600], [-600, -1200], [-500, -860], [-380, -600], [-320, -400], [-270, -220], [-226, -80], [-218, 36]]
+    },
+    "south": { "width": 4, "points": [[480, 2050], [560, 1640], [500, 1250], [540, 900], [430, 620], [330, 400], [286, 220], [240, 80], [218, -38]] },
+    "strip": { "width": 26, "points": [[640, -250], [440, -200], [262, -156]] }
+  },
+  "stamps": [],
+  "sea": null,
+  "vegetation": [
+    { "model": "crag", "density": 0.12, "clear": 16 },
+    { "model": "rock", "density": 0.4, "clear": 12 },
+    { "model": "crag", "density": 7, "clear": 12, "zone": [-300, -290, 90] },
+    { "model": "crag", "density": 7, "clear": 12, "zone": [310, 290, 90] },
+    { "model": "crag", "density": 5, "clear": 12, "zone": [-470, 150, 80] },
+    { "model": "crag", "density": 5, "clear": 12, "zone": [520, -90, 80] }
+  ],
+  "objects": [
+    { "model": "hangar", "x": -238, "z": 70, "turn": 0.1 },
+    { "model": "house", "x": -212, "z": 70, "turn": 1.6 },
+    { "model": "depot", "x": -186, "z": 67, "turn": 0.1 },
+    { "model": "container", "x": -166, "z": 62, "turn": 0.4 },
+    { "model": "house", "x": -184, "z": 12, "turn": 0.3 },
+    { "model": "house", "x": -158, "z": 2, "turn": 0.4 },
+    { "model": "waterTower", "x": -252, "z": 26, "turn": 0.2 },
+    { "model": "depot", "x": -250, "z": -14, "turn": 1.2 },
+    { "model": "house", "x": -232, "z": 126, "turn": 3.1 },
+    { "model": "house", "x": -194, "z": 128, "turn": 3.2 },
+    { "model": "container", "x": -168, "z": 116, "turn": 1.4 },
+    { "model": "container", "x": -262, "z": 118, "turn": 0.2 },
+    { "model": "house", "x": -352, "z": 134, "turn": 2.9 },
+    { "model": "workshop", "x": -300, "z": -118, "turn": 0.4 },
+    { "model": "hangar", "x": 238, "z": -72, "turn": 1.6 },
+    { "model": "depot", "x": 206, "z": -72, "turn": 0.1 },
+    { "model": "hangar", "x": 172, "z": -64, "turn": 0.2 },
+    { "model": "waterTower", "x": 268, "z": -62, "turn": 0.3 },
+    { "model": "house", "x": 190, "z": -14, "turn": 0.2 },
+    { "model": "house", "x": 160, "z": -2, "turn": 0.5 },
+    { "model": "hangar", "x": 226, "z": -136, "turn": 0.1 },
+    { "model": "depot", "x": 196, "z": -130, "turn": 1.5 },
+    { "model": "container", "x": 262, "z": -30, "turn": 0.2 },
+    { "model": "container", "x": 266, "z": -22, "turn": 0.5 },
+    { "model": "container", "x": 150, "z": -108, "turn": 1.1 },
+    { "model": "container", "x": 140, "z": -112, "turn": 1.1 },
+    { "model": "container", "x": 254, "z": -126, "turn": 1.6 },
+    { "model": "house", "x": 316, "z": 180, "turn": 0.3 },
+    { "model": "depot", "x": 424, "z": -150, "turn": 1.4 }
+  ]
+}

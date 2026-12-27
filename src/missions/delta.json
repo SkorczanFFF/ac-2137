@@ -1,0 +1,42 @@
+{
+  "map": "delta",
+  "victims": 2,
+  "goal": { "type": "intercept", "escaped": 4 },
+  "objective": [23, -19],
+  "radio": [
+    { "when": { "time": 0 }, "say": "radioColumn" },
+    { "when": { "time": 26 }, "say": "radioPatrol" },
+    { "when": { "time": 54 }, "say": "radioCaptives" },
+    { "when": { "time": 110 }, "say": "radioSouthRoad" },
+    { "when": { "time": 176 }, "say": "radioVillageRoad" },
+    { "when": { "time": 192 }, "say": "radioStraggler" },
+    { "when": { "time": 258 }, "say": "radioTwoRoads" }
+  ],
+  "groups": [
+    { "kind": "civilian", "count": 16, "at": [27, -26], "radius": 48 },
+    { "kind": "civilian", "count": 6, "at": [165, -525], "radius": 20 },
+    { "kind": "friendly", "count": 4, "at": [-61, -66], "radius": 10 },
+    { "kind": "hostile", "count": 5, "at": [-392, -42], "radius": 10, "order": "advance", "when": { "time": 14 }, "road": "middle" },
+    { "kind": "hostile", "count": 5, "at": [-469, 400], "radius": 10, "order": "advance", "when": { "time": 120 }, "road": "south" },
+    { "kind": "hostile", "count": 6, "at": [-422, -37], "radius": 10, "order": "advance", "when": { "time": 184 }, "road": "middle" }
+  ],
+  "vehicles": [
+    { "kind": "hauler", "at": [-842, -209], "when": { "time": 6 }, "road": "middle" },
+    { "kind": "hauler", "at": [-857, -215], "when": { "time": 6 }, "road": "middle" },
+    { "kind": "prison", "at": [-757, -412], "when": { "time": 54 }, "road": "north" },
+    { "kind": "hauler", "at": [-785, -415], "when": { "time": 54 }, "road": "north" },
+    { "kind": "hauler", "at": [-802, -418], "when": { "time": 54 }, "road": "north" },
+    { "kind": "hauler", "at": [-854, 103], "when": { "time": 110 }, "road": "south" },
+    { "kind": "hauler", "at": [-871, 99], "when": { "time": 110 }, "road": "south" },
+    { "kind": "hauler", "at": [-887, 95], "when": { "time": 110 }, "road": "south" },
+    { "kind": "hauler", "at": [-907, -233], "when": { "time": 176 }, "road": "middle" },
+    { "kind": "prison", "at": [-946, -243], "when": { "time": 176 }, "road": "middle" },
+    { "kind": "hauler", "at": [-973, -248], "when": { "time": 176 }, "road": "middle" },
+    { "kind": "hauler", "at": [-933, 88], "when": { "time": 188 }, "road": "south" },
+    { "kind": "hauler", "at": [-855, -430], "when": { "time": 258 }, "road": "north" },
+    { "kind": "hauler", "at": [-872, -436], "when": { "time": 258 }, "road": "north" },
+    { "kind": "hauler", "at": [-982, 84], "when": { "time": 264 }, "road": "south" },
+    { "kind": "hauler", "at": [-999, 84], "when": { "time": 264 }, "road": "south" },
+    { "kind": "prison", "at": [-1039, 85], "when": { "time": 264 }, "road": "south" }
+  ]
+}

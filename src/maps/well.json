@@ -1,0 +1,68 @@
+{
+  "size": 3600,
+  "seed": 23,
+  "area": 720,
+  "relief": 0.14,
+  "climate": {
+    "ground": 12,
+    "road": 14,
+    "water": 8,
+    "contrast": 0.8,
+    "shade": 2,
+    "window": [5, 25],
+    "albedo": { "land": 0.18, "road": 0.34, "water": 0.06 },
+    "light": { "moon": 0.5, "from": [-0.5, 0.6, -0.5], "sky": 0.18, "window": [0.01, 0.45] }
+  },
+  "roads": {
+    "west": { "width": 7, "points": [[-1850, 470], [-1500, 340], [-1180, 350], [-860, 250], [-600, 130], [-400, 76], [-250, 48], [-140, 24], [-32, 3]] },
+    "north": {
+      "width": 7,
+      "points": [[520, -1850], [430, -1560], [450, -1240], [330, -960], [270, -720], [200, -520], [150, -360], [100, -220], [50, -110], [8, -24]]
+    },
+    "smoke": { "width": 7, "points": [[1850, 1290], [1560, 1010], [1280, 790], [960, 620], [710, 440], [500, 310], [330, 200], [200, 118], [110, 64], [30, 15]] },
+    "pad": { "width": 60, "points": [[-36, 0], [0, 0], [36, 0]] },
+    "camp": { "width": 5, "points": [[-112, 18], [-118, -24], [-104, -62], [-66, -92], [-14, -102], [42, -96]] }
+  },
+  "stamps": [],
+  "sea": null,
+  "vegetation": [
+    { "model": "scrub", "density": 5, "clear": 14 },
+    { "model": "bush", "density": 3, "clear": 10 },
+    { "model": "rock", "density": 0.8, "clear": 12 },
+    { "model": "rock", "density": 4, "clear": 12, "zone": [60, -230, 80] },
+    { "model": "rock", "density": 5, "clear": 12, "zone": [-40, 230, 120] },
+    { "model": "scrub", "density": 14, "clear": 12, "zone": [-60, 260, 130] }
+  ],
+  "objects": [
+    { "model": "wellhead", "x": 0, "z": 0, "turn": 0 },
+    { "model": "tank", "x": -193, "z": 19, "turn": 0.2 },
+    { "model": "tank", "x": -214, "z": 24, "turn": 0.2 },
+    { "model": "tank", "x": -235, "z": 28, "turn": 0.2 },
+    { "model": "tank", "x": 161, "z": 78, "turn": 0.55 },
+    { "model": "tank", "x": 180, "z": 88, "turn": 0.55 },
+    { "model": "tank", "x": 62, "z": -82, "turn": 0.45 },
+    { "model": "house", "x": -58, "z": -60, "turn": 0.5 },
+    { "model": "house", "x": -84, "z": -38, "turn": 0.8 },
+    { "model": "house", "x": -14, "z": -126, "turn": 0.1 },
+    { "model": "depot", "x": -30, "z": -76, "turn": 0.2 },
+    { "model": "workshop", "x": -98, "z": -98, "turn": 0.6 },
+    { "model": "depot", "x": -136, "z": -58, "turn": 1.2 },
+    { "model": "waterTower", "x": -46, "z": -126, "turn": 0.3 },
+    { "model": "container", "x": -42, "z": -36, "turn": 1.2 },
+    { "model": "container", "x": -52, "z": -38, "turn": 1.2 },
+    { "model": "container", "x": 50, "z": -34, "turn": 0.3 },
+    { "model": "container", "x": 74, "z": 8, "turn": 0.9 },
+    { "model": "container", "x": -14, "z": 42, "turn": 1.6 },
+    { "model": "container", "x": -24, "z": 42, "turn": 1.6 },
+    { "model": "container", "x": -78, "z": 36, "turn": 0.2 },
+    { "model": "container", "x": -204, "z": 6, "turn": 1.4 },
+    { "model": "container", "x": -224, "z": 10, "turn": 0.3 },
+    { "model": "container", "x": -180, "z": 6, "turn": 1.7 },
+    { "model": "container", "x": 174, "z": 68, "turn": 0.6 },
+    { "model": "container", "x": 148, "z": 66, "turn": 2.1 },
+    { "model": "container", "x": 190, "z": 77, "turn": 1.2 },
+    { "model": "container", "x": 160, "z": -38, "turn": 1.5 },
+    { "model": "container", "x": 170, "z": -26, "turn": 0.2 },
+    { "model": "container", "x": 176, "z": -44, "turn": 0.9 }
+  ]
+}

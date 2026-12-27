@@ -1,0 +1,53 @@
+{
+  "map": "station",
+  "victims": 3,
+  "goal": { "type": "defense", "seconds": 400, "defenders": 7, "vehicles": 1 },
+  "objective": [0, 0],
+  "radio": [
+    { "when": { "time": 0 }, "say": "radioStation" },
+    { "when": { "time": 7 }, "say": "radioStationWest" },
+    { "when": { "time": 42 }, "say": "radioStationEast" },
+    { "when": { "time": 66 }, "say": "radioStationNorth" },
+    { "when": { "time": 95 }, "say": "radioStationSouth" },
+    { "when": { "time": 158 }, "say": "radioStationWest" },
+    { "when": { "time": 190 }, "say": "radioStationEast" },
+    { "when": { "time": 230 }, "say": "radioStationBoth" },
+    { "when": { "time": 305 }, "say": "radioStationLast" }
+  ],
+  "groups": [
+    { "kind": "civilian", "count": 4, "at": [-200, 92], "radius": 30 },
+    { "kind": "civilian", "count": 2, "at": [-352, 134], "radius": 12 },
+    { "kind": "civilian", "count": 4, "at": [198, -44], "radius": 26 },
+    { "kind": "civilian", "count": 2, "at": [316, 180], "radius": 12 },
+    { "kind": "friendly", "count": 4, "at": [-266, 92], "radius": 13, "sector": [-600, 130], "inner": [-206, 84] },
+    { "kind": "friendly", "count": 4, "at": [-222, 0], "radius": 14, "sector": [-310, -330], "inner": [-200, 48] },
+    { "kind": "friendly", "count": 4, "at": [268, -92], "radius": 13, "sector": [600, -150], "inner": [208, -86] },
+    { "kind": "friendly", "count": 4, "at": [228, 4], "radius": 14, "sector": [300, 260], "inner": [204, -50] },
+    { "kind": "hostile", "count": 6, "at": [-530, 128], "radius": 12, "order": "advance", "when": { "time": 5 }, "road": "west" },
+    { "kind": "hostile", "count": 6, "at": [560, -112], "radius": 12, "order": "advance", "when": { "time": 38 }, "road": "east" },
+    { "kind": "hostile", "count": 6, "at": [-300, -370], "radius": 12, "order": "advance", "when": { "time": 46 }, "road": "north" },
+    { "kind": "hostile", "count": 6, "at": [322, 365], "radius": 12, "order": "advance", "when": { "time": 72 }, "road": "south" },
+    { "kind": "hostile", "count": 5, "at": [-590, 30], "radius": 12, "order": "advance", "when": { "time": 140 }, "road": "west" },
+    { "kind": "hostile", "count": 5, "at": [610, -20], "radius": 12, "order": "advance", "when": { "time": 160 }, "road": "east" },
+    { "kind": "hostile", "count": 7, "at": [-345, -470], "radius": 12, "order": "advance", "when": { "time": 155 }, "road": "north" },
+    { "kind": "hostile", "count": 7, "at": [390, 505], "radius": 12, "order": "advance", "when": { "time": 160 }, "road": "south" },
+    { "kind": "hostile", "count": 6, "at": [-640, 215], "radius": 12, "order": "advance", "when": { "time": 236 }, "road": "west" },
+    { "kind": "hostile", "count": 6, "at": [640, 60], "radius": 12, "order": "advance", "when": { "time": 243 }, "road": "east" }
+  ],
+  "vehicles": [
+    { "kind": "truck", "at": [-214, 48], "turn": 1.4 },
+    { "kind": "truck", "at": [214, -52], "turn": 4.6 },
+    { "kind": "technical", "at": [-660, 126], "when": { "time": 8 }, "road": "west" },
+    { "kind": "technical", "at": [-700, 122], "when": { "time": 11 }, "road": "west" },
+    { "kind": "technical", "at": [700, -112], "when": { "time": 43 }, "road": "east" },
+    { "kind": "technical", "at": [640, -250], "when": { "time": 46 } },
+    { "kind": "technical", "at": [-430, -450], "when": { "time": 82 } },
+    { "kind": "technical", "at": [470, 440], "when": { "time": 106 } },
+    { "kind": "technical", "at": [-680, 124], "when": { "time": 160 }, "road": "west" },
+    { "kind": "technical", "at": [720, -110], "when": { "time": 192 }, "road": "east" },
+    { "kind": "technical", "at": [-330, -545], "when": { "time": 232 } },
+    { "kind": "technical", "at": [420, 510], "when": { "time": 236 } },
+    { "kind": "technical", "at": [-700, 122], "when": { "time": 298 }, "road": "west" },
+    { "kind": "technical", "at": [720, -108], "when": { "time": 303 }, "road": "east" }
+  ]
+}

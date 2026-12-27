@@ -1,0 +1,44 @@
+{
+  "map": "saltpan",
+  "victims": 3,
+  "goal": { "type": "escort", "squad": 4, "vehicles": 0 },
+  "escort": {
+    "road": "trail",
+    "from": 1365,
+    "to": 2073,
+    "pace": 2.6,
+    "kind": "friendly",
+    "teams": [
+      { "name": "point", "count": 3, "ahead": 26, "lateral": 4 },
+      { "name": "crew", "count": 3, "ahead": 4, "lateral": 3 },
+      { "name": "rear", "count": 2, "ahead": -18, "lateral": 3.5 }
+    ]
+  },
+  "radio": [
+    { "when": { "time": 0 }, "say": "radioCrew" },
+    { "when": { "route": 1405 }, "say": "radioOutcrop" },
+    { "when": { "route": 1467 }, "say": "radioDust" },
+    { "when": { "route": 1532 }, "say": "radioWorks" },
+    { "when": { "route": 1617 }, "say": "radioStrangers" },
+    { "when": { "route": 1683 }, "say": "radioWestPlain" },
+    { "when": { "route": 1772 }, "say": "radioRocks" },
+    { "when": { "route": 1887 }, "say": "radioDust" },
+    { "when": { "route": 1912 }, "say": "radioStrip" }
+  ],
+  "groups": [
+    { "kind": "civilian", "count": 11, "at": [244, 50], "radius": 24 },
+    { "kind": "civilian", "count": 8, "at": [152, -67], "radius": 22 },
+    { "kind": "civilian", "count": 10, "at": [-164, -148], "radius": 26 },
+    { "kind": "hostile", "count": 7, "at": [147, 94], "radius": 14, "when": { "route": 1435 } },
+    { "kind": "hostile", "count": 11, "at": [55, 15], "radius": 36, "when": { "route": 1582 } },
+    { "kind": "hostile", "count": 10, "at": [56, -315], "radius": 14, "order": "advance", "when": { "route": 1622 } },
+    { "kind": "hostile", "count": 11, "at": [-202, -22], "radius": 14, "when": { "route": 1817 } },
+    { "kind": "hostile", "count": 11, "at": [-207, -204], "radius": 14, "when": { "route": 1962 } }
+  ],
+  "vehicles": [
+    { "kind": "technical", "at": [300, -412], "when": { "route": 1482 } },
+    { "kind": "technical", "at": [-560, 225], "when": { "route": 1697 } },
+    { "kind": "technical", "at": [-600, 180], "when": { "route": 1707 } },
+    { "kind": "technical", "at": [93, -460], "when": { "route": 1899 } }
+  ]
+}
