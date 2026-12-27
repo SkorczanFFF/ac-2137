@@ -5,9 +5,12 @@ const times = read('progress');
 
 export const bestTime = (id, mode) => times[id]?.[mode];
 export const nextMission = id => missionIds.includes(id) ? missionIds[missionIds.indexOf(id) + 1] : undefined;
-export const isUnlocked = id => {
-  const previous = missionIds[missionIds.indexOf(id) - 1];
-  return !previous || Boolean(times[previous]);
+export const wonCount = () => missionIds.filter(id => times[id]).length;
+
+export const missionState = id => {
+  if (times[id]) return 'done';
+  if (id === missionIds.find(other => !times[other])) return 'next';
+  return times[missionIds[missionIds.indexOf(id) - 1]] ? 'open' : 'locked';
 };
 
 export const saveWin = (id, mode, time) => {

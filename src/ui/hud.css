@@ -4,7 +4,7 @@
 body:has(#screen:not([hidden])) #hud { visibility: hidden; }
 .reticle { left: 50%; top: 50%; width: 1px; height: 1px; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000); }
 #hud .reticle.hit { stroke: #fff; stroke-width: 3; }
-#hud .reticle.danger { stroke: var(--alert); stroke-width: 2.5; }
+#hud .reticle.danger { stroke: var(--alert); stroke-width: 2.5; stroke-dasharray: 7 5; }
 #hud .bearing { fill: var(--alert); stroke: none; }
 .orbit { right: var(--right); top: var(--top); width: 96px; height: 96px; }
 .orbit .plane { fill: var(--ink); stroke: none; }
@@ -45,24 +45,25 @@ body:has(#screen:not([hidden])) #hud { visibility: hidden; }
   #hud .guns button:nth-child(1) { --turn: 0deg; }
   #hud .guns button:nth-child(2) { --turn: 45deg; }
   #hud .guns button:nth-child(3) { --turn: 90deg; }
-  .guns b { display: block; float: none; margin-top: 2px; font-size: 10px; }
+  .guns b { display: block; float: none; margin-top: 2px; font-size: 12px; }
   .guns i { position: absolute; inset: -5px; width: auto; height: auto; margin: 0; border-radius: 50%; background: conic-gradient(var(--ink) calc(var(--share) * 360deg), #0008 0); -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, #0000 calc(100% - 3px), #000 calc(100% - 2px)); pointer-events: none; }
   #hud .tools button { display: grid; place-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #0009; }
   #hud .tools svg { display: block; }
   .tools span { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
   #hud .tools [data-tool=pause] { position: fixed; left: var(--left); top: var(--top); }
-  .status { left: calc(var(--left) + 56px); transform: none; flex-wrap: nowrap; gap: 16px; max-width: none; height: 44px; padding: 0 16px; align-items: center; border-radius: 22px; background: #0009; }
+  .status { left: calc(var(--left) + 56px); transform: none; flex-wrap: nowrap; gap: 12px; max-width: none; height: 44px; padding: 0 12px; align-items: center; border-radius: 22px; background: #0009; }
   .status span { display: grid; gap: 1px; line-height: 1.2; }
-  #hud .status small { font-size: 10px; }
+  #hud .status small { font-size: 12px; }
   .status b { font-size: 15px; }
   .data { position: absolute; left: 50%; bottom: var(--bottom); transform: translateX(-50%); display: flex; gap: 14px; margin: 0; padding: 4px 12px; border-radius: 13px; background: #0009; font-size: 12px; white-space: nowrap; }
   .orbit { width: 80px; height: 80px; border-radius: 50%; background: #0007; }
-  #hud .wind { top: var(--top); right: calc(var(--right) + 92px); flex-direction: column; gap: 2px; width: 48px; padding: 6px 0; border-radius: 12px; background: #0009; font-size: 10px; text-align: center; white-space: normal; }
+  #hud .wind { top: var(--top); right: calc(var(--right) + 92px); flex-direction: column; gap: 2px; width: 48px; padding: 6px 0; border-radius: 12px; background: #0009; font-size: 12px; text-align: center; white-space: normal; }
   .radio { top: auto; bottom: calc(var(--bottom) + 34px); width: 40vw; font-size: 13px; line-height: 1.25; }
 }
 @media (pointer: coarse) and (max-width: 639px) {
-  .status { gap: 9px; padding: 0 12px; }
-  #hud .status small { font-size: 9px; }
+  .status { gap: 8px; padding: 0 8px; }
+  #hud .status small { font-size: 11px; }
+  #hud .wind { right: calc(var(--right) + 84px); }
   .data, .radio { left: calc(50% - 7px); }
   .data { gap: 8px; padding: 4px 8px; font-size: 11px; }
   .radio { width: 192px; font-size: 12px; }

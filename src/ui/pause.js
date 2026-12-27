@@ -18,12 +18,27 @@ const draw = () => `
   </nav>
 `;
 
+const drawQuestion = key => `
+  <h2>${t(key)}</h2>
+  <p>${t('loseProgress')}</p>
+  <nav>
+    <button class="action main" data-action="back" data-first>${t('back')}</button>
+    <button class="action" data-action="confirm">${t(key)}</button>
+  </nav>
+`;
+
 export const bindPause = game => {
   let paused = false;
 
   const hold = () => { if (portrait.matches) game.pause(); };
 
-  const open = () => openScreen('pause', draw, { resume, settings: () => openSettings(open, true), restart, menu: openMenu });
+  const ask = (key, confirm) => openScreen('pause', () => drawQuestion(key), { back: open, confirm });
+  const open = () => openScreen('pause', draw, {
+    resume,
+    settings: () => openSettings(open, true),
+    restart: () => ask('restart', restart),
+    menu: () => ask('menu', openMenu),
+  });
   const resume = () => {
     paused = false;
     closeScreen();

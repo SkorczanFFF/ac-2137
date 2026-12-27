@@ -38,7 +38,9 @@ const tell = item => describe(item, texts['editor.pl'].problem);
 
 compareTexts('pl', 'en');
 compareTexts('editor.pl', 'editor.en');
-for (const [group, items] of Object.entries({ model: models, vehicle: vehicles, kind: people, order: startOrders, condition: conditions, goal: goalNumbers })) {
+const numbers = Object.assign({}, ...Object.values(goalNumbers));
+for (const key of Object.keys(numbers)) if (!texts.pl.limit?.[key]) report('locales/pl.json', `brak tekstu limit.${key}`);
+for (const [group, items] of Object.entries({ model: models, vehicle: vehicles, kind: people, order: startOrders, condition: conditions, goal: goalNumbers, goalNumber: numbers })) {
   for (const key of Object.keys(items)) if (!texts['editor.pl'][group]?.[key]) report('locales/editor.pl.json', `brak tekstu ${group}.${key}`);
 }
 

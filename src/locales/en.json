@@ -80,10 +80,28 @@
   "rotateOrTap": "Turn your phone sideways or tap the screen",
   "install": "Full screen on iPhone: Share, then Add to Home Screen.",
   "tagline": "You cover people on the ground from a circling aircraft.",
-  "missionNumber": "MISSION",
-  "notWon": "not completed",
-  "locked": "Locked. Complete the previous mission first.",
-  "recognition": "Friendlies and their vehicles carry flashing lights, best seen on night TV. Civilians have no weapons and no lights. Every friendly or civilian you kill counts against you. A red reticle warns that they are inside the blast.",
+  "completed": "Completed",
+  "finishFirst": "Complete first",
+  "unlocked": "UNLOCKED",
+  "campaignDone": "CAMPAIGN COMPLETE",
+  "loseProgress": "Your progress in this mission will be lost.",
+  "state": {
+    "locked": "LOCKED",
+    "next": "NEXT",
+    "open": "AVAILABLE",
+    "done": "COMPLETED"
+  },
+  "limit": {
+    "title": "CONDITIONS",
+    "squad": "squad members alive at minimum",
+    "vehicles": "vehicles intact at minimum",
+    "civilians": "civilians aboard at minimum",
+    "defenders": "defenders alive at minimum",
+    "seconds": "mission time",
+    "escaped": "escapes lose the mission",
+    "victims": "friendlies or civilians killed by you lose the mission"
+  },
+  "recognition": "Friendlies and their vehicles carry flashing lights, best seen on night TV. Civilians have no weapons and no lights. Every friendly or civilian you kill counts against you. A red, dashed reticle warns that they are inside the blast.",
   "arsenal": "WEAPONS",
   "gun": {
     "g25": "Fast bursts against single people.",

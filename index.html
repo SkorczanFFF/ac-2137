@@ -11,7 +11,7 @@
 <title>AC-2137</title>
 <style>
 body { background: #0b0b0a; }
-#loader { position: fixed; inset: 0; z-index: 1; display: grid; place-content: center; gap: 24px 48px; padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); overflow: hidden; background: #0b0b0a; color: #ffb347; font: 14px/1.4 ui-monospace, Consolas, monospace; transition: opacity .5s, visibility .5s; }
+#loader { position: fixed; inset: 0; z-index: 1; display: grid; place-content: center; gap: 24px 48px; padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); overflow: hidden; background: #0b0b0a; color: #ffb347; font: 14px/1.4 ui-monospace, Consolas, monospace; }
 #loader.done { opacity: 0; visibility: hidden; }
 #loader.briefed { grid-template: minmax(0, max-content) / 200px auto; }
 .boot { display: grid; align-content: start; justify-items: center; gap: 16px; text-align: center; }
@@ -19,8 +19,8 @@ body { background: #0b0b0a; }
 .boot p { margin: 0; min-height: 1.4em; }
 .boot svg { width: 128px; fill: none; stroke: #ffb347; stroke-width: 2; }
 .boot .track { stroke: #ffb34733; stroke-dasharray: 3 5; }
-.boot .progress { stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); transition: stroke-dashoffset .3s; }
-.boot .plane { fill: #ffb347; stroke: none; animation: orbit 4s linear infinite; }
+.boot .progress { stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); }
+.boot .plane { fill: #ffb347; stroke: none; }
 .boot button { width: 160px; min-height: 48px; font: inherit; letter-spacing: .2em; color: #0b0b0a; background: #ffb347; border: 0; }
 .boot .start[hidden] { display: block !important; visibility: hidden; }
 .boot .menu { min-height: 44px; color: #d6a05a; background: none; }
@@ -33,6 +33,11 @@ body { background: #0b0b0a; }
   .briefed .boot :is(h1, svg) { display: none; }
   .briefed .boot p { grid-column: 1 / -1; }
   .briefed .boot button { width: 100%; min-height: 48px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #loader { transition: opacity .5s, visibility .5s; }
+  .boot .progress { transition: stroke-dashoffset .3s; }
+  .boot .plane { animation: orbit 4s linear infinite; }
 }
 @keyframes orbit { to { transform: rotate(-360deg); } }
 </style>

@@ -10,13 +10,25 @@ dl { display: grid; gap: 4px; }
 dl div { display: flex; justify-content: space-between; gap: 24px; }
 dt { color: var(--soft); }
 #screen:is(.menu, .settings) { grid-template: auto minmax(0, max-content) / min(880px, 100%); overflow: hidden; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
-.card { display: grid; align-content: start; gap: 6px; padding: 18px; text-align: left; background: none; border: 1px solid var(--dim); }
+#screen.menu { grid-template-columns: min(1240px, 100%); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; }
+.card { display: grid; align-content: start; gap: 10px; padding: 12px; font-size: 13px; text-align: left; background: none; border: 1px solid var(--dim); }
 .card:not(:disabled):hover { border-color: var(--ink); }
-.card strong { font-size: 22px; font-weight: 400; }
-.card :is(small, span, em) { font-size: inherit; font-style: normal; color: var(--soft); }
-.card dl, .card em { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--dim); }
-.card:disabled { border-style: dashed; }
+.card:disabled { color: var(--soft); border-style: dashed; }
+.card.next { padding: 10px; border: 3px solid var(--ink); }
+.about { display: grid; align-content: start; gap: 4px; }
+.about b { display: flex; justify-self: start; align-items: center; gap: 6px; font-weight: 400; }
+.about svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; }
+.next b { padding: 0 8px; color: var(--night); background: var(--ink); }
+.about strong { font-size: 18px; font-weight: 400; }
+.about span { color: var(--soft); }
+.map { height: max(96px, 14vh); background: #ffb34722; }
+.locked .map { opacity: .35; }
+.map svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 3; }
+.map svg * { vector-effect: non-scaling-stroke; }
+.map polygon { fill: var(--night); stroke: var(--dim); stroke-width: 1; }
+.map polyline { stroke: var(--soft); stroke-width: 1.5; }
+.map path { stroke-linecap: square; }
 .settings form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px 32px; }
 .settings form > div { display: grid; align-content: start; gap: 18px; }
 .settings fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(136px, 100%), 1fr)); gap: 8px; min-width: 0; padding: 0; border: 0; }
@@ -32,6 +44,7 @@ dt { color: var(--soft); }
 .slider input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--ink); cursor: pointer; }
 .pause nav { width: 240px; }
 .result dl { min-width: 280px; }
+.result strong { font-size: 18px; font-weight: 400; }
 .result nav { grid-auto-flow: column; }
 .briefing { display: grid; align-content: start; gap: 12px; max-width: 620px; font-size: 14px; }
 .briefing h3 { margin-top: 6px; font-size: inherit; font-weight: 400; letter-spacing: .12em; }
@@ -41,8 +54,6 @@ dt { color: var(--soft); }
 @media (max-height: 480px) {
   #screen { gap: 12px; font-size: 13px; }
   #screen h1, #screen h2, .briefing h2 { font-size: 20px; }
-  .cards { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
-  .card { padding: 12px 14px; gap: 3px; }
   .settings form > div { gap: 10px; }
   .pause nav { grid-template-columns: 1fr 1fr; width: 380px; }
   .result dl { grid-template-columns: 1fr 1fr; gap: 4px 32px; min-width: min(560px, 100%); }
@@ -51,6 +62,13 @@ dt { color: var(--soft); }
   .briefing h3 { margin-top: 2px; }
   .briefing dl { gap: 1px; }
 }
+@media (max-height: 480px), (max-width: 600px) {
+  .cards { grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 12px; }
+  .card { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; padding: 10px; }
+  .card.next { padding: 8px; }
+  .about strong { font-size: 16px; }
+  .map { height: 88px; }
+}
 @media (max-width: 600px) {
   #screen h1, #screen h2 { font-size: 22px; white-space: nowrap; }
   #screen header { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; }
@@ -58,7 +76,6 @@ dt { color: var(--soft); }
   #screen header p { grid-column: 1 / -1; order: 1; }
   #screen header .action { min-width: 0; }
   dl div { gap: 8px; }
-  .card { padding: 14px 12px; }
   .briefing dt { flex-basis: 104px; }
   .result nav { grid-auto-flow: row; }
 }

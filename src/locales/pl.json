@@ -80,10 +80,28 @@
   "rotateOrTap": "Obróć telefon poziomo albo dotknij ekranu",
   "install": "Pełny ekran na iPhonie: Udostępnij, potem Do ekranu początkowego.",
   "tagline": "Osłaniasz ludzi na ziemi z krążącego samolotu.",
-  "missionNumber": "MISJA",
-  "notWon": "nieukończona",
-  "locked": "Zablokowana. Najpierw ukończ poprzednią misję.",
-  "recognition": "Swoi i ich pojazdy błyskają światłem, które najlepiej widać w telewizji nocnej. Cywile nie mają broni ani świateł. Każda ofiara wśród swoich i cywilów liczy się przeciwko Tobie. Czerwony celownik ostrzega, że są w zasięgu wybuchu.",
+  "completed": "Ukończone",
+  "finishFirst": "Ukończ najpierw",
+  "unlocked": "ODBLOKOWANO",
+  "campaignDone": "KAMPANIA UKOŃCZONA",
+  "loseProgress": "Postęp w tej misji przepadnie.",
+  "state": {
+    "locked": "ZABLOKOWANA",
+    "next": "NASTĘPNA",
+    "open": "DOSTĘPNA",
+    "done": "UKOŃCZONA"
+  },
+  "limit": {
+    "title": "WARUNKI",
+    "squad": "minimum żywych ludzi z oddziału",
+    "vehicles": "minimum sprawnych pojazdów",
+    "civilians": "minimum cywilów na pokładzie",
+    "defenders": "minimum żywych obrońców",
+    "seconds": "czas misji",
+    "escaped": "ucieczek oznacza porażkę",
+    "victims": "zabitych przez Ciebie swoich lub cywilów oznacza porażkę"
+  },
+  "recognition": "Swoi i ich pojazdy błyskają światłem, które najlepiej widać w telewizji nocnej. Cywile nie mają broni ani świateł. Każda ofiara wśród swoich i cywilów liczy się przeciwko Tobie. Czerwony, przerywany celownik ostrzega, że są w zasięgu wybuchu.",
   "arsenal": "UZBROJENIE",
   "gun": {
     "g25": "Szybka seria na pojedynczych ludzi.",

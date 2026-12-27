@@ -1,6 +1,7 @@
 import { guns } from '../config/guns.js';
 import { t } from '../core/i18n.js';
-import { rows } from './format.js';
+import { loadMission } from '../missions/index.js';
+import { clock, rows } from './format.js';
 import { missionId, openMenu } from './navigation.js';
 
 const painted = () => Promise.race([
@@ -11,12 +12,18 @@ const painted = () => Promise.race([
 const briefing = () => `
   <header><h2>${t(`mission.${missionId}.name`)}</h2><p>${t(`mission.${missionId}.place`)}</p></header>
   <p>${t(`mission.${missionId}.briefing`)}</p>
+  <h3>${t('limit.title')}</h3>
+  <dl class="limits"></dl>
   <p>${t('recognition')}</p>
   <h3>${t('arsenal')}</h3>
   <dl>${rows(Object.entries(guns).map(([id, { name }]) => [name, t(`gun.${id}`)]))}</dl>
   <h3>${t('controls.title')}</h3>
   <dl>${rows(t(matchMedia('(pointer: coarse)').matches ? 'controls.touch' : 'controls.mouse'))}</dl>
 `;
+
+const limits = ({ goal: { type, ...numbers }, victims }) => rows(Object.entries({ ...numbers, victims })
+  .filter(([, value]) => value)
+  .map(([key, value]) => [key === 'seconds' ? clock(value) : value, t(`limit.${key}`)]));
 
 export const createLoader = root => {
   const [label, ring, button, menu] = ['.label', '.progress', '.start', '.menu'].map(selector => root.querySelector(selector));
@@ -29,10 +36,11 @@ export const createLoader = root => {
 
   return {
     show,
-    brief() {
+    async brief() {
       root.querySelector('article').innerHTML = briefing();
       root.classList.add('briefed');
       menu.textContent = t('menu');
+      root.querySelector('.limits').innerHTML = limits(await loadMission(missionId));
     },
     async ready() {
       await show('ready', 1);
