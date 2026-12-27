@@ -1,6 +1,6 @@
 import { AdditiveBlending, BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { heavyBlast } from '../config/destruction.js';
-import { lights } from '../config/scene.js';
+import { lights, plume } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { showInstances } from '../render/visibility.js';
 import { heightAt, normalAt } from '../world/terrain.js';
@@ -119,9 +119,10 @@ export const createEffects = scene => {
         smoke.add({ position, velocity, drag: 0.9, from: radius * 0.3, to: radius * 0.9, heat: 0.22, smoke: 1, life: 2.5 + Math.random() * 3 });
       }
     },
-    burn(at) {
-      const position = new Vector3(at.x + random() * 2, at.y + 1.2, at.z + random() * 2);
-      smoke.add({ position, velocity: new Vector3(random() * 1.5, 4 + Math.random() * 3, random() * 1.5), drag: 0.6, from: 1.1, to: 3.2, heat: 0.45, light: lights.fire, smoke: 0.4, life: 1.1 + Math.random() * 0.9 });
+    burn(at, size = 1) {
+      const position = new Vector3(at.x + random() * 2 * size, at.y + 1.2, at.z + random() * 2 * size);
+      smoke.add({ position, velocity: new Vector3(random() * 1.5, 4 + Math.random() * 3, random() * 1.5).multiplyScalar(size), drag: 0.6, from: 1.1 * size, to: 3.2 * size, heat: 0.45 / Math.sqrt(size), light: lights.fire, smoke: 0.4, life: 1.1 + Math.random() * 0.9 });
+      if (size > 1) smoke.add({ position, velocity: new Vector3(...plume.drift).multiplyScalar(0.6 + Math.random() * 0.8), from: size, to: plume.spread * size * Math.random(), smoke: plume.density * Math.random(), life: plume.life });
     },
     wake(at, width) {
       const position = new Vector3(at.x, 0.2, at.z);

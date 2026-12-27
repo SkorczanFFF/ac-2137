@@ -2,14 +2,15 @@ import { guns } from '../config/guns.js';
 import { emit } from '../core/events.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
-import { hullGap, isFoe } from '../units/targets.js';
+import { flatDistance, hullGap, isFoe } from '../units/targets.js';
+import { grounded } from '../world/terrain.js';
 import { goals } from './goals.js';
 
 const surveyStep = 0.25;
 const praised = 4;
 
 export const createRules = (mission, battle) => {
-  const { units, objective, isDue, playerKills } = battle;
+  const { units, obstacles, objective, isDue, playerKills } = battle;
   const goal = goals[mission.goal.type](mission, battle);
   const victims = { key: 'victims', value: 0, total: mission.victims };
   const messages = [...mission.radio];
@@ -32,9 +33,23 @@ export const createRules = (mission, battle) => {
     if (hostile >= praised) say('radioGoodHit');
   };
 
-  const isUnderFire = unit => {
+  const blastsAt = aim => {
     const { blast, spread } = guns[state.gun];
-    return (unit.vehicle ? hullGap(unit, state.aim) : unit.position.distanceTo(state.aim)) < blast + spread;
+    const blasts = [{ at: aim, reach: blast + spread }];
+    const stores = new Set(obstacles.filter(({ alive, charge }) => alive && charge));
+    for (const { at, reach } of blasts) {
+      for (const store of stores) {
+        if (flatDistance(store, at) > reach + store.radius) continue;
+        stores.delete(store);
+        blasts.push({ at: grounded(store.x, store.z), reach: store.charge.blast });
+      }
+    }
+    return blasts;
+  };
+
+  const gapTo = (unit, at) => {
+    if (unit.vehicle) return hullGap(unit, at);
+    return unit.sheltered ? flatDistance(unit.house, at) - unit.house.radius : unit.position.distanceTo(at);
   };
 
   const spotThreats = () => {
@@ -59,7 +74,8 @@ export const createRules = (mission, battle) => {
       const due = messages.find(({ when }) => isDue(when));
       if (due && say(due.say)) messages.splice(messages.indexOf(due), 1);
       spotThreats();
-      state.danger = units.some(unit => unit.alive && unit.side !== 'hostile' && !unit.sheltered && isUnderFire(unit));
+      const blasts = blastsAt(state.aim);
+      state.danger = units.some(unit => unit.alive && unit.side !== 'hostile' && !unit.aboard && blasts.some(({ at, reach }) => gapTo(unit, at) < reach));
       goal.update();
       judge();
     },

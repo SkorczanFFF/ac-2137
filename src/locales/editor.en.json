@@ -156,7 +156,24 @@
     "depot": "Depot",
     "workshop": "Workshop",
     "warehouse": "Warehouse",
-    "container": "Container"
+    "container": "Container",
+    "block": "Office block",
+    "factory": "Factory",
+    "foundry": "Foundry",
+    "plant": "Hall with chimney",
+    "hangar": "Hangar",
+    "cooler": "Cooling tower",
+    "chimney": "Chimney",
+    "wellhead": "Burning well",
+    "tank": "Fuel tank",
+    "waterTower": "Water tower",
+    "bridge": "Bridge span",
+    "tent": "Tent",
+    "cactus": "Cactus",
+    "crag": "Crag",
+    "lorry": "Box truck",
+    "prisonLorry": "Prisoner truck",
+    "firetruck": "Fire engine"
   },
   "kind": {
     "hostile": "Hostile",
@@ -169,7 +186,10 @@
     "van": "Van",
     "technical": "Armed pickup",
     "speedboat": "Motorboat",
-    "ferry": "Ferry"
+    "ferry": "Ferry",
+    "firetruck": "Fire engine",
+    "hauler": "Enemy truck",
+    "prison": "Prisoner truck"
   },
   "order": {
     "guard": "Guards the place",
@@ -197,13 +217,18 @@
   },
   "goal": {
     "escort": "Bring the squad through",
-    "evacuation": "Evacuation by ferry"
+    "evacuation": "Civilian evacuation",
+    "defense": "Hold until time runs out",
+    "demolition": "Destroy the fuel tanks",
+    "intercept": "Stop the column"
   },
   "goalNumber": {
     "squad": "People who must survive",
-    "vehicles": "Vehicles that must arrive",
-    "civilians": "Civilians who must board",
-    "defenders": "Defenders who must survive"
+    "vehicles": "Vehicles that must survive",
+    "civilians": "Civilians who must get aboard",
+    "defenders": "Defenders who must survive",
+    "seconds": "Time (s)",
+    "escaped": "Escapes that lose the mission"
   },
   "escort": {
     "from": "Start (road metre)",
@@ -233,7 +258,7 @@
     "routeWithoutEscort": "A road trigger needs an escort.",
     "missingTrigger": "This order needs a trigger.",
     "needlessTrigger": "This order does not use a trigger.",
-    "noFerry": "This goal needs one ferry with a route, a gangway and a departure time.",
+    "noFerry": "This goal needs one transport with a route, a boarding point and a departure time.",
     "ashore": "This place must be on the water.",
     "narrow": "Darkest must be lower than brightest.",
     "foreignConvoy": "Only friendly vehicles can drive in the convoy.",
@@ -242,6 +267,7 @@
     "tooManyPeople": "Too many people, {max} at most.",
     "tooBigFile": "The file is too big, {max} MB at most.",
     "notJson": "This file cannot be read.",
-    "foreign": "This is not an AC-2137 mission file."
+    "foreign": "This is not an AC-2137 mission file.",
+    "noTargets": "This goal needs fuel tanks on the map."
   }
 }

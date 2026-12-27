@@ -216,7 +216,7 @@ const sections = {
     return [
       title(t('goalTitle')),
       choiceField(t('goalName'), goal.type, named('goal', Object.keys(goalNumbers)), setGoal),
-      ...Object.keys(goalNumbers[goal.type]).map(name => numberField(t(`goalNumber.${name}`), goal, name, limits.goal)),
+      ...Object.keys(goalNumbers[goal.type]).map(name => numberField(t(`goalNumber.${name}`), goal, name, limits.goal[name])),
       numberField(t('victims'), mission, 'victims', limits.victims),
       button(t(objective ? 'moveObjective' : 'addObjective'), placeObjective, { chosen: session.tool?.key === 'objective' }),
       title(t('escortTitle')),

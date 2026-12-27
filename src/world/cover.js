@@ -28,7 +28,7 @@ export const createCover = covers => {
   const isFree = (x, z, cover) => {
     for (const other of nearby({ x, z }, widest)) {
       if (other === cover) continue;
-      if (other.alive && Math.hypot(other.x - x, other.z - z) < other.radius) return false;
+      if (other.solid && Math.hypot(other.x - x, other.z - z) < other.radius) return false;
       const { user } = other;
       if (user?.alive && user.cover === other && Math.hypot(user.goal.x - x, user.goal.z - z) < tactics.personalSpace) return false;
     }

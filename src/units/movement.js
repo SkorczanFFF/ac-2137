@@ -53,7 +53,7 @@ export const advance = (person, pace, facing, field, dt) => {
   const { x: fromX, z: fromZ } = person.position;
   person.position.x += Math.sin(person.heading) * person.pace * dt;
   person.position.z += Math.cos(person.heading) * person.pace * dt;
-  for (const obstacle of field.obstacles) if (obstacle.alive) skirt(person.position, obstacle, obstacle.radius, person.heading, person.pace * dt);
+  for (const obstacle of field.obstacles) if (obstacle.solid) skirt(person.position, obstacle, obstacle.radius, person.heading, person.pace * dt);
   const space = person.squad ? tactics.personalSpace : tactics.crowdSpace;
   for (const mate of person.mates) {
     if (mate !== person && mate.alive && !mate.down && !mate.sheltered) pushOut(person.position, mate.position.x, mate.position.z, space);

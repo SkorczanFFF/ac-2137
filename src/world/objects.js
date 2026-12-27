@@ -75,7 +75,7 @@ export const createObjects = (scene, library, terrain, { seed, objects, vegetati
   const random = createRandom(seed);
   const obstacles = objects.map(object => {
     const box = library[object.model].near.boundingBox;
-    return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true };
+    return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, solid: !buildings[object.model]?.deck };
   });
   for (const [model, placements] of groupBy(obstacles, object => object.model)) place(scene, library[model], placements);
   const covers = [...obstacles];

@@ -156,7 +156,24 @@
     "depot": "Magazyn",
     "workshop": "Warsztat",
     "warehouse": "Hala portowa",
-    "container": "Kontener"
+    "container": "Kontener",
+    "block": "Biurowiec",
+    "factory": "Fabryka",
+    "foundry": "Odlewnia",
+    "plant": "Hala z kominem",
+    "hangar": "Hangar",
+    "cooler": "Chłodnia kominowa",
+    "chimney": "Komin",
+    "wellhead": "Płonący szyb",
+    "tank": "Zbiornik paliwa",
+    "waterTower": "Wieża ciśnień",
+    "bridge": "Przęsło mostu",
+    "tent": "Namiot",
+    "cactus": "Kaktus",
+    "crag": "Ostaniec",
+    "lorry": "Ciężarówka skrzyniowa",
+    "prisonLorry": "Ciężarówka z jeńcami",
+    "firetruck": "Wóz strażacki"
   },
   "kind": {
     "hostile": "Wróg",
@@ -169,7 +186,10 @@
     "van": "Furgonetka",
     "technical": "Uzbrojony pickup",
     "speedboat": "Motorówka",
-    "ferry": "Prom"
+    "ferry": "Prom",
+    "firetruck": "Wóz strażacki",
+    "hauler": "Wroga ciężarówka",
+    "prison": "Ciężarówka z jeńcami"
   },
   "order": {
     "guard": "Pilnuje miejsca",
@@ -197,13 +217,18 @@
   },
   "goal": {
     "escort": "Doprowadź oddział",
-    "evacuation": "Ewakuacja promem"
+    "evacuation": "Ewakuacja cywilów",
+    "defense": "Obrona do końca czasu",
+    "demolition": "Zniszczenie zbiorników",
+    "intercept": "Zatrzymanie kolumny"
   },
   "goalNumber": {
     "squad": "Tylu ludzi musi przeżyć",
-    "vehicles": "Tyle pojazdów musi dojechać",
-    "civilians": "Tylu cywilów musi wejść na prom",
-    "defenders": "Tylu obrońców musi przeżyć"
+    "vehicles": "Tyle pojazdów musi przetrwać",
+    "civilians": "Tylu cywilów musi wsiąść",
+    "defenders": "Tylu obrońców musi przeżyć",
+    "seconds": "Czas (s)",
+    "escaped": "Tyle ucieczek oznacza porażkę"
   },
   "escort": {
     "from": "Start (metr drogi)",
@@ -233,7 +258,7 @@
     "routeWithoutEscort": "Wyzwalacz z drogi wymaga eskorty.",
     "missingTrigger": "Ten rozkaz potrzebuje wyzwalacza.",
     "needlessTrigger": "Ten rozkaz nie używa wyzwalacza.",
-    "noFerry": "Ten cel wymaga jednego promu z trasą, trapem i czasem odpłynięcia.",
+    "noFerry": "Ten cel wymaga jednego transportu z trasą, miejscem wsiadania i czasem odjazdu.",
     "ashore": "To miejsce musi leżeć na wodzie.",
     "narrow": "Najciemniejsze musi być mniejsze od najjaśniejszego.",
     "foreignConvoy": "W kolumnie mogą jechać tylko swoje pojazdy.",
@@ -242,6 +267,7 @@
     "tooManyPeople": "Za dużo ludzi, najwyżej {max}.",
     "tooBigFile": "Plik jest za duży, najwyżej {max} MB.",
     "notJson": "Tego pliku nie da się odczytać.",
-    "foreign": "To nie jest plik misji AC-2137."
+    "foreign": "To nie jest plik misji AC-2137.",
+    "noTargets": "Ten cel wymaga zbiorników paliwa na mapie."
   }
 }

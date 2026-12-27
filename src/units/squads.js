@@ -16,6 +16,8 @@ const report = (squad, key) => { if (squad.voice) say(key); };
 const foesOf = (squad, field) => field.units.filter(unit => isFoe(squad.side, unit));
 const gapTo = (squad, position) => squad.members.reduce((least, member) => member.alive ? Math.min(least, flatDistance(member.position, position)) : least, Infinity);
 
+const sees = (squad, { position }, obstacles) => squad.members.some(member => member.alive && flatDistance(member.position, position) < tactics.contactRange && !isBlocked(member.position, position, obstacles));
+
 const goOpen = (person, near) => {
   person.cover = null;
   person.goal.copy(isWater(near.x, near.z) ? person.position : near);
@@ -107,8 +109,8 @@ const helpWounded = (squad, field, threat, dt) => {
 
 const reactToContact = (squad, field, dt) => {
   const foes = foesOf(squad, field)
+    .filter(unit => sees(squad, unit, field.obstacles))
     .map(unit => ({ unit, gap: gapTo(squad, unit.position) }))
-    .filter(({ gap }) => gap < tactics.contactRange)
     .sort((a, b) => a.gap - b.gap)
     .map(({ unit }) => unit);
   if (!foes.length) {

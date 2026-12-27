@@ -19,8 +19,10 @@ const warmth = {
   ground: ({ y }) => 1 - y,
   stern: ({ y, front }) => smooth(0.3, 0.45, -front) * smooth(0.2, 0.45, y),
   funnel: ({ y, front }) => (1 - smooth(0.2, 0.26, Math.abs(front))) * (smooth(0.45, 0.55, y) * 0.15 + smooth(0.62, 0.76, y) * (1 - smooth(0.88, 0.92, y)) * 0.85),
+  top: ({ y }) => y,
   engine: ({ node, y, front }) => node.startsWith('wheel') ? 0.3 : smooth(0.15, 0.42, front) * (1 - smooth(0.55, 0.8, y)) + 0.04,
 };
+warmth.crowd = spot => Math.max(warmth.engine(spot), smooth(0.05, 0.2, -spot.front) * smooth(0.35, 0.6, spot.y) * 0.3);
 
 const collect = document => document.getRoot().listNodes().filter(node => node.getMesh()).flatMap(node => {
   const m = node.getWorldMatrix();
@@ -34,7 +36,7 @@ const collect = document => document.getRoot().listNodes().filter(node => node.g
   });
 });
 
-const prepare = (document, { fit, warm }) => {
+const prepare = (document, { fit, warm, sunk = 0 }) => {
   const corners = collect(document);
   const min = [0, 1, 2].map(k => corners.reduce((n, c) => Math.min(n, c.at[k]), Infinity));
   const max = [0, 1, 2].map(k => corners.reduce((n, c) => Math.max(n, c.at[k]), -Infinity));
@@ -46,7 +48,7 @@ const prepare = (document, { fit, warm }) => {
   const heats = [];
   const known = new Map();
   const indices = corners.map(({ node, at }) => {
-    const point = [(at[0] - (min[0] + max[0]) / 2) * scale * direction, (at[1] - min[1]) * scale, (at[2] - (min[2] + max[2]) / 2) * scale * direction];
+    const point = [(at[0] - (min[0] + max[0]) / 2) * scale * direction, (at[1] - min[1]) * scale - sunk, (at[2] - (min[2] + max[2]) / 2) * scale * direction];
     const key = point.map(v => v.toFixed(3)).join();
     if (!known.has(key)) {
       known.set(key, heats.length);

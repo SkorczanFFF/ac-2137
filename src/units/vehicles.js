@@ -46,9 +46,11 @@ const commission = ({ kind, offset, when, road, ...spec }, { x, z, heading = 0 }
 export const createVehicles = (scene, library, mission, field) => {
   const { physics, effects, units, route, roads, objective } = field;
   const list = mission.vehicles.map(spec => {
-    if (spec.at) return commission(spec, { x: spec.at[0], z: spec.at[1], heading: spec.turn }, 0, library);
-    const along = mission.escort.from + spec.offset;
-    return commission(spec, route.at(along, tactics.convoy.lane), along, library);
+    const [x, z] = spec.at ?? [];
+    const road = spec.at ? !kinds[spec.kind].arms && roads[spec.road] : route;
+    if (!road) return commission(spec, { x, z, heading: spec.turn }, 0, library);
+    const along = spec.at ? road.nearest({ x, z }).along : mission.escort.from + spec.offset;
+    return commission(spec, road.at(along, tactics.convoy.lane), along, library);
   });
   const fleets = [...groupBy(list, vehicle => vehicle.model)].map(([model, members]) => {
     const { near, far, detail } = library[model];
@@ -59,17 +61,35 @@ export const createVehicles = (scene, library, mission, field) => {
     addLod(mesh, near, far, detail);
     return { mesh, members };
   });
-  const driveConvoy = (vehicle, dt) => {
-    const { lane, detour, lookAhead, wreckGap, speed } = tactics.convoy;
-    const gap = objective.anchor + vehicle.offset - (objective.contact ? tactics.backOff : 0) - vehicle.along;
-    const ahead = route.at(vehicle.along + Math.sign(gap) * lookAhead);
-    const wrecked = list.some(other => !other.alive && flatDistance(other.position, ahead) < wreckGap);
-    vehicle.pace = MathUtils.damp(vehicle.pace, MathUtils.clamp(gap * 0.6, ...speed), 2, dt);
-    vehicle.lane = MathUtils.damp(vehicle.lane, wrecked ? detour : lane, Math.abs(vehicle.pace) * 0.25, dt);
+  const follow = (vehicle, road, pace, wrecked, dt) => {
+    vehicle.pace = MathUtils.damp(vehicle.pace, pace, 2, dt);
+    vehicle.lane = MathUtils.damp(vehicle.lane, wrecked ? tactics.convoy.detour : tactics.convoy.lane, Math.abs(vehicle.pace) * 0.25, dt);
     vehicle.along += vehicle.pace * dt;
-    const { x, z, heading } = route.at(vehicle.along, vehicle.lane);
+    const { x, z, heading } = road.at(vehicle.along, vehicle.lane);
     vehicle.position.set(x, 0, z);
     turnTo(vehicle, heading, dt * 4);
+  };
+
+  const inTheWay = (vehicle, road, direction) => {
+    const ahead = road.at(vehicle.along + direction * tactics.convoy.lookAhead);
+    return list.filter(other => other !== vehicle && !other.escaped && flatDistance(other.position, ahead) < tactics.convoy.wreckGap);
+  };
+
+  const driveConvoy = (vehicle, dt) => {
+    const gap = objective.anchor + vehicle.offset - (objective.contact ? tactics.backOff : 0) - vehicle.along;
+    const wrecked = inTheWay(vehicle, route, Math.sign(gap)).some(other => !other.alive);
+    follow(vehicle, route, MathUtils.clamp(gap * 0.6, ...tactics.convoy.speed), wrecked, dt);
+  };
+
+  const haul = (vehicle, dt) => {
+    const road = roads[vehicle.road];
+    const barriers = inTheWay(vehicle, road, 1);
+    const leads = other => other.alive && other.road === vehicle.road && other.along > vehicle.along;
+    const held = barriers.some(other => leads(other) || !other.alive && other.deadFor < tactics.convoy.clearing);
+    follow(vehicle, road, held ? 0 : vehicle.speed, barriers.some(other => !leads(other)), dt);
+    if (vehicle.along < road.length) return;
+    vehicle.escaped = true;
+    vehicle.squad.awake = false;
   };
 
   const choosePosition = (vehicle, { standoff, bearing: spread, reposition }) => {
@@ -93,7 +113,7 @@ export const createVehicles = (scene, library, mission, field) => {
     if (vehicle.pace > 0.3) turnTo(vehicle, course, dt * vehicle.pace * 0.22);
     vehicle.position.x += Math.sin(vehicle.heading) * vehicle.pace * dt;
     vehicle.position.z += Math.cos(vehicle.heading) * vehicle.pace * dt;
-    for (const obstacle of field.obstacles) if (obstacle.alive) skirt(vehicle.position, obstacle, obstacle.radius + clearance, vehicle.heading, vehicle.pace * dt);
+    for (const obstacle of field.obstacles) if (obstacle.solid || !obstacle.alive) skirt(vehicle.position, obstacle, obstacle.radius + clearance, vehicle.heading, vehicle.pace * dt);
     keepAshore(vehicle.position, fromX, fromZ);
   };
 
@@ -127,7 +147,7 @@ export const createVehicles = (scene, library, mission, field) => {
   };
 
   const alert = vehicle => {
-    if (isAwake(vehicle) || !field.isDue(vehicle.squad.when)) return;
+    if (isAwake(vehicle) || vehicle.escaped || !field.isDue(vehicle.squad.when)) return;
     vehicle.squad.awake = true;
     if (vehicle.alarm) say(vehicle.alarm);
   };
@@ -189,7 +209,7 @@ export const createVehicles = (scene, library, mission, field) => {
         alert(vehicle);
         if (vehicle.convoy) driveConvoy(vehicle, dt);
         else if (vehicle.path) sail(vehicle, dt);
-        else if (vehicle.arms && isAwake(vehicle)) hunt(vehicle, dt);
+        else if (isAwake(vehicle) && (vehicle.arms || roads[vehicle.road])) (vehicle.arms ? hunt : haul)(vehicle, dt);
         settle(vehicle);
         blink(vehicle, dt);
         if (vehicle.afloat) (vehicle.health < vehicle.strength / 2 ? smoulder : trail)(vehicle, dt);

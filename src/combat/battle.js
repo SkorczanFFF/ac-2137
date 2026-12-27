@@ -34,9 +34,14 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
     effects.explode(at, charge.blast);
     emit('exploded', { at, blast: charge.blast });
     trees.fell(at, charge);
-    const people = [...crowd.blast(at, charge), ...crowd.bury(buildings.blast(at, charge), charge.push)];
+    const fallen = buildings.blast(at, charge);
+    const people = [...crowd.blast(at, charge), ...crowd.bury(fallen, charge.push)];
     const destroyed = vehicles.blast(at, charge);
-    return [...people, ...destroyed, ...destroyed.flatMap(vehicle => detonate(vehicle.position, vehicleCharge))];
+    return [
+      ...people, ...destroyed,
+      ...destroyed.flatMap(vehicle => detonate(vehicle.position, vehicleCharge)),
+      ...fallen.filter(building => building.charge).flatMap(({ x, z, charge: stored }) => detonate(grounded(x, z), stored)),
+    ];
   };
   field.fire = createFirefight(tracers, effects, (foe, damage, origin) => {
     if (!foe.vehicle) crowd.shoot(foe, origin);
@@ -47,7 +52,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   field.ferry = vehicles.list.find(vehicle => vehicle.path);
   const crowd = createPeople(scene, roster, field);
   field.units.push(...crowd.list, ...vehicles.list);
-  const battle = { units: field.units, objective, isDue, squads: roster.squads, people: crowd, vehicles, ferry: field.ferry, playerKills: [] };
+  const battle = { units: field.units, objective, isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
   const weapons = createWeapons(state, camera, tracers, (from, to, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
     battle.playerKills.push(...detonate(buildings.intercept(from, to), gun));

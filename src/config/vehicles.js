@@ -1,11 +1,14 @@
 export const vehicles = {
-  truck: { model: 'truck', side: 'friendly', health: 260, strobe: 1.1 },
-  ambulance: { model: 'ambulance', side: 'friendly', health: 220, strobe: 1.1 },
-  van: { model: 'van', side: 'friendly', health: 180, strobe: 1.1 },
+  truck: { model: 'truck', side: 'friendly', health: 260, speed: 7, strobe: 1.1 },
+  firetruck: { model: 'firetruck', side: 'friendly', health: 320, speed: 7, strobe: 1.1 },
+  ambulance: { model: 'ambulance', side: 'friendly', health: 220, speed: 9, strobe: 1.1 },
+  van: { model: 'van', side: 'friendly', health: 180, speed: 9, strobe: 1.1 },
   technical: {
     model: 'flatbed', side: 'hostile', health: 90, speed: 9, alarm: 'radioTechnical',
     arms: { range: 130, interval: 0.14, burst: 9, pause: 2.4, damage: 2.2, muzzle: 2.2, accuracy: { person: 0.02, vehicle: 0.4 } },
   },
+  hauler: { model: 'lorry', side: 'hostile', health: 150, speed: 8 },
+  prison: { model: 'prisonLorry', side: 'neutral', health: 150, speed: 8 },
   speedboat: {
     model: 'speedboat', side: 'hostile', health: 80, speed: 14, alarm: 'radioBoats', afloat: true, draft: 0.5,
     arms: { range: 140, interval: 0.14, burst: 8, pause: 2.8, damage: 2.2, muzzle: 2.4, accuracy: { person: 0.014, vehicle: 0.35 } },
