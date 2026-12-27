@@ -37,12 +37,12 @@ updateHud          napisy i przyciski, tylko to, co się zmieniło
 | `people.js` | budowa ciała, rodzaje ludzi, ich broń i tempo |
 | `vehicles.js` | pojazdy, łodzie, prom i wraki |
 | `tactics.js` | cała taktyka: odległości, czasy, progi odwrotu, konwój, łodzie |
-| `destruction.js` | wytrzymałość budynków, gruz, padanie drzew |
+| `destruction.js` | wytrzymałość budynków, gruz, kratery i ich stygnięcie, padanie drzew |
 | `assets.js` | modele: plik źródłowy, rozmiar, liczba trójkątów, temperatura, jasność |
 | `goals.js` | rodzaje celów misji i ich liczby startowe |
 | `modes.js` | tryb zręcznościowy i realistyczny |
 | `quality.js` | jakość niska i wysoka |
-| `scene.js` | zakres temperatur, lot, zoom |
+| `scene.js` | zakres temperatur, kolejność warstw na ziemi, lot, zoom |
 | `sound.js` | przepisy na dźwięki i poziomy głośności |
 
 ### `core`: wspólne podstawy
@@ -70,6 +70,7 @@ updateHud          napisy i przyciski, tylko to, co się zmieniło
 | `objects.js` | stawia budynki i sadzi rośliny |
 | `cover.js` | wyszukuje wolne osłony dla ludzi |
 | `buildings.js`, `rubble.js`, `trees.js` | zniszczenia |
+| `craters.js` | leje po pociskach: kształt, odsłonięta ziemia i ciepło, które stygnie |
 
 ### `units`: ludzie i pojazdy
 
@@ -135,6 +136,7 @@ Scena powstaje w małym obrazie, w którym czerwień oznacza temperaturę, ziele
 ## Wydajność
 
 - Obiekty jednego rodzaju rysują się razem (InstancedMesh).
+- Kratery liczy shader z chwili trafienia, więc stygną bez pracy procesora. Małe i duże mają osobne pule, żeby seria 25 mm nie kasowała lejów po 105 mm.
 - Teren jest podzielony na kafle, a rośliny i budynki na sektory. Poza kadrem nie są rysowane.
 - Każdy model ma dwie dokładności, a wybór zależy od rozmiaru na ekranie.
 - Jakość niska zmienia tylko wygląd. Zasady walki i liczba ludzi są te same.

@@ -5,6 +5,7 @@ import { createPeople } from '../units/people.js';
 import { createRoster } from '../units/roster.js';
 import { createVehicles } from '../units/vehicles.js';
 import { createBuildings } from '../world/buildings.js';
+import { createCraters } from '../world/craters.js';
 import { createRubble } from '../world/rubble.js';
 import { grounded } from '../world/terrain.js';
 import { createTrees } from '../world/trees.js';
@@ -15,7 +16,8 @@ import { createWeapons } from './weapons.js';
 
 const impactShake = 0.4;
 
-export const createBattle = ({ state, scene, camera, library, map, terrain, obstacles, cover, physics }, mission) => {
+export const createBattle = ({ state, scene, camera, library, map, terrain, ground, obstacles, cover, physics }, mission) => {
+  const craters = createCraters(scene, map.climate, ground.clock);
   const effects = createEffects(scene);
   const tracers = createTracers(scene);
   const buildings = createBuildings(obstacles, createRubble(scene, physics, map.climate), effects);
@@ -28,6 +30,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, obst
   const field = { units: [], obstacles, cover, physics, effects, climate: map.climate, route, roads, objective, isDue };
 
   const detonate = (at, charge) => {
+    craters.dig(at, charge.blast);
     effects.explode(at, charge.blast);
     emit('exploded', { at, blast: charge.blast });
     trees.fell(at, charge);

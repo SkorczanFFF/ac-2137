@@ -1,4 +1,5 @@
 import { Box3, BufferAttribute, BufferGeometry, Group, Mesh, PlaneGeometry, Sphere, Vector3 } from 'three';
+import { groundOrder } from '../config/scene.js';
 import { heightAt } from './terrain.js';
 import { surfaceMaterial } from './surface.js';
 
@@ -51,19 +52,16 @@ const createRoad = ({ samples, length, at }, width, { road, contrast, albedo }) 
   });
   const geometry = new BufferGeometry().setIndex(indices);
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  geometry.setAttribute('across', new BufferAttribute(new Float32Array(sides), 1));
+  geometry.setAttribute('vertex_side', new BufferAttribute(new Float32Array(sides), 1));
   geometry.computeVertexNormals();
-  return new Mesh(geometry, surfaceMaterial({
-    across: true,
-    transparent: true,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
+  const mesh = new Mesh(geometry, surfaceMaterial({
+    inputs: { side: 'float' },
     celsius: `${road.toFixed(1)} + ${contrast.toFixed(2)} * (fine * 0.5 + 1.6 * smoothstep(0.7, 0.2, abs(abs(side) - 1.4)))`,
     albedo: `${albedo.road.toFixed(3)} * (1.0 + fine * 0.05 - 0.3 * smoothstep(0.7, 0.2, abs(abs(side) - 1.4)))`,
     alpha: `smoothstep(${edge.toFixed(2)}, ${(edge - 2).toFixed(2)}, abs(side) + grain(at / 5.0))`,
   }));
+  mesh.renderOrder = groundOrder.road;
+  return mesh;
 };
 
 const createSea = (size, { water, contrast, albedo }, clock) => {

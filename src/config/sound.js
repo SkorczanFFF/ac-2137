@@ -69,7 +69,7 @@ export const engines = {
 
 export const air = { speed: 340, longestDelay: 0.6, reference: 1500, loudest: 1.6 };
 
-export const explosion = { heavy: 3, loudness: 0.6, pitch: 0.35 };
+export const explosion = { loudness: 0.6, pitch: 0.35 };
 
 export const master = {
   sampleRate: 44100,

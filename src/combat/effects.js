@@ -1,4 +1,5 @@
 import { AdditiveBlending, BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
+import { heavyBlast } from '../config/destruction.js';
 import { lights } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { showInstances } from '../render/visibility.js';
@@ -70,7 +71,7 @@ const createPool = (scene, geometry, material, size) => {
   };
 };
 
-const scarGeometry = () => {
+const shockGeometry = () => {
   const geometry = new CircleGeometry(1, 18).rotateX(-Math.PI / 2);
   const colors = new Float32Array(geometry.attributes.position.count * 3);
   colors.fill(1, 0, 3);
@@ -80,7 +81,7 @@ const scarGeometry = () => {
 export const createEffects = scene => {
   const puffs = createPool(scene, new IcosahedronGeometry(1, 1), glow(), quality.puffs);
   const smoke = createPool(scene, new PlaneGeometry(2, 2), softMaterial(), quality.puffs);
-  const scars = createPool(scene, scarGeometry(), glow({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 120);
+  const shocks = createPool(scene, shockGeometry(), glow({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 12);
   const random = () => Math.random() - 0.5;
 
   return {
@@ -101,16 +102,14 @@ export const createEffects = scene => {
         const velocity = new Vector3(random(), 0.25 + Math.random() * 0.7, random()).multiplyScalar(10 + radius * 3.2);
         puffs.add({ position, velocity, fall: 12, drag: 0.5, from: 0.12 + radius * 0.02, to: 0.05, heat: 1, light: lights.spark, life: 0.6 + Math.random() * (0.6 + radius * 0.08) });
       }
-      const quaternion = new Quaternion().setFromUnitVectors(up, normalAt(at.x, at.z));
-      const ground = new Vector3(at.x, heightAt(at.x, at.z) + 0.15, at.z);
-      if (radius > 5) {
-        scars.add({ position: ground.clone().setY(ground.y + radius * 0.06), quaternion, from: radius * 1.3, to: radius * 1.8, light: 1.8, life: 0.6 });
+      if (radius > heavyBlast) {
+        const ground = new Vector3(at.x, heightAt(at.x, at.z) + 0.15 + radius * 0.06, at.z);
+        shocks.add({ position: ground, quaternion: new Quaternion().setFromUnitVectors(up, normalAt(at.x, at.z)), from: radius * 1.3, to: radius * 1.8, light: 1.8, life: 0.6 });
         for (let i = 0; i < 2 + radius / 4; i++) {
           const velocity = new Vector3(random() * 2, 0.5 + Math.random(), random() * 2).multiplyScalar(radius * 0.4);
           smoke.add({ position, velocity, drag: 0.9, from: radius * 0.4, to: radius * 1.1, smoke: 2, life: 4 + Math.random() * radius * 0.4 });
         }
       }
-      scars.add({ position: ground, quaternion, from: radius * 0.28, to: radius * 0.34, heat: 0.26, life: 10 + radius * 2 });
     },
     dust(at, radius) {
       for (let i = 0; i < 6 + radius; i++) {
@@ -131,12 +130,12 @@ export const createEffects = scene => {
     update(dt) {
       puffs.update(dt);
       smoke.update(dt);
-      scars.update(dt);
+      shocks.update(dt);
     },
     draw() {
       puffs.draw();
       smoke.draw();
-      scars.draw();
+      shocks.draw();
     },
   };
 };

@@ -1,3 +1,4 @@
+import { heavyBlast } from '../config/destruction.js';
 import { guns } from '../config/guns.js';
 import { air, explosion, master, reloadPitch } from '../config/sound.js';
 import { on } from '../core/events.js';
@@ -42,7 +43,7 @@ export const createSound = async state => {
   on('exploded', ({ at, blast }) => {
     const size = blast / guns.g105.blast;
     const heard = hear(at);
-    play(blast < explosion.heavy ? 'pop' : 'blast', { ...heard, gain: heard.gain * size ** explosion.loudness, pitch: size ** -explosion.pitch });
+    play(blast < heavyBlast ? 'pop' : 'blast', { ...heard, gain: heard.gain * size ** explosion.loudness, pitch: size ** -explosion.pitch });
   });
   on('radio', () => {
     line.forEach(voice => voice?.stop());
