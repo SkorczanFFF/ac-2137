@@ -6,7 +6,7 @@ import { say } from '../core/radio.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { modelMaterial } from '../world/library.js';
 import { grounded, heightAt, normalAt } from '../world/terrain.js';
-import { findFoe, flatDistance, isAwake, isBlocked, turnTo } from './targets.js';
+import { between, findFoe, flatDistance, isAwake, isBlocked, turnTo } from './targets.js';
 
 const up = new Vector3(0, 1, 0);
 const one = new Vector3(1, 1, 1);
@@ -20,12 +20,9 @@ const settle = vehicle => {
   vehicle.quaternion.setFromUnitVectors(up, normalAt(vehicle.position.x, vehicle.position.z)).multiply(turn.setFromAxisAngle(up, vehicle.heading));
 };
 
-const cruiseLane = 0.6;
-const standoff = 0.62;
-
 const commission = ({ kind, offset, when }, { x, z, heading = 0 }, along) => {
   const vehicle = {
-    ...kinds[kind], kind, vehicle: true, convoy: offset !== undefined, offset, along, lane: cruiseLane,
+    ...kinds[kind], kind, vehicle: true, convoy: offset !== undefined, offset, along, lane: tactics.convoy.lane,
     squad: { awake: !when, when }, goal: new Vector3(), reposition: 0,
     position: grounded(x, z), quaternion: new Quaternion(), heading,
     pace: 0, wait: Math.random(), left: 0, decide: 0, foe: null, alive: true, deadFor: 0, blink: Math.random(), smoke: 0,
@@ -39,7 +36,7 @@ export const createVehicles = (scene, library, mission, field) => {
   const list = mission.vehicles.map(spec => {
     if (spec.at) return commission(spec, { x: spec.at[0], z: spec.at[1] });
     const along = mission.escort.from + spec.offset;
-    return commission(spec, route.at(along, cruiseLane), along);
+    return commission(spec, route.at(along, tactics.convoy.lane), along);
   });
   const extents = Object.fromEntries(list.map(({ model }) => [model, library[model].near.boundingBox.getSize(new Vector3())]));
   const fleets = [...Map.groupBy(list, vehicle => vehicle.model)].map(([model, members]) => {
@@ -52,11 +49,12 @@ export const createVehicles = (scene, library, mission, field) => {
     return { mesh, members };
   });
   const driveConvoy = (vehicle, dt) => {
+    const { lane, detour, lookAhead, wreckGap, speed } = tactics.convoy;
     const gap = objective.anchor + vehicle.offset - (objective.contact ? tactics.backOff : 0) - vehicle.along;
-    const ahead = route.at(vehicle.along + Math.sign(gap) * 7);
-    const wrecked = list.some(other => !other.alive && flatDistance(other.position, ahead) < 9);
-    vehicle.pace = MathUtils.damp(vehicle.pace, MathUtils.clamp(gap * 0.6, -3, 5), 2, dt);
-    vehicle.lane = MathUtils.damp(vehicle.lane, wrecked ? -4.5 : cruiseLane, Math.abs(vehicle.pace) * 0.25, dt);
+    const ahead = route.at(vehicle.along + Math.sign(gap) * lookAhead);
+    const wrecked = list.some(other => !other.alive && flatDistance(other.position, ahead) < wreckGap);
+    vehicle.pace = MathUtils.damp(vehicle.pace, MathUtils.clamp(gap * 0.6, ...speed), 2, dt);
+    vehicle.lane = MathUtils.damp(vehicle.lane, wrecked ? detour : lane, Math.abs(vehicle.pace) * 0.25, dt);
     vehicle.along += vehicle.pace * dt;
     const { x, z, heading } = route.at(vehicle.along, vehicle.lane);
     vehicle.position.set(x, 0, z);
@@ -64,10 +62,11 @@ export const createVehicles = (scene, library, mission, field) => {
   };
 
   const choosePosition = vehicle => {
-    const bearing = Math.atan2(vehicle.position.x - vehicle.foe.position.x, vehicle.position.z - vehicle.foe.position.z) + (Math.random() - 0.5) * 1.6;
+    const { standoff, bearing: spread, reposition } = tactics.technical;
+    const bearing = Math.atan2(vehicle.position.x - vehicle.foe.position.x, vehicle.position.z - vehicle.foe.position.z) + (Math.random() - 0.5) * spread;
     const distance = vehicle.arms.range * standoff;
     vehicle.goal.set(Math.sin(bearing), 0, Math.cos(bearing)).multiplyScalar(distance).add(vehicle.foe.position);
-    vehicle.reposition = 7 + Math.random() * 6;
+    vehicle.reposition = between(reposition);
   };
 
   const hunt = (vehicle, dt) => {
@@ -75,7 +74,7 @@ export const createVehicles = (scene, library, mission, field) => {
     vehicle.reposition -= dt;
     if (vehicle.decide <= 0 || !vehicle.foe?.alive) {
       vehicle.decide = 1;
-      vehicle.foe = findFoe(vehicle, units, 500);
+      vehicle.foe = findFoe(vehicle, units, tactics.technical.sight);
     }
     if (!vehicle.foe) return;
     if (vehicle.reposition <= 0) choosePosition(vehicle);

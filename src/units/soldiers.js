@@ -4,9 +4,6 @@ import { tactics } from '../config/tactics.js';
 import { advance, headingTo, holdPosture } from './movement.js';
 import { findFoe, flatDistance, isAwake } from './targets.js';
 
-const limpPace = 2.4;
-const jogPace = 2.9;
-
 const lookForFoe = (person, arms, field, dt) => {
   person.decide -= dt;
   if (person.decide > 0 && person.foe?.alive && !person.foe.down) return;
@@ -15,9 +12,9 @@ const lookForFoe = (person, arms, field, dt) => {
 };
 
 const paceFor = (person, { walk, run }, distance) => {
-  const top = person.limping ? limpPace : run;
+  const top = person.limping ? tactics.pace.limp : run;
   if (person.task === 'march') return distance < 1 ? 0 : MathUtils.clamp(0.9 + distance * 0.4, 0, top);
-  if (person.task === 'advance') return Math.min(top, jogPace);
+  if (person.task === 'advance') return Math.min(top, tactics.pace.jog);
   return person.task === 'guard' ? walk : top;
 };
 

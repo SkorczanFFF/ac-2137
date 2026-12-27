@@ -35,4 +35,7 @@ export const tactics = {
   civilianAlarm: 120,
   shelterTime: [20, 40],
   backOff: 25,
+  pace: { limp: 2.4, jog: 2.9 },
+  convoy: { lane: 0.6, detour: -4.5, lookAhead: 7, wreckGap: 9, speed: [-3, 5] },
+  technical: { sight: 500, standoff: 0.62, bearing: 1.6, reposition: [7, 13] },
 };
