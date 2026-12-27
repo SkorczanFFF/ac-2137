@@ -46,6 +46,7 @@
   "lostFerry": "Transport cywilów został zniszczony.",
   "lostDefenders": "Zginęło zbyt wielu obrońców.",
   "lostCivilians": "Za mało cywilów weszło na pokład.",
+  "lostBridge": "Most runął, zanim przeszli cywile.",
   "targets": "ZBIORNIKI",
   "stopped": "ZATRZYMANE",
   "escaped": "UCIEKŁO",
@@ -99,6 +100,12 @@
   "radioWestPlain": "Dwa silniki na zachodzie! Jadą prosto na nas przez otwartą równinę!",
   "radioRocks": "Kolejne skały na południe od szlaku. Obejrzyjcie je, zanim podejdziemy!",
   "radioStrip": "Widzimy lądowisko! Przy obozie po północnej stronie ktoś się czai, ostrożnie z ogniem!",
+  "radioCrossing": "Ludzie idą ze wsi przez most do ciężarówki. Odjeżdża za osiem minut, osłaniajcie ich!",
+  "radioCrossingWest": "Idą na wieś z zachodu, główną drogą i leśną! Zatrzymajcie ich przed domami!",
+  "radioCrossingHold": "Most jest nam jeszcze potrzebny, wciąż idą nim ludzie! Uważajcie, gdzie strzelacie!",
+  "radioCrossingRiver": "Kolumna idzie do mostu wzdłuż rzeki, z północy i południa! Zniszczcie most, gdy ludzie przejdą!",
+  "radioCrossingNow": "Zaraz wjadą na most! Jeśli jeszcze stoi i nikt po nim nie idzie, zniszczcie go teraz!",
+  "radioCrossingTrail": "Idą też naszym brzegiem, szlakiem z północnego wschodu! Chcą dopaść ciężarówkę!",
   "infrared": "TERMOWIZJA",
   "television": "TELEWIZJA NOCNA",
   "wind": "WIATR",
@@ -215,6 +222,11 @@
       "name": "Stacja Biel",
       "place": "Równina Szronna, polarna noc",
       "briefing": "Stacja badawcza ma na lodzie dwa posterunki, ponad czterysta metrów od siebie, a wróg uderza na oba. Ludzie i silniki świecą tu z daleka, ale pomożesz tylko jednym naraz. Nie strzelaj na oślep do budynków, bo kryją się w nich badacze. Strata całego posterunku grozi porażką."
+    },
+    "crossing": {
+      "name": "Przeprawa",
+      "place": "Wąwóz Olszyna, noc po deszczu",
+      "briefing": "Mieszkańcy wsi uciekają jedynym mostem do ciężarówki na drugim brzegu. Idzie za nimi coraz większa kolumna i straż jej nie zatrzyma. Most można zniszczyć: za wcześnie odetniesz ludzi, za późno wróg dojedzie do ciężarówki. Zrób to, gdy przejdą ostatni mieszkańcy."
     },
     "local": {
       "name": "Własna misja",

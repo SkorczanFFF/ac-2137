@@ -1,7 +1,7 @@
 import { localId, readLocal } from '../core/local.js';
 
 const files = import.meta.glob('./*.json', { import: 'default' });
-const campaign = ['pass', 'port', 'delta', 'saltpan', 'well', 'works', 'station'];
+const campaign = ['pass', 'port', 'delta', 'saltpan', 'well', 'works', 'station', 'crossing'];
 export const [templateId] = campaign;
 const place = id => campaign.includes(id) ? campaign.indexOf(id) : campaign.length;
 

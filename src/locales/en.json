@@ -46,6 +46,7 @@
   "lostFerry": "The civilian transport was destroyed.",
   "lostDefenders": "Too many defenders were killed.",
   "lostCivilians": "Too few civilians made it aboard.",
+  "lostBridge": "The bridge fell before the civilians got across.",
   "targets": "TANKS",
   "stopped": "STOPPED",
   "escaped": "ESCAPED",
@@ -99,6 +100,12 @@
   "radioWestPlain": "Two engines in the west! They are coming straight at us across the open plain!",
   "radioRocks": "More rocks south of the trail. Look them over before we get close!",
   "radioStrip": "We can see the airstrip! Someone is lurking by the camp on the north side, be careful with your fire!",
+  "radioCrossing": "People are walking from the village over the bridge to the truck. It leaves in eight minutes, cover them!",
+  "radioCrossingWest": "They are coming at the village from the west, by the main road and the forest road! Stop them before the houses!",
+  "radioCrossingHold": "We still need the bridge, people are walking over it! Watch where you shoot!",
+  "radioCrossingRiver": "A column is heading for the bridge along the river, from north and south! Destroy the bridge once people are across!",
+  "radioCrossingNow": "They are about to drive onto the bridge! If it still stands and nobody is on it, destroy it now!",
+  "radioCrossingTrail": "They are on our bank too, on the trail from the north-east! They want the truck!",
   "infrared": "INFRARED",
   "television": "NIGHT TV",
   "wind": "WIND",
@@ -215,6 +222,11 @@
       "name": "Station White",
       "place": "Szronna Plain, polar night",
       "briefing": "A research station holds two posts on the ice, over four hundred metres apart, and the enemy is after both. People and engines glow from far away, but you can only help one post at a time. Do not fire blindly at buildings, researchers hide inside. Losing a whole post could end the mission."
+    },
+    "crossing": {
+      "name": "The Crossing",
+      "place": "Olszyna Gorge, night after rain",
+      "briefing": "Villagers are fleeing over the only bridge to a truck on the far bank. A growing enemy column follows, and the guards cannot stop it. You can destroy the bridge: too early and people are cut off, too late and the enemy reaches the truck. Do it once the last villagers are across."
     },
     "local": {
       "name": "Custom mission",

@@ -32,9 +32,12 @@ export const goals = {
     };
   },
 
-  evacuation({ goal }, { ferry, people }) {
+  evacuation({ goal }, { ferry, people, obstacles }) {
     const guards = friendly(people);
     const passengers = people.list.filter(person => person.boards);
+    const spans = obstacles.filter(({ deck }) => deck);
+    const toFerry = ({ x, z }) => Math.hypot(x - ferry.gangway.x, z - ferry.gangway.z);
+    const isCutOff = ({ position }) => spans.some(span => !span.alive && toFerry(span) < toFerry(position));
     const aboard = counter('aboard', goal.civilians, 0);
     const hull = { ...counter('ferry', 100), percent: true };
     const defenders = counter('defenders', guards.length);
@@ -53,10 +56,12 @@ export const goals = {
         departure.value = Math.max(ferry.departs - state.time, 0);
       },
       outcome() {
-        const waiting = boarding ? living(passengers.filter(person => !person.aboard)) : 0;
+        const waiting = boarding ? passengers.filter(person => person.alive && !person.aboard) : [];
+        const isEnough = coming => aboard.value + coming.length >= goal.civilians;
         if (!ferry.alive) return { won: false, reason: 'lostFerry' };
         if (defenders.value < goal.defenders) return { won: false, reason: 'lostDefenders' };
-        if (aboard.value + waiting < goal.civilians) return { won: false, reason: 'lostCivilians' };
+        if (!isEnough(waiting)) return { won: false, reason: 'lostCivilians' };
+        if (!isEnough(waiting.filter(person => !isCutOff(person)))) return { won: false, reason: 'lostBridge' };
         return ferry.sailed && { won: true, reason: 'wonEvacuation' };
       },
     };
