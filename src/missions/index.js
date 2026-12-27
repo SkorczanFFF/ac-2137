@@ -1,6 +1,9 @@
+import { localId, readLocal } from '../core/local.js';
+
 const files = import.meta.glob('./*.json', { import: 'default' });
 const campaign = ['pass', 'port'];
 const place = id => campaign.includes(id) ? campaign.indexOf(id) : campaign.length;
 
 export const missionIds = Object.keys(files).map(path => path.slice(2, -5)).sort((a, b) => place(a) - place(b));
-export const loadMission = id => files[`./${id}.json`]();
+export const hasMission = id => missionIds.includes(id) || (id === localId && Boolean(readLocal().mission));
+export const loadMission = id => id === localId ? readLocal().mission : files[`./${id}.json`]();

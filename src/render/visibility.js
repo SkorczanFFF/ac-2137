@@ -10,6 +10,9 @@ const sectored = [];
 
 export const addLod = (mesh, near, far, detail) => levels.push({ mesh, near, far, detail });
 export const addSectors = (mesh, sectors) => sectored.push({ mesh, sectors });
+export const forget = parent => {
+  for (const items of [levels, sectored]) items.splice(0, items.length, ...items.filter(({ mesh }) => mesh.parent !== parent));
+};
 export const isVisible = (center, radius) => frustum.intersectsSphere(sphere.set(center, radius));
 
 export const showInstances = (mesh, count) => {
