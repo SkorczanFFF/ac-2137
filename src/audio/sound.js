@@ -1,0 +1,67 @@
+import { guns } from '../config/guns.js';
+import { air, explosion, master, reloadPitch } from '../config/sound.js';
+import { on } from '../core/events.js';
+import { settings } from '../core/settings.js';
+import { startEngines } from './engines.js';
+import { createMixer } from './mixer.js';
+import { createNoise, renderKit } from './synth.js';
+
+let mixer;
+
+export const setVolume = value => mixer?.setVolume(value);
+
+export const createSound = async (state, camera) => {
+  const noise = createNoise();
+  const kit = await renderKit(noise);
+  let context;
+  let awake = false;
+  let sleep;
+  let line = [];
+  const play = (name, options) => mixer?.play(name, options);
+
+  const hear = at => {
+    const distance = camera.position.distanceTo(at);
+    const closeness = Math.min(air.reference / distance, air.loudest);
+    return { gain: closeness, muffle: closeness, delay: Math.min(distance / air.speed, air.longestDelay) };
+  };
+
+  const wake = () => { if (awake && context.state !== 'running') context.resume().catch(() => {}); };
+
+  const open = () => {
+    context = new AudioContext();
+    mixer = createMixer(context, kit);
+    startEngines(context, noise, mixer.bus);
+    addEventListener('pointerup', wake);
+    addEventListener('keydown', wake);
+  };
+
+  on('fired', ({ gun }) => play(gun, { spacing: 60 / guns[gun].rpm }));
+  on('reloaded', ({ gun }) => play('reload', { pitch: reloadPitch[gun] }));
+  on('shot', ({ at }) => play('shot', hear(at)));
+  on('destroyed', ({ at }) => play('wreck', hear(at)));
+  on('exploded', ({ at, blast }) => {
+    const size = blast / guns.g105.blast;
+    const heard = hear(at);
+    play(blast < explosion.heavy ? 'pop' : 'blast', { ...heard, gain: heard.gain * size ** explosion.loudness, pitch: size ** -explosion.pitch });
+  });
+  on('radio', () => {
+    line.forEach(voice => voice?.stop());
+    line = [play('squelch'), play('squelch', { delay: state.radio.until - state.radio.since })];
+  });
+  on('finished', ({ won }) => play(won ? 'won' : 'lost'));
+
+  return {
+    resume() {
+      awake = true;
+      clearTimeout(sleep);
+      if (!context) open();
+      wake();
+      mixer.setVolume(settings.volume);
+    },
+    pause() {
+      awake = false;
+      setVolume(0);
+      sleep = setTimeout(() => context?.suspend(), master.fade * 6000);
+    },
+  };
+};

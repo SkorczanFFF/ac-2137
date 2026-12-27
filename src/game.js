@@ -1,4 +1,5 @@
 import { PerspectiveCamera, Timer, WebGLRenderer } from 'three';
+import { createSound } from './audio/sound.js';
 import { createBattle } from './combat/battle.js';
 import { flight } from './config/scene.js';
 import { on } from './core/events.js';
@@ -81,6 +82,7 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
   resize();
   if (import.meta.env.DEV) window.game = Object.assign(game, { simulate: dt => simulate(game, dt) });
 
+  const sound = await createSound(state, game.camera);
   on('finished', () => showResult(hud, state));
   let loop;
 
@@ -91,7 +93,13 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
       loop = createLoop(game, hud);
       this.resume();
     },
-    pause() { game.renderer.setAnimationLoop(null); },
-    resume() { game.renderer.setAnimationLoop(loop); },
+    pause() {
+      game.renderer.setAnimationLoop(null);
+      sound.pause();
+    },
+    resume() {
+      game.renderer.setAnimationLoop(loop);
+      sound.resume();
+    },
   };
 };
