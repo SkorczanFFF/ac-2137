@@ -1,11 +1,10 @@
 import { PerspectiveCamera, Timer, WebGLRenderer } from 'three';
 import { createBattle } from './combat/battle.js';
 import { flight } from './config/scene.js';
-import { on } from './core/events.js';
 import { bindInput, lockPointer } from './core/input.js';
 import { state } from './core/state.js';
 import map from './maps/pass.json';
-import { missions } from './missions/index.js';
+import { loadMission } from './missions/index.js';
 import { createRules } from './missions/rules.js';
 import { createPhysics } from './physics/physics.js';
 import { updateFlight } from './render/flight.js';
@@ -13,7 +12,6 @@ import { createScene } from './render/scene.js';
 import { createThermal } from './render/thermal.js';
 import { updateVisibility } from './render/visibility.js';
 import { createHud } from './ui/hud.js';
-import { showResult } from './ui/result.js';
 import { createGround } from './world/ground.js';
 import { loadLibrary } from './world/library.js';
 import { createObjects } from './world/objects.js';
@@ -62,7 +60,7 @@ const createLoop = (game, hud) => {
 export const loadGame = async ({ canvas, hud, report, missionId }) => {
   const game = {
     state,
-    mission: missions[missionId],
+    mission: await loadMission(missionId),
     renderer: new WebGLRenderer({ canvas, powerPreference: 'high-performance' }),
     camera: new PerspectiveCamera(state.fov, 1, 100, flight.radius * 5),
   };
@@ -81,17 +79,22 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
   resize();
   if (import.meta.env.DEV) window.game = Object.assign(game, { simulate: dt => simulate(game, dt) });
 
-  on('finished', () => showResult(hud, state));
   let loop;
 
   return {
+    state,
     start() {
       bindInput(canvas);
-      lockPointer(canvas);
       loop = createLoop(game, hud);
       this.resume();
     },
-    pause() { game.renderer.setAnimationLoop(null); },
-    resume() { game.renderer.setAnimationLoop(loop); },
+    pause() {
+      state.firing = false;
+      game.renderer.setAnimationLoop(null);
+    },
+    resume() {
+      lockPointer(canvas);
+      game.renderer.setAnimationLoop(loop);
+    },
   };
 };

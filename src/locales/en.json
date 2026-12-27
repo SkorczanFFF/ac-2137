@@ -34,5 +34,74 @@
   "radioMoving": "Clear. Forming the column and moving on.",
   "radioPinned": "We are pinned and outnumbered! Need fire from above!",
   "radioWounded": "Man down, get the medic to him!",
-  "radioHalf": "Halfway there. Keep your spacing."
+  "radioHalf": "Halfway there. Keep your spacing.",
+  "next": "NEXT",
+  "menu": "MENU",
+  "pause": "PAUSE",
+  "resume": "RESUME",
+  "restart": "START OVER",
+  "back": "BACK",
+  "time": "TIME",
+  "record": "(BEST)",
+  "hint": "Click the image to aim with the mouse",
+  "rotate": "Turn your phone sideways",
+  "tagline": "You cover people on the ground from a circling aircraft.",
+  "missionNumber": "MISSION",
+  "notWon": "not completed",
+  "locked": "Locked. Complete the previous mission first.",
+  "recognition": "Friendlies and their vehicles carry flashing lights. Civilians have no weapons and no lights. Every one of them you kill counts against you.",
+  "arsenal": "WEAPONS",
+  "gun": {
+    "g25": "Fast bursts against single people.",
+    "g40": "Groups and pickups. The right gun for most targets.",
+    "g105": "Large groups. The shell flies for about 3 s, so aim ahead of moving targets and away from friendlies."
+  },
+  "controls": {
+    "title": "CONTROLS",
+    "mouse": [
+      ["Mouse", "aim"],
+      ["Left button", "fire, can be held"],
+      ["Wheel", "zoom"],
+      ["1 2 3", "choose a gun"],
+      ["T, F", "thermal colours, track the squad"],
+      ["P, Esc", "pause"]
+    ],
+    "touch": [
+      ["One finger", "aim"],
+      ["Two fingers", "zoom"],
+      ["FIRE", "shoot, can be held"],
+      ["Buttons", "guns on the right; colours, tracking and pause on the left"]
+    ]
+  },
+  "settings": {
+    "title": "SETTINGS",
+    "language": "Language",
+    "mode": "Game mode",
+    "quality": "Image quality",
+    "volume": "Volume",
+    "sensitivity": "Aiming sensitivity",
+    "pl": "Polski",
+    "en": "English",
+    "arcade": "Arcade",
+    "arcadeAbout": "Unlimited ammunition and no wind.",
+    "realistic": "Realistic",
+    "realisticAbout": "Wind pushes the shells and ammunition can run out.",
+    "low": "Low",
+    "lowAbout": "Fewer trees, for phones and slower computers.",
+    "high": "High",
+    "highAbout": "Dense forest and a sharper image.",
+    "later": "Mode and quality will change the next time a mission starts."
+  },
+  "mission": {
+    "pass": {
+      "name": "The Pass",
+      "place": "Sarnia Valley, freezing night",
+      "briefing": "A squad on foot is bringing two ambulances to the next village. The road runs through a forest where ambushes are waiting. Look for people hidden by the road before the column reaches them, and keep it from being surrounded."
+    },
+    "port": {
+      "name": "The Harbour",
+      "place": "Lipna Bay, warm night",
+      "briefing": "A ferry is taking civilians off the quay, and only a handful of people guard it. Attackers are coming by land and in motorboats from the sea. Hold the quay and protect the ferry until it leaves. The warm concrete makes people hard to tell apart, so check before you shoot."
+    }
+  }
 }

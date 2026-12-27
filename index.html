@@ -6,29 +6,43 @@
 <link rel="icon" href="data:,">
 <title>AC-2137</title>
 <style>
-#loader { position: fixed; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 20px; background: #0b0b0a; color: #ffb347; font: 14px/1.4 ui-monospace, Consolas, monospace; transition: opacity .5s, visibility .5s; }
+body { background: #0b0b0a; }
+#loader { position: fixed; inset: 0; z-index: 1; display: grid; place-content: center; gap: 24px 48px; padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); overflow: auto; background: #0b0b0a; color: #ffb347; font: 14px/1.4 ui-monospace, Consolas, monospace; transition: opacity .5s, visibility .5s; }
 #loader.done { opacity: 0; visibility: hidden; }
-#loader h1 { font-size: 28px; font-weight: 400; letter-spacing: .3em; margin: 0 -.3em 0 0; }
-#loader p { margin: 0; min-height: 1.4em; }
-#loader svg { width: 128px; fill: none; stroke: #ffb347; stroke-width: 2; }
-#loader .track { stroke: #ffb34733; stroke-dasharray: 3 5; }
-#loader .progress { stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); transition: stroke-dashoffset .3s; }
-#loader .plane { fill: #ffb347; stroke: none; animation: orbit 4s linear infinite; }
-#loader button { min-width: 160px; padding: 14px; font: inherit; letter-spacing: .2em; color: #0b0b0a; background: #ffb347; border: 0; cursor: pointer; }
-#loader button[hidden] { display: block; visibility: hidden; }
+#loader.briefed { grid-template-columns: 200px auto; place-content: safe center center; }
+.boot { display: grid; align-content: start; justify-items: center; gap: 16px; text-align: center; }
+.boot h1 { font-size: 28px; font-weight: 400; letter-spacing: .3em; margin: 0 -.3em 0 0; }
+.boot p { margin: 0; min-height: 1.4em; }
+.boot svg { width: 128px; fill: none; stroke: #ffb347; stroke-width: 2; }
+.boot .track { stroke: #ffb34733; stroke-dasharray: 3 5; }
+.boot .progress { stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); transition: stroke-dashoffset .3s; }
+.boot .plane { fill: #ffb347; stroke: none; animation: orbit 4s linear infinite; }
+.boot button { width: 160px; min-height: 48px; font: inherit; letter-spacing: .2em; color: #0b0b0a; background: #ffb347; border: 0; }
+.boot .start[hidden] { display: block !important; visibility: hidden; }
+.boot .menu { min-height: 44px; color: #d6a05a; background: none; }
+#loader:not(.briefed) button { display: none !important; }
+@media (max-height: 480px) { #loader.briefed { gap: 24px; grid-template-columns: 176px auto; } .boot { gap: 8px; } .boot h1 { font-size: 22px; } .boot svg { width: 104px; } }
 @keyframes orbit { to { transform: rotate(-360deg); } }
 </style>
+<link rel="stylesheet" href="/src/ui/base.css">
+<link rel="stylesheet" href="/src/ui/screens.css">
 <link rel="stylesheet" href="/src/ui/hud.css">
 </head>
 <body>
-<div id="loader">
-<h1>AC-2137</h1>
-<svg viewBox="-50 -50 100 100"><circle class="track" r="42"/><circle class="progress" r="42" pathLength="1"/><path class="plane" d="M42 -7L47 6H37Z"/></svg>
-<p></p>
-<button hidden></button>
-</div>
 <canvas id="view"></canvas>
 <div id="hud"></div>
+<div id="loader">
+<section class="boot">
+<h1>AC-2137</h1>
+<svg viewBox="-50 -50 100 100"><circle class="track" r="42"/><circle class="progress" r="42" pathLength="1"/><path class="plane" d="M42 -7L47 6H37Z"/></svg>
+<p class="label" role="status"></p>
+<button class="start" hidden></button>
+<button class="menu"></button>
+</section>
+<article class="briefing"></article>
+</div>
+<main id="screen" hidden></main>
+<p id="rotate"></p>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -34,5 +34,74 @@
   "radioMoving": "Czysto. Formujemy kolumnę i idziemy dalej.",
   "radioPinned": "Przygwoździli nas, jest ich więcej! Potrzebujemy ognia z góry!",
   "radioWounded": "Mamy rannego, sanitariusz do niego!",
-  "radioHalf": "Połowa drogi za nami. Trzymamy odstępy."
+  "radioHalf": "Połowa drogi za nami. Trzymamy odstępy.",
+  "next": "DALEJ",
+  "menu": "MENU",
+  "pause": "PAUZA",
+  "resume": "WZNÓW",
+  "restart": "OD NOWA",
+  "back": "WRÓĆ",
+  "time": "CZAS",
+  "record": "(NAJLEPSZY)",
+  "hint": "Kliknij obraz, żeby celować myszą",
+  "rotate": "Obróć telefon poziomo",
+  "tagline": "Osłaniasz ludzi na ziemi z krążącego samolotu.",
+  "missionNumber": "MISJA",
+  "notWon": "nieukończona",
+  "locked": "Zablokowana. Najpierw ukończ poprzednią misję.",
+  "recognition": "Swoi i ich pojazdy błyskają światłem. Cywile nie mają broni ani świateł. Każda ofiara wśród nich liczy się przeciwko Tobie.",
+  "arsenal": "UZBROJENIE",
+  "gun": {
+    "g25": "Szybka seria na pojedynczych ludzi.",
+    "g40": "Grupy i pickupy. Dobre działo na większość celów.",
+    "g105": "Duże skupiska. Pocisk leci około 3 s, więc celuj przed ruchomy cel i z dala od swoich."
+  },
+  "controls": {
+    "title": "STEROWANIE",
+    "mouse": [
+      ["Mysz", "celowanie"],
+      ["Lewy przycisk", "ogień, można przytrzymać"],
+      ["Kółko", "przybliżenie"],
+      ["1 2 3", "wybór działa"],
+      ["T, F", "kolory termowizji, śledzenie oddziału"],
+      ["P, Esc", "pauza"]
+    ],
+    "touch": [
+      ["Jeden palec", "celowanie"],
+      ["Dwa palce", "przybliżenie"],
+      ["OGIEŃ", "strzał, można przytrzymać"],
+      ["Przyciski", "działa po prawej, kolory, śledzenie i pauza po lewej"]
+    ]
+  },
+  "settings": {
+    "title": "USTAWIENIA",
+    "language": "Język",
+    "mode": "Tryb gry",
+    "quality": "Jakość obrazu",
+    "volume": "Głośność",
+    "sensitivity": "Czułość celowania",
+    "pl": "Polski",
+    "en": "English",
+    "arcade": "Zręcznościowy",
+    "arcadeAbout": "Amunicja bez limitu i brak wiatru.",
+    "realistic": "Realistyczny",
+    "realisticAbout": "Wiatr znosi pociski, a amunicja może się skończyć.",
+    "low": "Niska",
+    "lowAbout": "Mniej drzew, dla telefonów i słabszych komputerów.",
+    "high": "Wysoka",
+    "highAbout": "Gęsty las i ostrzejszy obraz.",
+    "later": "Tryb i jakość zmienią się przy następnym uruchomieniu misji."
+  },
+  "mission": {
+    "pass": {
+      "name": "Przełęcz",
+      "place": "Dolina Sarnia, mroźna noc",
+      "briefing": "Oddział prowadzi pieszo dwie karetki do następnej wsi. Droga biegnie przez las, w którym czekają zasadzki. Wypatruj ludzi ukrytych przy drodze, zanim dojdzie do nich kolumna, i nie pozwól jej okrążyć."
+    },
+    "port": {
+      "name": "Port",
+      "place": "Zatoka Lipna, ciepła noc",
+      "briefing": "Prom zabiera cywilów z nabrzeża, a pilnuje go tylko garstka ludzi. Napastnicy nadciągają z lądu i motorówkami od strony morza. Utrzymaj nabrzeże i chroń prom, aż odpłynie. Nagrzany beton utrudnia rozpoznanie ludzi, więc sprawdź cel przed strzałem."
+    }
+  }
 }

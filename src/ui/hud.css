@@ -1,28 +1,26 @@
-:root { --ink: #ffb347; --dim: #ffb34766; }
-* { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; overflow: hidden; background: #000; color: var(--ink); font: 13px/1.4 ui-monospace, Consolas, monospace; user-select: none; -webkit-user-select: none; }
-canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
-#hud { position: fixed; inset: 0; padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); pointer-events: none; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 3px #000c); }
+#hud { position: fixed; inset: 0; padding: var(--top) var(--right) var(--bottom) var(--left); pointer-events: none; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 3px #000c); }
 #hud svg { position: absolute; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 1.5; }
+#hud button { background: #0006; border: 0; pointer-events: auto; }
+body:has(#screen:not([hidden])) #hud { visibility: hidden; }
 .reticle { left: 50%; top: 50%; width: 1px; height: 1px; }
-.orbit { right: 32px; top: 32px; width: 96px; height: 96px; }
+.orbit { right: var(--right); top: var(--top); width: 96px; height: 96px; }
 .orbit .plane { fill: var(--ink); stroke: none; }
-.title { letter-spacing: .3em; }
-.data { margin-top: 8px; white-space: pre; color: var(--ink); }
 .orbit .convoy { fill: var(--ink); stroke: none; }
 .orbit .threat { stroke: #ff5a3c; stroke-width: 2; }
-.status { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); white-space: pre; }
-.radio { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); width: min(560px, 60vw); font-size: 16px; text-align: center; color: #fff; }
-.result { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: #0b0b0acc; font-size: 16px; text-align: center; pointer-events: auto; }
-.result h2 { font-size: 28px; font-weight: 400; letter-spacing: .12em; }
-.result button { min-width: 160px; margin-top: 8px; padding: 14px; font: inherit; color: #0b0b0a; background: var(--ink); border: 0; cursor: pointer; }
-.guns { position: absolute; right: 32px; bottom: 32px; display: grid; gap: 8px; }
-.guns button { width: 132px; padding: 12px; font: inherit; text-align: left; color: var(--dim); background: #0006; border: 0; border-left: 3px solid var(--dim); pointer-events: auto; }
-.guns button.on { color: var(--ink); border-color: var(--ink); }
+.title { letter-spacing: .3em; }
+.data { margin-top: 8px; white-space: pre; }
+.status { position: absolute; left: 50%; top: var(--top); transform: translateX(-50%); white-space: pre; }
+.radio, .hint { position: absolute; left: 50%; transform: translateX(-50%); font-size: 16px; text-align: center; color: #fff; }
+.radio { bottom: 112px; width: min(560px, 60vw); }
+.hint { top: 50%; margin-top: 72px; }
+.guns { position: absolute; right: var(--right); bottom: var(--bottom); display: grid; gap: 8px; }
+#hud .guns button { width: 132px; min-height: 48px; padding: 10px 12px; text-align: left; color: var(--soft); border-left: 3px solid var(--dim); }
+#hud .guns button.on { color: var(--ink); border-color: var(--ink); }
 .guns i { display: block; height: 3px; margin-top: 6px; background: currentColor; }
-.fire { display: none; position: absolute; right: 184px; bottom: 32px; width: 92px; height: 92px; border: 3px solid var(--ink); border-radius: 50%; font: inherit; color: var(--ink); background: #ffb34733; pointer-events: auto; touch-action: none; }
-@media (pointer: fine) { [data-key]::before { content: attr(data-key) " "; opacity: .55; } }
-@media (pointer: coarse) { .fire { display: block; } .radio { bottom: 96px; width: 40vw; font-size: 14px; } }
-.tools { position: absolute; left: 32px; bottom: 32px; display: flex; gap: 8px; }
+#hud .fire { display: none; position: absolute; right: calc(var(--right) + 152px); bottom: var(--bottom); width: 92px; height: 92px; border: 3px solid var(--ink); border-radius: 50%; background: #ffb34733; touch-action: none; }
+.tools { position: absolute; left: var(--left); bottom: var(--bottom); display: flex; gap: 8px; }
+.tools button { min-height: 44px; padding: 10px 12px; }
 .tools button.on { outline: 2px solid var(--ink); }
-.tools button { padding: 12px; font: inherit; color: var(--ink); background: #0006; border: 0; pointer-events: auto; }
+@media (pointer: fine) { [data-key]::before { content: attr(data-key) " "; opacity: .7; } }
+@media (pointer: coarse) { #hud .fire { display: block; } }
+@media (max-height: 480px) { .radio { top: calc(var(--top) + 26px); bottom: auto; width: 40vw; font-size: 14px; } }
