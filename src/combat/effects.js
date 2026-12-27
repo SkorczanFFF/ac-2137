@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, Quaternion, Vector3 } from 'three';
+import { AdditiveBlending, BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { quality } from '../core/profile.js';
 import { showInstances } from '../render/visibility.js';
 import { heightAt, normalAt } from '../world/terrain.js';
@@ -7,6 +7,24 @@ const up = new Vector3(0, 1, 0);
 const holder = new Object3D();
 const color = new Color();
 const glow = options => new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, ...options });
+
+const softMaterial = () => {
+  const material = glow();
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 spot;')
+      .replace('#include <project_vertex>', `
+        spot = position.xy;
+        float radius = length(instanceMatrix[0].xyz);
+        vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0);
+        mvPosition.xyz += vec3(position.xy * radius, 0.0) - normalize(mvPosition.xyz) * radius;
+        gl_Position = projectionMatrix * mvPosition;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 spot;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat falloff = max(1.0 - dot(spot, spot), 0.0);\ndiffuseColor.rgb *= falloff * falloff;');
+  };
+  return material;
+};
 
 const createPool = (scene, geometry, material, size) => {
   const mesh = new InstancedMesh(geometry, material, size);
@@ -59,6 +77,7 @@ const scarGeometry = () => {
 
 export const createEffects = scene => {
   const puffs = createPool(scene, new IcosahedronGeometry(1, 1), glow(), quality.puffs);
+  const smoke = createPool(scene, new PlaneGeometry(2, 2), softMaterial(), quality.puffs);
   const scars = createPool(scene, scarGeometry(), glow({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 120);
   const random = () => Math.random() - 0.5;
 
@@ -71,7 +90,7 @@ export const createEffects = scene => {
       puffs.add({ position, from: radius * 0.3, to: radius * 0.75, heat: 1.4, life: 0.16 + radius * 0.012 });
       for (let i = 0; i < 3 + radius; i++) {
         const velocity = new Vector3(random(), Math.random() * 0.7, random()).multiplyScalar(radius * 3);
-        puffs.add({ position, velocity, drag: 3, from: radius * 0.1, to: radius * 0.4, heat: 0.28, life: 0.7 + Math.random() * radius * 0.12 });
+        smoke.add({ position, velocity, drag: 3, from: radius * 0.15, to: radius * 0.6, heat: 0.4, life: 0.7 + Math.random() * radius * 0.12 });
       }
       for (let i = 0; i < 3 + radius * 1.5; i++) {
         const velocity = new Vector3(random(), 0.25 + Math.random() * 0.7, random()).multiplyScalar(10 + radius * 3.2);
@@ -80,16 +99,26 @@ export const createEffects = scene => {
       const quaternion = new Quaternion().setFromUnitVectors(up, normalAt(at.x, at.z));
       scars.add({ position: new Vector3(at.x, heightAt(at.x, at.z) + 0.15, at.z), quaternion, from: radius * 0.28, to: radius * 0.34, heat: 0.26, life: 10 + radius * 2 });
     },
+    dust(at, radius) {
+      for (let i = 0; i < 6 + radius; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const position = new Vector3(at.x + Math.cos(angle) * radius * 0.4, at.y + Math.random() * radius * 0.4, at.z + Math.sin(angle) * radius * 0.4);
+        const velocity = new Vector3(Math.cos(angle) * radius * 0.5, 0.6 + Math.random() * 1.6, Math.sin(angle) * radius * 0.5);
+        smoke.add({ position, velocity, drag: 0.9, from: radius * 0.3, to: radius * 0.9, heat: 0.22, life: 2.5 + Math.random() * 3 });
+      }
+    },
     burn(at) {
       const position = new Vector3(at.x + random() * 2, at.y + 1.2, at.z + random() * 2);
-      puffs.add({ position, velocity: new Vector3(random() * 1.5, 4 + Math.random() * 3, random() * 1.5), drag: 0.6, from: 0.9, to: 2.4, heat: 0.3, life: 1.1 + Math.random() * 0.7 });
+      smoke.add({ position, velocity: new Vector3(random() * 1.5, 4 + Math.random() * 3, random() * 1.5), drag: 0.6, from: 1.1, to: 3.2, heat: 0.45, life: 1.1 + Math.random() * 0.9 });
     },
     update(dt) {
       puffs.update(dt);
+      smoke.update(dt);
       scars.update(dt);
     },
     draw() {
       puffs.draw();
+      smoke.draw();
       scars.draw();
     },
   };

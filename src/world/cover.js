@@ -4,7 +4,6 @@ import { heightAt } from './terrain.js';
 
 const cellSize = 16;
 const cornerRadius = 3;
-const reach = Math.ceil(tactics.coverSearch / cellSize);
 const cellKey = (column, row) => column + ':' + row;
 const cellOf = value => Math.floor(value / cellSize);
 
@@ -18,17 +17,19 @@ const standBehind = ({ x, z, radius }, dx, dz, position) => {
 export const createCover = covers => {
   const grid = Map.groupBy(covers, ({ x, z }) => cellKey(cellOf(x), cellOf(z)));
 
-  const nearby = function* ({ x, z }) {
-    for (let column = cellOf(x) - reach; column <= cellOf(x) + reach; column++) {
-      for (let row = cellOf(z) - reach; row <= cellOf(z) + reach; row++) yield* grid.get(cellKey(column, row)) ?? [];
+  const nearby = function* ({ x, z }, reach) {
+    for (let column = cellOf(x - reach); column <= cellOf(x + reach); column++) {
+      for (let row = cellOf(z - reach); row <= cellOf(z + reach); row++) yield* grid.get(cellKey(column, row)) ?? [];
     }
   };
 
   return {
+    nearby,
     find(seeker, threat, around) {
       let best = null;
       let lowest = Infinity;
-      for (const cover of nearby(around)) {
+      for (const cover of nearby(around, tactics.coverSearch)) {
+        if (!cover.radius) continue;
         if (cover.user && cover.user !== seeker && cover.user.alive && cover.user.cover === cover) continue;
         const gap = Math.hypot(cover.x - around.x, cover.z - around.z);
         if (gap > tactics.coverSearch) continue;

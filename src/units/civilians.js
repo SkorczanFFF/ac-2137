@@ -6,8 +6,9 @@ import { between, flatDistance, isFoe, openSpot } from './targets.js';
 const inDanger = (person, units) => units.some(unit => unit.side === 'hostile' && isFoe(person.side, unit) && flatDistance(unit.position, person.position) < tactics.civilianAlarm);
 
 const runHome = (person, obstacles) => {
-  person.house = obstacles.reduce((best, house) => flatDistance(house, person.position) < flatDistance(best, person.position) ? house : best);
-  person.goal.set(person.house.x, 0, person.house.z);
+  const houses = obstacles.filter(house => house.alive).sort((a, b) => flatDistance(a, person.position) - flatDistance(b, person.position));
+  person.house = houses[0] ?? null;
+  person.goal.copy(person.house ?? person.home).setY(0);
 };
 
 export const civilian = (person, field, dt) => {
@@ -25,10 +26,10 @@ export const civilian = (person, field, dt) => {
     return;
   }
   if (person.panic > 0) {
-    if (!person.house) runHome(person, field.obstacles);
-    person.sheltered = flatDistance(person.position, person.house) < person.house.radius + 0.4;
+    if (!person.house?.alive) runHome(person, field.obstacles);
+    person.sheltered = Boolean(person.house) && flatDistance(person.position, person.house) < person.house.radius + 0.4;
     holdPosture(person, 0.2, 0, dt);
-    advance(person, run, headingTo(person.position, person.goal), field, dt);
+    advance(person, flatDistance(person.position, person.goal) > 1.5 ? run : 0, headingTo(person.position, person.goal), field, dt);
     return;
   }
 
