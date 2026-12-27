@@ -46,7 +46,6 @@ const simulate = ({ camera, ground, battle, rules }, dt) => {
   state.time += dt;
   ground.clock.value = state.time;
   updateFlight(state, camera, dt);
-  updateVisibility(camera, camera.position.distanceTo(state.aim));
   battle.update(dt);
   rules.update(dt);
 };
@@ -57,8 +56,10 @@ const createLoop = (game, hud) => {
   return now => {
     timer.update(now);
     simulate(game, Math.min(timer.getDelta(), 0.05));
+    updateVisibility(game.camera, state.plane.distanceTo(state.aim));
+    game.battle.draw();
     game.thermal.render(game.scene, game.camera, state);
-    updateHud(state, game.camera);
+    updateHud(state);
   };
 };
 

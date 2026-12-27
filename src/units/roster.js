@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { body, people as kinds } from '../config/people.js';
-import { quality } from '../config/quality.js';
 import { tactics } from '../config/tactics.js';
+import { quality } from '../core/profile.js';
 import { grounded, heightAt } from '../world/terrain.js';
 import { createSquad } from './squads.js';
 import { spot } from './targets.js';
@@ -20,12 +20,12 @@ const enlist = squad => {
 };
 
 const escortSquad = ({ kind, teams, from, pace }, route) => {
-  const members = teams.flatMap(({ name, count, lead, side }) => Array.from({ length: count }, (_, i) => {
-    const slot = { ahead: lead - i * tactics.spacing, side: (i % 2 ? -1 : 1) * side };
-    const { x, z } = route.at(from + slot.ahead, slot.side);
+  const members = teams.flatMap(({ name, count, ahead, lateral }) => Array.from({ length: count }, (_, i) => {
+    const slot = { ahead: ahead - i * tactics.spacing, lateral: (i % 2 ? -1 : 1) * lateral };
+    const { x, z } = route.at(from + slot.ahead, slot.lateral);
     return createPerson(kind, new Vector3(x, 0, z), { slot, team: name, task: 'march' });
   }));
-  return enlist(createSquad({ side: kinds[kind].side, order: 'escort', members, anchor: from, pace }));
+  return enlist(createSquad({ side: kinds[kind].side, order: 'escort', voice: true, members, anchor: from, pace }));
 };
 
 const groupMembers = ({ kind, count, radius }, home) => {

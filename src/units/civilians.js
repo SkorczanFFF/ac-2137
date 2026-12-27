@@ -1,9 +1,9 @@
 import { people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { advance, headingTo, holdPosture } from './movement.js';
-import { between, flatDistance, isAwake, spot } from './targets.js';
+import { between, flatDistance, isFoe, spot } from './targets.js';
 
-const inDanger = (person, units) => units.some(unit => unit.alive && unit.side === 'hostile' && isAwake(unit) && flatDistance(unit.position, person.position) < tactics.civilianAlarm);
+const inDanger = (person, units) => units.some(unit => unit.side === 'hostile' && isFoe(person.side, unit) && flatDistance(unit.position, person.position) < tactics.civilianAlarm);
 
 const runHome = (person, obstacles) => {
   person.house = obstacles.reduce((best, house) => flatDistance(house, person.position) < flatDistance(best, person.position) ? house : best);

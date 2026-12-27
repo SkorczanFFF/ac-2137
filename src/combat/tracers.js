@@ -24,16 +24,17 @@ export const createTracers = scene => {
       flying.add({ from, to, size, arrive, age: 0, flight: from.distanceTo(to) / velocity });
     },
     update(dt) {
-      let count = 0;
       for (const tracer of flying) {
         tracer.age += dt;
-        if (tracer.age >= tracer.flight) {
-          flying.delete(tracer);
-          tracer.arrive();
-          continue;
-        }
-        const { from, to, size: [width, length] } = tracer;
-        position.lerpVectors(from, to, tracer.age / tracer.flight);
+        if (tracer.age < tracer.flight) continue;
+        flying.delete(tracer);
+        tracer.arrive();
+      }
+    },
+    draw() {
+      let count = 0;
+      for (const { from, to, age, flight, size: [width, length] } of flying) {
+        position.lerpVectors(from, to, age / flight);
         if (count === capacity || !isVisible(position, length)) continue;
         quaternion.setFromUnitVectors(up, direction.subVectors(to, from).normalize());
         mesh.setMatrixAt(count, matrix.compose(position, quaternion, scale.set(width, length, width)));

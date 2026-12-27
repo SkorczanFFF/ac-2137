@@ -4,6 +4,7 @@ import { guns } from '../config/guns.js';
 export const state = {
   time: 0,
   angle: 0,
+  plane: new Vector3(),
   center: new Vector3(),
   aim: new Vector3(),
   look: { x: 0, y: 0 },
@@ -15,7 +16,7 @@ export const state = {
   shake: 0,
   area: 0,
   track: null,
-  lead: null,
+  objective: null,
   threats: [],
   status: null,
   radio: null,

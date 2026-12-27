@@ -1,6 +1,6 @@
 import { MathUtils, Vector3 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
-import { quality } from '../config/quality.js';
+import { quality } from '../core/profile.js';
 import { createPath } from './paths.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;

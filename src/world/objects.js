@@ -1,6 +1,6 @@
 import { DynamicDrawUsage, InstancedMesh, Object3D, Sphere, Vector3 } from 'three';
 import { models } from '../config/assets.js';
-import { quality } from '../config/quality.js';
+import { quality } from '../core/profile.js';
 import { createRandom } from '../core/random.js';
 import { addLod, addSectors } from '../render/visibility.js';
 import { createCover } from './cover.js';
@@ -55,8 +55,8 @@ const areas = ({ near, zone }, { size, roads }, random) => {
 
 const scatter = (layer, terrain, obstacles, random) => areas(layer, terrain, random).flatMap(([area, pick]) => {
   const placements = [];
-  const count = Math.round(layer.density * area / 10000 * quality.vegetation);
   const wild = !layer.near && !layer.zone;
+  const count = Math.round(layer.density * area / 10000 * (wild ? quality.vegetation : 1));
   for (let tries = count * 12; tries > 0 && placements.length < count; tries--) {
     const { x, z } = pick();
     if (wild && forestAt(x, z) < random() * 0.9 - 0.15) continue;
@@ -72,10 +72,10 @@ export const createObjects = (scene, library, terrain, { seed, objects, vegetati
   const extent = new Vector3();
   const obstacles = objects.map(({ model, x, z }) => {
     library[model].near.boundingBox.getSize(extent);
-    return { x, z, radius: Math.max(extent.x, extent.z) / 2 };
+    return { model, x, z, radius: Math.max(extent.x, extent.z) / 2 };
   });
   for (const [model, placements] of Map.groupBy(objects, object => object.model)) place(scene, library[model], placements);
-  const covers = obstacles.map(obstacle => ({ ...obstacle }));
+  const covers = [...obstacles];
   for (const layer of vegetation) {
     const placements = scatter(layer, terrain, obstacles, random);
     place(scene, library[layer.model], placements);

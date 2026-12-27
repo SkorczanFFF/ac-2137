@@ -14,7 +14,7 @@ export const createWeapons = (state, camera, tracers, detonate) => {
     to.z += Math.sin(angle) * miss;
     to.y = heightAt(to.x, to.z);
     tracers.add({
-      from: muzzle.clone().applyQuaternion(camera.quaternion).add(camera.position),
+      from: muzzle.clone().applyQuaternion(camera.quaternion).add(state.plane),
       to,
       velocity: gun.velocity,
       size: gun.tracer,

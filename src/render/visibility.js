@@ -1,5 +1,6 @@
 import { Frustum, MathUtils, Matrix4, Sphere } from 'three';
-import { lodPixels, quality } from '../config/quality.js';
+import { lodPixels } from '../config/quality.js';
+import { quality } from '../core/profile.js';
 
 const frustum = new Frustum();
 const projection = new Matrix4();

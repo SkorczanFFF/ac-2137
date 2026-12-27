@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { body } from '../config/people.js';
-import { quality } from '../config/quality.js';
+import { quality } from '../core/profile.js';
 
 const step = 1 / 60;
 const groups = { ground: 0x0001ffff, ragdoll: 0x00020001, wreck: 0x00040001 };

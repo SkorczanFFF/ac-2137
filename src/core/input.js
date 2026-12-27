@@ -9,7 +9,7 @@ export const selectGun = id => {
   state.fov = guns[id].fov;
 };
 export const togglePolarity = () => { state.whiteHot = !state.whiteHot; };
-export const followSquad = () => { state.track = state.lead; };
+export const followSquad = () => { state.track = state.objective; };
 const zoomBy = factor => { state.fov = MathUtils.clamp(state.fov * factor, zoom.min, zoom.max); };
 
 export const bindTrigger = button => {

@@ -5,8 +5,8 @@ import { heightAt } from '../world/terrain.js';
 const forward = new Vector3();
 const offset = new Vector3();
 
-const moveAim = (state, camera, dt) => {
-  forward.subVectors(state.aim, camera.position);
+const moveAim = (state, dt) => {
+  forward.subVectors(state.aim, state.plane);
   const range = forward.length();
   const steepness = Math.abs(forward.y) / range;
   forward.setY(0).normalize();
@@ -31,10 +31,11 @@ const shiftOrbit = (state, dt) => {
 
 export const updateFlight = (state, camera, dt) => {
   state.angle += flight.speed / flight.radius * dt;
-  camera.position.set(Math.cos(state.angle) * flight.radius, flight.altitude, -Math.sin(state.angle) * flight.radius).add(state.center);
-  moveAim(state, camera, dt);
+  state.plane.set(Math.cos(state.angle) * flight.radius, flight.altitude, -Math.sin(state.angle) * flight.radius).add(state.center);
+  moveAim(state, dt);
   shiftOrbit(state, dt);
 
+  camera.position.copy(state.plane);
   camera.fov = MathUtils.damp(camera.fov, state.fov, 9, dt);
   camera.updateProjectionMatrix();
   camera.lookAt(state.aim);

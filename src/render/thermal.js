@@ -1,5 +1,5 @@
 import { Color, HalfFloatType, Mesh, MeshLambertMaterial, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget } from 'three';
-import { quality } from '../config/quality.js';
+import { quality } from '../core/profile.js';
 import { heatRange } from '../config/scene.js';
 
 export const heat = celsius => (celsius - heatRange.min) / (heatRange.max - heatRange.min);

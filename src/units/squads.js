@@ -1,12 +1,13 @@
 import { MathUtils, Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
 import { say } from '../core/radio.js';
-import { between, flatDistance, isAwake, spot } from './targets.js';
+import { between, flatDistance, isFoe, spot } from './targets.js';
 
 const sectors = { point: 0, rear: Math.PI };
 const toward = new Vector3();
 const around = new Vector3();
 const able = squad => squad.members.filter(member => member.alive && !member.down);
+const report = (squad, key) => { if (squad.voice) say(key); };
 const calmness = members => 1 - members.reduce((sum, member) => sum + member.suppression, 0) / members.length;
 
 const takeCover = (person, field, threat, near) => {
@@ -51,7 +52,7 @@ const helpWounded = (squad, dt) => {
       patient.helper = able(squad)
         .filter(member => member.task !== 'aid' && member.suppression < 0.5)
         .sort((a, b) => flatDistance(a.position, patient.position) - flatDistance(b.position, patient.position))[0];
-      if (patient.helper) say('radioWounded');
+      if (patient.helper) report(squad, 'radioWounded');
     }
     if (!patient.helper) continue;
     patient.helper.task = 'aid';
@@ -66,7 +67,7 @@ const helpWounded = (squad, dt) => {
 };
 
 const foesNear = (squad, field) => field.units
-  .filter(unit => unit.alive && !unit.down && unit.side !== squad.side && unit.side !== 'neutral' && isAwake(unit) && flatDistance(unit.position, squad.center) < tactics.contactRange)
+  .filter(unit => isFoe(squad.side, unit) && flatDistance(unit.position, squad.center) < tactics.contactRange)
   .sort((a, b) => flatDistance(a.position, squad.center) - flatDistance(b.position, squad.center));
 
 const reactToContact = (squad, field, dt) => {
@@ -91,24 +92,24 @@ const orders = {
     const foes = reactToContact(squad, field, dt);
     const members = able(squad);
     if (!members.length) return;
-    if (squad.contact && !before) say('radioContact');
-    if (!squad.contact && before) say('radioMoving');
+    if (squad.contact && !before) report(squad, 'radioContact');
+    if (!squad.contact && before) report(squad, 'radioMoving');
     helpWounded(squad, dt);
     squad.speed = 0;
     if (squad.contact) {
       if (!foes.length) return;
       if (members.length >= foes.length * 0.6 && calmness(members) > 0.55) alternateBounds(squad, field, foes[0].position, dt);
-      else if (foes.length > members.length) say('radioPinned');
+      else if (foes.length > members.length) report(squad, 'radioPinned');
       return;
     }
     let gathered = !squad.members.some(member => member.alive && member.down);
     for (const member of members) {
       if (member.task === 'aid') continue;
-      const { ahead, side } = member.slot;
+      const { ahead, lateral } = member.slot;
       member.task = 'march';
       member.cover = null;
-      member.watch = sectors[member.team] ?? Math.sign(side) * Math.PI / 2;
-      member.goal.copy(field.route.at(squad.anchor + ahead, side)).setY(0);
+      member.watch = sectors[member.team] ?? Math.sign(lateral) * Math.PI / 2;
+      member.goal.copy(field.route.at(squad.anchor + ahead, lateral)).setY(0);
       gathered &&= flatDistance(member.position, member.goal) < 14;
     }
     squad.speed = gathered ? squad.pace : 0;

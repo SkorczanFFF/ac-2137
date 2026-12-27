@@ -24,7 +24,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
   scene.add(mesh);
   addLod(mesh, near, far, 1.8);
 
-  const draw = (person, start) => {
+  const fill = (person, start) => {
     const cooling = Math.exp(-person.deadFor / corpseCooling);
     const count = partCount(person.kind);
     for (let k = 0; k < count; k++) {
@@ -92,15 +92,19 @@ export const createPeople = (scene, { people: list, squads }, field) => {
         owner.position.copy(bodies[0].translation());
       }
       squads.forEach(squad => commandSquad(squad, field, dt));
-      let count = 0;
       for (const person of list) {
         if (person.alive) {
           (kinds[person.kind].arms ? soldier : civilian)(person, field, dt);
           blink(person, dt);
         } else person.deadFor += dt;
+      }
+    },
+    draw() {
+      let count = 0;
+      for (const person of list) {
         if (person.sheltered || !isVisible(person.position, 2)) continue;
         if (person.alive) poseFrames(person);
-        count = draw(person, count);
+        count = fill(person, count);
       }
       showInstances(mesh, count);
     },

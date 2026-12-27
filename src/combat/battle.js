@@ -42,5 +42,8 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, obst
       people.update(dt);
       effects.update(dt);
     },
+    draw() {
+      for (const layer of [tracers, vehicles, people, effects]) layer.draw();
+    },
   });
 };

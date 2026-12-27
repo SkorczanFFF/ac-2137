@@ -1,7 +1,7 @@
 import { emit } from '../core/events.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
-import { isAwake } from '../units/targets.js';
+import { isFoe } from '../units/targets.js';
 import { goals } from './goals.js';
 
 const surveyStep = 0.25;
@@ -13,7 +13,7 @@ export const createRules = (mission, battle) => {
   const messages = [...mission.radio];
   let survey = 0;
 
-  Object.assign(state, { status: [...goal.status, victims], lead: objective, track: objective });
+  Object.assign(state, { status: [...goal.status, victims], objective, track: objective });
   state.aim.copy(objective.center);
   state.center.copy(objective.center).setY(0);
 
@@ -24,7 +24,7 @@ export const createRules = (mission, battle) => {
   };
 
   const spotThreats = () => {
-    const hostiles = units.filter(unit => unit.alive && unit.side === 'hostile' && isAwake(unit));
+    const hostiles = units.filter(unit => isFoe('friendly', unit));
     state.threats = [...new Map(hostiles.map(unit => [unit.squad, unit.position])).values()];
   };
 

@@ -9,9 +9,9 @@
     "pace": 2,
     "kind": "friendly",
     "teams": [
-      { "name": "point", "count": 4, "lead": 46, "side": 4.5 },
-      { "name": "main", "count": 4, "lead": 12, "side": 5.5 },
-      { "name": "rear", "count": 4, "lead": -40, "side": 4.5 }
+      { "name": "point", "count": 4, "ahead": 46, "lateral": 4.5 },
+      { "name": "main", "count": 4, "ahead": 12, "lateral": 5.5 },
+      { "name": "rear", "count": 4, "ahead": -40, "lateral": 4.5 }
     ]
   },
   "radio": [{ "when": { "time": 0 }, "say": "radioStart" }, { "when": { "route": 2648 }, "say": "radioHalf" }],

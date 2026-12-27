@@ -1,5 +1,5 @@
 import { AdditiveBlending, BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, Quaternion, Vector3 } from 'three';
-import { quality } from '../config/quality.js';
+import { quality } from '../core/profile.js';
 import { showInstances } from '../render/visibility.js';
 import { heightAt, normalAt } from '../world/terrain.js';
 
@@ -24,14 +24,19 @@ const createPool = (scene, geometry, material, size) => {
       for (const [key, value] of Object.entries({ drag: 0, fall: 0, age: 0, ...values })) value.isVector3 || value.isQuaternion ? item[key].copy(value) : item[key] = value;
     },
     update(dt) {
-      let count = 0;
       for (const item of items) {
         item.age += dt;
         if (item.age >= item.life) continue;
-        const k = item.age / item.life;
         item.velocity.multiplyScalar(Math.exp(-item.drag * dt));
         item.velocity.y -= item.fall * dt;
         item.position.addScaledVector(item.velocity, dt);
+      }
+    },
+    draw() {
+      let count = 0;
+      for (const item of items) {
+        if (item.age >= item.life) continue;
+        const k = item.age / item.life;
         holder.position.copy(item.position);
         holder.quaternion.copy(item.quaternion);
         holder.scale.setScalar(item.from + (item.to - item.from) * Math.sqrt(k));
@@ -82,6 +87,10 @@ export const createEffects = scene => {
     update(dt) {
       puffs.update(dt);
       scars.update(dt);
+    },
+    draw() {
+      puffs.draw();
+      scars.draw();
     },
   };
 };

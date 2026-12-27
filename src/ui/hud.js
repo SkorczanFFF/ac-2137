@@ -36,8 +36,8 @@ export const createHud = root => {
     element.setAttribute('transform', `translate(${dx * scale} ${dz * scale}) rotate(${rotation})`);
   };
 
-  return (state, camera) => {
-    const range = camera.position.distanceTo(state.aim);
+  return state => {
+    const range = state.plane.distanceTo(state.aim);
     data.textContent = [
       `${t('altitude')} ${flight.altitude} M`,
       `${t('range')} ${range.toFixed(0)} M`,
@@ -56,9 +56,9 @@ export const createHud = root => {
       bar.style.width = `${100 * (reload > 0 ? 1 - reload / guns[id].reload : rounds / guns[id].magazine)}%`;
       bar.style.opacity = reload > 0 ? 0.4 : 1;
     }
-    mark(plane, camera.position.x, camera.position.z, state.center, -state.angle * 180 / Math.PI);
+    mark(plane, state.plane.x, state.plane.z, state.center, -state.angle * 180 / Math.PI);
     mark(aim, state.aim.x, state.aim.z, state.center);
-    mark(convoy, state.lead.center.x, state.lead.center.z, state.center);
+    mark(convoy, state.objective.center.x, state.objective.center.z, state.center);
     threats.forEach((element, i) => {
       const threat = state.threats[i];
       element.style.display = threat ? '' : 'none';

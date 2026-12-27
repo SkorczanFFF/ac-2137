@@ -49,7 +49,7 @@ export const createVehicles = (scene, library, mission, field, onDestroyed) => {
     addLod(mesh, near, far, detail);
     return { mesh, members };
   });
-  const followSquad = (vehicle, dt) => {
+  const driveConvoy = (vehicle, dt) => {
     const ahead = route.at(vehicle.along + 7);
     const wrecked = list.some(other => !other.alive && flatDistance(other.position, ahead) < 9);
     const gap = objective.anchor + vehicle.offset - vehicle.along;
@@ -131,11 +131,13 @@ export const createVehicles = (scene, library, mission, field, onDestroyed) => {
           continue;
         }
         alert(vehicle);
-        if (vehicle.convoy) followSquad(vehicle, dt);
+        if (vehicle.convoy) driveConvoy(vehicle, dt);
         else if (isAwake(vehicle)) hunt(vehicle, dt);
         settle(vehicle);
         blink(vehicle, dt);
       }
+    },
+    draw() {
       for (const { mesh, members } of fleets) {
         let count = 0;
         for (const vehicle of members) {
