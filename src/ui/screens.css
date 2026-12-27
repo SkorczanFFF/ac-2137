@@ -19,9 +19,9 @@ dt { color: var(--soft); }
 .card:disabled { border-style: dashed; }
 .settings form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px 32px; }
 .settings form > div { display: grid; align-content: start; gap: 18px; }
-.settings fieldset { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; min-width: 0; padding: 0; border: 0; }
+.settings fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(136px, 100%), 1fr)); gap: 8px; min-width: 0; padding: 0; border: 0; }
 .settings legend { padding: 0 0 6px; color: var(--soft); }
-.settings fieldset label { display: grid; align-content: center; min-height: 44px; padding: 10px 12px; border: 1px solid var(--dim); cursor: pointer; }
+.settings fieldset label { position: relative; display: grid; align-content: center; min-height: 44px; padding: 10px 12px; border: 1px solid var(--dim); cursor: pointer; }
 .settings fieldset label:has(:checked) { color: var(--night); background: var(--ink); border-color: var(--ink); }
 .settings fieldset label:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
 .settings [type=radio] { position: absolute; opacity: 0; }
@@ -51,4 +51,14 @@ dt { color: var(--soft); }
   .briefing h3 { margin-top: 2px; }
   .briefing dl { gap: 1px; }
 }
-@media (max-width: 600px) { #screen h1 { white-space: nowrap; } #screen header { gap: 16px; } #screen header .action { min-width: 0; } .result nav { grid-auto-flow: row; } }
+@media (max-width: 600px) {
+  #screen h1, #screen h2 { font-size: 22px; white-space: nowrap; }
+  #screen header { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; }
+  #screen header div { display: contents; }
+  #screen header p { grid-column: 1 / -1; order: 1; }
+  #screen header .action { min-width: 0; }
+  dl div { gap: 8px; }
+  .card { padding: 14px 12px; }
+  .briefing dt { flex-basis: 104px; }
+  .result nav { grid-auto-flow: row; }
+}

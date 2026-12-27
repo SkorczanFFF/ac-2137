@@ -27,6 +27,13 @@ body { background: #0b0b0a; }
 #loader:not(.briefed) button { display: none !important; }
 @media (max-height: 480px) { #loader.briefed { gap: 24px; grid-template-columns: 176px auto; } .boot { gap: 8px; } .boot h1 { font-size: 22px; } .boot svg { width: 104px; } }
 @media (max-height: 340px) { .boot svg { width: 64px; } }
+@media (max-width: 600px) and (orientation: portrait) {
+  #loader.briefed { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); place-content: stretch; gap: 12px; }
+  .briefed .boot { order: 1; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .briefed .boot :is(h1, svg) { display: none; }
+  .briefed .boot p { grid-column: 1 / -1; }
+  .briefed .boot button { width: 100%; min-height: 48px; }
+}
 @keyframes orbit { to { transform: rotate(-360deg); } }
 </style>
 <link rel="stylesheet" href="/src/ui/base.css">

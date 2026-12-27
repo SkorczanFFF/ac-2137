@@ -21,12 +21,15 @@ const draw = () => `
 export const bindPause = game => {
   let paused = false;
 
+  const hold = () => { if (portrait.matches) game.pause(); };
+
   const open = () => openScreen('pause', draw, { resume, settings: () => openSettings(open, true), restart, menu: openMenu });
   const resume = () => {
     paused = false;
     closeScreen();
     fillScreen();
     game.resume();
+    hold();
   };
   const pause = () => {
     if (paused || game.state.result) return;
@@ -43,5 +46,9 @@ export const bindPause = game => {
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.state.result ? game.pause() : pause(); });
-  portrait.addEventListener('change', ({ matches }) => { if (matches) pause(); });
+  portrait.addEventListener('change', ({ matches }) => {
+    if (matches) pause();
+    else if (!paused && !game.state.result) game.resume();
+  });
+  hold();
 };

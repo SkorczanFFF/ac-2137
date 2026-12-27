@@ -77,7 +77,7 @@ Pierwsze polecenie poprosi o zalogowanie i da adres podglądu, drugie wdroży pr
 
 Edytor działa także na Vercelu, ale bez zapisu do projektu. Misję można tam wypróbować i pobrać jako plik.
 
-Na telefonie graj poziomo. Na Androidzie obrócenie telefonu włącza pełny ekran. Na iPhonie dodaj stronę do ekranu początkowego (Udostępnij, Do ekranu początkowego) i uruchamiaj grę stamtąd. Jakość „niska” włącza się sama na ekranach dotykowych, zmienisz ją w ustawieniach.
+Na telefonie strzelasz poziomo, a menu, odprawa, pauza i wynik działają też w pionie. Po obróceniu do pionu gra się zatrzymuje. Na Androidzie obrócenie telefonu włącza pełny ekran. Na iPhonie dodaj stronę do ekranu początkowego (Udostępnij, Do ekranu początkowego) i uruchamiaj grę stamtąd. Jakość „niska” włącza się sama na ekranach dotykowych, zmienisz ją w ustawieniach.
 
 ## Dokumentacja
 
