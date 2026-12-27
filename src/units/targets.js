@@ -39,6 +39,11 @@ export const nearestTo = (position, units) => {
   return nearest;
 };
 
+export const nearestShelter = (position, obstacles) => {
+  const gap = house => flatDistance(house, position);
+  return obstacles.filter(house => house.alive && house.shelter).reduce((best, house) => best && gap(best) <= gap(house) ? best : house, null);
+};
+
 export const isAwake = unit => unit.squad?.awake !== false;
 
 export const isFoe = (side, unit) => unit.alive && !unit.down && unit.side !== side && unit.side !== 'neutral' && isAwake(unit);

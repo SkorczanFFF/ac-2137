@@ -3,6 +3,7 @@ import { guns } from '../config/guns.js';
 
 export const state = {
   time: 0,
+  rush: 0,
   heading: 0,
   turn: 0,
   plane: new Vector3(),

@@ -38,17 +38,17 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
     const people = [...crowd.blast(at, charge), ...crowd.bury(fallen, charge.push)];
     const destroyed = vehicles.blast(at, charge);
     return [
-      ...people, ...destroyed,
-      ...destroyed.flatMap(vehicle => detonate(vehicle.position, vehicleCharge)),
+      ...people, ...destroyed, ...wreck(destroyed),
       ...fallen.filter(building => building.charge).flatMap(({ x, z, charge: stored }) => detonate(grounded(x, z), stored)),
     ];
   };
+  const wreck = destroyed => [...crowd.bury(destroyed, vehicleCharge.push), ...destroyed.flatMap(({ position }) => detonate(position, vehicleCharge))];
   field.fire = createFirefight(tracers, effects, (foe, damage, origin) => {
     if (!foe.vehicle) crowd.shoot(foe, origin);
-    else if (vehicles.hurt(foe, damage)) detonate(foe.position, vehicleCharge);
+    else if (vehicles.hurt(foe, damage)) wreck([foe]);
   });
 
-  const vehicles = createVehicles(scene, library, mission, field);
+  const vehicles = createVehicles(scene, library, { ...mission, vehicles: [...mission.vehicles, ...roster.carriers] }, field);
   field.ferry = vehicles.list.find(vehicle => vehicle.path);
   const crowd = createPeople(scene, roster, field);
   field.units.push(...crowd.list, ...vehicles.list);

@@ -51,7 +51,7 @@ updateHud          texts and buttons, only what has changed
 |---|---|
 | `state.js` | state visible to the player: time, aircraft, sight, gun, ammunition, camera, result |
 | `events.js` | `on` and `emit`, the events between layers |
-| `triggers.js` | start conditions: mission time, metre of the road |
+| `triggers.js` | start conditions: mission time (it runs faster while no enemy is active), metre of the road |
 | `radio.js` | messages, so that they do not talk over each other |
 | `input.js`, `zoom.js` | mouse, keyboard, touch, touchpad |
 | `settings.js`, `profile.js`, `storage.js` | player settings, the quality, mode and sway that follow from them, saving |
@@ -80,6 +80,7 @@ updateHud          texts and buttons, only what has changed
 | `squads.js` | command: orders for a whole squad |
 | `soldiers.js` | behaviour of a single soldier |
 | `civilians.js` | civilians: walking, fleeing, sheltering, boarding the transport |
+| `arrivals.js` | people hidden in a building or a truck, and how they get out |
 | `movement.js` | walking, avoiding obstacles, stance |
 | `targets.js` | who is an enemy, who is visible, distances |
 | `people.js`, `pose.js` | hits, death, drawing, body position and steps |
@@ -140,13 +141,16 @@ A squad thinks every fraction of a second and gives an order, and each soldier c
 
 Fire suppresses: the closer the shells land, the worse a person shoots and the longer they stay down. Friendlies can be wounded. A comrade then drags the wounded behind cover and only treats them there. Houses block fire and sight, so escorts and defenders react only to enemies they can see. When everyone is wounded, they treat themselves, but slower, and slower still under fire.
 
+Waves do not have to stand on the map from the first second. A squad with `arrival` waits inside a truck or a building and cannot be seen or hit there, but it dies with its hiding place. Friendly squads can arrive too: they take up a guard at the end of their road, near the objective, or where they meet the enemy. While no enemy is active, the clock for `time` triggers runs faster (`rush`), so a player who clears the field early does not wait for the next wave.
+
 People avoid obstacles with `solid: true`. A bridge span becomes an obstacle only once destroyed, and a collapsed house stops being one for people. Pickups avoid rubble too.
 
 ## How vehicles drive
 
 - **A convoy** stays with its escort, backs off on contact and drives around wrecks.
 - **An escaping truck** follows its road to the end. It waits behind a truck ahead of it on the same road. A fresh wreck stops it for `convoy.clearing` seconds, then it drives around.
-- **A pickup or motorboat** heads for the nearest target, even across the whole map, and changes position within firing range every few seconds. A pickup with a `road` field stays on that road until the target is in range.
+- **A truck with a squad** follows its road and lets the squad out near the enemy, near the objective or the end of the road, or when a wreck, a parked truck or a destroyed bridge blocks the way.
+- **A pickup or motorboat** heads for the nearest target, even across the whole map, and changes position within firing range every few seconds. A pickup with a `road` field stays on that road until the target is in range. A badly damaged motorboat goes back to where it started and then counts as one that has fled.
 
 ## The camera image
 

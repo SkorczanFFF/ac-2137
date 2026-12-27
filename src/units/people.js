@@ -44,7 +44,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
   const blink = (person, dt) => {
     const { strobe } = kinds[person.kind];
     person.blink += dt;
-    if (!strobe || person.blink < strobe) return;
+    if (!strobe || person.sheltered || person.blink < strobe) return;
     person.blink = 0;
     effects.strobe(person.position, 1.9 - Math.abs(person.prone) * 1.4, 0.5);
   };
@@ -94,8 +94,8 @@ export const createPeople = (scene, { people: list, squads }, field) => {
       }
       return killed;
     },
-    bury(houses, push) {
-      const killed = list.filter(person => person.alive && person.sheltered && houses.includes(person.house));
+    bury(refuges, push) {
+      const killed = list.filter(person => person.alive && person.sheltered && refuges.includes(person.house));
       for (const person of killed) {
         person.sheltered = false;
         kill(person, person.goal, push);

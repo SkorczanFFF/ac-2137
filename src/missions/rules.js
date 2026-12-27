@@ -1,5 +1,6 @@
 import { impact } from '../combat/weapons.js';
 import { guns } from '../config/guns.js';
+import { tactics } from '../config/tactics.js';
 import { emit } from '../core/events.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
@@ -77,6 +78,7 @@ export const createRules = (mission, battle) => {
       const due = messages.find(({ when }) => isDue(when));
       if (due && say(due.say)) messages.splice(messages.indexOf(due), 1);
       spotThreats();
+      if (!state.threats.length) state.rush += surveyStep * tactics.rush;
       const blasts = expectedBlasts();
       state.danger = units.some(unit => unit.alive && unit.side !== 'hostile' && !unit.aboard && blasts.some(({ at, reach }) => gapTo(unit, at) < reach));
       goal.update();

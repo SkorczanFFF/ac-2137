@@ -2,6 +2,7 @@ import { MathUtils } from 'three';
 import { people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { heightAt } from '../world/terrain.js';
+import { stayInside } from './arrivals.js';
 import { advance, headingTo, holdPosture } from './movement.js';
 import { findFoe, flatDistance, isAwake } from './targets.js';
 
@@ -28,6 +29,10 @@ const followHelper = ({ position, helper }) => {
 };
 
 export const soldier = (person, field, dt) => {
+  if (person.sheltered) {
+    stayInside(person);
+    return;
+  }
   const kind = kinds[person.kind];
   person.suppression = Math.max(person.suppression - tactics.suppression.recovery * dt, 0);
   person.delay -= dt;

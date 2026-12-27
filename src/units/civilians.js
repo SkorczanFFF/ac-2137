@@ -1,14 +1,9 @@
 import { people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { advance, headingTo, holdPosture } from './movement.js';
-import { between, flatDistance, isFoe, openSpot } from './targets.js';
+import { between, flatDistance, isFoe, nearestShelter, openSpot } from './targets.js';
 
 const inDanger = (person, units) => units.some(unit => unit.side === 'hostile' && isFoe(person.side, unit) && flatDistance(unit.position, person.position) < tactics.civilianAlarm);
-
-const runHome = (person, obstacles) => {
-  const houses = obstacles.filter(house => house.alive && house.shelter).sort((a, b) => flatDistance(a, person.position) - flatDistance(b, person.position));
-  person.house = houses[0] ?? null;
-};
 
 const isCalled = (person, { ferry, isDue }) => Boolean(person.boards && ferry?.alive && ferry.boarding) && isDue(person.boards);
 
@@ -19,7 +14,7 @@ const board = (person, { ferry }) => {
 };
 
 const takeShelter = (person, field) => {
-  if (!person.house?.alive) runHome(person, field.obstacles);
+  if (!person.house?.alive) person.house = nearestShelter(person.position, field.obstacles);
   const refuge = person.house ?? person.home;
   if (isCalled(person, field) && flatDistance(person.position, field.ferry.gangway) < flatDistance(person.position, refuge)) {
     board(person, field);

@@ -1,7 +1,7 @@
 import { state } from './state.js';
 
 export const conditions = {
-  time: seconds => state.time >= seconds,
+  time: seconds => state.time + state.rush >= seconds,
   route: (meters, objective) => objective.anchor >= meters,
 };
 

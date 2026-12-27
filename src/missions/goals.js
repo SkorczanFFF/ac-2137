@@ -1,11 +1,19 @@
+import { tactics } from '../config/tactics.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
 
 const living = units => units.filter(unit => unit.alive).length;
 const counter = (key, total, value = total) => ({ key, value, total });
 const countdown = seconds => ({ ...counter('time', seconds), timed: true });
-const isThreat = ({ alive, squad }) => alive && squad.order !== 'scattered';
-const friendly = ({ list }) => list.filter(({ side }) => side === 'friendly');
+const friendly = ({ list }) => list.filter(({ side, troops }) => side === 'friendly' && !troops);
+const defeatOf = units => {
+  const foes = units.filter(({ side, vehicle, arms }) => side === 'hostile' && (!vehicle || arms));
+  return () => foes.length > 0 && foes.filter(({ alive, squad }) => alive && squad.order !== 'scattered').length <= foes.length * tactics.beaten;
+};
+const muster = (defenders, guards) => {
+  const present = guards.filter(({ aboard }) => !aboard);
+  Object.assign(defenders, { value: living(present), total: present.length });
+};
 const recount = (cargo, fleet) => {
   const running = living(fleet);
   if (running < cargo.value) say('radioLost');
@@ -14,7 +22,7 @@ const recount = (cargo, fleet) => {
 
 export const goals = {
   escort({ goal, escort: { from, to } }, { objective, vehicles, units }) {
-    const foes = units.filter(({ side }) => side === 'hostile');
+    const isBeaten = defeatOf(units);
     const convoy = vehicles.list.filter(vehicle => vehicle.convoy);
     const squad = counter('squad', objective.members.length);
     const cargo = counter('vehicles', convoy.length);
@@ -29,13 +37,14 @@ export const goals = {
       outcome() {
         if (squad.value < goal.squad) return { won: false, reason: 'lostSquad' };
         if (cargo.value < goal.vehicles) return { won: false, reason: 'lostConvoy' };
-        if (foes.length && !foes.some(isThreat)) return { won: true, reason: 'wonClear' };
+        if (isBeaten()) return { won: true, reason: 'wonClear' };
         return route.value === 100 && { won: true, reason: 'wonEscort' };
       },
     };
   },
 
-  evacuation({ goal }, { ferry, people, obstacles }) {
+  evacuation({ goal }, { ferry, people, obstacles, units }) {
+    const isBeaten = defeatOf(units);
     const guards = friendly(people);
     const passengers = people.list.filter(person => person.boards);
     const spans = obstacles.filter(({ deck }) => deck);
@@ -55,7 +64,7 @@ export const goals = {
         boarding = ferry.boarding;
         hull.value = health;
         aboard.value = passengers.filter(person => person.aboard).length;
-        defenders.value = living(guards);
+        muster(defenders, guards);
         departure.value = Math.max(ferry.departs - state.time, 0);
       },
       outcome() {
@@ -65,12 +74,14 @@ export const goals = {
         if (defenders.value < goal.defenders) return { won: false, reason: 'lostDefenders' };
         if (!isEnough(waiting)) return { won: false, reason: 'lostCivilians' };
         if (!isEnough(waiting.filter(person => !isCutOff(person)))) return { won: false, reason: 'lostBridge' };
+        if (isBeaten()) return { won: true, reason: 'wonClear' };
         return ferry.sailed && { won: true, reason: 'wonEvacuation' };
       },
     };
   },
 
-  defense({ goal }, { people, vehicles }) {
+  defense({ goal }, { people, vehicles, units }) {
+    const isBeaten = defeatOf(units);
     const [guards, fleet] = [people, vehicles].map(friendly);
     const defenders = counter('defenders', guards.length);
     const cargo = counter('vehicles', fleet.length);
@@ -79,12 +90,13 @@ export const goals = {
       status: [defenders, ...fleet.length ? [cargo] : [], time],
       update() {
         recount(cargo, fleet);
-        defenders.value = living(guards);
+        muster(defenders, guards);
         time.value = Math.max(goal.seconds - state.time, 0);
       },
       outcome() {
         if (defenders.value < goal.defenders) return { won: false, reason: 'lostDefenders' };
         if (cargo.value < goal.vehicles) return { won: false, reason: 'lostConvoy' };
+        if (isBeaten()) return { won: true, reason: 'wonClear' };
         return time.value === 0 && { won: true, reason: 'wonDefense' };
       },
     };
@@ -100,7 +112,7 @@ export const goals = {
       status: [targets, defenders, time],
       update() {
         targets.value = living(stores);
-        defenders.value = living(guards);
+        muster(defenders, guards);
         time.value = Math.max(goal.seconds - state.time, 0);
       },
       outcome() {
@@ -112,7 +124,7 @@ export const goals = {
   },
 
   intercept({ goal }, { vehicles }) {
-    const column = vehicles.list.filter(({ side, arms, road }) => side === 'hostile' && !arms && road);
+    const column = vehicles.list.filter(({ side, arms, road, troops }) => side === 'hostile' && !arms && road && !troops);
     const stopped = counter('stopped', column.length, 0);
     const escaped = counter('escaped', goal.escaped, 0);
     return {

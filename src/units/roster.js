@@ -1,9 +1,11 @@
 import { Vector3 } from 'three';
 import { body, people as kinds } from '../config/people.js';
 import { defaultOrder, tactics } from '../config/tactics.js';
+import { transports } from '../config/vehicles.js';
 import { grounded, heightAt } from '../world/terrain.js';
+import { hide } from './arrivals.js';
 import { createSquad } from './squads.js';
-import { between, openSpot } from './targets.js';
+import { between, nearestShelter, openSpot } from './targets.js';
 
 const createPerson = (kind, position, extra) => ({
   kind, side: kinds[kind].side, position: position.setY(heightAt(position.x, position.z)), goal: position.clone(), heading: 0, watch: 0,
@@ -37,14 +39,19 @@ export const createRoster = (mission, route, roads, obstacles) => {
   const escort = mission.escort && escortSquad(mission.escort, route);
   const squads = escort ? [escort] : [];
   const people = squads.flatMap(squad => squad.members);
-  for (const { at, when, order = defaultOrder(when), sector, inner, road, ...group } of mission.groups) {
+  const carriers = [];
+  for (const { at, when, order = defaultOrder(when), sector, inner, road, arrival, ...group } of mission.groups) {
     const home = grounded(...at);
     const members = groupMembers(group, home, obstacles);
     people.push(...members);
     if (kinds[group.kind].arms) {
       const posts = { sector: sector && grounded(...sector), inner: inner && grounded(...inner), road: roads[road] };
-      squads.push(enlist(createSquad({ side: kinds[group.kind].side, order, awake: !when, when, home, radius: group.radius, members, ...posts })));
+      const { side } = kinds[group.kind];
+      const squad = enlist(createSquad({ side, order, awake: !when, when, home, radius: group.radius, members, ...posts }));
+      squads.push(squad);
+      if (arrival === 'building') hide(squad, nearestShelter(home, obstacles));
+      if (arrival === 'truck') carriers.push({ kind: transports[side], at, when, road, troops: squad });
     } else if (when) members.forEach(member => Object.assign(member, { boards: when, mates: members }));
   }
-  return { escort, squads, people };
+  return { escort, squads, people, carriers };
 };

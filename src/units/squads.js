@@ -3,6 +3,7 @@ import { tactics } from '../config/tactics.js';
 import { groupBy } from '../core/group.js';
 import { say } from '../core/radio.js';
 import { grounded, isWater } from '../world/terrain.js';
+import { stepOut } from './arrivals.js';
 import { headingTo } from './movement.js';
 import { between, flatDistance, isBlocked, isFoe, nearestTo, openSpot, spot } from './targets.js';
 
@@ -262,17 +263,28 @@ const orders = {
   },
 
   advance(squad, field) {
-    if (!squad.awake && !isSprung(squad, field)) return;
+    if (squad.refuge?.troops || !squad.awake && !isSprung(squad, field)) return;
     squad.awake = true;
-    const foe = nearestTo(squad.center, foesOf(squad, field));
-    if (foe && gapTo(squad, foe.position) < tactics.contactRange) {
-      Object.assign(squad, { order: 'assault', flankIn: between(tactics.flankDelay) });
-      fightFromCover(able(squad), field, foe.position);
+    if (squad.refuge) {
+      stepOut(squad, field);
       return;
     }
     const { road } = squad;
     const along = road ? road.nearest(squad.center).along + tactics.roadAhead : Infinity;
-    const ahead = along < road?.length ? road.at(along) : field.objective.center;
+    const isOnRoad = along < road?.length;
+    const foe = nearestTo(squad.center, foesOf(squad, field));
+    const isClose = foe && gapTo(squad, foe.position) < tactics.contactRange;
+    const isThere = road && !isOnRoad || flatDistance(squad.center, field.objective.center) < tactics.arrival.objective;
+    if (squad.side === 'friendly' && (isClose || isThere)) {
+      Object.assign(squad, { order: 'guard', home: squad.center.clone(), placed: true });
+      return;
+    }
+    if (isClose) {
+      Object.assign(squad, { order: 'assault', flankIn: between(tactics.flankDelay) });
+      fightFromCover(able(squad), field, foe.position);
+      return;
+    }
+    const ahead = isOnRoad ? road.at(along) : field.objective.center;
     toward.subVectors(ahead, squad.center).setY(0).normalize();
     const members = able(squad);
     members.forEach((member, i) => {
