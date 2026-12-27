@@ -3,8 +3,8 @@ import { vehicles as kinds, wreck } from '../config/vehicles.js';
 import { say } from '../core/radio.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { modelMaterial } from '../world/library.js';
-import { heightAt, normalAt, roadX } from '../world/terrain.js';
-import { findFoe, isAwake, turnTo } from './targets.js';
+import { grounded, heightAt, normalAt } from '../world/terrain.js';
+import { findFoe, flatDistance, isAwake, turnTo } from './targets.js';
 
 const up = new Vector3(0, 1, 0);
 const one = new Vector3(1, 1, 1);
@@ -21,22 +21,23 @@ const settle = vehicle => {
 const cruiseLane = 0.6;
 const standoff = 0.62;
 
-const commission = ({ kind, convoy = false, offset = 0, at }, start) => {
+const commission = ({ kind, offset, when }, { x, z, heading = 0 }, along) => {
   const vehicle = {
-    ...kinds[kind], kind, vehicle: true, convoy, offset, along: start.z, lane: cruiseLane,
-    squad: { awake: at === undefined, at }, goal: new Vector3(), reposition: 0,
-    position: start, quaternion: new Quaternion(), heading: 0,
+    ...kinds[kind], kind, vehicle: true, convoy: offset !== undefined, offset, along, lane: cruiseLane,
+    squad: { awake: !when, when }, goal: new Vector3(), reposition: 0,
+    position: grounded(x, z), quaternion: new Quaternion(), heading,
     pace: 0, wait: Math.random(), left: 0, decide: 0, foe: null, alive: true, deadFor: 0, blink: Math.random(), smoke: 0,
   };
   settle(vehicle);
   return vehicle;
 };
 
-export const createVehicles = (scene, library, { route, vehicles }, field, onDestroyed) => {
-  const { physics, effects, units, escort } = field;
-  const list = vehicles.map(spec => {
-    const z = spec.convoy ? route.from + spec.offset : spec.along;
-    return commission(spec, new Vector3(roadX(z) + (spec.side ?? cruiseLane), 0, z));
+export const createVehicles = (scene, library, mission, field, onDestroyed) => {
+  const { physics, effects, units, route, objective } = field;
+  const list = mission.vehicles.map(spec => {
+    if (spec.at) return commission(spec, { x: spec.at[0], z: spec.at[1] });
+    const along = mission.escort.from + spec.offset;
+    return commission(spec, route.at(along, cruiseLane), along);
   });
   const extents = Object.fromEntries(list.map(({ model }) => [model, library[model].near.boundingBox.getSize(new Vector3())]));
   const fleets = [...Map.groupBy(list, vehicle => vehicle.model)].map(([model, members]) => {
@@ -49,14 +50,15 @@ export const createVehicles = (scene, library, { route, vehicles }, field, onDes
     return { mesh, members };
   });
   const followSquad = (vehicle, dt) => {
-    const wrecked = list.some(other => !other.alive && Math.abs(other.position.z - vehicle.along - 7) < 9 && Math.abs(other.position.x - vehicle.position.x) < 9);
-    const gap = escort.anchor + vehicle.offset - vehicle.along;
-    vehicle.pace = MathUtils.damp(vehicle.pace, escort.contact ? 0 : MathUtils.clamp(gap * 0.6, 0, 5), 2, dt);
+    const ahead = route.at(vehicle.along + 7);
+    const wrecked = list.some(other => !other.alive && flatDistance(other.position, ahead) < 9);
+    const gap = objective.anchor + vehicle.offset - vehicle.along;
+    vehicle.pace = MathUtils.damp(vehicle.pace, objective.contact ? 0 : MathUtils.clamp(gap * 0.6, 0, 5), 2, dt);
     vehicle.lane = MathUtils.damp(vehicle.lane, wrecked ? -4.5 : cruiseLane, vehicle.pace * 0.25, dt);
-    const slope = roadX(vehicle.along + 1) - roadX(vehicle.along);
-    vehicle.along += vehicle.pace / Math.hypot(1, slope) * dt;
-    vehicle.position.set(roadX(vehicle.along) + vehicle.lane, 0, vehicle.along);
-    turnTo(vehicle, Math.atan2(slope, 1), dt * 4);
+    vehicle.along += vehicle.pace * dt;
+    const { x, z, heading } = route.at(vehicle.along, vehicle.lane);
+    vehicle.position.set(x, 0, z);
+    turnTo(vehicle, heading, dt * 4);
   };
 
   const choosePosition = vehicle => {
@@ -84,7 +86,7 @@ export const createVehicles = (scene, library, { route, vehicles }, field, onDes
   };
 
   const alert = vehicle => {
-    if (isAwake(vehicle) || escort.anchor < vehicle.squad.at) return;
+    if (isAwake(vehicle) || !field.isDue(vehicle.squad.when)) return;
     vehicle.squad.awake = true;
     say('radioTechnical');
   };

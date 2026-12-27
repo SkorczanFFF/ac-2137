@@ -1,7 +1,6 @@
 import { MathUtils, Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
 import { say } from '../core/radio.js';
-import { roadX } from '../world/terrain.js';
 import { between, flatDistance, isAwake, spot } from './targets.js';
 
 const sectors = { point: 0, rear: Math.PI };
@@ -109,7 +108,7 @@ const orders = {
       member.task = 'march';
       member.cover = null;
       member.watch = sectors[member.team] ?? Math.sign(side) * Math.PI / 2;
-      member.goal.set(roadX(squad.anchor + ahead) + side, 0, squad.anchor + ahead);
+      member.goal.copy(field.route.at(squad.anchor + ahead, side)).setY(0);
       gathered &&= flatDistance(member.position, member.goal) < 14;
     }
     squad.speed = gathered ? squad.pace : 0;
@@ -132,7 +131,7 @@ const orders = {
   ambush(squad, field) {
     if (!squad.placed) {
       squad.placed = true;
-      const killZone = new Vector3(roadX(squad.home.z), 0, squad.home.z);
+      const killZone = field.route ? field.route.at(field.route.nearest(squad.home).along) : field.objective.center;
       for (const member of squad.members) {
         member.task = 'ambush';
         takeCover(member, field, killZone, member.position);
@@ -140,10 +139,10 @@ const orders = {
         member.watch = Math.atan2(killZone.x - member.position.x, killZone.z - member.position.z);
       }
     }
-    if (field.escort.anchor < squad.at && !squad.shock) return;
+    if (!field.isDue(squad.when) && !squad.shock) return;
     squad.awake = true;
     squad.order = 'assault';
-    fightFromCover(squad, field, field.escort.center);
+    fightFromCover(squad, field, field.objective.center);
   },
 
   assault(squad, field, dt) {
@@ -152,14 +151,14 @@ const orders = {
       squad.order = 'withdraw';
       squad.rally = between(tactics.rallyTime);
       for (const member of members) {
-        toward.subVectors(member.position, field.escort.center).setY(0).setLength(tactics.withdrawDistance);
+        toward.subVectors(member.position, field.objective.center).setY(0).setLength(tactics.withdrawDistance);
         member.task = 'withdraw';
         member.cover = null;
         member.goal.copy(member.position).add(toward).add(spot(40));
       }
       return;
     }
-    const target = field.escort.center;
+    const target = field.objective.center;
     for (const member of members) {
       if (member.team !== 'flank' || member.flanked) continue;
       member.flanked = true;
@@ -174,14 +173,14 @@ const orders = {
     squad.rally -= dt;
     if (squad.rally > 0) return;
     const members = able(squad);
-    const willing = members.length >= 3 && members.length / squad.strength > 0.3 && flatDistance(squad.center, field.escort.center) < 400;
+    const willing = members.length >= 3 && members.length / squad.strength > 0.3 && flatDistance(squad.center, field.objective.center) < 400;
     if (!willing || squad.regrouped) {
       squad.awake = false;
       squad.order = 'scattered';
       return;
     }
     Object.assign(squad, { regrouped: true, order: 'assault', strength: members.length, shock: 0 });
-    fightFromCover(squad, field, field.escort.center);
+    fightFromCover(squad, field, field.objective.center);
   },
 
   scattered() {},

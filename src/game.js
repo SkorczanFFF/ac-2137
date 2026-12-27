@@ -4,7 +4,7 @@ import { flight } from './config/scene.js';
 import { on } from './core/events.js';
 import { bindInput, lockPointer } from './core/input.js';
 import { state } from './core/state.js';
-import map from './maps/pass.json';
+import { maps } from './maps/index.js';
 import { missions } from './missions/index.js';
 import { createRules } from './missions/rules.js';
 import { createPhysics } from './physics/physics.js';
@@ -21,13 +21,15 @@ import { buildTerrain } from './world/terrain.js';
 
 const loadOrder = [
   ['loadTerrain', game => {
-    game.scene = createScene();
-    game.terrain = buildTerrain();
-    game.scene.add(createGround(game.terrain));
+    game.scene = createScene(game.map.climate);
+    game.terrain = buildTerrain(game.map);
+    game.ground = createGround(game.terrain, game.map);
+    game.scene.add(game.ground.group);
+    state.area = game.map.area;
   }],
   ['loadModels', async game => {
-    game.library = await loadLibrary();
-    Object.assign(game, createObjects(game.scene, game.library, map));
+    game.library = await loadLibrary(game.map.climate);
+    Object.assign(game, createObjects(game.scene, game.library, game.terrain, game.map));
   }],
   ['loadPhysics', async game => { game.physics = await createPhysics(game.terrain); }],
   ['loadUnits', game => {
@@ -35,13 +37,14 @@ const loadOrder = [
     game.rules = createRules(game.mission, game.battle);
   }],
   ['loadSensor', async game => {
-    game.thermal = createThermal(game.renderer);
+    game.thermal = createThermal(game.renderer, game.map.climate);
     await game.renderer.compileAsync(game.scene, game.camera);
   }],
 ];
 
-const simulate = ({ camera, battle, rules }, dt) => {
+const simulate = ({ camera, ground, battle, rules }, dt) => {
   state.time += dt;
+  ground.clock.value = state.time;
   updateFlight(state, camera, dt);
   updateVisibility(camera, camera.position.distanceTo(state.aim));
   battle.update(dt);
@@ -63,6 +66,7 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
   const game = {
     state,
     mission: missions[missionId],
+    map: maps[missions[missionId].map],
     renderer: new WebGLRenderer({ canvas, powerPreference: 'high-performance' }),
     camera: new PerspectiveCamera(state.fov, 1, 100, flight.radius * 5),
   };

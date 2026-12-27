@@ -18,7 +18,7 @@ const moveAim = (state, camera, dt) => {
   state.look.x = state.look.y = 0;
   state.aim.x += -forward.z * right + forward.x * ahead;
   state.aim.z += forward.x * right + forward.z * ahead;
-  state.aim.setY(0).clampLength(0, flight.area);
+  state.aim.setY(0).clampLength(0, state.area);
   offset.subVectors(state.aim, state.center).clampLength(0, flight.reach);
   state.aim.addVectors(state.center, offset);
   state.aim.y = heightAt(state.aim.x, state.aim.z);

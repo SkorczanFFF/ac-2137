@@ -5,11 +5,9 @@ import { createRandom } from '../core/random.js';
 import { addLod, addSectors } from '../render/visibility.js';
 import { createCover } from './cover.js';
 import { modelMaterial } from './library.js';
-import { forestAt, heightAt, roadX, size } from './terrain.js';
+import { forestAt, heightAt, isWater, roadGap } from './terrain.js';
 
 const sectorSize = 140;
-const coverBelt = 420;
-const hectares = size * size / 10000;
 const holder = new Object3D();
 
 const toSectors = (placements, reach) => {
@@ -42,22 +40,35 @@ const place = (scene, { near, far, detail }, placements) => {
   addSectors(mesh, toSectors(placements, (center.length() + radius) * largest));
 };
 
-const scatter = ({ density, clear, within }, obstacles, random) => {
+const areas = ({ near, zone }, { size, roads }, random) => {
+  if (zone) {
+    const [x, z, radius] = zone;
+    return [[Math.PI * radius ** 2, () => {
+      const angle = random() * Math.PI * 2;
+      const distance = Math.sqrt(random()) * radius;
+      return { x: x + Math.cos(angle) * distance, z: z + Math.sin(angle) * distance };
+    }]];
+  }
+  if (near) return Object.values(roads).map(road => [road.length * near * 2, () => road.at(random() * road.length, (random() - 0.5) * 2 * near)]);
+  return [[size ** 2, () => ({ x: (random() - 0.5) * size, z: (random() - 0.5) * size })]];
+};
+
+const scatter = (layer, terrain, obstacles, random) => areas(layer, terrain, random).flatMap(([area, pick]) => {
   const placements = [];
-  const count = Math.round(density * (within ? size * within * 2 / 10000 : hectares) * quality.vegetation);
-  while (placements.length < count) {
-    const z = (random() - 0.5) * size;
-    const x = within ? roadX(z) + (random() - 0.5) * 2 * within : (random() - 0.5) * size;
-    if (Math.abs(x - roadX(z)) < clear || (!within && forestAt(x, z) < random() * 0.9 - 0.15)) continue;
+  const count = Math.round(layer.density * area / 10000 * quality.vegetation);
+  const wild = !layer.near && !layer.zone;
+  for (let tries = count * 12; tries > 0 && placements.length < count; tries--) {
+    const { x, z } = pick();
+    if (wild && forestAt(x, z) < random() * 0.9 - 0.15) continue;
+    if (roadGap(x, z) < layer.clear || isWater(x, z)) continue;
     if (obstacles.some(obstacle => Math.hypot(x - obstacle.x, z - obstacle.z) < obstacle.radius + 5)) continue;
     placements.push({ x, z, turn: random() * 6.28, scale: 0.55 + random() ** 2 * 0.95 });
   }
   return placements;
-};
+});
 
-export const createObjects = (scene, library, map) => {
-  const random = createRandom(2137);
-  const objects = map.objects.map(({ model, along, side, turn }) => ({ model, x: roadX(along) + side, z: along, turn }));
+export const createObjects = (scene, library, terrain, { seed, objects, vegetation }) => {
+  const random = createRandom(seed);
   const extent = new Vector3();
   const obstacles = objects.map(({ model, x, z }) => {
     library[model].near.boundingBox.getSize(extent);
@@ -65,11 +76,11 @@ export const createObjects = (scene, library, map) => {
   });
   for (const [model, placements] of Map.groupBy(objects, object => object.model)) place(scene, library[model], placements);
   const covers = obstacles.map(obstacle => ({ ...obstacle }));
-  for (const layer of map.vegetation) {
-    const placements = scatter(layer, obstacles, random);
+  for (const layer of vegetation) {
+    const placements = scatter(layer, terrain, obstacles, random);
     place(scene, library[layer.model], placements);
     const { cover } = models[layer.model];
-    if (cover) covers.push(...placements.filter(({ x, z }) => Math.abs(x - roadX(z)) < coverBelt).map(({ x, z, scale }) => ({ x, z, radius: cover * scale })));
+    if (cover) covers.push(...placements.map(({ x, z, scale }) => ({ x, z, radius: cover * scale })));
   }
   return { obstacles, cover: createCover(covers) };
 };

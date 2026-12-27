@@ -1,34 +1,72 @@
 import { MathUtils, Vector3 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { quality } from '../config/quality.js';
+import { createPath } from './paths.js';
 
-export const size = 5600;
-export const cells = quality.terrain;
-const cell = size / cells;
+const { clamp, lerp, smoothstep } = MathUtils;
+const valley = [30, 480];
 const noise = new ImprovedNoise();
-const heights = new Float32Array((cells + 1) ** 2);
+let terrain;
+
 const layer = (x, z, scale, seed) => noise.noise(x / scale, seed, z / scale);
-const { smoothstep } = MathUtils;
 
-export const roadX = z => Math.sin(z / 900) * 240 + Math.sin(z / 260) * 90 + Math.sin(z / 90) * 14;
-export const forestAt = (x, z) => layer(x, z, 420, 31) * 0.7 + layer(x, z, 110, 21) * 0.8 + layer(x, z, 36, 13) * 0.4;
+export const forestAt = (x, z) => layer(x, z, 420, terrain.seed + 31) * 0.7 + layer(x, z, 110, terrain.seed + 21) * 0.8 + layer(x, z, 36, terrain.seed + 13) * 0.4;
 
-const shape = (x, z) => {
-  const side = Math.abs(x - roadX(z));
-  const hills = layer(x, z, 1100, 41) * 120 + layer(x, z, 420, 1) * 80 + layer(x, z, 130, 7) * 22 + 90;
-  return hills * smoothstep(side, 30, 480) + layer(x, z, 28, 3) * smoothstep(side, 8, 30);
+const measureRoads = (roads, line, cell, half) => {
+  const gaps = new Float32Array(line * line).fill(valley[1]);
+  const reach = Math.ceil(valley[1] / cell);
+  for (const { samples } of Object.values(roads)) {
+    for (let i = 0; i < samples.length; i += 3) {
+      const { x, z } = samples[i];
+      const [column, row] = [Math.round((x + half) / cell), Math.round((z + half) / cell)];
+      for (let r = Math.max(row - reach, 0); r <= Math.min(row + reach, line - 1); r++) {
+        for (let c = Math.max(column - reach, 0); c <= Math.min(column + reach, line - 1); c++) {
+          const gap = Math.hypot(c * cell - half - x, r * cell - half - z);
+          if (gap < gaps[r * line + c]) gaps[r * line + c] = gap;
+        }
+      }
+    }
+  }
+  return gaps;
 };
 
-export const buildTerrain = () => {
-  heights.forEach((_, i) => { heights[i] = shape(i % (cells + 1) * cell - size / 2, Math.floor(i / (cells + 1)) * cell - size / 2); });
-  return { heights, cells, size };
+const depthInside = (polygon, x, z) => {
+  let inside = false;
+  let gap = Infinity;
+  polygon.forEach(([ax, az], i) => {
+    const [bx, bz] = polygon[(i + 1) % polygon.length];
+    if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) inside = !inside;
+    const k = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1);
+    gap = Math.min(gap, Math.hypot(ax + (bx - ax) * k - x, az + (bz - az) * k - z));
+  });
+  return inside ? gap : -gap;
+};
+
+const sculpt = ({ seed, relief, stamps, sea }, x, z, gap) => {
+  const hills = layer(x, z, 1100, seed + 41) * 120 + layer(x, z, 420, seed + 1) * 80 + layer(x, z, 130, seed + 7) * 22 + 90;
+  let height = hills * relief * smoothstep(gap, ...valley) + layer(x, z, 28, seed + 3) * smoothstep(gap, 8, 30);
+  for (const stamp of stamps) height = lerp(stamp.height, height, smoothstep(Math.hypot(x - stamp.x, z - stamp.z), stamp.radius * 0.5, stamp.radius));
+  return sea ? lerp(height, -sea.depth, smoothstep(depthInside(sea.points, x, z), -6, 6)) : height;
+};
+
+export const buildTerrain = map => {
+  const cells = quality.terrain;
+  const line = cells + 1;
+  const cell = map.size / cells;
+  const half = map.size / 2;
+  const roads = Object.fromEntries(Object.entries(map.roads).map(([id, { points }]) => [id, createPath(points)]));
+  const gaps = measureRoads(roads, line, cell, half);
+  const heights = gaps.map((gap, i) => sculpt(map, i % line * cell - half, Math.floor(i / line) * cell - half, gap));
+  terrain = { heights, gaps, cells, cell, half, size: map.size, seed: map.seed, sea: map.sea, roads };
+  return terrain;
 };
 
 export const heightAt = (x, z) => {
-  const u = (x + size / 2) / cell;
-  const v = (z + size / 2) / cell;
-  const column = MathUtils.clamp(Math.floor(u), 0, cells - 1);
-  const row = MathUtils.clamp(Math.floor(v), 0, cells - 1);
+  const { heights, cells, cell, half } = terrain;
+  const u = (x + half) / cell;
+  const v = (z + half) / cell;
+  const column = clamp(Math.floor(u), 0, cells - 1);
+  const row = clamp(Math.floor(v), 0, cells - 1);
   const fx = u - column;
   const fz = v - row;
   const start = row * (cells + 1) + column;
@@ -37,3 +75,13 @@ export const heightAt = (x, z) => {
 };
 
 export const normalAt = (x, z) => new Vector3(heightAt(x - 1, z) - heightAt(x + 1, z), 2, heightAt(x, z - 1) - heightAt(x, z + 1)).normalize();
+
+export const grounded = (x, z) => new Vector3(x, heightAt(x, z), z);
+
+export const roadGap = (x, z) => {
+  const { gaps, cells, cell, half, roads } = terrain;
+  const rough = gaps[clamp(Math.round((z + half) / cell), 0, cells) * (cells + 1) + clamp(Math.round((x + half) / cell), 0, cells)];
+  return rough > cell * 3 ? rough : Object.values(roads).reduce((least, road) => Math.min(least, road.nearest({ x, z }).gap), Infinity);
+};
+
+export const isWater = (x, z) => Boolean(terrain.sea) && depthInside(terrain.sea.points, x, z) > -4;

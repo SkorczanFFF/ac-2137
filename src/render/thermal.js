@@ -1,12 +1,12 @@
 import { Color, HalfFloatType, Mesh, MeshLambertMaterial, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget } from 'three';
 import { quality } from '../config/quality.js';
-import { climate, heatRange } from '../config/scene.js';
+import { heatRange } from '../config/scene.js';
 
 export const heat = celsius => (celsius - heatRange.min) / (heatRange.max - heatRange.min);
 export const heatColor = (celsius, target = new Color()) => target.setScalar(heat(celsius));
 export const heatMaterial = (celsius, options) => new MeshLambertMaterial({ color: heatColor(celsius), ...options });
 
-export const createThermal = renderer => {
+export const createThermal = (renderer, climate) => {
   const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
   const material = new ShaderMaterial({
     depthTest: false,

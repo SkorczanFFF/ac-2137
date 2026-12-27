@@ -13,6 +13,7 @@ export const state = {
   whiteHot: true,
   firing: false,
   shake: 0,
+  area: 0,
   track: null,
   lead: null,
   threats: [],

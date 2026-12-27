@@ -1,6 +1,5 @@
 import { BoxGeometry, CapsuleGeometry, InstancedMesh, Matrix4, Vector3 } from 'three';
-import { body, bulletPush, corpseCooling, panicRadius, people as kinds } from '../config/people.js';
-import { climate } from '../config/scene.js';
+import { body, bodyHeat, bulletPush, corpseCooling, panicRadius, people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { readBody } from '../physics/physics.js';
 import { heat, heatColor, heatMaterial } from '../render/thermal.js';
@@ -16,11 +15,11 @@ const matrix = new Matrix4();
 const away = new Vector3();
 
 export const createPeople = (scene, { people: list, squads }, field) => {
-  const { physics, effects } = field;
+  const { physics, effects, climate: { ground } } = field;
   const near = new CapsuleGeometry(0.5, 1, 2, 8).scale(1, 0.5, 1);
   const far = new BoxGeometry(0.88, 1, 0.88);
   const mesh = new InstancedMesh(far, heatMaterial(0, { color: 0xffffff }), list.length * body.length);
-  mesh.setColorAt(0, heatColor(climate.ground));
+  mesh.setColorAt(0, heatColor(ground));
   mesh.frustumCulled = false;
   scene.add(mesh);
   addLod(mesh, near, far, 1.8);
@@ -30,7 +29,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
     const count = partCount(person.kind);
     for (let k = 0; k < count; k++) {
       if (person.alive) partMatrix(k, matrix).toArray(person.matrices, k * 16);
-      const value = heat(climate.ground + (body[k].celsius - climate.ground) * cooling);
+      const value = heat(ground + (bodyHeat - ground) * body[k].warmth * cooling);
       mesh.instanceColor.array.fill(value, (start + k) * 3, (start + k) * 3 + 3);
     }
     mesh.instanceMatrix.array.set(person.matrices.subarray(0, count * 16), start * 16);
