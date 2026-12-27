@@ -10,7 +10,7 @@
 ## Droga od adresu do gry
 
 1. `index.html` od razu pokazuje ekran ładowania, zanim pobierze się reszta.
-2. `src/main.js` czyta `?mission=`. Bez misji otwiera menu. Z misją pokazuje odprawę i dopiero wtedy pobiera grę.
+2. `src/main.js` sprawdza, czy adres ma `?mission=`. Bez misji otwiera menu kampanii. Z misją pokazuje odprawę i dopiero wtedy pobiera grę.
 3. `src/game.js` ładuje wszystko po kolei według listy `loadOrder`: teren, modele, fizyka, jednostki, kamera, dźwięk. Pierwsza klatka powstaje jeszcze za ekranem ładowania, żeby start się nie przycinał.
 4. Po naciśnięciu START rusza pętla.
 
@@ -20,7 +20,7 @@
 simulate(dt)
   updateFlight     samolot krąży, celownik i kamera
   battle.update    strzały, smugi, fizyka, budynki, drzewa, pojazdy, ludzie, efekty
-  rules.update     ofiary, komunikaty radiowe, cel misji, wynik
+  rules.update     ofiary, radio, zagrożenia, ostrzeżenie celownika, cel misji, wynik
 updateVisibility   co widać i w jakiej dokładności
 battle.draw        wpisuje widoczne obiekty do buforów
 thermal.render     scena do obrazu kamery, potem obraz na ekran
@@ -34,15 +34,15 @@ updateHud          napisy i przyciski, tylko to, co się zmieniło
 | Plik | Zawartość |
 |---|---|
 | `guns.js` | działa: szybkostrzelność, prędkość, rozrzut, siła wybuchu, obrażenia |
-| `people.js` | budowa ciała, rodzaje ludzi, ich broń i tempo |
-| `vehicles.js` | pojazdy, łodzie, prom i wraki |
-| `tactics.js` | cała taktyka: odległości, czasy, progi odwrotu, konwój, łodzie |
-| `destruction.js` | wytrzymałość budynków, gruz, kratery i ich stygnięcie, padanie drzew |
+| `people.js` | budowa ciała, chód i bieg (`gait`), rodzaje ludzi, ich broń i tempo |
+| `vehicles.js` | pojazdy, łodzie, prom, wybuch pojazdu i wraki |
+| `tactics.js` | cała taktyka: odległości, czasy, progi odwrotu, opatrywanie, konwój, pickupy, łodzie |
+| `destruction.js` | wytrzymałość i własności budynków, wybuchy zbiorników, gruz, kratery i ich stygnięcie, padanie drzew |
 | `assets.js` | modele: plik źródłowy, rozmiar, liczba trójkątów, temperatura, jasność |
 | `goals.js` | rodzaje celów misji i ich liczby startowe |
 | `modes.js` | tryb zręcznościowy i realistyczny |
 | `quality.js` | jakość niska i wysoka |
-| `scene.js` | zakres temperatur, kolejność warstw na ziemi, lot, zoom |
+| `scene.js` | zakres temperatur, jasność błysków i ognia, słup dymu, kolejność warstw na ziemi, lot, radar, zoom |
 | `sound.js` | przepisy na dźwięki i poziomy głośności |
 
 ### `core`: wspólne podstawy
@@ -69,7 +69,7 @@ updateHud          napisy i przyciski, tylko to, co się zmieniło
 | `library.js` | wczytuje `models.glb` i nadaje modelom temperaturę danej mapy |
 | `objects.js` | stawia budynki i sadzi rośliny |
 | `cover.js` | wyszukuje wolne osłony dla ludzi |
-| `buildings.js`, `rubble.js`, `trees.js` | zniszczenia |
+| `buildings.js`, `rubble.js`, `trees.js` | zniszczenia i pożary: budynek osiada w kurzu, potem zamienia się w gruz, a drzewa padają |
 | `craters.js` | leje po pociskach: kształt, odsłonięta ziemia i ciepło, które stygnie |
 
 ### `units`: ludzie i pojazdy
@@ -79,12 +79,12 @@ updateHud          napisy i przyciski, tylko to, co się zmieniło
 | `roster.js` | tworzy ludzi i oddziały z danych misji |
 | `squads.js` | dowodzenie: rozkazy całego oddziału |
 | `soldiers.js` | zachowanie jednego żołnierza |
-| `civilians.js` | cywile: spacer, ucieczka, schronienie, wejście na prom |
+| `civilians.js` | cywile: spacer, ucieczka, schronienie, wejście do transportu |
 | `movement.js` | chodzenie, omijanie przeszkód, postawa |
 | `targets.js` | kto jest wrogiem, kogo widać, odległości |
-| `people.js`, `pose.js` | trafienia, śmierć, rysowanie i układ ciała |
-| `vehicles.js` | konwój, pickupy, trafienia pojazdów |
-| `boats.js`, `ferry.js` | pływanie, kurs łodzi, prom |
+| `people.js`, `pose.js` | trafienia, śmierć, rysowanie, układ ciała i kroki |
+| `vehicles.js` | konwój, pickupy, uciekające ciężarówki, trafienia pojazdów |
+| `boats.js`, `ferry.js` | pływanie, kurs łodzi, odjazd promu i ciężarówki ewakuacyjnej |
 
 ### Pozostałe
 
@@ -92,15 +92,15 @@ updateHud          napisy i przyciski, tylko to, co się zmieniło
 |---|---|
 | `combat` | `battle.js` składa całą walkę, obok strzały gracza, ogień ludzi, smugi, efekty i siła wybuchu |
 | `physics` | świat Rapiera: ragdolle, wraki, gruz |
-| `render` | `thermal.js` rysuje obie kamery, `visibility.js` ukrywa to, czego nie widać, `flight.js` prowadzi samolot |
-| `missions` | dane misji, cele, wspólne zasady i postęp gracza |
+| `render` | `thermal.js` rysuje obie kamery, `scene.js` ustawia niebo i księżyc, `visibility.js` ukrywa to, czego nie widać, `flight.js` prowadzi samolot, `hash.js` daje szum shaderom |
+| `missions` | dane misji, kolejność kampanii (`index.js`), cele (`goals.js`), wspólne zasady (`rules.js`), postęp gracza i stan każdej misji (`progress.js`) |
 | `maps` | dane map |
-| `ui` | menu, odprawa, HUD, pauza, wynik, ustawienia |
+| `ui` | menu kampanii z miniaturami map (`minimap.js`), odprawa (`loader.js`), HUD, pauza, wynik, ustawienia, przejścia między misjami a menu (`navigation.js`) |
 | `audio` | synteza dźwięków, mikser, silniki samolotu |
 | `editor` | edytor map i misji; `validate.js` pilnuje poprawności także w `npm run check` i przy zapisie |
 | `locales` | teksty gry i edytora po polsku i angielsku |
 
-Poza `src`: `tools/assets.mjs` składa modele, `tools/check.mjs` sprawdza dane, `vite.config.js` dodaje serwerowi deweloperskiemu zapis z edytora.
+Poza `src`: `tools/assets.mjs` składa modele, `tools/check.mjs` sprawdza mapy, misje, teksty i modele, `vite.config.js` dodaje serwerowi deweloperskiemu zapis z edytora.
 
 ## Zdarzenia
 
@@ -110,7 +110,8 @@ Poza `src`: `tools/assets.mjs` składa modele, `tools/check.mjs` sprawdza dane, 
 | `shot`, `exploded`, `destroyed` | ogień na ziemi, wybuch, zniszczony pojazd | dźwięk |
 | `radio` | komunikat | dźwięk |
 | `finished` | koniec misji | ekran wyniku, dźwięk |
-| `pause`, `settings` | przycisk pauzy, zmiana ustawień | pauza, język, głośność |
+| `pause` | przycisk pauzy | ekran pauzy |
+| `settings` | zmiana ustawień | język, głośność, edytor |
 | `document`, `opened`, `session` | zmiany w edytorze | edytor |
 
 ## Jak myślą żołnierze
@@ -127,7 +128,15 @@ Oddział myśli co ułamek sekundy i wydaje rozkaz, a każdy żołnierz wykonuje
 | `withdraw` | odwrót drużynami po dużych stratach, czasem przegrupowanie i powrót |
 | `scattered` | rozbity oddział ucieka |
 
-Ogień przygniata: im bliżej padają pociski, tym gorzej człowiek strzela i tym dłużej leży. Swoi mogą zostać ranni. Wtedy kolega odciąga rannego za osłonę i dopiero tam opatruje. Domy zasłaniają strzał.
+Ogień przygniata: im bliżej padają pociski, tym gorzej człowiek strzela i tym dłużej leży. Swoi mogą zostać ranni. Wtedy kolega odciąga rannego za osłonę i dopiero tam opatruje. Domy zasłaniają strzał i widok, więc eskorta i obrona reagują dopiero na wroga, którego widzą. Gdy ranni są wszyscy, opatrują się sami, ale wolniej, a pod ogniem jeszcze wolniej.
+
+Ludzie omijają przeszkody z `solid: true`. Przęsło mostu staje się przeszkodą dopiero po zniszczeniu, a zawalony dom przestaje nią być dla ludzi. Pickupy omijają także gruz.
+
+## Jak jeżdżą pojazdy
+
+- **Konwój** trzyma się eskorty, cofa się przy kontakcie i objeżdża wraki.
+- **Uciekająca ciężarówka** jedzie swoją drogą do końca. Czeka za ciężarówką, którą ma przed sobą na tej samej drodze. Świeży wrak zatrzymuje ją na `convoy.clearing` sekund, potem go objeżdża.
+- **Pickup i motorówka** jadą na najbliższy cel, choćby był na drugim końcu mapy, i co kilka sekund zmieniają pozycję w zasięgu strzału. Pickup z polem `road` trzyma się drogi, dopóki cel nie jest w zasięgu.
 
 ## Obraz z kamery
 

@@ -6,8 +6,14 @@ Gra przeglądarkowa w three.js. Lecisz nad polem walki w krążącym samolocie, 
 |---|---|
 | Przełęcz | Doprowadź oddział z karetkami do następnej wsi przez las pełen zasadzek. |
 | Port | Utrzymaj nabrzeże, aż prom z cywilami odpłynie. |
+| Rozlewisko | Zatrzymaj ciężarówki uciekające groblami i oszczędź te z jeńcami. |
+| Solnisko | Doprowadź załogę rozbitego samolotu przez sól, na której termowizja nie widzi ludzi. |
+| Szyb Czwarty | Osłaniaj strażaków przy płonącym szybie, który oślepia kamery. |
+| Strefa przemysłowa | Zniszcz zbiorniki paliwa, nie zabijając robotników. |
+| Stacja Biel | Utrzymaj dwa oddalone posterunki na lodzie. |
+| Przeprawa | Przeprowadź mieszkańców przez most i zniszcz go we właściwej chwili. |
 
-Trzeci zabity przez Ciebie cywil lub sojusznik kończy misję przegraną.
+Misje odblokowują się po kolei. Warunki każdej z nich podaje odprawa. Zbyt wielu zabitych przez Ciebie cywilów lub sojuszników zawsze oznacza porażkę.
 
 ## Uruchomienie
 
@@ -31,7 +37,8 @@ Gra działa pod http://localhost:5173, a edytor map i misji pod http://localhost
 
 Przydatne adresy:
 
-- `/?mission=pass` i `/?mission=port` otwierają od razu wybraną misję,
+- `/?mission=works` otwiera od razu wybraną misję; nazwa to plik z `src/missions` bez rozszerzenia,
+- `/?unlocked` odblokowuje w menu wszystkie misje, dopóki jest w adresie; wygrane zapisują się jak zwykle,
 - `/?mission=local` otwiera misję, którą ostatnio uruchomiono z edytora w tej przeglądarce.
 
 ## Sterowanie
