@@ -1,0 +1,12 @@
+export const vehicles = {
+  truck: { model: 'truck', side: 'friendly', health: 260, strobe: 1.1 },
+  ambulance: { model: 'ambulance', side: 'friendly', health: 220, strobe: 1.1 },
+  van: { model: 'van', side: 'friendly', health: 180, strobe: 1.1 },
+  technical: {
+    model: 'flatbed', side: 'hostile', health: 90, speed: 9,
+    arms: { range: 130, interval: 0.14, burst: 9, pause: 2.4, damage: 2.2, muzzle: 2.2, accuracy: { person: 0.02, vehicle: 0.4 } },
+  },
+};
+
+export const vehicleCharge = { blast: 8, push: 6, damage: 45 };
+export const wreck = { glow: 2.4, cooling: 35, burning: 40 };

@@ -1,36 +1,38 @@
 import { PerspectiveCamera, Timer, WebGLRenderer } from 'three';
-import { createEffects } from './combat/effects.js';
-import { createWeapons } from './combat/weapons.js';
+import { createBattle } from './combat/battle.js';
 import { flight } from './config/scene.js';
+import { on } from './core/events.js';
 import { bindInput, lockPointer } from './core/input.js';
 import { state } from './core/state.js';
 import map from './maps/pass.json';
+import { missions } from './missions/index.js';
+import { createRules } from './missions/rules.js';
 import { createPhysics } from './physics/physics.js';
 import { updateFlight } from './render/flight.js';
-import { updateLod } from './render/lod.js';
 import { createScene } from './render/scene.js';
 import { createThermal } from './render/thermal.js';
+import { updateVisibility } from './render/visibility.js';
 import { createHud } from './ui/hud.js';
-import { createPeople } from './units/people.js';
+import { showResult } from './ui/result.js';
 import { createGround } from './world/ground.js';
+import { loadLibrary } from './world/library.js';
 import { createObjects } from './world/objects.js';
 import { buildTerrain } from './world/terrain.js';
 
 const loadOrder = [
   ['loadTerrain', game => {
     game.scene = createScene();
-    game.ground = createGround(buildTerrain());
-    game.scene.add(game.ground);
+    game.terrain = buildTerrain();
+    game.scene.add(createGround(game.terrain));
   }],
-  ['loadModels', game => createObjects(game.scene, map)],
-  ['loadPhysics', async game => { game.physics = await createPhysics(game.ground.geometry); }],
+  ['loadModels', async game => {
+    game.library = await loadLibrary();
+    Object.assign(game, createObjects(game.scene, game.library, map));
+  }],
+  ['loadPhysics', async game => { game.physics = await createPhysics(game.terrain); }],
   ['loadUnits', game => {
-    game.effects = createEffects(game.scene);
-    game.people = createPeople(game.scene, map, game.physics, game.effects);
-    game.weapons = createWeapons(game.scene, game.camera, (at, gun) => {
-      game.effects.explode(at, gun.blast);
-      game.people.blast(at, gun.blast, gun.push);
-    });
+    game.battle = createBattle(game, game.mission);
+    game.rules = createRules(game.mission, game.battle);
   }],
   ['loadSensor', async game => {
     game.thermal = createThermal(game.renderer);
@@ -38,26 +40,29 @@ const loadOrder = [
   }],
 ];
 
-const createLoop = ({ renderer, scene, camera, physics, effects, people, weapons, thermal }, updateHud) => {
+const simulate = ({ camera, battle, rules }, dt) => {
+  state.time += dt;
+  updateFlight(state, camera, dt);
+  updateVisibility(camera, camera.position.distanceTo(state.aim));
+  battle.update(dt);
+  rules.update(dt);
+};
+
+const createLoop = (game, hud) => {
   const timer = new Timer();
+  const updateHud = createHud(hud);
   return now => {
     timer.update(now);
-    const dt = Math.min(timer.getDelta(), 0.05);
-    state.time += dt;
-    updateFlight(state, camera, dt);
-    weapons.update(state, dt);
-    physics.update(dt);
-    people.update(dt);
-    effects.update(dt);
-    updateLod(camera.fov);
-    thermal.render(scene, camera, state);
-    updateHud(state, camera);
+    simulate(game, Math.min(timer.getDelta(), 0.05));
+    game.thermal.render(game.scene, game.camera, state);
+    updateHud(state, game.camera);
   };
 };
 
-export const loadGame = async ({ canvas, hud, report }) => {
+export const loadGame = async ({ canvas, hud, report, missionId }) => {
   const game = {
     state,
+    mission: missions[missionId],
     renderer: new WebGLRenderer({ canvas, powerPreference: 'high-performance' }),
     camera: new PerspectiveCamera(state.fov, 1, 100, flight.radius * 5),
   };
@@ -74,13 +79,19 @@ export const loadGame = async ({ canvas, hud, report }) => {
   };
   addEventListener('resize', resize);
   resize();
-  if (import.meta.env.DEV) window.game = game;
+  if (import.meta.env.DEV) window.game = Object.assign(game, { simulate: dt => simulate(game, dt) });
+
+  on('finished', () => showResult(hud, state));
+  let loop;
 
   return {
     start() {
       bindInput(canvas);
       lockPointer(canvas);
-      game.renderer.setAnimationLoop(createLoop(game, createHud(hud)));
+      loop = createLoop(game, hud);
+      this.resume();
     },
+    pause() { game.renderer.setAnimationLoop(null); },
+    resume() { game.renderer.setAnimationLoop(loop); },
   };
 };

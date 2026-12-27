@@ -9,11 +9,20 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: non
 .orbit .plane { fill: var(--ink); stroke: none; }
 .title { letter-spacing: .3em; }
 .data { margin-top: 8px; white-space: pre; color: var(--ink); }
+.orbit .convoy { fill: var(--ink); stroke: none; }
+.orbit .threat { stroke: #ff5a3c; stroke-width: 2; }
+.status { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); white-space: pre; }
+.radio { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); width: min(560px, 60vw); font-size: 16px; text-align: center; color: #fff; }
+.result { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: #0b0b0acc; font-size: 16px; text-align: center; pointer-events: auto; }
+.result h2 { font-size: 28px; font-weight: 400; letter-spacing: .12em; }
+.result button { min-width: 160px; margin-top: 8px; padding: 14px; font: inherit; color: #0b0b0a; background: var(--ink); border: 0; cursor: pointer; }
 .guns { position: absolute; right: 32px; bottom: 32px; display: grid; gap: 8px; }
 .guns button { width: 132px; padding: 12px; font: inherit; text-align: left; color: var(--dim); background: #0006; border: 0; border-left: 3px solid var(--dim); pointer-events: auto; }
 .guns button.on { color: var(--ink); border-color: var(--ink); }
 .guns i { display: block; height: 3px; margin-top: 6px; background: currentColor; }
 .fire { display: none; position: absolute; right: 184px; bottom: 32px; width: 92px; height: 92px; border: 3px solid var(--ink); border-radius: 50%; font: inherit; color: var(--ink); background: #ffb34733; pointer-events: auto; touch-action: none; }
-@media (pointer: coarse) { .fire { display: block; } }
+@media (pointer: fine) { [data-key]::before { content: attr(data-key) " "; opacity: .55; } }
+@media (pointer: coarse) { .fire { display: block; } .radio { bottom: 96px; width: 40vw; font-size: 14px; } }
 .tools { position: absolute; left: 32px; bottom: 32px; display: flex; gap: 8px; }
+.tools button.on { outline: 2px solid var(--ink); }
 .tools button { padding: 12px; font: inherit; color: var(--ink); background: #0006; border: 0; pointer-events: auto; }

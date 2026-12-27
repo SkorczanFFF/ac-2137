@@ -2,121 +2,247 @@
   "vegetation": [
     {
       "model": "pine",
-      "count": 1500,
-      "clear": 30
+      "density": 9,
+      "clear": 26
     },
     {
       "model": "pineRound",
-      "count": 1000,
-      "clear": 24
+      "density": 7,
+      "clear": 20
     },
     {
       "model": "bush",
-      "count": 600,
-      "clear": 11
+      "density": 5,
+      "clear": 10
     },
     {
       "model": "rock",
-      "count": 160,
-      "clear": 14
+      "density": 1.2,
+      "clear": 13
+    },
+    {
+      "model": "pineRound",
+      "density": 14,
+      "clear": 16,
+      "within": 110
+    },
+    {
+      "model": "pine",
+      "density": 9,
+      "clear": 34,
+      "within": 130
+    },
+    {
+      "model": "rock",
+      "density": 9,
+      "clear": 7,
+      "within": 60
     }
   ],
   "objects": [
     {
-      "model": "truck",
-      "along": -60,
-      "side": 0,
-      "turn": 0
-    },
-    {
-      "model": "ambulance",
-      "along": -44,
-      "side": 0,
-      "turn": 0
-    },
-    {
-      "model": "van",
-      "along": -28,
-      "side": 0,
-      "turn": 0
-    },
-    {
-      "model": "flatbed",
-      "along": 130,
-      "side": 9,
-      "turn": 0.7
-    },
-    {
-      "model": "flatbed",
-      "along": 146,
-      "side": 13,
-      "turn": 1.1
+      "model": "house",
+      "along": -809,
+      "side": -25,
+      "turn": 3.07
     },
     {
       "model": "house",
-      "along": 30,
-      "side": 24,
-      "turn": 0.2
+      "along": -805,
+      "side": 27,
+      "turn": -0.09
     },
     {
-      "model": "depot",
-      "along": 52,
-      "side": 26,
-      "turn": 0.1
+      "model": "house",
+      "along": -783,
+      "side": -27,
+      "turn": 3.34
     },
     {
       "model": "workshop",
-      "along": 74,
+      "along": -785,
       "side": 25,
-      "turn": -0.1
-    },
-    {
-      "model": "house",
-      "along": 44,
-      "side": -24,
-      "turn": 3.2
+      "turn": 0.11
     },
     {
       "model": "depot",
-      "along": 70,
-      "side": -26,
-      "turn": 3.1
+      "along": -765,
+      "side": -53,
+      "turn": 3
     },
     {
       "model": "house",
-      "along": 20,
-      "side": 48,
-      "turn": 0.4
-    }
-  ],
-  "people": [
-    {
-      "kind": "friendly",
-      "count": 30,
-      "along": -45,
-      "side": 0,
-      "radius": 24
+      "along": -763,
+      "side": 52,
+      "turn": 0.06
     },
     {
-      "kind": "civilian",
-      "count": 70,
-      "along": 48,
-      "side": 0,
-      "radius": 40
+      "model": "house",
+      "along": -744,
+      "side": -24,
+      "turn": 3.08
     },
     {
-      "kind": "hostile",
-      "count": 40,
-      "along": 145,
-      "side": 12,
-      "radius": 30
+      "model": "house",
+      "along": -741,
+      "side": 24,
+      "turn": 0.08
     },
     {
-      "kind": "hostile",
-      "count": 60,
-      "along": 230,
-      "side": -20,
-      "radius": 60
+      "model": "house",
+      "along": -722,
+      "side": -27,
+      "turn": 3.05
+    },
+    {
+      "model": "depot",
+      "along": -27,
+      "side": -26,
+      "turn": 2.99
+    },
+    {
+      "model": "house",
+      "along": -25,
+      "side": 27,
+      "turn": -0.2
+    },
+    {
+      "model": "house",
+      "along": -4,
+      "side": -27,
+      "turn": 2.99
+    },
+    {
+      "model": "workshop",
+      "along": -4,
+      "side": 24,
+      "turn": 0.11
+    },
+    {
+      "model": "house",
+      "along": 15,
+      "side": -53,
+      "turn": 3.27
+    },
+    {
+      "model": "house",
+      "along": 14,
+      "side": 50,
+      "turn": 0.07
+    },
+    {
+      "model": "depot",
+      "along": 40,
+      "side": -28,
+      "turn": 3.17
+    },
+    {
+      "model": "workshop",
+      "along": 35,
+      "side": 26,
+      "turn": 0.19
+    },
+    {
+      "model": "workshop",
+      "along": 60,
+      "side": -27,
+      "turn": 3.17
+    },
+    {
+      "model": "house",
+      "along": 58,
+      "side": 28,
+      "turn": 0.1
+    },
+    {
+      "model": "house",
+      "along": 82,
+      "side": -53,
+      "turn": 3.06
+    },
+    {
+      "model": "depot",
+      "along": 80,
+      "side": 51,
+      "turn": -0.2
+    },
+    {
+      "model": "workshop",
+      "along": 100,
+      "side": -27,
+      "turn": 3.28
+    },
+    {
+      "model": "workshop",
+      "along": 100,
+      "side": 29,
+      "turn": 0.03
+    },
+    {
+      "model": "house",
+      "along": 762,
+      "side": -27,
+      "turn": 3
+    },
+    {
+      "model": "depot",
+      "along": 764,
+      "side": 28,
+      "turn": 0.19
+    },
+    {
+      "model": "house",
+      "along": 780,
+      "side": -25,
+      "turn": 3.23
+    },
+    {
+      "model": "workshop",
+      "along": 780,
+      "side": 28,
+      "turn": 0.02
+    },
+    {
+      "model": "house",
+      "along": 804,
+      "side": -53,
+      "turn": 3.19
+    },
+    {
+      "model": "depot",
+      "along": 805,
+      "side": 51,
+      "turn": 0.13
+    },
+    {
+      "model": "house",
+      "along": 825,
+      "side": -24,
+      "turn": 2.96
+    },
+    {
+      "model": "house",
+      "along": 823,
+      "side": 25,
+      "turn": 0.16
+    },
+    {
+      "model": "house",
+      "along": 847,
+      "side": -25,
+      "turn": 3.13
+    },
+    {
+      "model": "workshop",
+      "along": 846,
+      "side": 25,
+      "turn": -0.12
+    },
+    {
+      "model": "depot",
+      "along": 867,
+      "side": -54,
+      "turn": 3.28
     }
   ]
 }

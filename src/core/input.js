@@ -1,6 +1,7 @@
 import { MathUtils } from 'three';
 import { guns } from '../config/guns.js';
 import { zoom } from '../config/scene.js';
+import { settings } from './settings.js';
 import { state } from './state.js';
 
 export const selectGun = id => {
@@ -8,6 +9,7 @@ export const selectGun = id => {
   state.fov = guns[id].fov;
 };
 export const togglePolarity = () => { state.whiteHot = !state.whiteHot; };
+export const followSquad = () => { state.track = state.lead; };
 const zoomBy = factor => { state.fov = MathUtils.clamp(state.fov * factor, zoom.min, zoom.max); };
 
 export const bindTrigger = button => {
@@ -37,16 +39,16 @@ export const bindInput = canvas => {
   canvas.addEventListener('pointermove', event => {
     if (event.pointerType === 'mouse') {
       if (document.pointerLockElement !== canvas) return;
-      state.look.x += event.movementX;
-      state.look.y += event.movementY;
+      state.look.x += event.movementX * settings.sensitivity;
+      state.look.y += event.movementY * settings.sensitivity;
       return;
     }
     const last = touches.get(event.pointerId);
     if (!last) return;
     const before = touches.size === 2 ? spread() : 0;
     if (touches.size === 1) {
-      state.look.x += event.clientX - last.x;
-      state.look.y += event.clientY - last.y;
+      state.look.x += (event.clientX - last.x) * settings.sensitivity;
+      state.look.y += (event.clientY - last.y) * settings.sensitivity;
     }
     touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (before) zoomBy(before / spread());
@@ -62,5 +64,6 @@ export const bindInput = canvas => {
     const gun = Object.keys(guns)[Number(event.key) - 1];
     if (gun) selectGun(gun);
     if (event.code === 'KeyT') togglePolarity();
+    if (event.code === 'KeyF') followSquad();
   });
 };

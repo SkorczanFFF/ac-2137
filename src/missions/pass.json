@@ -1,0 +1,148 @@
+{
+  "route": {
+    "from": -760,
+    "to": 40,
+    "pace": 2
+  },
+  "required": {
+    "squad": 5,
+    "vehicles": 1
+  },
+  "victims": 3,
+  "escort": {
+    "kind": "friendly",
+    "teams": [
+      {
+        "name": "point",
+        "count": 4,
+        "lead": 46,
+        "side": 4.5
+      },
+      {
+        "name": "main",
+        "count": 4,
+        "lead": 12,
+        "side": 5.5
+      },
+      {
+        "name": "rear",
+        "count": 4,
+        "lead": -40,
+        "side": 4.5
+      }
+    ]
+  },
+  "vehicles": [
+    {
+      "kind": "truck",
+      "convoy": true,
+      "offset": 10
+    },
+    {
+      "kind": "ambulance",
+      "convoy": true,
+      "offset": -6
+    },
+    {
+      "kind": "ambulance",
+      "convoy": true,
+      "offset": -22
+    },
+    {
+      "kind": "technical",
+      "along": -330,
+      "side": -110,
+      "at": -470
+    },
+    {
+      "kind": "technical",
+      "along": -40,
+      "side": 120,
+      "at": -190
+    },
+    {
+      "kind": "technical",
+      "along": 60,
+      "side": -130,
+      "at": -90
+    }
+  ],
+  "people": [
+    {
+      "kind": "civilian",
+      "count": 14,
+      "along": -760,
+      "side": 0,
+      "radius": 40
+    },
+    {
+      "kind": "civilian",
+      "count": 38,
+      "along": 48,
+      "side": 0,
+      "radius": 60
+    },
+    {
+      "kind": "civilian",
+      "count": 16,
+      "along": 820,
+      "side": 0,
+      "radius": 45
+    },
+    {
+      "kind": "friendly",
+      "count": 8,
+      "along": 60,
+      "side": 0,
+      "radius": 30
+    },
+    {
+      "kind": "hostile",
+      "count": 9,
+      "along": -560,
+      "side": 74,
+      "radius": 14,
+      "at": -610
+    },
+    {
+      "kind": "hostile",
+      "count": 12,
+      "along": -400,
+      "side": -78,
+      "radius": 16,
+      "at": -455
+    },
+    {
+      "kind": "hostile",
+      "count": 12,
+      "along": -240,
+      "side": 80,
+      "radius": 16,
+      "at": -300
+    },
+    {
+      "kind": "hostile",
+      "count": 10,
+      "along": -215,
+      "side": -84,
+      "radius": 15,
+      "at": -270
+    },
+    {
+      "kind": "hostile",
+      "count": 14,
+      "along": -60,
+      "side": 82,
+      "radius": 16,
+      "at": -130
+    },
+    {
+      "kind": "hostile",
+      "count": 10,
+      "along": -480,
+      "side": -190,
+      "radius": 16,
+      "at": -170
+    }
+  ]
+}

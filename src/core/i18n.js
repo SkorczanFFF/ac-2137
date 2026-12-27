@@ -1,12 +1,9 @@
 import pl from '../locales/pl.json';
 import en from '../locales/en.json';
+import { saveSettings, settings } from './settings.js';
 
 const texts = { pl, en };
-let language = localStorage.getItem('language') ?? (navigator.language.startsWith('pl') ? 'pl' : 'en');
 
-export const t = key => texts[language][key];
-export const currentLanguage = () => language;
-export const switchLanguage = () => {
-  language = language === 'pl' ? 'en' : 'pl';
-  localStorage.setItem('language', language);
-};
+export const t = key => texts[settings.language][key];
+export const currentLanguage = () => settings.language;
+export const switchLanguage = () => saveSettings({ language: settings.language === 'pl' ? 'en' : 'pl' });

@@ -10,14 +10,18 @@ export const body = [
   { name: 'shinL', parent: 'thighL', at: [0, -0.43, 0], offset: [0, -0.21, 0], size: [0.14, 0.44, 0.15], celsius: 12, hinge: [0, 2.4] },
   { name: 'thighR', parent: 'pelvis', at: [-0.1, -0.08, 0], offset: [0, -0.21, 0], size: [0.17, 0.46, 0.18], celsius: 15 },
   { name: 'shinR', parent: 'thighR', at: [0, -0.43, 0], offset: [0, -0.21, 0], size: [0.14, 0.44, 0.15], celsius: 12, hinge: [0, 2.4] },
-  { name: 'rifle', parent: 'chest', at: [0, 0.26, 0.3], offset: [0, 0, 0.12], size: [0.07, 0.12, 0.85], celsius: 2, loose: true },
+  { name: 'rifle', parent: 'chest', at: [0, 0.26, 0.3], offset: [0, 0, 0.12], size: [0.07, 0.12, 0.85], celsius: 2, loose: true, proneAt: [0.1, 0.72, 0.06] },
 ];
 
+const rifle = { range: 105, interval: 0.13, burst: 4, pause: 2.2, damage: 0.8, muzzle: 1.1 };
+
 export const people = {
-  hostile: { armed: true, walk: 1.4, run: 4.2 },
-  friendly: { armed: true, walk: 1.5, run: 4.4, strobe: 1.2 },
-  civilian: { armed: false, walk: 1.2, run: 4 },
+  hostile: { side: 'hostile', walk: 1.4, run: 4.2, arms: { ...rifle, accuracy: { person: 0.013, vehicle: 0.35 } } },
+  friendly: { side: 'friendly', walk: 1.5, run: 4.4, strobe: 1.2, arms: { ...rifle, accuracy: { person: 0.014, vehicle: 0.3 } } },
+  civilian: { side: 'neutral', walk: 1.2, run: 4 },
 };
+
+export const bulletPush = 3;
 
 export const panicRadius = 70;
 

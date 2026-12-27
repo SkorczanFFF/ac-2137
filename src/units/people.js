@@ -1,62 +1,48 @@
-import { BoxGeometry, CapsuleGeometry, InstancedMesh, MathUtils, Matrix4, Vector3 } from 'three';
-import { body, corpseCooling, panicRadius, people as kinds } from '../config/people.js';
-import { quality } from '../config/quality.js';
+import { BoxGeometry, CapsuleGeometry, InstancedMesh, Matrix4, Vector3 } from 'three';
+import { body, bulletPush, corpseCooling, panicRadius, people as kinds } from '../config/people.js';
 import { climate } from '../config/scene.js';
+import { tactics } from '../config/tactics.js';
 import { readBody } from '../physics/physics.js';
-import { addLod } from '../render/lod.js';
-import { heatColor, heatMaterial } from '../render/thermal.js';
-import { heightAt, roadX } from '../world/terrain.js';
+import { heat, heatColor, heatMaterial } from '../render/thermal.js';
+import { addLod, isVisible, showInstances } from '../render/visibility.js';
+import { civilian } from './civilians.js';
 import { partCount, partMatrix, partPlacements, poseFrames } from './pose.js';
+import { soldier } from './soldiers.js';
+import { commandSquad, shakeSquad } from './squads.js';
+import { between, spot } from './targets.js';
 
 const sizes = body.map(part => new Vector3(...part.size));
 const matrix = new Matrix4();
-const hidden = new Matrix4().makeScale(0, 0, 0);
 const away = new Vector3();
 
-const spot = radius => {
-  const angle = Math.random() * Math.PI * 2;
-  const distance = Math.sqrt(Math.random()) * radius;
-  return new Vector3(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
-};
-
-export const createPeople = (scene, map, physics, effects) => {
-  const list = map.people.flatMap(group => Array.from({ length: Math.round(group.count * quality.people) }, () => {
-    const home = new Vector3(roadX(group.along) + group.side, 0, group.along);
-    return { kind: group.kind, home, radius: group.radius, position: home.clone().add(spot(group.radius)), target: home.clone().add(spot(group.radius)), heading: 0, pace: 0, phase: Math.random() * 6, rest: Math.random() * 4, alive: true, deadFor: 0, panic: 0, blink: Math.random() };
-  }));
+export const createPeople = (scene, { people: list, squads }, field) => {
+  const { physics, effects } = field;
   const near = new CapsuleGeometry(0.5, 1, 2, 8).scale(1, 0.5, 1);
   const far = new BoxGeometry(0.88, 1, 0.88);
   const mesh = new InstancedMesh(far, heatMaterial(0, { color: 0xffffff }), list.length * body.length);
+  mesh.setColorAt(0, heatColor(climate.ground));
   mesh.frustumCulled = false;
   scene.add(mesh);
   addLod(mesh, near, far, 1.8);
 
-  const paint = (person, i) => body.forEach((part, k) => {
-    const celsius = climate.ground + (part.celsius - climate.ground) * Math.exp(-person.deadFor / corpseCooling);
-    mesh.setColorAt(i * body.length + k, heatColor(celsius));
-  });
-  list.forEach((person, i) => {
-    paint(person, i);
-    for (let k = partCount(person.kind); k < body.length; k++) mesh.setMatrixAt(i * body.length + k, hidden);
-  });
-
-  const walk = (person, dt) => {
-    const { walk: slow, run } = kinds[person.kind];
-    person.rest -= dt;
-    person.panic -= dt;
-    away.subVectors(person.target, person.position).setY(0);
-    if (away.length() < 1) {
-      person.target.copy(person.home).add(spot(person.radius));
-      person.rest = Math.random() * 5;
+  const draw = (person, start) => {
+    const cooling = Math.exp(-person.deadFor / corpseCooling);
+    const count = partCount(person.kind);
+    for (let k = 0; k < count; k++) {
+      if (person.alive) partMatrix(k, matrix).toArray(person.matrices, k * 16);
+      const value = heat(climate.ground + (body[k].celsius - climate.ground) * cooling);
+      mesh.instanceColor.array.fill(value, (start + k) * 3, (start + k) * 3 + 3);
     }
-    person.pace = MathUtils.damp(person.pace, person.panic > 0 ? run : person.rest > 0 ? 0 : slow, 6, dt);
-    if (person.pace < 0.05) person.pace = 0;
-    const heading = Math.atan2(away.x, away.z);
-    person.heading += Math.atan2(Math.sin(heading - person.heading), Math.cos(heading - person.heading)) * Math.min(1, dt * 7);
-    person.position.x += Math.sin(person.heading) * person.pace * dt;
-    person.position.z += Math.cos(person.heading) * person.pace * dt;
-    person.position.y = heightAt(person.position.x, person.position.z);
-    person.phase += person.pace / (1.1 + person.pace * 0.35) * Math.PI * 2 * dt;
+    mesh.instanceMatrix.array.set(person.matrices.subarray(0, count * 16), start * 16);
+    return start + count;
+  };
+
+  const blink = (person, dt) => {
+    const { strobe } = kinds[person.kind];
+    person.blink += dt;
+    if (!strobe || person.blink < strobe) return;
+    person.blink = 0;
+    effects.flash(person.position, 1.9 - Math.abs(person.prone) * 1.4, 0.5, 0.14);
   };
 
   const kill = (person, origin, push) => {
@@ -65,45 +51,59 @@ export const createPeople = (scene, map, physics, effects) => {
     physics.drop(person, partPlacements(person.kind), origin, push);
   };
 
+  const scare = (person, origin, distance, power) => {
+    if (person.squad) shakeSquad(person.squad, power / person.squad.strength * 3);
+    person.suppression = Math.min(1, person.suppression + tactics.suppression.blast * power * (1 - distance / panicRadius));
+    if (!kinds[person.kind].arms) {
+      person.panic = between(tactics.shelterTime);
+      return;
+    }
+    if (person.side !== 'hostile' || distance > panicRadius * 0.5 || Math.random() > 0.3 + power) return;
+    person.panic = 1 + Math.random() * 2;
+    person.goal.copy(person.position).add(away.subVectors(person.position, origin).setY(0).setLength(22)).add(spot(10));
+  };
+
   return {
     list,
-    blast(origin, radius, push) {
+    shoot(person, origin) {
+      if (person.side === 'friendly' && !person.down && Math.random() < tactics.woundChance) {
+        person.down = true;
+        person.cover = null;
+      } else kill(person, origin, bulletPush);
+    },
+    blast(origin, { blast, push }) {
+      const killed = [];
+      const power = (blast / 16) ** 1.5;
       for (const person of list) {
-        if (!person.alive) continue;
+        if (!person.alive || person.sheltered) continue;
         const distance = person.position.distanceTo(origin);
-        if (distance < radius) kill(person, origin, push * (1.2 - distance / radius * 0.6));
-        else if (distance < panicRadius) {
-          person.panic = 4 + Math.random() * 4;
-          person.target.copy(person.position).add(away.subVectors(person.position, origin).setY(0).setLength(60)).add(spot(15));
-        }
+        if (distance < blast) {
+          kill(person, origin, push * (1.2 - distance / blast * 0.6));
+          killed.push(person);
+        } else if (distance < panicRadius) scare(person, origin, distance, power);
       }
+      return killed;
     },
     update(dt) {
-      list.forEach((person, i) => {
-        if (!person.alive) {
-          person.deadFor += dt;
-          paint(person, i);
-          return;
-        }
-        walk(person, dt);
-        poseFrames(person);
-        for (let k = 0; k < partCount(person.kind); k++) mesh.setMatrixAt(i * body.length + k, partMatrix(k, matrix));
-        const { strobe } = kinds[person.kind];
-        person.blink += dt;
-        if (strobe && person.blink > strobe) {
-          person.blink = 0;
-          effects.flash(person.position, 1.9, 0.9, 0.14);
-        }
-      });
       for (const { owner, bodies } of physics.ragdolls) {
-        const start = list.indexOf(owner) * body.length;
         bodies.forEach((item, k) => {
           const { position, quaternion } = readBody(item);
-          mesh.setMatrixAt(start + k, matrix.compose(position, quaternion, sizes[k]));
+          matrix.compose(position, quaternion, sizes[k]).toArray(owner.matrices, k * 16);
         });
+        owner.position.copy(bodies[0].translation());
       }
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.instanceColor.needsUpdate = true;
+      squads.forEach(squad => commandSquad(squad, field, dt));
+      let count = 0;
+      for (const person of list) {
+        if (person.alive) {
+          (kinds[person.kind].arms ? soldier : civilian)(person, field, dt);
+          blink(person, dt);
+        } else person.deadFor += dt;
+        if (person.sheltered || !isVisible(person.position, 2)) continue;
+        if (person.alive) poseFrames(person);
+        count = draw(person, count);
+      }
+      showInstances(mesh, count);
     },
   };
 };

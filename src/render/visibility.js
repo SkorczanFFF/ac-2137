@@ -1,0 +1,48 @@
+import { Frustum, MathUtils, Matrix4, Sphere } from 'three';
+import { lodPixels, quality } from '../config/quality.js';
+
+const frustum = new Frustum();
+const projection = new Matrix4();
+const sphere = new Sphere();
+const levels = [];
+const sectored = [];
+
+export const addLod = (mesh, near, far, detail) => levels.push({ mesh, near, far, detail });
+export const addSectors = (mesh, sectors) => sectored.push({ mesh, sectors });
+export const isVisible = (center, radius) => frustum.intersectsSphere(sphere.set(center, radius));
+
+export const showInstances = (mesh, count) => {
+  mesh.count = count;
+  mesh.visible = count > 0;
+  for (const attribute of [mesh.instanceMatrix, mesh.instanceColor]) {
+    if (!attribute) continue;
+    attribute.clearUpdateRanges();
+    attribute.addUpdateRange(0, count * attribute.itemSize);
+    attribute.needsUpdate = true;
+  }
+};
+
+const refresh = ({ mesh, sectors }) => {
+  let changed = false;
+  for (const sector of sectors) {
+    const visible = frustum.intersectsSphere(sector.sphere);
+    changed ||= visible !== sector.visible;
+    sector.visible = visible;
+  }
+  if (!changed) return;
+  let count = 0;
+  for (const { visible, matrices } of sectors) {
+    if (!visible) continue;
+    mesh.instanceMatrix.array.set(matrices, count * 16);
+    count += matrices.length / 16;
+  }
+  showInstances(mesh, count);
+};
+
+export const updateVisibility = (camera, range) => {
+  camera.updateMatrixWorld();
+  frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const metersPerLine = 2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * range / quality.lines;
+  for (const { mesh, near, far, detail } of levels) mesh.geometry = detail / metersPerLine > lodPixels ? near : far;
+  sectored.forEach(refresh);
+};
