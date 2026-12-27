@@ -54,7 +54,8 @@ export const createRules = (mission, battle) => {
 
   const spotThreats = () => {
     const hostiles = units.filter(unit => isFoe('friendly', unit));
-    state.threats = [...new Map(hostiles.map(unit => [unit.squad, unit.position])).values()];
+    const nearest = (a, b) => flatDistance(a, objective.center) - flatDistance(b, objective.center);
+    state.threats = [...new Map(hostiles.map(unit => [unit.squad, unit.position])).values()].sort(nearest);
   };
 
   const judge = () => {
