@@ -37,6 +37,7 @@
   "road": "Road",
   "water": "Water",
   "contrast": "Ground contrast",
+  "shade": "Walls cooler by (°C)",
   "coldest": "Darkest",
   "hottest": "Brightest",
   "stamps": "Hills and valleys",
@@ -46,6 +47,7 @@
   "height": "Height (m)",
   "sea": "Sea",
   "depth": "Depth (m)",
+  "shore": "Shore height (m)",
   "seaAbout": "Drag the shore points. A plus adds a new point.",
   "addSea": "Add sea",
   "removeSea": "Remove sea",
@@ -72,6 +74,11 @@
   "orderName": "Order",
   "trigger": "Starts",
   "atStart": "When the mission starts",
+  "sector": "Watches",
+  "inner": "Falls back",
+  "gangway": "Gangway",
+  "straight": "Straight ahead",
+  "departs": "Leaves at second",
   "offset": "Place in convoy (m from front)",
   "addGroup": "Add a group",
   "addVehicle": "Add a vehicle",
@@ -132,11 +139,18 @@
     "ambulance": "Ambulance",
     "pine": "Pine",
     "pineRound": "Low pine",
+    "speedboat": "Motorboat",
+    "ferry": "Ferry",
+    "palm": "Palm",
+    "oak": "Oak",
+    "scrub": "Scrub",
     "bush": "Bush",
     "rock": "Rock",
     "house": "House",
     "depot": "Depot",
-    "workshop": "Workshop"
+    "workshop": "Workshop",
+    "warehouse": "Warehouse",
+    "container": "Container"
   },
   "kind": {
     "hostile": "Hostile",
@@ -147,12 +161,15 @@
     "truck": "Truck",
     "ambulance": "Ambulance",
     "van": "Van",
-    "technical": "Armed pickup"
+    "technical": "Armed pickup",
+    "speedboat": "Motorboat",
+    "ferry": "Ferry"
   },
   "order": {
     "guard": "Guards the place",
     "assault": "Attacks",
-    "ambush": "Waits in ambush"
+    "ambush": "Waits in ambush",
+    "advance": "Closes in and attacks"
   },
   "condition": {
     "time": "After a time",
@@ -173,11 +190,14 @@
     "zone": "{name}, {density}/ha in a circle"
   },
   "goal": {
-    "escort": "Bring the squad through"
+    "escort": "Bring the squad through",
+    "evacuation": "Evacuation by ferry"
   },
   "goalNumber": {
     "squad": "People who must survive",
-    "vehicles": "Vehicles that must arrive"
+    "vehicles": "Vehicles that must arrive",
+    "civilians": "Civilians who must board",
+    "defenders": "Defenders who must survive"
   },
   "escort": {
     "from": "Start (road metre)",
@@ -205,8 +225,10 @@
     "backwards": "The start must come before the end.",
     "goalTooHigh": "The goal needs more than the mission has.",
     "routeWithoutEscort": "A road trigger needs an escort.",
-    "missingTrigger": "An ambush needs a trigger.",
-    "needlessTrigger": "Only an ambush can wait for a trigger.",
+    "missingTrigger": "This order needs a trigger.",
+    "needlessTrigger": "This order runs from the start of the mission, without a trigger.",
+    "noFerry": "This goal needs one ferry with a route, a gangway and a departure time.",
+    "ashore": "This place must be on the water.",
     "vehiclePlace": "A vehicle needs a place in the convoy or on the map, not both.",
     "convoyWithoutEscort": "A convoy vehicle needs an escort.",
     "tooManyPeople": "Too many people, {max} at most.",

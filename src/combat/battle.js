@@ -18,11 +18,12 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, obst
   const tracers = createTracers(scene);
   const buildings = createBuildings(obstacles, createRubble(scene, physics, map.climate), effects);
   const trees = createTrees(cover);
-  const route = terrain.roads[mission.escort?.road];
-  const roster = createRoster(mission, route, obstacles);
+  const { roads } = terrain;
+  const route = roads[mission.escort?.road];
+  const roster = createRoster(mission, route, roads, obstacles);
   const objective = roster.escort ?? { center: grounded(...mission.objective) };
   const isDue = createTriggers(objective);
-  const field = { units: [], obstacles, cover, physics, effects, climate: map.climate, route, objective, isDue };
+  const field = { units: [], obstacles, cover, physics, effects, climate: map.climate, route, roads, objective, isDue };
 
   const detonate = (at, charge) => {
     effects.explode(at, charge.blast);
@@ -38,9 +39,10 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, obst
   });
 
   const vehicles = createVehicles(scene, library, mission, field);
+  field.ferry = vehicles.list.find(vehicle => vehicle.path);
   const crowd = createPeople(scene, roster, field);
   field.units.push(...crowd.list, ...vehicles.list);
-  const battle = { units: field.units, objective, isDue, squads: roster.squads, people: crowd, vehicles, playerKills: [] };
+  const battle = { units: field.units, objective, isDue, squads: roster.squads, people: crowd, vehicles, ferry: field.ferry, playerKills: [] };
   const weapons = createWeapons(state, camera, tracers, (from, to, gun) => battle.playerKills.push(...detonate(buildings.intercept(from, to), gun)));
 
   return Object.assign(battle, {

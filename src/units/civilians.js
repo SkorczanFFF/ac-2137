@@ -6,13 +6,32 @@ import { between, flatDistance, isFoe, openSpot } from './targets.js';
 const inDanger = (person, units) => units.some(unit => unit.side === 'hostile' && isFoe(person.side, unit) && flatDistance(unit.position, person.position) < tactics.civilianAlarm);
 
 const runHome = (person, obstacles) => {
-  const houses = obstacles.filter(house => house.alive).sort((a, b) => flatDistance(a, person.position) - flatDistance(b, person.position));
+  const houses = obstacles.filter(house => house.alive && house.shelter).sort((a, b) => flatDistance(a, person.position) - flatDistance(b, person.position));
   person.house = houses[0] ?? null;
-  person.goal.copy(person.house ?? person.home).setY(0);
+};
+
+const isCalled = (person, { ferry, isDue }) => Boolean(person.boards && ferry?.alive && ferry.boarding) && isDue(person.boards);
+
+const board = (person, { ferry }) => {
+  person.goal.copy(ferry.gangway);
+  if (flatDistance(person.position, ferry.gangway) > tactics.ferry.gate) return;
+  Object.assign(person, { aboard: true, sheltered: true, house: null });
+};
+
+const takeShelter = (person, field) => {
+  if (!person.house?.alive) runHome(person, field.obstacles);
+  const refuge = person.house ?? person.home;
+  if (isCalled(person, field) && flatDistance(person.position, field.ferry.gangway) < flatDistance(person.position, refuge)) {
+    board(person, field);
+    return;
+  }
+  person.goal.copy(refuge).setY(0);
+  person.sheltered = Boolean(person.house) && flatDistance(person.position, person.house) < person.house.radius + 0.4;
 };
 
 export const civilian = (person, field, dt) => {
-  const { walk, run } = kinds[person.kind];
+  if (person.aboard) return;
+  const { walk, brisk, run } = kinds[person.kind];
   person.rest -= dt;
   person.panic -= dt;
   person.decide -= dt;
@@ -26,10 +45,16 @@ export const civilian = (person, field, dt) => {
     return;
   }
   if (person.panic > 0) {
-    if (!person.house?.alive) runHome(person, field.obstacles);
-    person.sheltered = Boolean(person.house) && flatDistance(person.position, person.house) < person.house.radius + 0.4;
+    takeShelter(person, field);
     holdPosture(person, 0.2, 0, dt);
     advance(person, flatDistance(person.position, person.goal) > 1.5 ? run : 0, headingTo(person.position, person.goal), field, dt);
+    return;
+  }
+  if (isCalled(person, field)) {
+    person.house = null;
+    board(person, field);
+    holdPosture(person, 0, 0, dt);
+    advance(person, brisk, headingTo(person.position, person.goal), field, dt);
     return;
   }
 

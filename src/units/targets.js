@@ -1,4 +1,5 @@
 import { MathUtils, Vector3 } from 'three';
+import { isWater } from '../world/terrain.js';
 
 export const between = ([low, high]) => low + Math.random() * (high - low);
 
@@ -11,12 +12,20 @@ export const spot = radius => {
 export const openSpot = (center, radius, obstacles) => {
   for (let tries = 0; tries < 12; tries++) {
     const point = spot(radius).add(center);
-    if (!obstacles.some(({ x, z, radius: size }) => Math.hypot(point.x - x, point.z - z) < size + 1)) return point;
+    if (!isWater(point.x, point.z) && !obstacles.some(({ x, z, radius: size }) => Math.hypot(point.x - x, point.z - z) < size + 1)) return point;
   }
   return center.clone();
 };
 
 export const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+export const hullGap = ({ position, heading, size, afloat }, point) => {
+  const keel = afloat ? (size.z - size.x) / 2 : 0;
+  const x = point.x - position.x;
+  const z = point.z - position.z;
+  const along = MathUtils.clamp(x * Math.sin(heading) + z * Math.cos(heading), -keel, keel);
+  return Math.max(Math.hypot(x - Math.sin(heading) * along, point.y - position.y, z - Math.cos(heading) * along) - (afloat ? size.x : size.z) / 2, 0);
+};
 
 export const nearestTo = (position, units) => {
   let nearest = null;

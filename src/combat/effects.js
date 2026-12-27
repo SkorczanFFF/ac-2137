@@ -111,6 +111,10 @@ export const createEffects = scene => {
       const position = new Vector3(at.x + random() * 2, at.y + 1.2, at.z + random() * 2);
       smoke.add({ position, velocity: new Vector3(random() * 1.5, 4 + Math.random() * 3, random() * 1.5), drag: 0.6, from: 1.1, to: 3.2, heat: 0.45, life: 1.1 + Math.random() * 0.9 });
     },
+    wake(at, width) {
+      const position = new Vector3(at.x, 0.2, at.z);
+      smoke.add({ position, velocity: new Vector3(random(), 0, random()), drag: 1, from: width * 0.35, to: width * 1.3, heat: 0.025, life: 4 });
+    },
     update(dt) {
       puffs.update(dt);
       smoke.update(dt);

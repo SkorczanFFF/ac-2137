@@ -18,7 +18,7 @@ const warmth = {
   none: () => 0,
   ground: ({ y }) => 1 - y,
   stern: ({ y, front }) => smooth(0.3, 0.45, -front) * smooth(0.2, 0.45, y),
-  funnel: ({ y }) => smooth(0.5, 0.68, y),
+  funnel: ({ y, front }) => (1 - smooth(0.2, 0.26, Math.abs(front))) * (smooth(0.45, 0.55, y) * 0.15 + smooth(0.62, 0.76, y) * (1 - smooth(0.88, 0.92, y)) * 0.85),
   engine: ({ node, y, front }) => node.startsWith('wheel') ? 0.3 : smooth(0.15, 0.42, front) * (1 - smooth(0.55, 0.8, y)) + 0.04,
 };
 

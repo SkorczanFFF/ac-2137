@@ -6,6 +6,7 @@ import { depthInside } from './polygon.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const valley = [30, 480];
+const bank = 6;
 const noise = new ImprovedNoise();
 let terrain;
 
@@ -33,9 +34,9 @@ const measureRoads = (roads, line, cell, half) => {
 
 const sculpt = ({ seed, relief, stamps, sea }, x, z, gap) => {
   const hills = layer(x, z, 1100, seed + 41) * 120 + layer(x, z, 420, seed + 1) * 80 + layer(x, z, 130, seed + 7) * 22 + 90;
-  let height = hills * relief * smoothstep(gap, ...valley) + layer(x, z, 28, seed + 3) * smoothstep(gap, 8, 30);
+  let height = (sea?.shore ?? 0) + hills * relief * smoothstep(gap, ...valley) + layer(x, z, 28, seed + 3) * smoothstep(gap, 8, 30);
   for (const stamp of stamps) height = lerp(stamp.height, height, smoothstep(Math.hypot(x - stamp.x, z - stamp.z), stamp.radius * 0.5, stamp.radius));
-  return sea ? lerp(height, -sea.depth, smoothstep(depthInside(sea.points, x, z), -6, 6)) : height;
+  return sea ? lerp(height, -sea.depth, smoothstep(depthInside(sea.points, x, z), -bank, bank)) : height;
 };
 
 export const buildTerrain = map => {
@@ -73,4 +74,8 @@ export const roadGap = (x, z) => {
   return rough > cell * 3 ? rough : Object.values(roads).reduce((least, road) => Math.min(least, road.nearest({ x, z }).gap), Infinity);
 };
 
-export const isWater = (x, z) => Boolean(terrain.sea) && depthInside(terrain.sea.points, x, z) > -4;
+export const surfaceAt = (x, z) => terrain.sea ? Math.max(heightAt(x, z), 0) : heightAt(x, z);
+
+export const seaDepth = (x, z) => terrain.sea ? depthInside(terrain.sea.points, x, z) : -Infinity;
+
+export const isWater = (x, z) => seaDepth(x, z) > -bank;

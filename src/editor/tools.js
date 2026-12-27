@@ -12,7 +12,7 @@ import { t } from './texts.js';
 import { limits } from './validate.js';
 import { view } from './view.js';
 
-const defaults = { road: 9, stamp: { radius: 160, height: 25 }, group: { count: 8, radius: 15 }, plants: { density: 12, clear: 12, radius: 120 }, sea: 12, warning: 70, time: 60 };
+const defaults = { road: 9, stamp: { radius: 160, height: 25 }, group: { count: 8, radius: 15 }, plants: { density: 12, clear: 12, radius: 120 }, sea: { depth: 12, shore: 3 }, voyage: { departs: 540, shore: 25, course: 200 }, warning: 70, time: 60 };
 
 const start = (key, hint, place, once = false) => {
   const tool = { key, hint, place: (x, z) => {
@@ -46,10 +46,12 @@ export const placeGroup = kind => start(`group.${kind}`, t('hint.place', { name:
 
 export const placeVehicle = kind => start(`vehicle.${kind}`, t('hint.place', { name: t(`vehicle.${kind}`) }), (x, z) => {
   const route = routeOf(doc.data);
-  const convoy = route && vehicles[kind].side === 'friendly';
+  const { side, afloat } = vehicles[kind];
+  const convoy = route && side === 'friendly' && !afloat;
+  const { departs, shore, course } = defaults.voyage;
   const place = convoy
     ? { offset: Math.round(bound(route.nearest({ x, z }).along - doc.data.mission.escort.from, limits.offset)) }
-    : { at: [x, z], ...vehicles[kind].side === 'hostile' && { when: startTrigger(x, z) } };
+    : { at: [x, z], ...side === 'hostile' ? { when: startTrigger(x, z) } : afloat && { voyage: { departs, gangway: [x, z - shore], course: [[x, z + course]] } } };
   return add('vehicles', doc.data.mission.vehicles, { kind, ...place });
 }, true);
 
@@ -100,7 +102,7 @@ export const addSea = () => {
   const { map } = doc.data;
   const reach = Math.round(Math.min(view.width, view.height) * view.scale / 4);
   const [x, z] = [view.x, view.z].map(Math.round);
-  map.sea = { depth: defaults.sea, points: [[x - reach, z - reach], [x + reach, z - reach], [x + reach, z + reach], [x - reach, z + reach]] };
+  map.sea = { ...defaults.sea, points: [[x - reach, z - reach], [x + reach, z - reach], [x + reach, z + reach], [x - reach, z + reach]] };
   updateSession({ selected: 'sea.points.0' });
   commit();
 };

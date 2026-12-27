@@ -18,7 +18,7 @@ const rifle = { range: 126, interval: 0.13, burst: 4, pause: 2.2, damage: 0.8, m
 export const people = {
   hostile: { side: 'hostile', walk: 1.4, run: 4.2, arms: { ...rifle, accuracy: { person: 0.013, vehicle: 0.35 } } },
   friendly: { side: 'friendly', walk: 1.5, run: 4.4, strobe: 1.2, arms: { ...rifle, accuracy: { person: 0.014, vehicle: 0.3 } } },
-  civilian: { side: 'neutral', walk: 1.2, run: 4 },
+  civilian: { side: 'neutral', walk: 1.2, brisk: 1.7, run: 4 },
 };
 
 export const bodyHeat = 34;

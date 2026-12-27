@@ -1,6 +1,7 @@
 import { people } from '../config/people.js';
 import { vehicles } from '../config/vehicles.js';
 import { pathOf, routeOf } from './marks.js';
+import { t } from './texts.js';
 import { limits } from './validate.js';
 import { view } from './view.js';
 
@@ -34,7 +35,7 @@ const copyShift = 25;
 
 export const copyItem = (data, id) => {
   const { holder, value } = locate(data, id);
-  if (!Array.isArray(holder) || id.includes('.points.')) return null;
+  if (!Array.isArray(holder) || id.split('.').length > 2) return null;
   const copy = JSON.parse(JSON.stringify(value));
   const at = copy.at ?? copy.zone;
   if (at) at[0] += copyShift;
@@ -129,13 +130,17 @@ const collect = {
         return [
           ...selected === id ? [edge(id, group.at, group.radius, limits.radius, value => { group.radius = value; })] : [],
           pin(id, group.at, { shape: side, tint, label: String(group.count), late: group.when?.time }),
+          ...selected?.startsWith(id + '.') || selected === id ? ['sector', 'inner'].filter(key => group[key]).map(key => pin(`${id}.${key}`, group[key], { shape: 'ring', tint, label: t(key) })) : [],
           ...due(id, group, tint),
         ];
       }),
       ...cars.flatMap((car, i) => {
         const id = `vehicles.${i}`;
         const tint = tints[vehicles[car.kind].side];
-        if (car.at) return [pin(id, car.at, { shape: 'car', tint, late: car.when?.time }), ...due(id, car, tint)];
+        if (car.at) return [
+          pin(id, car.at, { shape: 'car', tint, late: car.when?.time }), ...due(id, car, tint),
+          ...car.voyage ? [pin(`${id}.voyage.gangway`, car.voyage.gangway, { shape: 'dot', tint, label: t('gangway') }), ...chain(`${id}.voyage.course`, car.voyage.course, false, tint)] : [],
+        ];
         if (!route) return [];
         const { x, z } = route.at(escort.from + car.offset);
         return [{ id, owner: id, at: [x, z], shape: 'car', tint, move(a, b) { car.offset = Math.round(bound(route.nearest({ x: a, z: b }).along - escort.from, limits.offset)); } }];

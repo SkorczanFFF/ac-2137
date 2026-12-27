@@ -76,6 +76,11 @@ const triggerFields = (item, optional) => {
   ];
 };
 
+const roadField = (item, { roads }) => choiceField(t('road'), item.road ?? '', [['', t('straight')], ...Object.keys(roads).map(name => [name, name])], name => {
+  if (name) item.road = name;
+  else delete item.road;
+});
+
 const chosenIn = name => {
   const [group, key] = session.selected?.split('.') ?? [];
   return group === name ? { key, value: doc.data.map[name]?.[key] ?? doc.data.mission[name]?.[key] } : {};
@@ -84,7 +89,7 @@ const chosenIn = name => {
 const sections = {
   map({ map, mission }) {
     const { climate } = map;
-    const extra = Object.keys(climate).filter(key => typeof climate[key] === 'number' && !['ground', 'road', 'water', 'contrast'].includes(key));
+    const extra = Object.keys(climate).filter(key => typeof climate[key] === 'number' && !['ground', 'road', 'water', 'contrast', 'shade'].includes(key));
     return [
       title(t('files')),
       idField(t('missionFile'), doc.data.name, value => { doc.data.name = value; }),
@@ -95,6 +100,7 @@ const sections = {
       title(t('climate')),
       row(numberField(t('ground'), climate, 'ground', limits.celsius), numberField(t('road'), climate, 'road', limits.celsius)),
       row(numberField(t('water'), climate, 'water', limits.celsius), numberField(t('contrast'), climate, 'contrast', [0, 3], fine)),
+      numberField(t('shade'), climate, 'shade', limits.shade, fine),
       row(numberField(t('coldest'), climate.window, 0, limits.celsius), numberField(t('hottest'), climate.window, 1, limits.celsius)),
       ...extra.map(key => numberField(t(`climateMore.${key}`), climate, key, limits.celsius, fine)),
     ];
@@ -110,7 +116,7 @@ const sections = {
       stamp && make('fieldset', {}, row(numberField(t('radius'), stamp, 'radius', limits.stampRadius), numberField(t('height'), stamp, 'height', limits.stampHeight)), place(stamp, 'x', 'z'), itemActions()),
       title(t('sea')),
       map.sea
-        ? [numberField(t('depth'), map.sea, 'depth', limits.seaDepth), point ? make('fieldset', {}, place(point, 0, 1), removal()) : note(t('seaAbout')), button(t('removeSea'), change(() => { map.sea = null; }))]
+        ? [row(numberField(t('depth'), map.sea, 'depth', limits.seaDepth), numberField(t('shore'), map.sea, 'shore', limits.shore)), point ? make('fieldset', {}, place(point, 0, 1), removal()) : note(t('seaAbout')), button(t('removeSea'), change(() => { map.sea = null; }))]
         : button(t('addSea'), addSea),
     ];
   },
@@ -178,10 +184,13 @@ const sections = {
         choiceField(t('kindName'), group.kind, named('kind', Object.keys(people)), value => { group.kind = value; }),
         row(numberField(t('count'), group, 'count', limits.count), numberField(t('radius'), group, 'radius', limits.radius)),
         people[group.kind].arms && choiceField(t('orderName'), group.order ?? (group.when ? 'ambush' : 'guard'), named('order', Object.keys(startOrders)), value => setOrder(group, value)),
-        triggerFields(group, true), place(group.at, 0, 1), itemActions()),
+        group.order === 'advance' && roadField(group, data.map), triggerFields(group, true), place(group.at, 0, 1), itemActions()),
       car && make('fieldset', {},
         choiceField(t('kindName'), car.kind, named('vehicle', Object.keys(vehicles)), value => { car.kind = value; }),
-        car.at ? [triggerFields(car, true), place(car.at, 0, 1)] : numberField(t('offset'), car, 'offset', limits.offset),
+        car.at ? [
+          numberField(t('turn'), car, 'turn', limits.turn, angle), !vehicles[car.kind].afloat && roadField(car, data.map),
+          car.voyage ? numberField(t('departs'), car.voyage, 'departs', limits.trigger) : triggerFields(car, true), place(car.at, 0, 1),
+        ] : numberField(t('offset'), car, 'offset', limits.offset),
         itemActions()),
       mark && make('fieldset', {}, numberField(t(`escort.${mark}`), escort, mark, [0, Math.floor(routeOf(data).length)])),
       session.selected === 'objective' && objective && make('fieldset', {}, title(t('objective')), place(objective, 0, 1), removal()),

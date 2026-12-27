@@ -37,6 +37,7 @@
   "road": "Droga",
   "water": "Woda",
   "contrast": "Kontrast gruntu",
+  "shade": "Chłodniejsze ściany o (°C)",
   "coldest": "Najciemniejsze",
   "hottest": "Najjaśniejsze",
   "stamps": "Wzniesienia i doliny",
@@ -46,6 +47,7 @@
   "height": "Wysokość (m)",
   "sea": "Morze",
   "depth": "Głębokość (m)",
+  "shore": "Wysokość brzegu (m)",
   "seaAbout": "Przeciągaj punkty brzegu. Plus dodaje nowy punkt.",
   "addSea": "Dodaj morze",
   "removeSea": "Usuń morze",
@@ -72,6 +74,11 @@
   "orderName": "Rozkaz",
   "trigger": "Kiedy zaczyna",
   "atStart": "Od początku misji",
+  "sector": "Obserwuje",
+  "inner": "Odwrót",
+  "gangway": "Trap",
+  "straight": "Na wprost",
+  "departs": "Odpływa w sekundzie",
   "offset": "Miejsce w kolumnie (m od czoła)",
   "addGroup": "Dodaj grupę",
   "addVehicle": "Dodaj pojazd",
@@ -132,11 +139,18 @@
     "ambulance": "Karetka",
     "pine": "Sosna",
     "pineRound": "Sosna niska",
+    "speedboat": "Motorówka",
+    "ferry": "Prom",
+    "palm": "Palma",
+    "oak": "Dąb",
+    "scrub": "Zarośla",
     "bush": "Krzak",
     "rock": "Skała",
     "house": "Dom",
     "depot": "Magazyn",
-    "workshop": "Warsztat"
+    "workshop": "Warsztat",
+    "warehouse": "Hala portowa",
+    "container": "Kontener"
   },
   "kind": {
     "hostile": "Wróg",
@@ -147,12 +161,15 @@
     "truck": "Ciężarówka",
     "ambulance": "Karetka",
     "van": "Furgonetka",
-    "technical": "Uzbrojony pickup"
+    "technical": "Uzbrojony pickup",
+    "speedboat": "Motorówka",
+    "ferry": "Prom"
   },
   "order": {
     "guard": "Pilnuje miejsca",
     "assault": "Atakuje",
-    "ambush": "Czeka w zasadzce"
+    "ambush": "Czeka w zasadzce",
+    "advance": "Podchodzi i atakuje"
   },
   "condition": {
     "time": "Po czasie",
@@ -173,11 +190,14 @@
     "zone": "{name}, {density}/ha w okręgu"
   },
   "goal": {
-    "escort": "Doprowadź oddział"
+    "escort": "Doprowadź oddział",
+    "evacuation": "Ewakuacja promem"
   },
   "goalNumber": {
     "squad": "Tylu ludzi musi przeżyć",
-    "vehicles": "Tyle pojazdów musi dojechać"
+    "vehicles": "Tyle pojazdów musi dojechać",
+    "civilians": "Tylu cywilów musi wejść na prom",
+    "defenders": "Tylu obrońców musi przeżyć"
   },
   "escort": {
     "from": "Start (metr drogi)",
@@ -205,8 +225,10 @@
     "backwards": "Start musi leżeć przed końcem.",
     "goalTooHigh": "Cel wymaga więcej, niż jest w misji.",
     "routeWithoutEscort": "Wyzwalacz z drogi wymaga eskorty.",
-    "missingTrigger": "Zasadzka potrzebuje wyzwalacza.",
-    "needlessTrigger": "Tylko zasadzka może czekać na wyzwalacz.",
+    "missingTrigger": "Ten rozkaz potrzebuje wyzwalacza.",
+    "needlessTrigger": "Ten rozkaz działa od początku misji, bez wyzwalacza.",
+    "noFerry": "Ten cel wymaga jednego promu z trasą, trapem i czasem odpłynięcia.",
+    "ashore": "To miejsce musi leżeć na wodzie.",
     "vehiclePlace": "Pojazd musi mieć miejsce w kolumnie albo na mapie, nie oba naraz.",
     "convoyWithoutEscort": "Pojazd w kolumnie wymaga eskorty.",
     "tooManyPeople": "Za dużo ludzi, najwyżej {max}.",

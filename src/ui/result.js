@@ -1,7 +1,7 @@
 import { t } from '../core/i18n.js';
 import { nextMission, saveWin } from '../core/progress.js';
 import { settings } from '../core/settings.js';
-import { clock, rows } from './format.js';
+import { clock, rows, tally } from './format.js';
 import { missionId, openMenu, openMission, restart } from './navigation.js';
 import { openScreen } from './screen.js';
 
@@ -15,7 +15,7 @@ export const showResult = ({ result: { won, reason }, status, time }) => {
     <p>${t(reason)}</p>
     <dl>${rows([
       [t('time'), `${clock(time)}${record ? ` ${t('record')}` : ''}`],
-      ...status.map(({ key, value, total }) => [t(key), `${value}/${total}`]),
+      ...status.map(item => [t(item.key), tally(item)]),
     ])}</dl>
     <nav>
       ${next ? `<button class="action main" data-action="next" data-first>${t('next')}: ${t(`mission.${next}.name`)}</button>` : ''}

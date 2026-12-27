@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { guns } from '../config/guns.js';
 import { emit } from '../core/events.js';
-import { heightAt } from '../world/terrain.js';
+import { surfaceAt } from '../world/terrain.js';
 
 const muzzle = new Vector3(9, -7, 0);
 
@@ -12,7 +12,7 @@ export const createWeapons = (state, camera, tracers, detonate) => {
     const to = state.aim.clone();
     to.x += Math.cos(angle) * miss;
     to.z += Math.sin(angle) * miss;
-    to.y = heightAt(to.x, to.z);
+    to.y = surfaceAt(to.x, to.z);
     const from = muzzle.clone().applyQuaternion(camera.quaternion).add(state.plane);
     tracers.add({
       from,

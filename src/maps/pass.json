@@ -3,7 +3,7 @@
   "seed": 0,
   "area": 1300,
   "relief": 1,
-  "climate": { "ground": -8, "road": -3, "water": 2, "contrast": 1, "window": [-17, 21] },
+  "climate": { "ground": -8, "road": -3, "water": 2, "contrast": 1, "shade": 5.2, "window": [-17, 21] },
   "roads": {
     "main": {
       "width": 9.2,

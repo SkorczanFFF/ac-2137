@@ -9,12 +9,12 @@ const createPerson = (kind, position, extra) => ({
   kind, side: kinds[kind].side, position: position.setY(heightAt(position.x, position.z)), goal: position.clone(), heading: 0, watch: 0,
   pace: 0, phase: Math.random() * 6, crouch: 0, prone: 0, task: 'guard', team: 'base', cover: null, scattered: false, flank: null, delay: 0,
   suppression: 0, panic: 0, rest: Math.random() * 6, decide: Math.random(), wait: Math.random() * 2, left: 0, foe: null,
-  alive: true, down: false, limping: false, care: 0, helper: null, sheltered: false, house: null, deadFor: 0, blink: Math.random(),
+  alive: true, down: false, limping: false, care: 0, helper: null, sheltered: false, house: null, mates: [], post: null, aboard: false, deadFor: 0, blink: Math.random(),
   matrices: new Float32Array(body.length * 16), ...extra,
 });
 
 const enlist = squad => {
-  squad.members.forEach(member => { member.squad = squad; });
+  squad.members.forEach(member => Object.assign(member, { squad, mates: squad.members }));
   return squad;
 };
 
@@ -32,15 +32,18 @@ const groupMembers = ({ kind, count, radius }, home, obstacles) => Array.from({ 
   return createPerson(kind, openSpot(home, radius, obstacles), { home, radius, team });
 });
 
-export const createRoster = (mission, route, obstacles) => {
+export const createRoster = (mission, route, roads, obstacles) => {
   const escort = mission.escort && escortSquad(mission.escort, route);
   const squads = escort ? [escort] : [];
   const people = squads.flatMap(squad => squad.members);
-  for (const { at, when, order = when ? 'ambush' : 'guard', ...group } of mission.groups) {
+  for (const { at, when, order = when ? 'ambush' : 'guard', sector, inner, road, ...group } of mission.groups) {
     const home = grounded(...at);
     const members = groupMembers(group, home, obstacles);
     people.push(...members);
-    if (kinds[group.kind].arms) squads.push(enlist(createSquad({ side: kinds[group.kind].side, order, awake: !when, when, home, radius: group.radius, members })));
+    if (kinds[group.kind].arms) {
+      const posts = { sector: sector && grounded(...sector), inner: inner && grounded(...inner), road: roads[road] };
+      squads.push(enlist(createSquad({ side: kinds[group.kind].side, order, awake: !when, when, home, radius: group.radius, members, ...posts })));
+    } else if (when) members.forEach(member => Object.assign(member, { boards: when, mates: members }));
   }
   return { escort, squads, people };
 };

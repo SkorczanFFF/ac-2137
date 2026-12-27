@@ -8,13 +8,13 @@ import { createPath } from '../world/paths.js';
 import { depthInside } from '../world/polygon.js';
 
 export const limits = {
-  size: [1000, 8000], seed: [0, 9999], area: [200, 4000], relief: [0, 3], celsius: [-60, 120],
-  roads: [0, 12], roadPoints: [2, 200], roadWidth: [3, 30], roadMargin: 300,
-  stamps: [0, 64], stampRadius: [10, 3000], stampHeight: [-100, 400], seaPoints: [3, 64], seaDepth: [1, 60],
+  size: [1000, 8000], seed: [0, 9999], area: [200, 4000], relief: [0, 3], celsius: [-60, 120], shade: [0, 10],
+  roads: [0, 12], roadPoints: [2, 200], roadWidth: [3, 60], roadMargin: 300,
+  stamps: [0, 64], stampRadius: [10, 3000], stampHeight: [-100, 400], seaPoints: [3, 64], seaDepth: [1, 60], shore: [0, 30],
   roadsLength: 60000, layers: [0, 24], density: [0, 60], clear: [0, 300], near: [5, 500], zoneRadius: [5, 3000], plants: 150000,
   objects: [0, 600], turn: [-7, 7],
   victims: [1, 50], goal: [0, 500], groups: [0, 40], count: [1, 60], people: 400, radius: [1, 300],
-  vehicles: [0, 30], offset: [-300, 300], teams: [1, 6], teamCount: [1, 12], ahead: [-200, 200], lateral: [0, 60], pace: [0.5, 6],
+  vehicles: [0, 30], course: [1, 24], offset: [-300, 300], teams: [1, 6], teamCount: [1, 12], ahead: [-200, 200], lateral: [0, 60], pace: [0.5, 6],
   radio: [0, 30], trigger: [0, 20000], problems: 40, bytes: 2000000,
 };
 
@@ -55,7 +55,7 @@ const record = (check, [min, max]) => (value, path) => {
 };
 const celsius = number(limits.celsius);
 const climate = (value, path) => {
-  const known = { ground: celsius, road: celsius, water: celsius, contrast: number([0, 3]), window: tuple(celsius, celsius) };
+  const known = { ground: celsius, road: celsius, water: celsius, contrast: number([0, 3]), shade: number(limits.shade), window: tuple(celsius, celsius) };
   const extra = Object.keys(isObject(value) ? value : {}).filter(key => !Object.hasOwn(known, key));
   const loose = (item, at) => Array.isArray(item) ? list(celsius, [1, 4])(item, at) : celsius(item, at);
   return shape(known, Object.fromEntries(extra.map(key => [key, loose])))(value, path);
@@ -69,7 +69,7 @@ const mapShape = shape({
   size: number(limits.size), seed: whole(limits.seed), area: number(limits.area), relief: number(limits.relief), climate,
   roads: record(shape({ width: number(limits.roadWidth), points: list(point, limits.roadPoints) }), limits.roads),
   stamps: list(shape({ x: coordinate, z: coordinate, radius: number(limits.stampRadius), height: number(limits.stampHeight) }), limits.stamps),
-  sea: nullable(shape({ depth: number(limits.seaDepth), points: list(point, limits.seaPoints) })),
+  sea: nullable(shape({ depth: number(limits.seaDepth), shore: number(limits.shore), points: list(point, limits.seaPoints) })),
   vegetation: list(shape({ model, density: number(limits.density), clear: number(limits.clear) }, { near: number(limits.near), zone: tuple(coordinate, coordinate, number(limits.zoneRadius)) }), limits.layers),
   objects: list(shape({ model, x: coordinate, z: coordinate, turn: number(limits.turn) }), limits.objects),
 });
@@ -88,8 +88,14 @@ const goal = (value, path) => {
 const missionShape = radioKeys => shape({
   map: id, victims: whole(limits.victims), goal,
   radio: list(shape({ when: trigger, say: oneOf(radioKeys) }), limits.radio),
-  groups: list(shape({ kind: oneOf(Object.keys(people)), count: whole(limits.count), at: point, radius: number(limits.radius) }, { order: oneOf(Object.keys(startOrders)), when: trigger }), limits.groups),
-  vehicles: list(shape({ kind: oneOf(Object.keys(vehicles)) }, { offset: number(limits.offset), at: point, when: trigger }), limits.vehicles),
+  groups: list(shape(
+    { kind: oneOf(Object.keys(people)), count: whole(limits.count), at: point, radius: number(limits.radius) },
+    { order: oneOf(Object.keys(startOrders)), when: trigger, road: id, sector: point, inner: point },
+  ), limits.groups),
+  vehicles: list(shape(
+    { kind: oneOf(Object.keys(vehicles)) },
+    { offset: number(limits.offset), at: point, turn: number(limits.turn), when: trigger, road: id, voyage: shape({ departs: number(limits.trigger), gangway: point, course: list(point, limits.course) }) },
+  ), limits.vehicles),
 }, {
   escort: shape({
     road: id, from: number(limits.trigger), to: number(limits.trigger), pace: number(limits.pace), kind: oneOf(armed),
@@ -110,8 +116,18 @@ const mapBudget = map => [
 
 const placed = ({ size, sea }, [x, z], path, { margin = 0, afloat = false } = {}) => {
   if (Math.max(Math.abs(x), Math.abs(z)) > size / 2 + margin) return problem('outside', path);
-  return sea && !afloat && depthInside(sea.points, x, z) > 0 ? problem('inSea', path) : [];
+  const wet = Boolean(sea) && depthInside(sea.points, x, z) > 0;
+  if (afloat && !wet) return problem('ashore', path);
+  return !afloat && wet ? problem('inSea', path) : [];
 };
+
+const knownRoad = ({ roads }, road, path) => road === undefined || Object.hasOwn(roads, road) ? [] : problem('unknown', path, { value: road, options: Object.keys(roads).join(', ') });
+
+const evacuationSense = ({ goal, groups, vehicles: cars }) => goal.type !== 'evacuation' ? [] : [
+  ...cars.filter(car => car.voyage).length === 1 ? [] : problem('noFerry', 'vehicles'),
+  ...goal.civilians > sum(groups.filter(({ kind, when }) => !people[kind].arms && when), group => group.count) ? problem('goalTooHigh', 'goal.civilians') : [],
+  ...goal.defenders > sum(groups.filter(({ kind }) => people[kind].side === 'friendly'), group => group.count) ? problem('goalTooHigh', 'goal.defenders') : [],
+];
 
 const mapSense = map => [
   ...map.area > map.size / 2 ? problem('areaTooBig', 'area', { max: map.size / 2 }) : [],
@@ -139,14 +155,21 @@ const missionSense = (mission, map) => {
     ...mission.goal.type === 'escort' && mission.goal.vehicles > cars.filter(car => car.offset !== undefined).length ? problem('goalTooHigh', 'goal.vehicles') : [],
     ...triggers.flatMap(([{ route }, path]) => !escort ? problem('routeWithoutEscort', path) : road && route > length ? problem('pastRoad', path, { max: Math.floor(length) }) : []),
     ...objective ? placed(map, objective, 'objective') : [],
-    ...groups.flatMap(({ kind, at, order, when }, i) => [
+    ...evacuationSense(mission),
+    ...groups.flatMap(({ kind, at, order, when, road: along, inner }, i) => [
       ...placed(map, at, `groups[${i}].at`),
+      ...inner ? placed(map, inner, `groups[${i}].inner`) : [],
+      ...knownRoad(map, along, `groups[${i}].road`),
       ...people[kind].arms && order && startOrders[order] !== Boolean(when) ? problem(when ? 'needlessTrigger' : 'missingTrigger', `groups[${i}]`, { order }) : [],
     ]),
-    ...cars.flatMap(({ kind, at, offset }, i) => {
+    ...cars.flatMap(({ kind, at, offset, road: along, voyage }, i) => {
       const path = `vehicles[${i}]`;
       if (Boolean(at) === (offset !== undefined)) return problem('vehiclePlace', path);
-      if (at) return placed(map, at, `${path}.at`, vehicles[kind]);
+      if (at) return [
+        ...placed(map, at, `${path}.at`, vehicles[kind]),
+        ...knownRoad(map, along, `${path}.road`),
+        ...voyage ? [...placed(map, voyage.gangway, `${path}.voyage.gangway`), ...voyage.course.flatMap((spot, n) => placed(map, spot, `${path}.voyage.course[${n}]`, vehicles[kind]))] : [],
+      ];
       return escort ? [] : problem('convoyWithoutEscort', path);
     }),
   ];

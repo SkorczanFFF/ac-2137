@@ -6,8 +6,11 @@ import { groupBy } from '../core/group.js';
 import { say } from '../core/radio.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { modelMaterial } from '../world/library.js';
-import { grounded, heightAt, normalAt } from '../world/terrain.js';
-import { between, findFoe, flatDistance, isAwake, isBlocked, turnTo } from './targets.js';
+import { grounded, heightAt, isWater, normalAt } from '../world/terrain.js';
+import { drift, float, isOpenSea, isSunk, openCourse, sink } from './boats.js';
+import { moor, sail } from './ferry.js';
+import { keepAshore, skirt } from './movement.js';
+import { between, findFoe, flatDistance, hullGap, isAwake, isBlocked, turnTo } from './targets.js';
 
 const paint = modelMaterial.clone();
 const up = new Vector3(0, 1, 0);
@@ -17,30 +20,33 @@ const turn = new Quaternion();
 const matrix = new Matrix4();
 const color = new Color();
 
-const settle = vehicle => {
+const stand = vehicle => {
   vehicle.position.y = heightAt(vehicle.position.x, vehicle.position.z);
   vehicle.quaternion.setFromUnitVectors(up, normalAt(vehicle.position.x, vehicle.position.z)).multiply(turn.setFromAxisAngle(up, vehicle.heading));
 };
 
-const commission = ({ kind, offset, when }, { x, z, heading = 0 }, along) => {
+const settle = vehicle => vehicle.afloat ? float(vehicle) : stand(vehicle);
+
+const commission = ({ kind, offset, when, road, ...spec }, { x, z, heading = 0 }, along, library) => {
   const vehicle = {
-    ...kinds[kind], kind, vehicle: true, convoy: offset !== undefined, offset, along, lane: tactics.convoy.lane,
+    ...kinds[kind], kind, vehicle: true, convoy: offset !== undefined, offset, along, lane: tactics.convoy.lane, road,
+    size: library[kinds[kind].model].near.boundingBox.getSize(new Vector3()), strength: kinds[kind].health,
     squad: { awake: !when, when }, goal: new Vector3(), reposition: 0,
-    position: grounded(x, z), quaternion: new Quaternion(), heading,
+    position: grounded(x, z), base: new Vector3(x, 0, z), quaternion: new Quaternion(), heading,
     pace: 0, wait: Math.random(), left: 0, decide: 0, foe: null, alive: true, deadFor: 0, blink: Math.random(), smoke: 0,
+    ...spec.voyage && moor(spec),
   };
   settle(vehicle);
   return vehicle;
 };
 
 export const createVehicles = (scene, library, mission, field) => {
-  const { physics, effects, units, route, objective } = field;
+  const { physics, effects, units, route, roads, objective } = field;
   const list = mission.vehicles.map(spec => {
-    if (spec.at) return commission(spec, { x: spec.at[0], z: spec.at[1] });
+    if (spec.at) return commission(spec, { x: spec.at[0], z: spec.at[1], heading: spec.turn }, 0, library);
     const along = mission.escort.from + spec.offset;
-    return commission(spec, route.at(along, tactics.convoy.lane), along);
+    return commission(spec, route.at(along, tactics.convoy.lane), along, library);
   });
-  const extents = Object.fromEntries(list.map(({ model }) => [model, library[model].near.boundingBox.getSize(new Vector3())]));
   const fleets = [...groupBy(list, vehicle => vehicle.model)].map(([model, members]) => {
     const { near, far, detail } = library[model];
     const mesh = new InstancedMesh(far, paint, members.length);
@@ -63,50 +69,91 @@ export const createVehicles = (scene, library, mission, field) => {
     turnTo(vehicle, heading, dt * 4);
   };
 
-  const choosePosition = vehicle => {
-    const { standoff, bearing: spread, reposition } = tactics.technical;
-    const bearing = Math.atan2(vehicle.position.x - vehicle.foe.position.x, vehicle.position.z - vehicle.foe.position.z) + (Math.random() - 0.5) * spread;
-    const distance = vehicle.arms.range * standoff;
-    vehicle.goal.set(Math.sin(bearing), 0, Math.cos(bearing)).multiplyScalar(distance).add(vehicle.foe.position);
+  const choosePosition = (vehicle, { standoff, bearing: spread, reposition }) => {
     vehicle.reposition = between(reposition);
+    for (let tries = 0; tries < 8; tries++) {
+      const bearing = Math.atan2(vehicle.position.x - vehicle.foe.position.x, vehicle.position.z - vehicle.foe.position.z) + (Math.random() - 0.5) * spread * (1 + tries * 0.3);
+      vehicle.goal.set(Math.sin(bearing), 0, Math.cos(bearing)).multiplyScalar(vehicle.arms.range * standoff).add(vehicle.foe.position);
+      if (vehicle.afloat ? isOpenSea(vehicle.goal) : !isWater(vehicle.goal.x, vehicle.goal.z)) return;
+    }
+    vehicle.goal.copy(vehicle.position);
+  };
+
+  const destination = ({ road: name, foe, arms, goal, position }) => {
+    const road = roads[name];
+    if (!road || flatDistance(position, foe.position) < arms.range) return goal;
+    return road.at(road.nearest(position).along + tactics.roadAhead);
+  };
+
+  const drive = (vehicle, course, { clearance }, dt) => {
+    const { x: fromX, z: fromZ } = vehicle.position;
+    if (vehicle.pace > 0.3) turnTo(vehicle, course, dt * vehicle.pace * 0.22);
+    vehicle.position.x += Math.sin(vehicle.heading) * vehicle.pace * dt;
+    vehicle.position.z += Math.cos(vehicle.heading) * vehicle.pace * dt;
+    for (const obstacle of field.obstacles) if (obstacle.alive) skirt(vehicle.position, obstacle, obstacle.radius + clearance, vehicle.heading, vehicle.pace * dt);
+    keepAshore(vehicle.position, fromX, fromZ);
+  };
+
+  const cruise = (boat, course, { helm }, dt) => {
+    const { x, z } = boat.position;
+    turnTo(boat, openCourse(boat, course, list), dt * helm);
+    boat.position.x += Math.sin(boat.heading) * boat.pace * dt;
+    boat.position.z += Math.cos(boat.heading) * boat.pace * dt;
+    drift(boat, list);
+    if (!isOpenSea(boat.position)) Object.assign(boat.position, { x, z });
   };
 
   const hunt = (vehicle, dt) => {
+    const rules = vehicle.afloat ? tactics.boat : tactics.technical;
     vehicle.decide -= dt;
     vehicle.reposition -= dt;
     if (vehicle.decide <= 0 || !vehicle.foe?.alive) {
       vehicle.decide = 1;
-      vehicle.foe = findFoe(vehicle, units, tactics.technical.sight);
+      vehicle.foe = findFoe(vehicle, units, rules.sight);
     }
     if (!vehicle.foe) return;
-    if (vehicle.reposition <= 0) choosePosition(vehicle);
-    path.subVectors(vehicle.goal, vehicle.position).setY(0);
-    vehicle.pace = MathUtils.damp(vehicle.pace, path.length() > 8 ? vehicle.speed : 0, 1.5, dt);
-    if (vehicle.pace > 0.3) turnTo(vehicle, Math.atan2(path.x, path.z), dt * vehicle.pace * 0.22);
-    vehicle.position.x += Math.sin(vehicle.heading) * vehicle.pace * dt;
-    vehicle.position.z += Math.cos(vehicle.heading) * vehicle.pace * dt;
+    const beaten = vehicle.health < vehicle.strength * rules.retreat;
+    if (beaten) vehicle.goal.copy(vehicle.base);
+    else if (vehicle.reposition <= 0) choosePosition(vehicle, rules);
+    path.subVectors(destination(vehicle), vehicle.position).setY(0);
+    const arrived = path.length() < rules.arrival;
+    if (arrived && vehicle.afloat) vehicle.reposition = 0;
+    vehicle.pace = MathUtils.damp(vehicle.pace, arrived ? (beaten ? 0 : rules.idle) : vehicle.speed, 1.5, dt);
+    (vehicle.afloat ? cruise : drive)(vehicle, Math.atan2(path.x, path.z), rules, dt);
     if (vehicle.position.distanceTo(vehicle.foe.position) < vehicle.arms.range && !isBlocked(vehicle.position, vehicle.foe.position, field.obstacles)) field.fire(vehicle, vehicle.foe, vehicle.arms, dt);
   };
 
   const alert = vehicle => {
     if (isAwake(vehicle) || !field.isDue(vehicle.squad.when)) return;
     vehicle.squad.awake = true;
-    say('radioTechnical');
+    say(vehicle.alarm);
   };
 
   const blink = (vehicle, dt) => {
     vehicle.blink += dt;
     if (!vehicle.strobe || vehicle.blink < vehicle.strobe) return;
     vehicle.blink = 0;
-    effects.flash(vehicle.position, extents[vehicle.model].y + 0.6, 0.8, 0.14);
+    effects.flash(vehicle.position, vehicle.lamp ?? vehicle.size.y + 0.6, 0.8, 0.14);
+  };
+
+  const trail = (boat, dt) => {
+    boat.smoke -= dt;
+    if (boat.smoke > 0 || boat.pace < 2 || !isVisible(boat.position, 12)) return;
+    boat.smoke = 0.18;
+    path.set(Math.sin(boat.heading), 0, Math.cos(boat.heading)).multiplyScalar(-boat.size.z * 0.45).add(boat.position);
+    effects.wake(path, boat.size.x);
+  };
+
+  const smoulder = (vehicle, dt) => {
+    vehicle.smoke -= dt;
+    if (vehicle.smoke > 0 || !isVisible(vehicle.position, 12)) return;
+    vehicle.smoke = 0.12;
+    effects.burn(path.copy(vehicle.position).setY(vehicle.position.y + (vehicle.lamp ?? 0)));
   };
 
   const burn = (vehicle, dt) => {
     vehicle.deadFor += dt;
-    vehicle.smoke -= dt;
-    if (vehicle.smoke > 0 || vehicle.deadFor > wreck.burning || !isVisible(vehicle.position, 12)) return;
-    vehicle.smoke = 0.12;
-    effects.burn(vehicle.position);
+    if (vehicle.deadFor < wreck.burning && !isSunk(vehicle)) smoulder(vehicle, dt);
   };
 
   const hurt = (vehicle, damage) => {
@@ -115,7 +162,7 @@ export const createVehicles = (scene, library, mission, field) => {
     vehicle.squad.awake = true;
     if (vehicle.health > 0) return false;
     vehicle.alive = false;
-    physics.toss(vehicle, extents[vehicle.model]);
+    if (!vehicle.afloat) physics.toss(vehicle, vehicle.size);
     emit('destroyed', { at: vehicle.position });
     return true;
   };
@@ -125,7 +172,7 @@ export const createVehicles = (scene, library, mission, field) => {
     hurt,
     blast(origin, { blast, damage }) {
       return list.filter(vehicle => {
-        const gap = Math.max(vehicle.position.distanceTo(origin) - extents[vehicle.model].z / 2, 0);
+        const gap = hullGap(vehicle, origin);
         return gap < blast && hurt(vehicle, damage * (1 - gap / blast * 0.7));
       });
     },
@@ -133,20 +180,23 @@ export const createVehicles = (scene, library, mission, field) => {
       for (const vehicle of list) {
         if (!vehicle.alive) {
           burn(vehicle, dt);
+          if (vehicle.afloat) sink(vehicle, dt);
           continue;
         }
         alert(vehicle);
         if (vehicle.convoy) driveConvoy(vehicle, dt);
+        else if (vehicle.path) sail(vehicle, dt);
         else if (isAwake(vehicle)) hunt(vehicle, dt);
         settle(vehicle);
         blink(vehicle, dt);
+        if (vehicle.afloat) (vehicle.health < vehicle.strength / 2 ? smoulder : trail)(vehicle, dt);
       }
     },
     draw() {
       for (const { mesh, members } of fleets) {
         let count = 0;
         for (const vehicle of members) {
-          if (!isVisible(vehicle.position, 6)) continue;
+          if (isSunk(vehicle) || !isVisible(vehicle.position, vehicle.size.z)) continue;
           mesh.setMatrixAt(count, matrix.compose(vehicle.position, vehicle.quaternion, one));
           mesh.setColorAt(count, color.setScalar(vehicle.alive ? 1 : 1 + wreck.glow * Math.exp(-vehicle.deadFor / wreck.cooling)));
           count += 1;

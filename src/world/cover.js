@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
 import { groupBy } from '../core/group.js';
-import { heightAt } from './terrain.js';
+import { heightAt, isWater } from './terrain.js';
 
 const cellSize = 16;
 const cornerRadius = 3;
@@ -17,11 +17,22 @@ const standBehind = ({ x, z, radius }, dx, dz, position) => {
 
 export const createCover = covers => {
   const grid = groupBy(covers, ({ x, z }) => cellKey(cellOf(x), cellOf(z)));
+  const widest = covers.reduce((most, { radius }) => Math.max(most, radius), 0);
 
   const nearby = function* ({ x, z }, reach) {
     for (let column = cellOf(x - reach); column <= cellOf(x + reach); column++) {
       for (let row = cellOf(z - reach); row <= cellOf(z + reach); row++) yield* grid.get(cellKey(column, row)) ?? [];
     }
+  };
+
+  const isFree = (x, z, cover) => {
+    for (const other of nearby({ x, z }, widest)) {
+      if (other === cover) continue;
+      if (other.alive && Math.hypot(other.x - x, other.z - z) < other.radius) return false;
+      const { user } = other;
+      if (user?.alive && user.cover === other && Math.hypot(user.goal.x - x, user.goal.z - z) < tactics.personalSpace) return false;
+    }
+    return true;
   };
 
   return {
@@ -39,7 +50,7 @@ export const createCover = covers => {
         const distance = Math.hypot(dx, dz) || 1;
         const { x, z } = standBehind(cover, dx / distance, dz / distance, seeker.position);
         const score = gap + Math.hypot(x - seeker.position.x, z - seeker.position.z) * 0.5 - Math.min(cover.radius, 2) * 3;
-        if (score >= lowest) continue;
+        if (score >= lowest || isWater(x, z) || !isFree(x, z, cover)) continue;
         lowest = score;
         best = { cover, x, z };
       }

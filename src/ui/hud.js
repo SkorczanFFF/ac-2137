@@ -3,6 +3,7 @@ import { flight } from '../config/scene.js';
 import { emit } from '../core/events.js';
 import { t } from '../core/i18n.js';
 import { bindTrigger, followSquad, selectGun, togglePolarity } from '../core/input.js';
+import { tally } from './format.js';
 
 const dial = 42;
 const threatMarks = 12;
@@ -55,7 +56,7 @@ export const createHud = root => {
       `${t('range')} ${range.toFixed(0)} M`,
       `${t('flightTime')} ${(range / guns[state.gun].velocity).toFixed(1)} S`,
     ].join('\n'));
-    set(status, 'text', state.status.map(({ key, value, total }) => `${t(key)} ${value}/${total}`).join('   '));
+    set(status, 'text', state.status.map(item => `${t(item.key)} ${tally(item)}`).join('   '));
     set(radio, 'text', state.radio?.until > state.time ? t(state.radio.key) : '');
     set(polarity, 'text', t(state.whiteHot ? 'whiteHot' : 'blackHot'));
     set(follow, 'text', t('follow'));

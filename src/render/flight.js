@@ -1,6 +1,6 @@
 import { MathUtils, Vector3 } from 'three';
 import { flight } from '../config/scene.js';
-import { heightAt } from '../world/terrain.js';
+import { surfaceAt } from '../world/terrain.js';
 
 const forward = new Vector3();
 const offset = new Vector3();
@@ -21,7 +21,7 @@ const moveAim = (state, dt) => {
   state.aim.setY(0).clampLength(0, state.area);
   offset.subVectors(state.aim, state.center).clampLength(0, flight.reach);
   state.aim.addVectors(state.center, offset);
-  state.aim.y = heightAt(state.aim.x, state.aim.z);
+  state.aim.y = surfaceAt(state.aim.x, state.aim.z);
 };
 
 const shiftOrbit = (state, dt) => {
