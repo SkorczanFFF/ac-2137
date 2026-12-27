@@ -132,7 +132,7 @@ export const createVehicles = (scene, library, mission, field) => {
     vehicle.reposition -= dt;
     if (vehicle.decide <= 0 || !vehicle.foe?.alive) {
       vehicle.decide = 1;
-      vehicle.foe = findFoe(vehicle, units, rules.sight);
+      vehicle.foe = findFoe(vehicle, units, Infinity);
     }
     if (!vehicle.foe) return;
     const beaten = vehicle.health < vehicle.strength * rules.retreat;
