@@ -2,6 +2,7 @@ import { read, write } from '../core/storage.js';
 import { missionIds } from './index.js';
 
 const times = read('progress');
+const unlocked = new URLSearchParams(location.search).has('unlocked');
 
 export const bestTime = (id, mode) => times[id]?.[mode];
 export const nextMission = id => missionIds.includes(id) ? missionIds[missionIds.indexOf(id) + 1] : undefined;
@@ -10,7 +11,7 @@ export const wonCount = () => missionIds.filter(id => times[id]).length;
 export const missionState = id => {
   if (times[id]) return 'done';
   if (id === missionIds.find(other => !times[other])) return 'next';
-  return times[missionIds[missionIds.indexOf(id) - 1]] ? 'open' : 'locked';
+  return unlocked || times[missionIds[missionIds.indexOf(id) - 1]] ? 'open' : 'locked';
 };
 
 export const saveWin = (id, mode, time) => {
