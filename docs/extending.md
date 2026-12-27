@@ -46,7 +46,7 @@ Goal types (`goal.type`):
 
 | Goal | Won when | Numbers |
 |---|---|---|
-| `escort` | the squad has reached the end of the section | `squad`, `vehicles`: how many must survive |
+| `escort` | the squad has reached the end of the section, or every enemy is dead or has fled | `squad`, `vehicles`: how many must survive |
 | `evacuation` | the transport with civilians has left | `civilians`, `defenders` |
 | `defense` | the time has passed | `seconds`, `defenders`, `vehicles` |
 | `demolition` | every building with a `charge` is destroyed | `seconds`, `defenders` |

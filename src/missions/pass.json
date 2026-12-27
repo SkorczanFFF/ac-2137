@@ -6,7 +6,7 @@
     "road": "main",
     "from": 2240,
     "to": 3099,
-    "pace": 2,
+    "pace": 2.8,
     "kind": "friendly",
     "teams": [
       { "name": "point", "count": 4, "ahead": 46, "lateral": 4.5 },

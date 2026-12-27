@@ -4,6 +4,7 @@ import { state } from '../core/state.js';
 const living = units => units.filter(unit => unit.alive).length;
 const counter = (key, total, value = total) => ({ key, value, total });
 const countdown = seconds => ({ ...counter('time', seconds), timed: true });
+const isThreat = ({ alive, squad }) => alive && squad.order !== 'scattered';
 const friendly = ({ list }) => list.filter(({ side }) => side === 'friendly');
 const recount = (cargo, fleet) => {
   const running = living(fleet);
@@ -12,7 +13,8 @@ const recount = (cargo, fleet) => {
 };
 
 export const goals = {
-  escort({ goal, escort: { from, to } }, { objective, vehicles }) {
+  escort({ goal, escort: { from, to } }, { objective, vehicles, units }) {
+    const foes = units.filter(({ side }) => side === 'hostile');
     const convoy = vehicles.list.filter(vehicle => vehicle.convoy);
     const squad = counter('squad', objective.members.length);
     const cargo = counter('vehicles', convoy.length);
@@ -27,6 +29,7 @@ export const goals = {
       outcome() {
         if (squad.value < goal.squad) return { won: false, reason: 'lostSquad' };
         if (cargo.value < goal.vehicles) return { won: false, reason: 'lostConvoy' };
+        if (foes.length && !foes.some(isThreat)) return { won: true, reason: 'wonClear' };
         return route.value === 100 && { won: true, reason: 'wonEscort' };
       },
     };

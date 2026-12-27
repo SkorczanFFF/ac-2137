@@ -32,6 +32,7 @@
   "vehicles": "VEHICLES",
   "route": "ROUTE",
   "wonEscort": "The squad reached its destination.",
+  "wonClear": "The road is clear and the squad will get there safely.",
   "lostSquad": "The squad took too many losses.",
   "radioMoving": "Clear. Forming up and moving on.",
   "radioPinned": "We are pinned and outnumbered! Need fire from above!",
@@ -191,7 +192,7 @@
     "pass": {
       "name": "The Pass",
       "place": "Sarnia Valley, freezing night",
-      "briefing": "A squad on foot is bringing two ambulances to the next village. The road runs through a forest where ambushes are waiting. Look for people hidden by the road before the column reaches them, and keep it from being surrounded."
+      "briefing": "A squad on foot is bringing two ambulances to the next village. The road runs through a forest where ambushes are waiting. Look for people hidden by the road before the column reaches them, and keep it from being surrounded. Once no enemies are left, the mission ends at once."
     },
     "port": {
       "name": "The Harbour",

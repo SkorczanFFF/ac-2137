@@ -32,6 +32,7 @@
   "vehicles": "POJAZDY",
   "route": "TRASA",
   "wonEscort": "Oddział dotarł na miejsce.",
+  "wonClear": "Droga jest wolna, oddział dojdzie bezpiecznie.",
   "lostSquad": "Oddział poniósł zbyt duże straty.",
   "radioMoving": "Czysto. Zbieramy się i idziemy dalej.",
   "radioPinned": "Przygwoździli nas, jest ich więcej! Potrzebujemy ognia z góry!",
@@ -191,7 +192,7 @@
     "pass": {
       "name": "Przełęcz",
       "place": "Dolina Sarnia, mroźna noc",
-      "briefing": "Oddział prowadzi pieszo dwie karetki do następnej wsi. Droga biegnie przez las, w którym czekają zasadzki. Wypatruj ludzi ukrytych przy drodze, zanim dojdzie do nich kolumna, i nie pozwól jej okrążyć."
+      "briefing": "Oddział prowadzi pieszo dwie karetki do następnej wsi. Droga biegnie przez las, w którym czekają zasadzki. Wypatruj ludzi ukrytych przy drodze, zanim dojdzie do nich kolumna, i nie pozwól jej okrążyć. Gdy nie będzie już żadnego wroga, misja skończy się od razu."
     },
     "port": {
       "name": "Port",
