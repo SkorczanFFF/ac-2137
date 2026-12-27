@@ -1,21 +1,25 @@
-import { Vector3 } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import { guns } from '../config/guns.js';
-import { windGrip } from '../config/modes.js';
 import { emit } from '../core/events.js';
 import { mode } from '../core/profile.js';
 import { surfaceAt } from '../world/terrain.js';
 
 const muzzle = new Vector3(9, -7, 0);
 
+export const impact = ({ plane, aim, wind }, gun) => {
+  const range = plane.distanceTo(aim);
+  const at = aim.clone().addScaledVector(wind, mode.windGrip * range / gun.velocity);
+  at.y = surfaceAt(at.x, at.z);
+  return { at, scatter: gun.spread * mode.spread * range / 1000 };
+};
+
 export const createWeapons = (state, camera, tracers, detonate) => {
-  const [calm, strong] = mode.wind;
-  state.wind.set(Math.random() - 0.5, 0, Math.random() - 0.5).setLength(calm + Math.random() * (strong - calm));
   if (mode.stock) for (const [id, gun] of Object.entries(guns)) state.ammo[id].stock = mode.stock[id] - gun.magazine;
 
   const fire = (id, gun) => {
     const angle = Math.random() * Math.PI * 2;
-    const miss = Math.sqrt(Math.random()) * gun.spread * mode.spread;
-    const to = state.aim.clone().addScaledVector(state.wind, windGrip * state.plane.distanceTo(state.aim) / gun.velocity);
+    const { at: to, scatter } = impact(state, gun);
+    const miss = Math.sqrt(Math.random()) * scatter;
     to.x += Math.cos(angle) * miss;
     to.z += Math.sin(angle) * miss;
     to.y = surfaceAt(to.x, to.z);
@@ -28,6 +32,8 @@ export const createWeapons = (state, camera, tracers, detonate) => {
       arrive: () => detonate(from, to, gun),
     });
     state.shake = Math.max(state.shake, gun.shake);
+    state.jolt.x += MathUtils.randFloatSpread(gun.kick);
+    state.jolt.y += gun.kick;
     emit('fired', { gun: id });
   };
 

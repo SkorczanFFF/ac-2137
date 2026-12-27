@@ -1,7 +1,9 @@
+import { impact } from '../combat/weapons.js';
 import { guns } from '../config/guns.js';
 import { emit } from '../core/events.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
+import { enterOrbit } from '../render/flight.js';
 import { flatDistance, hullGap, isFoe } from '../units/targets.js';
 import { grounded } from '../world/terrain.js';
 import { goals } from './goals.js';
@@ -16,9 +18,8 @@ export const createRules = (mission, battle) => {
   const messages = [...mission.radio];
   let survey = 0;
 
-  Object.assign(state, { status: [...goal.status, victims], objective, track: objective });
-  state.aim.copy(objective.center);
-  state.center.copy(objective.center).setY(0);
+  Object.assign(state, { status: [...goal.status, victims], objective });
+  enterOrbit(state, objective.center);
 
   const countKills = () => {
     if (!playerKills.length) return;
@@ -33,9 +34,10 @@ export const createRules = (mission, battle) => {
     if (hostile >= praised) say('radioGoodHit');
   };
 
-  const blastsAt = aim => {
-    const { blast, spread } = guns[state.gun];
-    const blasts = [{ at: aim, reach: blast + spread }];
+  const expectedBlasts = () => {
+    const gun = guns[state.gun];
+    const { at: target, scatter } = impact(state, gun);
+    const blasts = [{ at: target, reach: gun.blast + scatter }];
     const stores = new Set(obstacles.filter(({ alive, charge }) => alive && charge));
     for (const { at, reach } of blasts) {
       for (const store of stores) {
@@ -75,7 +77,7 @@ export const createRules = (mission, battle) => {
       const due = messages.find(({ when }) => isDue(when));
       if (due && say(due.say)) messages.splice(messages.indexOf(due), 1);
       spotThreats();
-      const blasts = blastsAt(state.aim);
+      const blasts = expectedBlasts();
       state.danger = units.some(unit => unit.alive && unit.side !== 'hostile' && !unit.aboard && blasts.some(({ at, reach }) => gapTo(unit, at) < reach));
       goal.update();
       judge();

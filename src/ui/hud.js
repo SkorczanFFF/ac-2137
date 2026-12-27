@@ -42,7 +42,7 @@ export const createHud = (root, goals) => {
     <div class="hint"></div>
     <svg class="reticle"><circle r="3"/><path d="M-70 0H-18M18 0H70M0 18V54"/><path d="M-46 -34A57 57 0 0 1 46 -34"/>${'<path class="bearing" d="M-6 -80L0 -100L6 -80L0 -85Z"/>'.repeat(threatMarks)}</svg>
     <svg class="orbit" viewBox="-50 -50 100 100"><circle r="${dial}" stroke-dasharray="3 5"/>${'<path class="threat" d="M-3 -3L3 3M3 -3L-3 3"/>'.repeat(threatMarks)}<rect class="convoy" x="-3" y="-3" width="6" height="6"/><circle class="aim" r="3"/><path class="plane" d="M0 -8L5 6H-5Z"/></svg>
-    <div class="wind" ${mode.wind[1] ? '' : 'hidden'}><svg viewBox="-12 -12 24 24"><path d="M0 10V-10M-5 -4L0 -10L5 -4"/></svg><span></span></div>
+    <div class="wind" ${mode.windGrip ? '' : 'hidden'}><svg viewBox="-12 -12 24 24"><path d="M0 10V-10M-5 -4L0 -10L5 -4"/></svg><span></span></div>
     <div class="tools">${Object.entries(tools).map(toolButton).join('')}</div>
     <div class="guns">${Object.entries(guns).map(gunButton).join('')}</div>
     <button class="fire"></button>
@@ -107,7 +107,7 @@ export const createHud = (root, goals) => {
     const { x, z } = state.wind;
     set(arrow, 'transform', bearing(x, z));
     set(breeze, 'text', `${t('wind')} ${Math.hypot(x, z).toFixed(0)}\xa0M/S`);
-    mark(plane, state.plane.x, state.plane.z, state.center, -state.angle);
+    mark(plane, state.plane.x, state.plane.z, state.center, -state.heading);
     mark(aim, state.aim.x, state.aim.z, state.center);
     mark(convoy, state.objective.center.x, state.objective.center.z, state.center);
     const inView = range * Math.tan(state.fov * Math.PI / 360);

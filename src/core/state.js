@@ -3,11 +3,13 @@ import { guns } from '../config/guns.js';
 
 export const state = {
   time: 0,
-  angle: 0,
+  heading: 0,
+  turn: 0,
   plane: new Vector3(),
   center: new Vector3(),
   aim: new Vector3(),
   look: { x: 0, y: 0 },
+  jolt: { x: 0, y: 0 },
   gun: null,
   fov: 0,
   ammo: Object.fromEntries(Object.entries(guns).map(([id, gun]) => [id, { rounds: gun.magazine, stock: Infinity, reload: 0, wait: 0 }])),
