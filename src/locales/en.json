@@ -1,0 +1,17 @@
+{
+  "altitude": "ALT",
+  "range": "RNG",
+  "flightTime": "TOF",
+  "whiteHot": "WHITE = HOT",
+  "blackHot": "BLACK = HOT",
+  "fire": "FIRE",
+  "start": "START",
+  "loadEngine": "Powering up systems",
+  "loadTerrain": "Scanning terrain",
+  "loadModels": "Loading objects",
+  "loadPhysics": "Computing ballistics",
+  "loadUnits": "Identifying units",
+  "loadSensor": "Cooling the sensor",
+  "ready": "Ready for flight",
+  "failed": "Loading failed"
+}

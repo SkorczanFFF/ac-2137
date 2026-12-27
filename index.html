@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>AC-2137</title>
+<style>
+#loader { position: fixed; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 20px; background: #0b0b0a; color: #ffb347; font: 14px/1.4 ui-monospace, Consolas, monospace; transition: opacity .5s, visibility .5s; }
+#loader.done { opacity: 0; visibility: hidden; }
+#loader h1 { font-size: 28px; font-weight: 400; letter-spacing: .3em; margin: 0 -.3em 0 0; }
+#loader p { margin: 0; min-height: 1.4em; }
+#loader svg { width: 128px; fill: none; stroke: #ffb347; stroke-width: 2; }
+#loader .track { stroke: #ffb34733; stroke-dasharray: 3 5; }
+#loader .progress { stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); transition: stroke-dashoffset .3s; }
+#loader .plane { fill: #ffb347; stroke: none; animation: orbit 4s linear infinite; }
+#loader button { min-width: 160px; padding: 14px; font: inherit; letter-spacing: .2em; color: #0b0b0a; background: #ffb347; border: 0; cursor: pointer; }
+#loader button[hidden] { display: block; visibility: hidden; }
+@keyframes orbit { to { transform: rotate(-360deg); } }
+</style>
+<link rel="stylesheet" href="/src/ui/hud.css">
+</head>
+<body>
+<div id="loader">
+<h1>AC-2137</h1>
+<svg viewBox="-50 -50 100 100"><circle class="track" r="42"/><circle class="progress" r="42" pathLength="1"/><path class="plane" d="M42 -7L47 6H37Z"/></svg>
+<p></p>
+<button hidden></button>
+</div>
+<canvas id="view"></canvas>
+<div id="hud"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "altitude": "WYS",
+  "range": "ODL",
+  "flightTime": "LOT",
+  "whiteHot": "BIAŁE = CIEPŁE",
+  "blackHot": "CZARNE = CIEPŁE",
+  "fire": "OGIEŃ",
+  "start": "START",
+  "loadEngine": "Uruchamianie systemów",
+  "loadTerrain": "Skanowanie terenu",
+  "loadModels": "Wczytywanie obiektów",
+  "loadPhysics": "Obliczenia balistyczne",
+  "loadUnits": "Rozpoznanie jednostek",
+  "loadSensor": "Chłodzenie sensora",
+  "ready": "Gotowość do lotu",
+  "failed": "Błąd ładowania"
+}

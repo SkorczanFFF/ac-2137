@@ -1,0 +1,66 @@
+import { MathUtils } from 'three';
+import { guns } from '../config/guns.js';
+import { zoom } from '../config/scene.js';
+import { state } from './state.js';
+
+export const selectGun = id => {
+  state.gun = id;
+  state.fov = guns[id].fov;
+};
+export const togglePolarity = () => { state.whiteHot = !state.whiteHot; };
+const zoomBy = factor => { state.fov = MathUtils.clamp(state.fov * factor, zoom.min, zoom.max); };
+
+export const bindTrigger = button => {
+  button.addEventListener('pointerdown', () => { state.firing = true; });
+};
+
+export const lockPointer = canvas => {
+  if (matchMedia('(pointer: fine)').matches) canvas.requestPointerLock()?.catch(() => {});
+};
+
+export const bindInput = canvas => {
+  const touches = new Map();
+  const spread = () => {
+    const [a, b] = [...touches.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+
+  canvas.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse') {
+      if (document.pointerLockElement === canvas) state.firing = true;
+      else lockPointer(canvas);
+      return;
+    }
+    touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  });
+
+  canvas.addEventListener('pointermove', event => {
+    if (event.pointerType === 'mouse') {
+      if (document.pointerLockElement !== canvas) return;
+      state.look.x += event.movementX;
+      state.look.y += event.movementY;
+      return;
+    }
+    const last = touches.get(event.pointerId);
+    if (!last) return;
+    const before = touches.size === 2 ? spread() : 0;
+    if (touches.size === 1) {
+      state.look.x += event.clientX - last.x;
+      state.look.y += event.clientY - last.y;
+    }
+    touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (before) zoomBy(before / spread());
+  });
+
+  const release = event => {
+    if (!touches.delete(event.pointerId)) state.firing = false;
+  };
+  addEventListener('pointerup', release);
+  addEventListener('pointercancel', release);
+  canvas.addEventListener('wheel', event => zoomBy(Math.exp(event.deltaY * 0.001)), { passive: true });
+  addEventListener('keydown', event => {
+    const gun = Object.keys(guns)[Number(event.key) - 1];
+    if (gun) selectGun(gun);
+    if (event.code === 'KeyT') togglePolarity();
+  });
+};

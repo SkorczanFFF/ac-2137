@@ -1,0 +1,122 @@
+{
+  "vegetation": [
+    {
+      "model": "pine",
+      "count": 1500,
+      "clear": 30
+    },
+    {
+      "model": "pineRound",
+      "count": 1000,
+      "clear": 24
+    },
+    {
+      "model": "bush",
+      "count": 600,
+      "clear": 11
+    },
+    {
+      "model": "rock",
+      "count": 160,
+      "clear": 14
+    }
+  ],
+  "objects": [
+    {
+      "model": "truck",
+      "along": -60,
+      "side": 0,
+      "turn": 0
+    },
+    {
+      "model": "ambulance",
+      "along": -44,
+      "side": 0,
+      "turn": 0
+    },
+    {
+      "model": "van",
+      "along": -28,
+      "side": 0,
+      "turn": 0
+    },
+    {
+      "model": "flatbed",
+      "along": 130,
+      "side": 9,
+      "turn": 0.7
+    },
+    {
+      "model": "flatbed",
+      "along": 146,
+      "side": 13,
+      "turn": 1.1
+    },
+    {
+      "model": "house",
+      "along": 30,
+      "side": 24,
+      "turn": 0.2
+    },
+    {
+      "model": "depot",
+      "along": 52,
+      "side": 26,
+      "turn": 0.1
+    },
+    {
+      "model": "workshop",
+      "along": 74,
+      "side": 25,
+      "turn": -0.1
+    },
+    {
+      "model": "house",
+      "along": 44,
+      "side": -24,
+      "turn": 3.2
+    },
+    {
+      "model": "depot",
+      "along": 70,
+      "side": -26,
+      "turn": 3.1
+    },
+    {
+      "model": "house",
+      "along": 20,
+      "side": 48,
+      "turn": 0.4
+    }
+  ],
+  "people": [
+    {
+      "kind": "friendly",
+      "count": 30,
+      "along": -45,
+      "side": 0,
+      "radius": 24
+    },
+    {
+      "kind": "civilian",
+      "count": 70,
+      "along": 48,
+      "side": 0,
+      "radius": 40
+    },
+    {
+      "kind": "hostile",
+      "count": 40,
+      "along": 145,
+      "side": 12,
+      "radius": 30
+    },
+    {
+      "kind": "hostile",
+      "count": 60,
+      "along": 230,
+      "side": -20,
+      "radius": 60
+    }
+  ]
+}
