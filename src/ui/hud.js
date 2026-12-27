@@ -1,6 +1,7 @@
 import { guns } from '../config/guns.js';
 import { flight } from '../config/scene.js';
-import { currentLanguage, switchLanguage, t } from '../core/i18n.js';
+import { emit } from '../core/events.js';
+import { t } from '../core/i18n.js';
 import { bindTrigger, followSquad, selectGun, togglePolarity } from '../core/input.js';
 
 const dial = 42;
@@ -12,22 +13,24 @@ export const createHud = root => {
     <div class="data"></div>
     <div class="status"></div>
     <div class="radio"></div>
+    <div class="hint" hidden></div>
     <svg class="reticle"><circle r="3"/><path d="M-70 0H-18M18 0H70M0 18V54"/><path d="M-46 -34A57 57 0 0 1 46 -34"/></svg>
     <svg class="orbit" viewBox="-50 -50 100 100"><circle r="${dial}" stroke-dasharray="3 5"/>${'<path class="threat" d="M-3 -3L3 3M3 -3L-3 3"/>'.repeat(threatMarks)}<rect class="convoy" x="-3" y="-3" width="6" height="6"/><circle class="aim" r="3"/><path class="plane" d="M0 -8L5 6H-5Z"/></svg>
-    <div class="tools"><button data-tool="polarity" data-key="T"></button><button data-tool="follow" data-key="F"></button><button data-tool="language"></button></div>
+    <div class="tools"><button data-tool="polarity" data-key="T"></button><button data-tool="follow" data-key="F"></button><button data-tool="pause" data-key="P"></button></div>
     <div class="guns">${Object.entries(guns).map(([id, gun], i) => `<button data-gun="${id}" data-key="${i + 1}">${gun.name}<i></i></button>`).join('')}</div>
     <button class="fire"></button>
   `;
   const find = selector => root.querySelector(selector);
-  const [data, status, radio, plane, aim, convoy, trigger] = ['.data', '.status', '.radio', '.plane', '.aim', '.convoy', '.fire'].map(find);
-  const [polarity, follow, language] = ['polarity', 'follow', 'language'].map(tool => find(`[data-tool=${tool}]`));
+  const [data, status, radio, hint, plane, aim, convoy, trigger] = ['.data', '.status', '.radio', '.hint', '.plane', '.aim', '.convoy', '.fire'].map(find);
+  const mouse = matchMedia('(pointer: fine)').matches;
+  const [polarity, follow, pause] = ['polarity', 'follow', 'pause'].map(tool => find(`[data-tool=${tool}]`));
   const threats = [...root.querySelectorAll('.threat')];
   const gunButtons = [...root.querySelectorAll('[data-gun]')].map(button => ({ button, id: button.dataset.gun, bar: button.querySelector('i') }));
   gunButtons.forEach(({ button, id }) => { button.onclick = () => selectGun(id); });
   bindTrigger(trigger);
   polarity.onclick = togglePolarity;
   follow.onclick = followSquad;
-  language.onclick = switchLanguage;
+  pause.onclick = () => emit('pause');
 
   const mark = (element, x, z, center, rotation = 0) => {
     const dx = (x - center.x) / flight.radius;
@@ -49,7 +52,9 @@ export const createHud = root => {
     follow.textContent = t('follow');
     follow.classList.toggle('on', Boolean(state.track));
     trigger.textContent = t('fire');
-    language.textContent = currentLanguage().toUpperCase();
+    pause.textContent = t('pause');
+    hint.textContent = t('hint');
+    hint.hidden = !mouse || Boolean(document.pointerLockElement);
     for (const { button, id, bar } of gunButtons) {
       const { rounds, reload } = state.ammo[id];
       button.classList.toggle('on', id === state.gun);

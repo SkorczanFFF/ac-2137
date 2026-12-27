@@ -1,0 +1,14 @@
+:root {
+  --ink: #ffb347; --soft: #d6a05a; --dim: #ffb34766; --night: #0b0b0a;
+  --top: max(20px, env(safe-area-inset-top)); --right: max(24px, env(safe-area-inset-right));
+  --bottom: max(20px, env(safe-area-inset-bottom)); --left: max(24px, env(safe-area-inset-left));
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 13px/1.4 ui-monospace, Consolas, monospace; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+button { font: inherit; color: inherit; touch-action: manipulation; }
+button:not(:disabled) { cursor: pointer; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+[hidden] { display: none !important; }
+#rotate { display: none; position: fixed; inset: 0; z-index: 3; place-content: center; padding: 32px; font-size: 18px; text-align: center; background: var(--night); }
+@media (pointer: coarse) and (orientation: portrait) { .playing #rotate { display: grid; } }

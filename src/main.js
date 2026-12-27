@@ -1,14 +1,42 @@
+import { on } from './core/events.js';
+import { t } from './core/i18n.js';
+import { settings } from './core/settings.js';
+import { missionIds } from './missions/index.js';
 import { createLoader } from './ui/loader.js';
+import { openMenuScreen } from './ui/menu.js';
+import { missionId } from './ui/navigation.js';
+import { bindPause } from './ui/pause.js';
+import { showResult } from './ui/result.js';
 
-const loader = createLoader(document.querySelector('#loader'));
+const find = selector => document.querySelector(selector);
+const loader = createLoader(find('#loader'));
 
-try {
+const applyLanguage = () => {
+  document.documentElement.lang = settings.language;
+  find('#rotate').textContent = t('rotate');
+};
+
+const play = async () => {
+  document.documentElement.classList.add('playing');
+  loader.brief();
   await loader.show('loadEngine', 0.05);
   const { loadGame } = await import('./game.js');
-  const game = await loadGame({ canvas: document.querySelector('#view'), hud: document.querySelector('#hud'), report: loader.show, missionId: new URLSearchParams(location.search).get('mission') ?? 'pass' });
+  const game = await loadGame({ canvas: find('#view'), hud: find('#hud'), report: loader.show, missionId });
+  on('finished', () => showResult(game.state));
   await loader.ready();
   game.start();
-} catch (error) {
-  loader.fail(error);
-  throw error;
+  bindPause(game);
+};
+
+on('settings', applyLanguage);
+applyLanguage();
+
+if (missionIds.includes(missionId)) {
+  play().catch(error => {
+    loader.fail(error);
+    throw error;
+  });
+} else {
+  openMenuScreen();
+  loader.close();
 }

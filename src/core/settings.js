@@ -1,3 +1,9 @@
+import { emit } from './events.js';
+import { read, write } from './storage.js';
+
+export const choices = { language: ['pl', 'en'], mode: ['arcade', 'realistic'], quality: ['low', 'high'] };
+export const ranges = { volume: { min: 0, max: 1, step: 0.05 }, sensitivity: { min: 0.2, max: 2.5, step: 0.1 } };
+
 const defaults = {
   language: navigator.language.startsWith('pl') ? 'pl' : 'en',
   quality: matchMedia('(pointer: coarse)').matches ? 'low' : 'high',
@@ -6,6 +12,12 @@ const defaults = {
   sensitivity: 1,
 };
 
-export const settings = { ...defaults, ...JSON.parse(localStorage.getItem('settings')) };
+const saved = read('settings');
+const isValid = (key, value) => key in choices ? choices[key].includes(value) : value >= ranges[key].min && value <= ranges[key].max;
 
-export const saveSettings = changes => localStorage.setItem('settings', JSON.stringify(Object.assign(settings, changes)));
+export const settings = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, isValid(key, saved[key]) ? saved[key] : value]));
+
+export const saveSettings = changes => {
+  write('settings', Object.assign(settings, changes));
+  emit('settings', settings);
+};

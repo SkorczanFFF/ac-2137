@@ -1,3 +1,3 @@
-const files = import.meta.glob('./*.json', { eager: true, import: 'default' });
+const files = import.meta.glob('./*.json', { import: 'default' });
 
-export const maps = Object.fromEntries(Object.entries(files).map(([path, map]) => [path.slice(2, -5), map]));
+export const loadMap = id => files[`./${id}.json`]();
