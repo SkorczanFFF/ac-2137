@@ -80,6 +80,7 @@ updateHud          texts and buttons, only what has changed
 | `squads.js` | command: orders for a whole squad |
 | `soldiers.js` | behaviour of a single soldier |
 | `civilians.js` | civilians: walking, fleeing, sheltering, boarding the transport |
+| `arrivals.js` | people hidden in a building or a truck, and how they get out |
 | `movement.js` | walking, avoiding obstacles, stance |
 | `targets.js` | who is an enemy, who is visible, distances |
 | `people.js`, `pose.js` | hits, death, drawing, body position and steps |

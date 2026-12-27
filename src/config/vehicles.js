@@ -16,5 +16,7 @@ export const vehicles = {
   ferry: { model: 'ferry', side: 'friendly', health: 600, speed: 5, strobe: 1.1, lamp: 20, afloat: true, draft: 3 },
 };
 
+export const transports = { hostile: 'hauler', friendly: 'truck' };
+
 export const vehicleCharge = { blast: 8, push: 6, damage: 45 };
 export const wreck = { glow: 2.4, cooling: 35, burning: 40, albedo: 0.3, sinking: { delay: 7, speed: 0.3, lean: 0.8 } };

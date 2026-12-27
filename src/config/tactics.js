@@ -1,4 +1,5 @@
 export const startOrders = { guard: false, assault: false, ambush: true, advance: true };
+export const arrivals = ['truck', 'building'];
 export const defaultOrder = when => when ? 'ambush' : 'guard';
 
 export const tactics = {
@@ -55,4 +56,7 @@ export const tactics = {
   technical: { standoff: 0.62, bearing: 1.6, reposition: [7, 13], arrival: 8, idle: 0, retreat: 0, clearance: 1.6 },
   boat: { standoff: 0.68, bearing: 2.2, reposition: [6, 11], arrival: 18, idle: 6, retreat: 0.35, helm: 0.8, trim: 0.07, offing: 9, shallows: 5, lookAhead: 34, berth: 9, detours: [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9, 2.6, -2.6] },
   ferry: { gate: 2.5, ease: 0.25, helm: 0.25 },
+  arrival: { foe: 200, objective: 60, spread: 5 },
+  rush: 4,
+  beaten: 0.05,
 };

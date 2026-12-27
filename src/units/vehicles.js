@@ -9,10 +9,11 @@ import { signal } from '../render/thermal.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { modelMaterial } from '../world/library.js';
 import { grounded, heightAt, isWater, normalAt } from '../world/terrain.js';
+import { hide } from './arrivals.js';
 import { drift, float, isOpenSea, isShallow, isSunk, openCourse, sink } from './boats.js';
 import { moor, sail } from './ferry.js';
 import { keepAshore, skirt } from './movement.js';
-import { between, findFoe, flatDistance, hullGap, isAwake, isBlocked, turnTo } from './targets.js';
+import { between, findFoe, flatDistance, hullGap, isAwake, isBlocked, isFoe, turnTo } from './targets.js';
 
 const paint = modelMaterial.clone();
 const up = new Vector3(0, 1, 0);
@@ -30,9 +31,9 @@ const stand = vehicle => {
 
 const settle = vehicle => vehicle.afloat ? float(vehicle) : stand(vehicle);
 
-const commission = ({ kind, offset, when, road, ...spec }, { x, z, heading = 0 }, along, library) => {
+const commission = ({ kind, offset, when, road, troops, ...spec }, { x, z, heading = 0 }, along, library) => {
   const vehicle = {
-    ...kinds[kind], kind, vehicle: true, convoy: offset !== undefined, offset, along, lane: tactics.convoy.lane, road,
+    ...kinds[kind], kind, vehicle: true, convoy: offset !== undefined, offset, along, lane: tactics.convoy.lane, road, troops,
     size: library[kinds[kind].model].near.boundingBox.getSize(new Vector3()), strength: kinds[kind].health,
     squad: { awake: !when, when }, goal: new Vector3(), reposition: 0,
     position: grounded(x, z), base: new Vector3(x, 0, z), quaternion: new Quaternion(), heading,
@@ -40,6 +41,7 @@ const commission = ({ kind, offset, when, road, ...spec }, { x, z, heading = 0 }
     ...spec.voyage && moor(spec),
   };
   settle(vehicle);
+  if (troops) hide(troops, vehicle);
   return vehicle;
 };
 
@@ -81,15 +83,25 @@ export const createVehicles = (scene, library, mission, field) => {
     follow(vehicle, route, MathUtils.clamp(gap * 0.6, ...tactics.convoy.speed), wrecked, dt);
   };
 
+  const isDelivered = ({ position, side }) => flatDistance(position, objective.center) < tactics.arrival.objective
+    || units.some(unit => isFoe(side, unit) && flatDistance(unit.position, position) < tactics.arrival.foe);
+
+  const retire = vehicle => { vehicle.squad = { awake: false }; };
+
   const haul = (vehicle, dt) => {
     const road = roads[vehicle.road];
     const barriers = inTheWay(vehicle, road, 1);
     const leads = other => other.alive && other.road === vehicle.road && other.along > vehicle.along;
     const held = barriers.some(other => leads(other) || !other.alive && other.deadFor < tactics.convoy.clearing);
-    follow(vehicle, road, held ? 0 : vehicle.speed, barriers.some(other => !leads(other)), dt);
+    const stops = held || Boolean(vehicle.troops) && isDelivered(vehicle);
+    follow(vehicle, road, stops ? 0 : vehicle.speed, barriers.some(other => !leads(other)), dt);
+    if (stops && vehicle.troops && vehicle.pace < 0.5) {
+      Object.assign(vehicle, { troops: null, road: null });
+      retire(vehicle);
+    }
     if (vehicle.along < road.length) return;
     vehicle.escaped = true;
-    vehicle.squad.awake = false;
+    retire(vehicle);
   };
 
   const choosePosition = (vehicle, { standoff, bearing: spread, reposition }) => {
@@ -147,7 +159,8 @@ export const createVehicles = (scene, library, mission, field) => {
   };
 
   const alert = vehicle => {
-    if (isAwake(vehicle) || vehicle.escaped || !field.isDue(vehicle.squad.when)) return;
+    const { when } = vehicle.squad;
+    if (isAwake(vehicle) || !when || !field.isDue(when)) return;
     vehicle.squad.awake = true;
     if (vehicle.alarm) say(vehicle.alarm);
   };

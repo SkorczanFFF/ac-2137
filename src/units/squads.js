@@ -3,6 +3,7 @@ import { tactics } from '../config/tactics.js';
 import { groupBy } from '../core/group.js';
 import { say } from '../core/radio.js';
 import { grounded, isWater } from '../world/terrain.js';
+import { stepOut } from './arrivals.js';
 import { headingTo } from './movement.js';
 import { between, flatDistance, isBlocked, isFoe, nearestTo, openSpot, spot } from './targets.js';
 
@@ -262,8 +263,12 @@ const orders = {
   },
 
   advance(squad, field) {
-    if (!squad.awake && !isSprung(squad, field)) return;
+    if (squad.refuge?.troops || !squad.awake && !isSprung(squad, field)) return;
     squad.awake = true;
+    if (squad.refuge) {
+      stepOut(squad, field);
+      return;
+    }
     const foe = nearestTo(squad.center, foesOf(squad, field));
     if (foe && gapTo(squad, foe.position) < tactics.contactRange) {
       Object.assign(squad, { order: 'assault', flankIn: between(tactics.flankDelay) });
