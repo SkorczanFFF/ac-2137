@@ -9,7 +9,7 @@ const createPerson = (kind, position, extra) => ({
   kind, side: kinds[kind].side, position: position.setY(heightAt(position.x, position.z)), goal: position.clone(), heading: 0, watch: 0,
   pace: 0, phase: Math.random() * 6, crouch: 0, prone: 0, task: 'guard', team: 'base', cover: null, scattered: false, flank: null, delay: 0,
   suppression: 0, panic: 0, rest: Math.random() * 6, decide: Math.random(), wait: Math.random() * 2, left: 0, foe: null,
-  alive: true, down: false, limping: false, care: 0, helper: null, sheltered: false, house: null, mates: [], post: null, aboard: false, deadFor: 0, blink: Math.random(),
+  alive: true, down: false, limping: false, care: 0, helper: null, sheltered: false, house: null, mates: [], post: null, aboard: false, mark: position.clone(), walked: 0, detour: 0, detourSide: 1, deadFor: 0, blink: Math.random(),
   matrices: new Float32Array(body.length * 16), ...extra,
 });
 

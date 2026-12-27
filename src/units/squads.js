@@ -260,14 +260,16 @@ const orders = {
       return;
     }
     const { road } = squad;
-    const ahead = road?.at(road.nearest(squad.center).along + tactics.roadAhead) ?? field.objective.center;
+    const along = road ? road.nearest(squad.center).along + tactics.roadAhead : Infinity;
+    const ahead = along < road?.length ? road.at(along) : field.objective.center;
     toward.subVectors(ahead, squad.center).setY(0).normalize();
-    able(squad).forEach((member, i) => {
+    const members = able(squad);
+    members.forEach((member, i) => {
       const row = Math.ceil(i / 2) * tactics.wedge;
       member.task = 'advance';
       member.cover = null;
       member.watch = Math.atan2(toward.x, toward.z);
-      member.goal.copy(squad.center).addScaledVector(toward, tactics.leap - row);
+      member.goal.copy(squad.center).addScaledVector(toward, tactics.leap + members.length / 4 * tactics.wedge - row);
       member.goal.x -= toward.z * row * (i % 2 ? 1 : -1);
       member.goal.z += toward.x * row * (i % 2 ? 1 : -1);
     });

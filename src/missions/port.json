@@ -1,14 +1,14 @@
 {
   "map": "port",
   "victims": 3,
-  "goal": { "type": "evacuation", "civilians": 34, "defenders": 6 },
+  "goal": { "type": "evacuation", "civilians": 30, "defenders": 5 },
   "objective": [0, 12],
   "radio": [
     { "when": { "time": 0 }, "say": "radioBoarding" },
     { "when": { "time": 45 }, "say": "radioWest" },
     { "when": { "time": 145 }, "say": "radioNorth" },
     { "when": { "time": 252 }, "say": "radioSea" },
-    { "when": { "time": 325 }, "say": "radioEast" },
+    { "when": { "time": 308 }, "say": "radioEast" },
     { "when": { "time": 398 }, "say": "radioAssault" }
   ],
   "groups": [
@@ -23,11 +23,11 @@
     { "kind": "friendly", "count": 4, "at": [182, -12], "radius": 18, "sector": [420, -120], "inner": [46, 0] },
     { "kind": "friendly", "count": 4, "at": [0, 16], "radius": 16, "sector": [40, 300] },
     { "kind": "hostile", "count": 10, "at": [-480, -215], "radius": 16, "order": "advance", "when": { "time": 25 }, "road": "west" },
-    { "kind": "hostile", "count": 14, "at": [56, -510], "radius": 18, "order": "advance", "when": { "time": 110 }, "road": "north" },
+    { "kind": "hostile", "count": 12, "at": [56, -510], "radius": 18, "order": "advance", "when": { "time": 110 }, "road": "north" },
     { "kind": "hostile", "count": 12, "at": [-100, -480], "radius": 18, "order": "advance", "when": { "time": 125 } },
     { "kind": "hostile", "count": 12, "at": [440, -170], "radius": 16, "order": "advance", "when": { "time": 290 } },
-    { "kind": "hostile", "count": 16, "at": [-520, -250], "radius": 18, "order": "advance", "when": { "time": 325 }, "road": "west" },
-    { "kind": "hostile", "count": 16, "at": [70, -550], "radius": 18, "order": "advance", "when": { "time": 330 }, "road": "north" },
+    { "kind": "hostile", "count": 13, "at": [-520, -250], "radius": 18, "order": "advance", "when": { "time": 325 }, "road": "west" },
+    { "kind": "hostile", "count": 13, "at": [70, -550], "radius": 18, "order": "advance", "when": { "time": 330 }, "road": "north" },
     { "kind": "hostile", "count": 8, "at": [470, -200], "radius": 14, "order": "advance", "when": { "time": 370 } }
   ],
   "vehicles": [

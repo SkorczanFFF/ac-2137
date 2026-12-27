@@ -4,7 +4,7 @@ import { wreck } from '../config/vehicles.js';
 import { seaDepth } from '../world/terrain.js';
 import { hullGap } from './targets.js';
 
-const { offing, lookAhead, detours, berth, trim } = tactics.boat;
+const { offing, shallows, lookAhead, detours, berth, trim } = tactics.boat;
 const up = new Vector3(0, 1, 0);
 const across = new Vector3(1, 0, 0);
 const along = new Vector3(0, 0, 1);
@@ -12,6 +12,7 @@ const probe = new Vector3();
 const tilt = new Quaternion();
 
 export const isOpenSea = ({ x, z }) => seaDepth(x, z) > offing;
+export const isShallow = ({ x, z }) => seaDepth(x, z) < shallows;
 
 const isClear = (boat, course, others) => [0.4, 1].every(share => {
   probe.set(Math.sin(course), 0, Math.cos(course)).multiplyScalar(lookAhead * share).add(boat.position);

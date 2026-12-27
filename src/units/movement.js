@@ -1,7 +1,7 @@
 import { MathUtils } from 'three';
 import { tactics } from '../config/tactics.js';
 import { heightAt, isWater } from '../world/terrain.js';
-import { turnTo } from './targets.js';
+import { between, flatDistance, turnTo } from './targets.js';
 
 const pushOut = (position, x, z, radius) => {
   const dx = position.x - x;
@@ -32,10 +32,23 @@ export const keepAshore = (position, x, z) => {
   else Object.assign(position, { x, z });
 };
 
+const sidestep = (person, dt) => {
+  const { span, slack, time } = tactics.sidestep;
+  person.detour -= dt;
+  person.walked += person.pace * dt;
+  if (person.walked < span) return;
+  if (flatDistance(person.position, person.mark) < person.walked * slack) {
+    if (person.cover && flatDistance(person.position, person.goal) < span) person.goal.copy(person.position);
+    else Object.assign(person, { detour: between(time), detourSide: Math.random() < 0.5 ? -1 : 1 });
+  }
+  person.walked = 0;
+  person.mark.copy(person.position);
+};
+
 export const advance = (person, pace, facing, field, dt) => {
   person.pace = MathUtils.damp(person.pace, pace, pace ? 5 : 12, dt);
   if (person.pace < 0.05) person.pace = 0;
-  turnTo(person, facing, dt * 6);
+  turnTo(person, person.detour > 0 ? facing + person.detourSide * tactics.sidestep.turn : facing, dt * 6);
   if (!person.pace) return;
   const { x: fromX, z: fromZ } = person.position;
   person.position.x += Math.sin(person.heading) * person.pace * dt;
@@ -46,6 +59,7 @@ export const advance = (person, pace, facing, field, dt) => {
     if (mate !== person && mate.alive && !mate.down && !mate.sheltered) pushOut(person.position, mate.position.x, mate.position.z, space);
   }
   keepAshore(person.position, fromX, fromZ);
+  sidestep(person, dt);
   person.position.y = heightAt(person.position.x, person.position.z);
   person.phase += person.pace / (1.1 + person.pace * 0.35) * Math.PI * 2 * dt;
 };

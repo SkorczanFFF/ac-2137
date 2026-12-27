@@ -8,7 +8,7 @@ import { signal } from '../render/thermal.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { modelMaterial } from '../world/library.js';
 import { grounded, heightAt, isWater, normalAt } from '../world/terrain.js';
-import { drift, float, isOpenSea, isSunk, openCourse, sink } from './boats.js';
+import { drift, float, isOpenSea, isShallow, isSunk, openCourse, sink } from './boats.js';
 import { moor, sail } from './ferry.js';
 import { keepAshore, skirt } from './movement.js';
 import { between, findFoe, flatDistance, hullGap, isAwake, isBlocked, turnTo } from './targets.js';
@@ -76,7 +76,7 @@ export const createVehicles = (scene, library, mission, field) => {
     for (let tries = 0; tries < 8; tries++) {
       const bearing = Math.atan2(vehicle.position.x - vehicle.foe.position.x, vehicle.position.z - vehicle.foe.position.z) + (Math.random() - 0.5) * spread * (1 + tries * 0.3);
       vehicle.goal.set(Math.sin(bearing), 0, Math.cos(bearing)).multiplyScalar(vehicle.arms.range * standoff).add(vehicle.foe.position);
-      if (vehicle.afloat ? isOpenSea(vehicle.goal) : !isWater(vehicle.goal.x, vehicle.goal.z)) return;
+      if (vehicle.afloat ? isOpenSea(vehicle.goal) : !isWater(vehicle.goal.x, vehicle.goal.z) && !isBlocked(vehicle.position, vehicle.goal, field.obstacles)) return;
     }
     vehicle.goal.copy(vehicle.position);
   };
@@ -102,7 +102,7 @@ export const createVehicles = (scene, library, mission, field) => {
     boat.position.x += Math.sin(boat.heading) * boat.pace * dt;
     boat.position.z += Math.cos(boat.heading) * boat.pace * dt;
     drift(boat, list);
-    if (!isOpenSea(boat.position)) Object.assign(boat.position, { x, z });
+    if (isShallow(boat.position)) Object.assign(boat.position, { x, z });
   };
 
   const hunt = (vehicle, dt) => {
