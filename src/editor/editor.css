@@ -1,0 +1,47 @@
+body { display: grid; grid-template: "bar bar bar" auto "layers stage panel" minmax(0, 1fr) "status status status" auto / 116px minmax(0, 1fr) 320px; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+button, input, select { min-height: 44px; font: inherit; color: inherit; background: none; border: 1px solid var(--dim); border-radius: 0; }
+button { padding: 6px 12px; }
+button:disabled { opacity: .4; }
+button:not(:disabled):hover { border-color: var(--ink); }
+button[aria-pressed=true], button.main { color: var(--night); background: var(--ink); border-color: var(--ink); }
+button.bad { color: #ff8a72; border-color: #ff8a72; }
+#bar { grid-area: bar; display: flex; align-items: center; gap: 6px; padding: 8px; overflow-x: auto; border-bottom: 1px solid var(--dim); }
+#bar > * { flex: none; }
+#bar h1 { margin-right: 10px; padding-left: 4px; font-size: 16px; font-weight: 400; letter-spacing: .06em; }
+#bar .main { position: sticky; right: 0; margin-left: auto; min-width: 88px; }
+#layers { grid-area: layers; display: flex; flex-direction: column; gap: 6px; padding: 8px; overflow: auto; border-right: 1px solid var(--dim); }
+#layers button { flex: none; text-align: left; }
+#stage { grid-area: stage; position: relative; overflow: hidden; }
+#stage canvas { position: absolute; }
+#panel { grid-area: panel; display: flex; flex-direction: column; gap: 10px; padding: 12px; overflow: auto; border-left: 1px solid var(--dim); }
+#panel > * { flex: none; }
+#panel h2 { margin-top: 6px; font-size: 13px; font-weight: 400; letter-spacing: .1em; text-transform: uppercase; }
+#panel p, .field span { color: var(--soft); }
+#panel fieldset { display: grid; gap: 10px; min-width: 0; padding: 10px; border: 1px solid var(--ink); }
+#panel ol { display: grid; gap: 4px; padding: 0; list-style: none; }
+#panel li button { width: 100%; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; gap: 8px; }
+.palette { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.field { display: grid; gap: 4px; }
+.field :is(input, select) { width: 100%; min-width: 0; padding: 4px 8px; user-select: text; -webkit-user-select: text; color-scheme: dark; }
+.field option { color: var(--ink); background: var(--night); }
+.field [type=text]:invalid { border-color: #ff8a72; }
+#status { grid-area: status; display: flex; justify-content: space-between; gap: 16px; padding: 8px 12px; color: var(--soft); border-top: 1px solid var(--dim); }
+#status output { flex: none; white-space: pre; }
+dialog { width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 20px; overflow: auto; color: var(--ink); background: var(--night); border: 1px solid var(--ink); }
+dialog::backdrop { background: #000a; }
+dialog h2 { margin-bottom: 12px; font-size: 18px; font-weight: 400; }
+dialog p, dialog li { color: var(--soft); overflow-wrap: anywhere; }
+dialog ul { display: grid; gap: 6px; padding-left: 18px; }
+dialog nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+dialog nav button { text-align: left; overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  body { grid-template: "bar" auto "layers" auto "stage" minmax(0, 1fr) "status" auto "panel" 40% / minmax(0, 1fr); }
+  #layers { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--dim); }
+  #panel { border-top: 1px solid var(--dim); border-left: 0; }
+  #status:not(.busy), #status output { display: none; }
+}
+@media (max-height: 480px) and (min-width: 801px) {
+  body { grid-template-columns: 104px minmax(0, 1fr) 270px; }
+  #status:not(.busy), #status output { display: none; }
+}
