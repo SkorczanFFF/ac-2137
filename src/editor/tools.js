@@ -64,7 +64,7 @@ export const renameRoad = (name, next) => {
   const { map, mission } = doc.data;
   if (Object.hasOwn(map.roads, next)) return;
   map.roads = Object.fromEntries(Object.entries(map.roads).map(([key, road]) => [key === name ? next : key, road]));
-  if (mission.escort?.road === name) mission.escort.road = next;
+  for (const item of [mission.escort, ...mission.groups, ...mission.vehicles]) if (item?.road === name) item.road = next;
   updateSession({ selected: session.selected.replace(`roads.${name}.`, `roads.${next}.`) });
 };
 
