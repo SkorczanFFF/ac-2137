@@ -1,7 +1,7 @@
 import { on } from './core/events.js';
 import { t } from './core/i18n.js';
 import { settings } from './core/settings.js';
-import { missionIds } from './missions/index.js';
+import { hasMission } from './missions/index.js';
 import { createLoader } from './ui/loader.js';
 import { openMenuScreen } from './ui/menu.js';
 import { missionId } from './ui/navigation.js';
@@ -31,7 +31,7 @@ const play = async () => {
 on('settings', applyLanguage);
 applyLanguage();
 
-if (missionIds.includes(missionId)) {
+if (hasMission(missionId)) {
   play().catch(error => {
     loader.fail(error);
     throw error;

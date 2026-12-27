@@ -1,5 +1,6 @@
 import { MathUtils, Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
+import { groupBy } from '../core/group.js';
 import { say } from '../core/radio.js';
 import { headingTo } from './movement.js';
 import { between, flatDistance, isFoe, nearestTo, openSpot, spot } from './targets.js';
@@ -48,7 +49,7 @@ const alternateBounds = (squad, field, threat, dt) => {
   squad.boundIn -= dt;
   if (squad.boundIn > 0) return;
   squad.boundIn = between(tactics.boundTime);
-  const teams = [...Map.groupBy(able(squad).filter(member => member.flank !== 'moving'), member => member.team)];
+  const teams = [...groupBy(able(squad).filter(member => member.flank !== 'moving'), member => member.team)];
   const moving = teams.length > 1 ? teams.filter(([team]) => team !== 'rear') : teams;
   squad.turn = (squad.turn + 1) % moving.length || 0;
   if (moving.length) boundForward(moving[squad.turn][1], field, threat);

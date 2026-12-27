@@ -2,6 +2,7 @@ import { MathUtils, Vector3 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { quality } from '../core/profile.js';
 import { createPath } from './paths.js';
+import { depthInside } from './polygon.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const valley = [30, 480];
@@ -13,7 +14,7 @@ const layer = (x, z, scale, seed) => noise.noise(x / scale, seed, z / scale);
 export const forestAt = (x, z) => layer(x, z, 420, terrain.seed + 31) * 0.7 + layer(x, z, 110, terrain.seed + 21) * 0.8 + layer(x, z, 36, terrain.seed + 13) * 0.4;
 
 const measureRoads = (roads, line, cell, half) => {
-  const gaps = new Float32Array(line * line).fill(valley[1]);
+  const gaps = new Float32Array(line * line).fill(valley[1] ** 2);
   const reach = Math.ceil(valley[1] / cell);
   for (const { samples } of Object.values(roads)) {
     for (let i = 0; i < samples.length; i += 3) {
@@ -21,25 +22,13 @@ const measureRoads = (roads, line, cell, half) => {
       const [column, row] = [Math.round((x + half) / cell), Math.round((z + half) / cell)];
       for (let r = Math.max(row - reach, 0); r <= Math.min(row + reach, line - 1); r++) {
         for (let c = Math.max(column - reach, 0); c <= Math.min(column + reach, line - 1); c++) {
-          const gap = Math.hypot(c * cell - half - x, r * cell - half - z);
+          const gap = (c * cell - half - x) ** 2 + (r * cell - half - z) ** 2;
           if (gap < gaps[r * line + c]) gaps[r * line + c] = gap;
         }
       }
     }
   }
-  return gaps;
-};
-
-const depthInside = (polygon, x, z) => {
-  let inside = false;
-  let gap = Infinity;
-  polygon.forEach(([ax, az], i) => {
-    const [bx, bz] = polygon[(i + 1) % polygon.length];
-    if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) inside = !inside;
-    const k = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1);
-    gap = Math.min(gap, Math.hypot(ax + (bx - ax) * k - x, az + (bz - az) * k - z));
-  });
-  return inside ? gap : -gap;
+  return gaps.map(Math.sqrt);
 };
 
 const sculpt = ({ seed, relief, stamps, sea }, x, z, gap) => {

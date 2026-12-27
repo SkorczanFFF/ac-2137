@@ -1,0 +1,83 @@
+import { on } from '../core/events.js';
+import { bindKeys, createBar } from './bar.js';
+import { doc, openDocument, readDraft } from './document.js';
+import { openBuiltIn, structureOf } from './files.js';
+import { handlesOf, locate } from './items.js';
+import { createOverlay } from './overlay.js';
+import { copySelected, createPanel, removeSelected } from './panel.js';
+import { bindPointer } from './pointer.js';
+import { session, updateSession } from './session.js';
+import { t } from './texts.js';
+import { fitView, view } from './view.js';
+import { createWorld } from './world.js';
+
+const find = selector => document.querySelector(selector);
+const [cover, stage, ground, marks] = ['#cover', '#stage', '#ground', '#marks'].map(find);
+const world = createWorld(ground);
+const overlay = createOverlay(marks);
+const panel = createPanel(find('#panel'));
+const bar = createBar({ bar: find('#bar'), tabs: find('#layers'), status: find('#status') });
+const stale = { frame: 0, ground: false, forms: false };
+
+const draw = () => {
+  stale.frame = 0;
+  if (!doc.data) return;
+  if (session.selected && locate(doc.data, session.selected).value === undefined) session.selected = null;
+  if (stale.forms) {
+    bar.render();
+    panel.render();
+  }
+  if (stale.ground) world.render();
+  const handles = handlesOf(doc.data, session.layer, session.selected);
+  overlay.draw({ data: doc.data, layer: session.layer, selected: session.selected, handles, footprint: world.footprint, ghost: session.tool?.ghost });
+  Object.assign(stale, { ground: false, forms: false });
+};
+
+const redraw = (moved = false, forms = false) => {
+  stale.ground ||= moved;
+  stale.forms ||= forms;
+  stale.frame ||= requestAnimationFrame(draw);
+};
+
+const fail = error => {
+  cover.hidden = false;
+  cover.textContent = `${t('failed')}: ${error.message}`;
+  throw error;
+};
+
+const rebuild = async ({ map }) => {
+  if (structureOf(doc.data).some(({ path }) => path.startsWith('map.'))) return;
+  await world.show(map);
+  if (world.isBusy()) return;
+  cover.hidden = true;
+  redraw(true, true);
+};
+
+on('document', data => {
+  if (world.isReady()) redraw(false, true);
+  rebuild(data).catch(fail);
+});
+on('opened', ({ map }) => {
+  updateSession({ selected: null, tool: null });
+  fitView([0, 0], map.area);
+});
+on('session', ({ moved }) => {
+  session.moved = false;
+  if (world.isReady()) redraw(moved, true);
+});
+on('settings', () => redraw(false, true));
+
+new ResizeObserver(() => {
+  Object.assign(view, { width: stage.clientWidth || 1, height: stage.clientHeight || 1 });
+  world.resize(devicePixelRatio);
+  overlay.resize(devicePixelRatio);
+  if (world.isReady()) draw(redraw(true));
+}).observe(stage);
+
+bindPointer(marks, { redraw, footprint: world.footprint, onHover: bar.point });
+bindKeys({ removeSelected, copySelected });
+
+const draft = readDraft();
+Object.assign(view, { width: stage.clientWidth || 1, height: stage.clientHeight || 1 });
+if (draft.map && !structureOf(draft).length) openDocument(draft);
+else openBuiltIn('pass').catch(fail);

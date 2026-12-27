@@ -1,0 +1,143 @@
+import { conditions } from '../core/triggers.js';
+import { goalNumbers } from '../config/goals.js';
+import { people } from '../config/people.js';
+import { startOrders } from '../config/tactics.js';
+import { vehicles } from '../config/vehicles.js';
+import { loadMission } from '../missions/index.js';
+import { commit, doc } from './document.js';
+import { bound } from './items.js';
+import { routeOf } from './marks.js';
+import { session, updateSession } from './session.js';
+import { t } from './texts.js';
+import { limits } from './validate.js';
+import { view } from './view.js';
+
+const defaults = { road: 9, stamp: { radius: 160, height: 25 }, group: { count: 8, radius: 15 }, plants: { density: 12, clear: 12, radius: 120 }, sea: 12, warning: 70, time: 60 };
+
+const start = (key, hint, place, once = false) => {
+  const tool = { key, hint, place: (x, z) => {
+    const selected = place(x, z);
+    updateSession({ selected, tool: once ? null : session.tool });
+    commit();
+  } };
+  updateSession({ tool: session.tool?.key === key ? null : tool });
+};
+
+const add = (id, items, item) => `${id}.${items.push(item) - 1}`;
+
+export const startTrigger = (x, z) => {
+  const route = routeOf(doc.data);
+  return route ? { route: Math.round(bound(route.nearest({ x, z }).along - defaults.warning, [doc.data.mission.escort.from, route.length])) } : { time: defaults.time };
+};
+
+export const placeObject = model => start(`object.${model}`, t('hint.place', { name: t(`model.${model}`) }), (x, z) => add('objects', doc.data.map.objects, { model, x, z, turn: 0 }));
+
+export const placeStamp = () => start('stamp', t('hint.stamp'), (x, z) => add('stamps', doc.data.map.stamps, { x, z, ...defaults.stamp }), true);
+
+export const addPlants = model => {
+  const selected = add('vegetation', doc.data.map.vegetation, { model, density: 5, clear: defaults.plants.clear });
+  updateSession({ selected });
+  commit();
+};
+
+export const placeGroup = kind => start(`group.${kind}`, t('hint.place', { name: t(`kind.${kind}`) }), (x, z) => add('groups', doc.data.mission.groups, {
+  kind, ...defaults.group, at: [x, z], ...people[kind].side === 'hostile' && { when: startTrigger(x, z) },
+}), true);
+
+export const placeVehicle = kind => start(`vehicle.${kind}`, t('hint.place', { name: t(`vehicle.${kind}`) }), (x, z) => {
+  const route = routeOf(doc.data);
+  const convoy = route && vehicles[kind].side === 'friendly';
+  const place = convoy
+    ? { offset: Math.round(bound(route.nearest({ x, z }).along - doc.data.mission.escort.from, limits.offset)) }
+    : { at: [x, z], ...vehicles[kind].side === 'hostile' && { when: startTrigger(x, z) } };
+  return add('vehicles', doc.data.mission.vehicles, { kind, ...place });
+}, true);
+
+export const placeObjective = () => start('objective', t('hint.objective'), (x, z) => {
+  doc.data.mission.objective = [x, z];
+  return 'objective';
+}, true);
+
+export const renameRoad = (name, next) => {
+  const { map, mission } = doc.data;
+  if (Object.hasOwn(map.roads, next)) return;
+  map.roads = Object.fromEntries(Object.entries(map.roads).map(([key, road]) => [key === name ? next : key, road]));
+  if (mission.escort?.road === name) mission.escort.road = next;
+  updateSession({ selected: session.selected.replace(`roads.${name}.`, `roads.${next}.`) });
+};
+
+export const extendRoad = name => start(`extend.${name}`, t('hint.road'), (x, z) => {
+  const { points } = doc.data.map.roads[name];
+  const [first, last] = [points[0], points.at(-1)].map(point => Math.hypot(point[0] - x, point[1] - z));
+  points[first < last ? 'unshift' : 'push']([x, z]);
+  return `roads.${name}.points.${first < last ? 0 : points.length - 1}`;
+});
+
+export const newRoad = () => {
+  let first = null;
+  let name = null;
+  const place = (x, z) => {
+    const { roads } = doc.data.map;
+    if (name && roads[name]) {
+      roads[name].points.push([x, z]);
+    } else if (!first) {
+      first = [x, z];
+      return updateSession({ tool: { ...session.tool, ghost: first } });
+    } else {
+      let number = 1;
+      while (roads[`road${number}`]) number += 1;
+      name = `road${number}`;
+      roads[name] = { width: defaults.road, points: [first, [x, z]] };
+      first = null;
+    }
+    updateSession({ selected: `roads.${name}.points.${roads[name].points.length - 1}`, tool: { ...session.tool, ghost: null } });
+    return commit();
+  };
+  updateSession({ tool: session.tool?.key === 'road' ? null : { key: 'road', hint: t('hint.newRoad'), place } });
+};
+
+export const addSea = () => {
+  const { map } = doc.data;
+  const reach = Math.round(Math.min(view.width, view.height) * view.scale / 4);
+  const [x, z] = [view.x, view.z].map(Math.round);
+  map.sea = { depth: defaults.sea, points: [[x - reach, z - reach], [x + reach, z - reach], [x + reach, z + reach], [x - reach, z + reach]] };
+  updateSession({ selected: 'sea.points.0' });
+  commit();
+};
+
+export const plantCircle = layer => {
+  delete layer.near;
+  layer.zone = [Math.round(view.x), Math.round(view.z), defaults.plants.radius];
+};
+
+export const setEscort = async road => {
+  const { mission } = doc.data;
+  const { escort } = mission.escort ? mission : await loadMission('pass');
+  mission.escort = { ...escort, road };
+  const { length } = routeOf(doc.data);
+  Object.assign(mission.escort, { from: Math.round(length * 0.3), to: Math.round(length * 0.7) });
+  for (const { when } of triggered(mission)) if (when.route > length) when.route = Math.floor(length);
+  commit();
+};
+
+const triggered = ({ groups, vehicles: cars, radio }) => [...groups, ...cars, ...radio].filter(({ when }) => when?.route !== undefined);
+
+export const removeEscort = () => {
+  const { mission } = doc.data;
+  delete mission.escort;
+  mission.vehicles = mission.vehicles.filter(({ offset }) => offset === undefined);
+  for (const item of triggered(mission)) item.when = { time: defaults.time };
+  mission.objective ??= [Math.round(view.x), Math.round(view.z)];
+  commit();
+};
+
+export const setGoal = type => { doc.data.mission.goal = { type, ...goalNumbers[type] }; };
+
+export const setOrder = (group, order) => {
+  if (startOrders[order]) group.when ??= startTrigger(...group.at);
+  else delete group.when;
+  if (order === (group.when ? 'ambush' : 'guard')) delete group.order;
+  else group.order = order;
+};
+
+export const conditionNames = () => Object.keys(conditions).filter(name => name !== 'route' || doc.data.mission.escort);

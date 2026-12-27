@@ -1,3 +1,5 @@
+export const startOrders = { guard: false, assault: false, ambush: true, advance: true };
+
 export const tactics = {
   thinkStep: 0.4,
   contactRange: 140,

@@ -4,6 +4,7 @@ import { surfaceMaterial } from './surface.js';
 
 const tiles = 16;
 const seaMargin = 3000;
+const point = new Vector3();
 
 const tileGeometry = ({ attributes, index }, cells, row, column) => {
   const span = cells / tiles;
@@ -13,8 +14,9 @@ const tileGeometry = ({ attributes, index }, cells, row, column) => {
     indices.set(index.array.subarray(start, start + span * 6), i * span * 6);
   }
   const bounds = new Box3();
-  const point = new Vector3();
-  indices.forEach(i => bounds.expandByPoint(point.fromBufferAttribute(attributes.position, i)));
+  for (let r = row * span; r <= (row + 1) * span; r++) {
+    for (let c = column * span; c <= (column + 1) * span; c++) bounds.expandByPoint(point.fromBufferAttribute(attributes.position, r * (cells + 1) + c));
+  }
   const tile = new BufferGeometry().setIndex(new BufferAttribute(indices, 1));
   tile.setAttribute('position', attributes.position).setAttribute('normal', attributes.normal);
   tile.boundingSphere = bounds.getBoundingSphere(new Sphere());

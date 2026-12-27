@@ -4,7 +4,7 @@ import { read, write } from './storage.js';
 const times = read('progress');
 
 export const bestTime = (id, mode) => times[id]?.[mode];
-export const nextMission = id => missionIds[missionIds.indexOf(id) + 1];
+export const nextMission = id => missionIds.includes(id) ? missionIds[missionIds.indexOf(id) + 1] : undefined;
 export const isUnlocked = id => {
   const previous = missionIds[missionIds.indexOf(id) - 1];
   return !previous || Boolean(times[previous]);

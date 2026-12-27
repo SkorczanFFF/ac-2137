@@ -14,6 +14,9 @@ export const moveInstance = ({ sector, slot }, matrix) => {
   matrix.toArray(sector.matrices, slot * 16);
   sector.moved = true;
 };
+export const forget = parent => {
+  for (const items of [levels, sectored]) items.splice(0, items.length, ...items.filter(({ mesh }) => mesh.parent !== parent));
+};
 export const isVisible = (center, radius) => frustum.intersectsSphere(sphere.set(center, radius));
 
 export const showInstances = (mesh, count) => {

@@ -47,6 +47,12 @@ export const createThermal = (renderer, climate) => {
   const flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   return {
+    async compile(scene, camera) {
+      renderer.setRenderTarget(target);
+      const ready = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(null);
+      await Promise.all([ready, renderer.compileAsync(screen, flat)]);
+    },
     resize(aspect) {
       target.setSize(Math.round(quality.lines * aspect), quality.lines);
       material.uniforms.texel.value.set(1 / target.width, 1 / target.height);

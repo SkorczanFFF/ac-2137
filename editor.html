@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>AC-2137</title>
+<style>
+body { background: #0b0b0a; }
+#cover { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; background: #0b0b0a; color: #ffb347; font: 14px/1.4 ui-monospace, Consolas, monospace; letter-spacing: .3em; }
+</style>
+<link rel="stylesheet" href="/src/ui/base.css">
+<link rel="stylesheet" href="/src/editor/editor.css">
+</head>
+<body>
+<p id="cover" role="status">AC-2137</p>
+<header id="bar"></header>
+<nav id="layers"></nav>
+<section id="stage"><canvas id="ground"></canvas><canvas id="marks"></canvas></section>
+<aside id="panel"></aside>
+<footer id="status"></footer>
+<dialog id="dialog"></dialog>
+<script type="module" src="/src/editor/main.js"></script>
+</body>
+</html>

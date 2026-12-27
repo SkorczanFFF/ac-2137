@@ -102,6 +102,11 @@
       "name": "Port",
       "place": "Zatoka Lipna, ciepła noc",
       "briefing": "Prom zabiera cywilów z nabrzeża, a pilnuje go tylko garstka ludzi. Napastnicy nadciągają z lądu i motorówkami od strony morza. Utrzymaj nabrzeże i chroń prom, aż odpłynie. Nagrzany beton utrudnia rozpoznanie ludzi, więc sprawdź cel przed strzałem."
+    },
+    "local": {
+      "name": "Własna misja",
+      "place": "Mapa z edytora",
+      "briefing": "Ta misja jest zapisana tylko w tej przeglądarce. Zmienisz ją w edytorze map."
     }
   }
 }

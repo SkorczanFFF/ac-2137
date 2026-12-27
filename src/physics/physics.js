@@ -1,8 +1,8 @@
-import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { body } from '../config/people.js';
 import { quality } from '../core/profile.js';
 
+const loading = import('@dimforge/rapier3d-compat');
 const step = 1 / 60;
 const settleTime = 2.5;
 const groups = { ground: 0x0001ffff, ragdoll: 0x00020001, wreck: 0x00040001, rubble: 0x00080009 };
@@ -11,17 +11,19 @@ const indexOf = Object.fromEntries(body.map((part, i) => [part.name, i]));
 const direction = new Vector3();
 const spin = () => (Math.random() - 0.5) * 8;
 
-const groundCollider = ({ heights, cells, size }) => {
+const groundCollider = (RAPIER, { heights, cells, size }) => {
   const line = cells + 1;
   const columns = Float32Array.from(heights, (_, i) => heights[i % line * line + Math.floor(i / line)]);
   return RAPIER.ColliderDesc.heightfield(cells, cells, columns, { x: size, y: 1, z: size });
 };
 
 export const createPhysics = async terrain => {
+  const { default: RAPIER } = await loading;
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   world.timestep = step;
-  world.createCollider(groundCollider(terrain).setFriction(1).setCollisionGroups(groups.ground));
+  world.createCollider(groundCollider(RAPIER, terrain).setFriction(1).setCollisionGroups(groups.ground));
+  world.step();
   const ragdolls = [];
   const loose = new Set();
   const center = new Vector3();
