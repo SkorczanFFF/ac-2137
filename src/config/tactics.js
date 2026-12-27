@@ -46,7 +46,7 @@ export const tactics = {
   aidTime: 6,
   aidReach: 2,
   towLength: 1.2,
-  selfAidPace: 0.4,
+  selfAidPace: { calm: 0.4, contact: 0.1 },
   civilianAlarm: 120,
   shelterTime: [20, 40],
   backOff: 25,

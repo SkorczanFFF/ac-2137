@@ -92,10 +92,10 @@ const treat = (patient, field, threat, dt) => {
 
 const helpWounded = (squad, field, threat, dt) => {
   releaseHelpers(squad);
-  const alone = !squad.contact && !able(squad).length;
+  const alone = !able(squad).length;
   for (const patient of squad.members) {
     if (!patient.alive || !patient.down) continue;
-    if (alone) patient.care += dt * tactics.selfAidPace;
+    if (alone) patient.care += dt * tactics.selfAidPace[squad.contact ? 'contact' : 'calm'];
     if (!patient.helper?.alive || patient.helper.down) {
       patient.helper = findHelper(squad, patient);
       if (patient.helper) report(squad, 'radioWounded');
