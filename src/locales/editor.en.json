@@ -84,6 +84,8 @@
   "inner": "Falls back",
   "gangway": "Gangway",
   "straight": "Straight ahead",
+  "arrivalName": "Arrives",
+  "onFoot": "On foot",
   "departs": "Leaves at second",
   "offset": "Place in convoy (m from front)",
   "addGroup": "Add a group",
@@ -197,6 +199,10 @@
     "ambush": "Waits in ambush",
     "advance": "Advances on signal"
   },
+  "arrival": {
+    "truck": "By truck",
+    "building": "Out of a building"
+  },
   "condition": {
     "time": "After a time",
     "route": "When the squad gets there"
@@ -268,6 +274,10 @@
     "tooBigFile": "The file is too big, {max} MB at most.",
     "notJson": "This file cannot be read.",
     "foreign": "This is not an AC-2137 mission file.",
-    "noTargets": "This goal needs fuel tanks on the map."
+    "noTargets": "This goal needs fuel tanks on the map.",
+    "outOfReach": "The enemy could fight here from outside the mission area, where the player cannot aim. The area needs at least {min} m.",
+    "arrivalOrder": "Only soldiers who advance on signal can arrive this way.",
+    "arrivalRoad": "The truck needs a road.",
+    "noShelter": "The map has no building they could step out of."
   }
 }

@@ -2,7 +2,7 @@ import { models } from '../config/assets.js';
 import { buildings } from '../config/destruction.js';
 import { goalNumbers } from '../config/goals.js';
 import { people } from '../config/people.js';
-import { startOrders } from '../config/tactics.js';
+import { arrivals, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { conditions } from '../core/triggers.js';
 import { createPath } from '../world/paths.js';
@@ -93,7 +93,7 @@ const missionShape = radioKeys => shape({
   radio: list(shape({ when: trigger, say: oneOf(radioKeys) }), limits.radio),
   groups: list(shape(
     { kind: oneOf(Object.keys(people)), count: whole(limits.count), at: point, radius: number(limits.radius) },
-    { order: oneOf(Object.keys(startOrders)), when: trigger, road: id, sector: point, inner: point },
+    { order: oneOf(Object.keys(startOrders)), when: trigger, road: id, arrival: oneOf(arrivals), sector: point, inner: point },
   ), limits.groups),
   vehicles: list(shape(
     { kind: oneOf(Object.keys(vehicles)) },
@@ -126,10 +126,15 @@ const placed = ({ size, sea }, [x, z], path, { margin = 0, afloat = false } = {}
 
 const knownRoad = ({ roads }, road, path) => road === undefined || Object.hasOwn(roads, road) ? [] : problem('unknown', path, { value: road, options: Object.keys(roads).join(', ') });
 
+const isPosted = ({ kind, arrival }) => people[kind].side === 'friendly' && arrival !== 'truck';
+export const columnOf = ({ escort, vehicles: cars }) => {
+  const places = [0, ...escort.teams.flatMap(({ ahead, count }) => [ahead, ahead - (count - 1) * tactics.spacing]), ...cars.flatMap(({ offset }) => offset ?? [])];
+  return { tail: Math.min(...places), head: Math.max(...places) };
+};
 const headcount = (groups, wanted) => sum(groups.filter(wanted), group => group.count);
 
 const available = ({ escort, groups, vehicles: cars }) => {
-  const defenders = headcount(groups, ({ kind }) => people[kind].side === 'friendly');
+  const defenders = headcount(groups, isPosted);
   const fleet = side => cars.filter(({ kind }) => vehicles[kind].side === side && !vehicles[kind].arms);
   return {
     escort: { squad: escort ? sum(escort.teams, team => team.count) : 0, vehicles: cars.filter(car => car.offset !== undefined).length },
@@ -160,11 +165,30 @@ const mapSense = map => [
   ...map.objects.flatMap((item, i) => placed(map, [item.x, item.z], `objects[${i}]`, models[item.model])),
 ];
 
+const arrivalSense = ({ kind, order, road, arrival }, { objects }, path) => {
+  if (!arrival) return [];
+  if (!people[kind].arms || order !== 'advance') return problem('arrivalOrder', path);
+  if (arrival === 'truck') return road ? [] : problem('arrivalRoad', path);
+  return objects.some(({ model }) => buildings[model]?.shelter) ? [] : problem('noShelter', path);
+};
+
+const marched = (mission, { length, samples }) => {
+  const { tail, head } = columnOf(mission);
+  const [start, end] = [mission.escort.from + tail, mission.escort.to + head].map(along => Math.max(along, 0) / length * samples.length);
+  return samples.slice(start, end).map(({ x, z }) => [x, z]);
+};
+
+const inReach = ({ area }, spots, path, margin = 0) => {
+  const min = Math.ceil(Math.max(...spots.map(([x, z]) => Math.hypot(x, z))) + margin + tactics.contactRange);
+  return min > area ? problem('outOfReach', path, { min }) : [];
+};
+
 const missionSense = (mission, map) => {
   const { escort, objective, groups, radio } = mission;
   const cars = mission.vehicles;
   const road = escort && Object.hasOwn(map.roads, escort.road) && map.roads[escort.road];
-  const length = road ? createPath(road.points).length : 0;
+  const route = road && createPath(road.points);
+  const length = route ? route.length : 0;
   const triggers = [
     ...radio.map(({ when }, i) => [when, `radio[${i}].when`]),
     ...groups.map(({ when }, i) => [when, `groups[${i}].when`]),
@@ -176,13 +200,16 @@ const missionSense = (mission, map) => {
     ...road && escort.to > length ? problem('pastRoad', 'escort.to', { max: Math.floor(length) }) : [],
     ...escort && escort.from >= escort.to ? problem('backwards', 'escort.from') : [],
     ...triggers.flatMap(([{ route }, path]) => !escort ? problem('routeWithoutEscort', path) : road && route > length ? problem('pastRoad', path, { max: Math.floor(length) }) : []),
+    ...route ? inReach(map, marched(mission, route), 'escort.from') : [],
     ...objective ? placed(map, objective, 'objective') : [],
     ...goalSense(mission, map),
-    ...groups.flatMap(({ kind, at, order, when, road: along, inner }, i) => [
+    ...groups.flatMap(({ kind, at, radius, order, when, road: along, inner }, i) => [
       ...placed(map, at, `groups[${i}].at`),
+      ...isPosted(groups[i]) && order !== 'advance' ? Object.entries({ at, ...inner && { inner } }).flatMap(([name, post]) => inReach(map, [post], `groups[${i}].${name}`, radius)) : [],
       ...inner ? placed(map, inner, `groups[${i}].inner`) : [],
       ...knownRoad(map, along, `groups[${i}].road`),
       ...people[kind].arms && order && startOrders[order] !== Boolean(when) ? problem(when ? 'needlessTrigger' : 'missingTrigger', `groups[${i}]`, { order }) : [],
+      ...arrivalSense(groups[i], map, `groups[${i}].arrival`),
     ]),
     ...cars.flatMap(({ kind, at, offset, road: along, voyage }, i) => {
       const path = `vehicles[${i}]`;
@@ -191,6 +218,7 @@ const missionSense = (mission, map) => {
       if (at) return [
         ...placed(map, at, `${path}.at`, vehicles[kind]),
         ...knownRoad(map, along, `${path}.road`),
+        ...vehicles[kind].side === 'friendly' && !voyage ? inReach(map, [at], `${path}.at`) : [],
         ...voyage ? [...placed(map, voyage.gangway, `${path}.voyage.gangway`), ...voyage.course.flatMap((spot, n) => placed(map, spot, `${path}.voyage.course[${n}]`, vehicles[kind]))] : [],
       ];
       return escort ? [] : problem('convoyWithoutEscort', path);

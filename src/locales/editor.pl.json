@@ -84,6 +84,8 @@
   "inner": "Odwrót",
   "gangway": "Trap",
   "straight": "Na wprost",
+  "arrivalName": "Jak przybywa",
+  "onFoot": "Pieszo",
   "departs": "Odpływa w sekundzie",
   "offset": "Miejsce w kolumnie (m od czoła)",
   "addGroup": "Dodaj grupę",
@@ -197,6 +199,10 @@
     "ambush": "Czeka w zasadzce",
     "advance": "Naciera po sygnale"
   },
+  "arrival": {
+    "truck": "Ciężarówką",
+    "building": "Z budynku"
+  },
   "condition": {
     "time": "Po czasie",
     "route": "Gdy oddział dojdzie"
@@ -268,6 +274,10 @@
     "tooBigFile": "Plik jest za duży, najwyżej {max} MB.",
     "notJson": "Tego pliku nie da się odczytać.",
     "foreign": "To nie jest plik misji AC-2137.",
-    "noTargets": "Ten cel wymaga zbiorników paliwa na mapie."
+    "noTargets": "Ten cel wymaga zbiorników paliwa na mapie.",
+    "outOfReach": "Wróg mógłby tu strzelać spoza obszaru misji, a tam gracz nie wyceluje. Obszar musi mieć co najmniej {min} m.",
+    "arrivalOrder": "Tak przybywają tylko żołnierze, którzy nacierają po sygnale.",
+    "arrivalRoad": "Ciężarówka potrzebuje drogi.",
+    "noShelter": "Na mapie nie ma budynku, z którego mogliby wyjść."
   }
 }

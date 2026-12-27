@@ -46,17 +46,30 @@ Goal types (`goal.type`):
 
 | Goal | Won when | Numbers |
 |---|---|---|
-| `escort` | the squad has reached the end of the section, or every enemy is dead or has fled | `squad`, `vehicles`: how many must survive |
-| `evacuation` | the transport with civilians has left | `civilians`, `defenders` |
-| `defense` | the time has passed | `seconds`, `defenders`, `vehicles` |
+| `escort` | the squad has reached the end of the section, or the enemy is beaten | `squad`, `vehicles`: how many must survive |
+| `evacuation` | the transport with civilians has left, or the enemy is beaten | `civilians`, `defenders` |
+| `defense` | the time has passed, or the enemy is beaten | `seconds`, `defenders`, `vehicles` |
 | `demolition` | every building with a `charge` is destroyed | `seconds`, `defenders` |
 | `intercept` | no enemy truck is on its way any more | `escaped`: how many escapes lose the mission |
+
+The enemy is beaten when only the share given by `beaten` in `src/config/tactics.js` is still alive and has not fled, including those who have not arrived yet.
 
 In an `intercept` mission the escaping vehicles are `hauler`. Each one starts at its `when` and follows its `road` to the end, so the roads have to end outside `area`. `prison` vehicles drive the same way but carry prisoners: they do not count towards the goal, and one destroyed by the player is a victim.
 
 In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once.
 
-The `when` trigger is `{ "time": 45 }`, a second of the mission, or `{ "route": 2392 }`, the metre of the road the escort has reached. In an evacuation, `when` on civilians says when they set off for the transport.
+A group that advances (`"order": "advance"`) can have an `arrival`:
+
+| `arrival` | How the squad arrives |
+|---|---|
+| `truck` | by a truck that starts at `at` and follows `road`, which has to run towards the target; `transports` in `src/config/vehicles.js` picks the truck by side |
+| `building` | out of the shelter nearest to `at` |
+
+Start trucks, pickups and later squads on foot at least 150 m outside `area`, so that the player cannot shoot or wake them while they wait, and keep trucks on one road 45 m apart, the first to leave in front. Leave the first wave on the map, so that there is something to do at once.
+
+Posts of friendly squads with their radius, friendly vehicles and the section walked by the whole escort have to lie at least 140 m (`contactRange` in `src/config/tactics.js`) inside `area`. Otherwise the enemy could attack them from a place where the player cannot aim, and the check reports it.
+
+The `when` trigger is `{ "time": 45 }`, a second of the mission that comes sooner while no enemy is active, or `{ "route": 2392 }`, the metre of the road the escort has reached. In an evacuation, `when` on civilians says when they set off for the transport.
 
 ## A new model
 
@@ -70,7 +83,7 @@ Add a tree that should fall over in an explosion to `trees.models` in `src/confi
 | Field | Meaning |
 |---|---|
 | `health`, `walls` | strength, and the part of the height left standing as walls at the moment of collapse |
-| `shelter` | civilians hide inside |
+| `shelter` | civilians hide inside, and squads with `arrival` can step out |
 | `charge` | explodes when destroyed and sets off nearby charges |
 | `fire`, `blaze` | burns from the start, and how big the fire is |
 | `deck`, `cover` | a bridge span: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |

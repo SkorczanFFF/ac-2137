@@ -1,7 +1,7 @@
 import { models } from '../config/assets.js';
 import { goalNumbers } from '../config/goals.js';
 import { people } from '../config/people.js';
-import { defaultOrder, startOrders } from '../config/tactics.js';
+import { arrivals, defaultOrder, startOrders } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { t as gameText } from '../core/i18n.js';
 import { commit, doc } from './document.js';
@@ -14,7 +14,7 @@ import { session, updateSession } from './session.js';
 import { t } from './texts.js';
 import {
   addPlants, addSea, conditionNames, defaults, extendRoad, newRoad, placeGroup, placeObject, placeObjective, placeStamp, placeVehicle,
-  plantCircle, removeEscort, renameRoad, setEscort, setGoal, setOrder, startTrigger,
+  plantCircle, removeEscort, renameRoad, setEscort, setGoal, setKind, setOrder, startTrigger,
 } from './tools.js';
 import { armed, limits } from './validate.js';
 import { view } from './view.js';
@@ -77,10 +77,12 @@ const triggerFields = (item, optional) => {
   ];
 };
 
-const roadField = (item, { roads }) => choiceField(t('road'), item.road ?? '', [['', t('straight')], ...Object.keys(roads).map(name => [name, name])], name => {
-  if (name) item.road = name;
-  else delete item.road;
+const optionField = (label, item, key, none, options) => choiceField(label, item[key] ?? '', [['', none], ...options], value => {
+  if (value) item[key] = value;
+  else delete item[key];
 });
+const roadField = (item, { roads }) => optionField(t('road'), item, 'road', t('straight'), Object.keys(roads).map(name => [name, name]));
+const arrivalField = group => optionField(t('arrivalName'), group, 'arrival', t('onFoot'), named('arrival', arrivals));
 
 const chosenIn = name => {
   const [group, key] = session.selected?.split('.') ?? [];
@@ -186,10 +188,10 @@ const sections = {
     const mark = session.selected?.startsWith('escort.') && session.selected.split('.')[1];
     return [
       group && make('fieldset', {},
-        choiceField(t('kindName'), group.kind, named('kind', Object.keys(people)), value => { group.kind = value; }),
+        choiceField(t('kindName'), group.kind, named('kind', Object.keys(people)), value => setKind(group, value)),
         row(numberField(t('count'), group, 'count', limits.count), numberField(t('radius'), group, 'radius', limits.radius)),
         people[group.kind].arms && choiceField(t('orderName'), group.order ?? defaultOrder(group.when), named('order', Object.keys(startOrders)), value => setOrder(group, value)),
-        group.order === 'advance' && roadField(group, data.map), triggerFields(group, true), place(group.at, 0, 1), itemActions()),
+        group.order === 'advance' && [roadField(group, data.map), arrivalField(group)], triggerFields(group, true), place(group.at, 0, 1), itemActions()),
       car && make('fieldset', {},
         choiceField(t('kindName'), car.kind, named('vehicle', Object.keys(vehicles)), value => { car.kind = value; }),
         car.at ? [

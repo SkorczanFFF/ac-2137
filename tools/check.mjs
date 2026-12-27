@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { models } from '../src/config/assets.js';
 import { goalNumbers } from '../src/config/goals.js';
 import { people } from '../src/config/people.js';
-import { startOrders } from '../src/config/tactics.js';
+import { arrivals, startOrders } from '../src/config/tactics.js';
 import { vehicles } from '../src/config/vehicles.js';
 import { conditions } from '../src/core/triggers.js';
 import { describe } from '../src/editor/describe.js';
@@ -40,8 +40,8 @@ compareTexts('pl', 'en');
 compareTexts('editor.pl', 'editor.en');
 const numbers = Object.assign({}, ...Object.values(goalNumbers));
 for (const key of Object.keys(numbers)) if (!texts.pl.limit?.[key]) report('locales/pl.json', `brak tekstu limit.${key}`);
-for (const [group, items] of Object.entries({ model: models, vehicle: vehicles, kind: people, order: startOrders, condition: conditions, goal: goalNumbers, goalNumber: numbers })) {
-  for (const key of Object.keys(items)) if (!texts['editor.pl'][group]?.[key]) report('locales/editor.pl.json', `brak tekstu ${group}.${key}`);
+for (const [group, items] of Object.entries({ model: models, vehicle: vehicles, kind: people, order: startOrders, arrival: arrivals, condition: conditions, goal: goalNumbers, goalNumber: numbers })) {
+  for (const key of Array.isArray(items) ? items : Object.keys(items)) if (!texts['editor.pl'][group]?.[key]) report('locales/editor.pl.json', `brak tekstu ${group}.${key}`);
 }
 
 for (const [name, map] of Object.entries(maps)) {

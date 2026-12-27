@@ -1,7 +1,7 @@
 import { conditions } from '../core/triggers.js';
 import { goalNumbers } from '../config/goals.js';
 import { people } from '../config/people.js';
-import { defaultOrder, startOrders } from '../config/tactics.js';
+import { defaultOrder, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { loadMission, templateId } from '../missions/index.js';
 import { commit, doc } from './document.js';
@@ -9,7 +9,7 @@ import { bound } from './items.js';
 import { routeOf } from './marks.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
-import { limits } from './validate.js';
+import { columnOf, limits } from './validate.js';
 import { view } from './view.js';
 
 export const defaults = { road: 9, stamp: { radius: 160, height: 25 }, group: { count: 8, radius: 15 }, plants: { density: 12, clear: 12, radius: 120 }, sea: { depth: 12, shore: 3 }, voyage: { departs: 540, shore: 25, course: 200 }, warning: 70, time: 60 };
@@ -116,8 +116,11 @@ export const setEscort = async road => {
   const { mission } = doc.data;
   const { escort } = mission.escort ? mission : await loadMission(templateId);
   mission.escort = { ...escort, road };
-  const { length } = routeOf(doc.data);
-  Object.assign(mission.escort, { from: Math.round(length * 0.3), to: Math.round(length * 0.7) });
+  const { length, samples } = routeOf(doc.data);
+  const reach = doc.data.map.area - tactics.contactRange;
+  const inside = samples.flatMap(({ x, z }, i) => Math.hypot(x, z) < reach ? [i / (samples.length - 1) * length] : []);
+  const { tail, head } = columnOf(mission);
+  Object.assign(mission.escort, { from: Math.ceil((inside[0] ?? length * 0.3) - tail), to: Math.floor((inside.at(-1) ?? length * 0.7) - head) });
   for (const { when } of triggered(mission)) if (when.route > length) when.route = Math.floor(length);
   commit();
 };
@@ -135,11 +138,17 @@ export const removeEscort = () => {
 
 export const setGoal = type => { doc.data.mission.goal = { type, ...goalNumbers[type] }; };
 
+export const setKind = (group, kind) => {
+  group.kind = kind;
+  if (!people[kind].arms) for (const key of ['order', 'road', 'arrival']) delete group[key];
+};
+
 export const setOrder = (group, order) => {
   if (startOrders[order]) group.when ??= startTrigger(...group.at);
   else delete group.when;
   if (order === defaultOrder(group.when)) delete group.order;
   else group.order = order;
+  if (order !== 'advance') delete group.arrival;
 };
 
 export const conditionNames = () => Object.keys(conditions).filter(name => name !== 'route' || doc.data.mission.escort);
