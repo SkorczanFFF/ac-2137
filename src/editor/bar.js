@@ -1,3 +1,4 @@
+import { switchSensor, togglePolarity } from '../core/input.js';
 import { choices, saveSettings, settings } from '../core/settings.js';
 import { state } from '../core/state.js';
 import { canTravel, doc, travel } from './document.js';
@@ -10,6 +11,10 @@ import { limits } from './validate.js';
 import { view } from './view.js';
 
 const canSave = import.meta.env.DEV;
+const show = change => () => {
+  change();
+  updateSession({ moved: true });
+};
 
 const goTo = path => {
   if (!path) return;
@@ -66,10 +71,8 @@ export const createBar = ({ bar, tabs, status }) => {
         button(t('export'), exportFile),
         ...canSave ? [button(t('save'), save)] : [],
         button(problems.length ? t('problemCount', { count: problems.length === limits.problems ? `${problems.length}+` : problems.length }) : t('noProblems'), async () => goTo(await showProblems(problems)), { className: problems.length ? 'bad' : '' }),
-        button(t(state.whiteHot ? 'whiteHot' : 'blackHot'), () => {
-          state.whiteHot = !state.whiteHot;
-          updateSession({ moved: true });
-        }),
+        button(t(state.sensor), show(switchSensor)),
+        button(t(state.whiteHot ? 'whiteHot' : 'blackHot'), show(togglePolarity), { disabled: state.sensor !== 'infrared' }),
         button(choices.language.find(language => language !== settings.language).toUpperCase(), () => saveSettings({ language: choices.language.find(language => language !== settings.language) })),
         button(t('play'), play, { className: 'main' }),
       );

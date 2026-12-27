@@ -21,6 +21,7 @@ import { view } from './view.js';
 
 const degrees = 180 / Math.PI;
 const fine = { step: 0.1 };
+const precise = { step: 0.01 };
 const angle = { step: 1, factor: degrees };
 const teamStart = { name: 'team', count: 3, ahead: 0, lateral: 4 };
 const nearStart = 60;
@@ -97,6 +98,12 @@ const sections = {
       row(numberField(t('water'), climate, 'water', limits.celsius), numberField(t('contrast'), climate, 'contrast', [0, 3], fine)),
       row(numberField(t('coldest'), climate.window, 0, limits.celsius), numberField(t('hottest'), climate.window, 1, limits.celsius)),
       ...extra.map(key => numberField(t(`climateMore.${key}`), climate, key, limits.celsius, fine)),
+      title(t('nightLight')),
+      row(numberField(t('moon'), climate.light, 'moon', limits.light, precise), numberField(t('sky'), climate.light, 'sky', limits.light, precise)),
+      row(numberField(t('coldest'), climate.light.window, 0, limits.light, precise), numberField(t('hottest'), climate.light.window, 1, limits.light, precise)),
+      title(t('brightness')),
+      row(numberField(t('ground'), climate.albedo, 'land', limits.albedo, precise), numberField(t('road'), climate.albedo, 'road', limits.albedo, precise)),
+      numberField(t('water'), climate.albedo, 'water', limits.albedo, precise),
     ];
   },
 
