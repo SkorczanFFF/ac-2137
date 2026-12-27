@@ -1,26 +1,37 @@
 import { MathUtils, Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
 import { say } from '../core/radio.js';
-import { between, flatDistance, isFoe, spot } from './targets.js';
+import { headingTo } from './movement.js';
+import { between, flatDistance, isFoe, nearestTo, openSpot, spot } from './targets.js';
 
 const sectors = { point: 0, rear: Math.PI };
 const toward = new Vector3();
 const around = new Vector3();
+
 const able = squad => squad.members.filter(member => member.alive && !member.down);
+const calmness = members => 1 - members.reduce((sum, member) => sum + member.suppression, 0) / (members.length || 1);
 const report = (squad, key) => { if (squad.voice) say(key); };
-const calmness = members => 1 - members.reduce((sum, member) => sum + member.suppression, 0) / members.length;
+const foesOf = (squad, field) => field.units.filter(unit => isFoe(squad.side, unit));
+const gapTo = (squad, position) => squad.members.reduce((least, member) => member.alive ? Math.min(least, flatDistance(member.position, position)) : least, Infinity);
 
 const takeCover = (person, field, threat, near) => {
   const found = field.cover.find(person, threat, near);
   person.cover = found?.cover ?? null;
   person.goal.copy(found?.position ?? near);
   person.delay = Math.random() * 1.2;
+  person.scattered = false;
 };
 
-const fightFromCover = (squad, field, threat) => {
-  for (const member of able(squad)) {
+const fightFromCover = (members, field, threat) => {
+  for (const member of members) {
     member.task = 'fight';
     takeCover(member, field, threat, member.position);
+  }
+};
+
+const regainCover = (squad, field, threat) => {
+  for (const member of able(squad)) {
+    if (member.task === 'fight' && member.scattered && member.panic <= 0) takeCover(member, field, threat, member.position);
   }
 };
 
@@ -37,68 +48,104 @@ const alternateBounds = (squad, field, threat, dt) => {
   squad.boundIn -= dt;
   if (squad.boundIn > 0) return;
   squad.boundIn = between(tactics.boundTime);
-  const teams = [...Map.groupBy(able(squad).filter(member => member.team !== 'flank'), member => member.team).values()];
-  squad.turn = (squad.turn + 1) % teams.length || 0;
-  if (teams.length) boundForward(teams[squad.turn], field, threat);
+  const teams = [...Map.groupBy(able(squad).filter(member => member.flank !== 'moving'), member => member.team)];
+  const moving = teams.length > 1 ? teams.filter(([team]) => team !== 'rear') : teams;
+  squad.turn = (squad.turn + 1) % moving.length || 0;
+  if (moving.length) boundForward(moving[squad.turn][1], field, threat);
 };
 
-const helpWounded = (squad, dt) => {
+const releaseHelpers = squad => {
   for (const member of squad.members) {
     if (member.task === 'aid' && !squad.members.some(patient => patient.alive && patient.down && patient.helper === member)) member.task = 'fight';
   }
+};
+
+const findHelper = (squad, patient) => {
+  const free = able(squad).filter(member => member.task !== 'aid' && member.suppression < tactics.steady);
+  if (squad.contact && (calmness(able(squad)) < tactics.steady || squad.members.some(member => member.task === 'aid'))) return null;
+  return nearestTo(patient.position, free);
+};
+
+const helpWounded = (squad, dt) => {
+  releaseHelpers(squad);
+  const alone = !squad.contact && !able(squad).length;
   for (const patient of squad.members) {
     if (!patient.alive || !patient.down) continue;
+    if (alone) patient.care += dt * tactics.selfAidPace;
     if (!patient.helper?.alive || patient.helper.down) {
-      patient.helper = able(squad)
-        .filter(member => member.task !== 'aid' && member.suppression < 0.5)
-        .sort((a, b) => flatDistance(a.position, patient.position) - flatDistance(b.position, patient.position))[0];
+      patient.helper = findHelper(squad, patient);
       if (patient.helper) report(squad, 'radioWounded');
     }
-    if (!patient.helper) continue;
-    patient.helper.task = 'aid';
-    patient.helper.goal.copy(patient.position);
-    if (flatDistance(patient.helper.position, patient.position) > 2) continue;
-    patient.care += dt;
+    if (patient.helper) {
+      patient.helper.task = 'aid';
+      patient.helper.goal.copy(patient.position);
+      if (flatDistance(patient.helper.position, patient.position) < 2) patient.care += dt;
+    }
     if (patient.care < tactics.aidTime) continue;
-    Object.assign(patient, { down: false, limping: true, care: 0, task: 'fight' });
+    Object.assign(patient, { down: false, limping: true, care: 0, task: 'fight', helper: null });
     patient.goal.copy(patient.position);
-    patient.helper = null;
   }
 };
 
-const foesNear = (squad, field) => field.units
-  .filter(unit => isFoe(squad.side, unit) && flatDistance(unit.position, squad.center) < tactics.contactRange)
-  .sort((a, b) => flatDistance(a.position, squad.center) - flatDistance(b.position, squad.center));
-
 const reactToContact = (squad, field, dt) => {
-  const foes = foesNear(squad, field);
+  const foes = foesOf(squad, field)
+    .map(unit => ({ unit, gap: gapTo(squad, unit.position) }))
+    .filter(({ gap }) => gap < tactics.contactRange)
+    .sort((a, b) => a.gap - b.gap)
+    .map(({ unit }) => unit);
   if (!foes.length) {
     squad.calm += dt;
     if (squad.calm > tactics.calmTime) squad.contact = false;
     return foes;
   }
   squad.calm = 0;
-  if (!squad.contact) {
+  if (squad.contact) regainCover(squad, field, foes[0].position);
+  else {
     squad.contact = true;
     squad.boundIn = between(tactics.boundTime);
-    fightFromCover(squad, field, foes[0].position);
+    fightFromCover(able(squad), field, foes[0].position);
   }
   return foes;
+};
+
+const isSprung = (squad, field) => {
+  const { objective } = field;
+  return squad.shock > 0 || field.isDue(squad.when) || Boolean(objective.contact) && gapTo(objective, squad.center) < tactics.springRange;
+};
+
+const flankOut = (squad, field, threat) => {
+  toward.subVectors(threat, squad.center).setY(0).normalize();
+  const center = new Vector3(-toward.z, 0, toward.x).multiplyScalar(tactics.flankDistance * squad.flankSide).add(threat).addScaledVector(toward, -25);
+  for (const member of able(squad)) {
+    if (member.team !== 'flank' || member.flank) continue;
+    member.flank = 'moving';
+    takeCover(member, field, threat, around.copy(center).add(spot(12)));
+  }
+};
+
+const fallBack = (squad, field, members) => {
+  const refuge = field.route ? field.route.at(field.route.nearest(squad.center).along) : field.objective.center;
+  for (const member of members) {
+    toward.subVectors(member.position, refuge).setY(0).setLength(tactics.withdrawDistance);
+    member.task = 'withdraw';
+    member.cover = null;
+    member.goal.copy(member.position).add(toward).add(spot(40));
+  }
 };
 
 const orders = {
   escort(squad, field, dt) {
     const before = squad.contact;
     const foes = reactToContact(squad, field, dt);
-    const members = able(squad);
-    if (!members.length) return;
     if (squad.contact && !before) report(squad, 'radioContact');
     if (!squad.contact && before) report(squad, 'radioMoving');
     helpWounded(squad, dt);
     squad.speed = 0;
+    const members = able(squad);
+    if (!members.length) return;
     if (squad.contact) {
       if (!foes.length) return;
-      if (members.length >= foes.length * 0.6 && calmness(members) > 0.55) alternateBounds(squad, field, foes[0].position, dt);
+      if (members.length >= foes.length * tactics.advantage && calmness(members) > tactics.steady) alternateBounds(squad, field, foes[0].position, dt);
       else if (foes.length > members.length) report(squad, 'radioPinned');
       return;
     }
@@ -106,11 +153,12 @@ const orders = {
     for (const member of members) {
       if (member.task === 'aid') continue;
       const { ahead, lateral } = member.slot;
+      const { x, z, heading } = field.route.at(squad.anchor + ahead, lateral);
       member.task = 'march';
       member.cover = null;
-      member.watch = sectors[member.team] ?? Math.sign(lateral) * Math.PI / 2;
-      member.goal.copy(field.route.at(squad.anchor + ahead, lateral)).setY(0);
-      gathered &&= flatDistance(member.position, member.goal) < 14;
+      member.watch = heading + (sectors[member.team] ?? Math.sign(lateral) * Math.PI / 2);
+      member.goal.set(x, 0, z);
+      gathered &&= flatDistance(member.position, member.goal) < tactics.gathered;
     }
     squad.speed = gathered ? squad.pace : 0;
   },
@@ -121,11 +169,11 @@ const orders = {
     if (squad.contact) return;
     for (const member of able(squad)) {
       if (member.task === 'aid') continue;
-      if (member.task === 'guard' && (Math.random() > 0.04 || flatDistance(member.position, member.goal) > 2)) continue;
+      if (member.task === 'guard' && (Math.random() > tactics.guardShift || flatDistance(member.position, member.goal) > 2)) continue;
       member.task = 'guard';
       member.cover = null;
       member.watch = Math.random() * Math.PI * 2;
-      member.goal.copy(squad.home).add(spot(squad.radius));
+      member.goal.copy(openSpot(squad.home, squad.radius, field.obstacles));
     }
   },
 
@@ -137,58 +185,75 @@ const orders = {
         member.task = 'ambush';
         takeCover(member, field, killZone, member.position);
         member.position.copy(member.goal);
-        member.watch = Math.atan2(killZone.x - member.position.x, killZone.z - member.position.z);
+        member.watch = headingTo(member.position, killZone);
       }
     }
-    if (!field.isDue(squad.when) && !squad.shock) return;
+    if (!isSprung(squad, field)) return;
+    Object.assign(squad, { awake: true, order: 'assault', flankIn: between(tactics.flankDelay) });
+    for (const member of able(squad)) member.task = 'fight';
+  },
+
+  advance(squad, field) {
+    if (!squad.awake && !isSprung(squad, field)) return;
     squad.awake = true;
-    squad.order = 'assault';
-    fightFromCover(squad, field, field.objective.center);
+    const foe = nearestTo(squad.center, foesOf(squad, field));
+    if (foe && gapTo(squad, foe.position) < tactics.contactRange) {
+      Object.assign(squad, { order: 'assault', flankIn: between(tactics.flankDelay) });
+      fightFromCover(able(squad), field, foe.position);
+      return;
+    }
+    toward.subVectors(field.objective.center, squad.center).setY(0).normalize();
+    able(squad).forEach((member, i) => {
+      const row = Math.ceil(i / 2) * tactics.wedge;
+      member.task = 'advance';
+      member.cover = null;
+      member.watch = Math.atan2(toward.x, toward.z);
+      member.goal.copy(squad.center).addScaledVector(toward, tactics.leap - row);
+      member.goal.x -= toward.z * row * (i % 2 ? 1 : -1);
+      member.goal.z += toward.x * row * (i % 2 ? 1 : -1);
+    });
   },
 
   assault(squad, field, dt) {
     const members = able(squad);
     if (1 - members.length / squad.strength >= tactics.breakLosses || squad.shock > tactics.shockLimit) {
-      squad.order = 'withdraw';
-      squad.rally = between(tactics.rallyTime);
-      for (const member of members) {
-        toward.subVectors(member.position, field.objective.center).setY(0).setLength(tactics.withdrawDistance);
-        member.task = 'withdraw';
-        member.cover = null;
-        member.goal.copy(member.position).add(toward).add(spot(40));
-      }
+      Object.assign(squad, { order: 'withdraw', rally: between(tactics.rallyTime), coverFire: tactics.coverFireTime });
+      fallBack(squad, field, members.filter(member => member.team !== 'base'));
       return;
     }
-    const target = field.objective.center;
+    const threat = nearestTo(squad.center, foesOf(squad, field))?.position ?? field.objective.center;
+    regainCover(squad, field, threat);
+    squad.flankIn -= dt;
+    if (squad.flankIn <= 0) flankOut(squad, field, threat);
     for (const member of members) {
-      if (member.team !== 'flank' || member.flanked) continue;
-      member.flanked = true;
-      toward.subVectors(target, squad.center).setY(0).normalize();
-      around.set(-toward.z, 0, toward.x).multiplyScalar(tactics.flankDistance * squad.flankSide).add(target).addScaledVector(toward, -25).add(spot(12));
-      takeCover(member, field, target, around);
+      if (member.flank === 'moving' && flatDistance(member.position, member.goal) < 3) member.flank = 'set';
     }
-    alternateBounds(squad, field, target, dt);
+    alternateBounds(squad, field, threat, dt);
   },
 
   withdraw(squad, field, dt) {
     squad.rally -= dt;
-    if (squad.rally > 0) return;
+    squad.coverFire -= dt;
     const members = able(squad);
-    const willing = members.length >= 3 && members.length / squad.strength > 0.3 && flatDistance(squad.center, field.objective.center) < 400;
+    if (squad.coverFire <= 0) fallBack(squad, field, members.filter(member => member.task !== 'withdraw'));
+    if (squad.rally > 0) return;
+    const willing = members.length >= 3 && members.length / squad.strength > 0.3 && flatDistance(squad.center, field.objective.center) < tactics.rallyReach;
     if (!willing || squad.regrouped) {
-      squad.awake = false;
-      squad.order = 'scattered';
+      Object.assign(squad, { awake: false, order: 'scattered' });
       return;
     }
-    Object.assign(squad, { regrouped: true, order: 'assault', strength: members.length, shock: 0 });
-    fightFromCover(squad, field, field.objective.center);
+    members.forEach(member => { member.flank = null; });
+    Object.assign(squad, { regrouped: true, order: 'advance', strength: members.length, shock: 0 });
   },
 
-  scattered() {},
+  scattered(squad, field) {
+    if (gapTo(field.objective.members ? field.objective : squad, field.objective.members ? squad.center : field.objective.center) > tactics.contactRange) return;
+    Object.assign(squad, { awake: true, order: 'withdraw', rally: between(tactics.rallyTime), coverFire: 0 });
+  },
 };
 
 export const createSquad = values => ({
-  awake: true, contact: false, calm: 0, turn: 0, boundIn: 0, think: Math.random() * tactics.thinkStep, shock: 0, speed: 0, anchor: 0,
+  awake: true, contact: false, calm: 0, turn: 0, boundIn: 0, flankIn: 0, think: Math.random() * tactics.thinkStep, shock: 0, speed: 0, anchor: 0,
   center: values.members[0].position.clone(), strength: values.members.length, alive: true, flankSide: Math.random() < 0.5 ? -1 : 1, ...values,
 });
 
@@ -206,4 +271,6 @@ export const commandSquad = (squad, field, dt) => {
   orders[squad.order](squad, field, tactics.thinkStep);
 };
 
-export const shakeSquad = (squad, amount) => { squad.shock = MathUtils.clamp(squad.shock + amount, 0, tactics.shockLimit * 1.5); };
+export const shakeSquad = (squad, power) => {
+  squad.shock = MathUtils.clamp(squad.shock + power * tactics.shockPower / squad.strength, 0, tactics.shockLimit * 1.5);
+};

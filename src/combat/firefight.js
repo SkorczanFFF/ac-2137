@@ -2,7 +2,9 @@ import { Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
 import { emit } from '../core/events.js';
 import { isVisible } from '../render/visibility.js';
+import { flatDistance } from '../units/targets.js';
 
+const inCover = ({ cover, position, goal }) => Boolean(cover) && flatDistance(position, goal) < 2;
 const bullet = { velocity: 420, size: [0.1, 4] };
 
 export const createFirefight = (tracers, effects, hit) => (shooter, foe, arms, dt) => {
@@ -10,7 +12,7 @@ export const createFirefight = (tracers, effects, hit) => (shooter, foe, arms, d
   if (shooter.wait > 0) return;
   shooter.left = (shooter.left || arms.burst) - 1;
   shooter.wait = shooter.left ? arms.interval : arms.pause * (0.6 + Math.random() * 0.8);
-  const lands = Math.random() < arms.accuracy[foe.vehicle ? 'vehicle' : 'person'] * (1 - (shooter.suppression ?? 0) * 0.7) * (foe.cover ? 0.5 : 1);
+  const lands = Math.random() < arms.accuracy[foe.vehicle ? 'vehicle' : 'person'] * (1 - (shooter.suppression ?? 0) * tactics.suppression.accuracyLoss) * (inCover(foe) ? tactics.coverBonus : 1);
   const from = shooter.position.clone();
   const to = foe.position.clone();
   from.y += arms.muzzle;

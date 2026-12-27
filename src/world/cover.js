@@ -3,9 +3,17 @@ import { tactics } from '../config/tactics.js';
 import { heightAt } from './terrain.js';
 
 const cellSize = 16;
+const cornerRadius = 3;
 const reach = Math.ceil(tactics.coverSearch / cellSize);
 const cellKey = (column, row) => column + ':' + row;
 const cellOf = value => Math.floor(value / cellSize);
+
+const standBehind = ({ x, z, radius }, dx, dz, position) => {
+  const reach = radius + 0.6;
+  if (radius < cornerRadius) return { x: x + dx * reach, z: z + dz * reach };
+  const side = Math.sign((position.x - x) * -dz + (position.z - z) * dx) || 1;
+  return { x: x - dz * side * reach, z: z + dx * side * reach };
+};
 
 export const createCover = covers => {
   const grid = Map.groupBy(covers, ({ x, z }) => cellKey(cellOf(x), cellOf(z)));
@@ -27,8 +35,7 @@ export const createCover = covers => {
         const dx = cover.x - threat.x;
         const dz = cover.z - threat.z;
         const distance = Math.hypot(dx, dz) || 1;
-        const x = cover.x + dx / distance * (cover.radius + 0.6);
-        const z = cover.z + dz / distance * (cover.radius + 0.6);
+        const { x, z } = standBehind(cover, dx / distance, dz / distance, seeker.position);
         const score = gap + Math.hypot(x - seeker.position.x, z - seeker.position.z) * 0.5 - Math.min(cover.radius, 2) * 3;
         if (score >= lowest) continue;
         lowest = score;

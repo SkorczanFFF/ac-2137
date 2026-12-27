@@ -4,6 +4,7 @@ import { body } from '../config/people.js';
 import { quality } from '../core/profile.js';
 
 const step = 1 / 60;
+const settleTime = 2.5;
 const groups = { ground: 0x0001ffff, ragdoll: 0x00020001, wreck: 0x00040001 };
 const vector = ([x, y, z]) => ({ x, y, z });
 const indexOf = Object.fromEntries(body.map((part, i) => [part.name, i]));
@@ -51,7 +52,10 @@ export const createPhysics = async terrain => {
       wrecks.add({ owner, item, half, age: 0 });
     },
     drop(owner, parts, origin, push) {
-      if (ragdolls.length >= quality.ragdolls) freeze(ragdolls[0]);
+      if (ragdolls.length >= quality.ragdolls) {
+        if (ragdolls[0].age < settleTime) return false;
+        freeze(ragdolls[0]);
+      }
       const force = push * (0.35 + Math.random() * 0.9);
       const drift = new Vector3(Math.random() - 0.5, 0, Math.random() - 0.5);
       const bodies = parts.map(({ position, quaternion }, i) => {
@@ -81,6 +85,7 @@ export const createPhysics = async terrain => {
         if (hinge) joint.setLimits(...hinge);
       });
       ragdolls.push({ owner, bodies, age: 0 });
+      return true;
     },
     update(dt) {
       pending = Math.min(pending + dt, step * 3);

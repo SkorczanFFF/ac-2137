@@ -1,11 +1,12 @@
 import { Color, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { tactics } from '../config/tactics.js';
 import { vehicles as kinds, wreck } from '../config/vehicles.js';
 import { emit } from '../core/events.js';
 import { say } from '../core/radio.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { modelMaterial } from '../world/library.js';
 import { grounded, heightAt, normalAt } from '../world/terrain.js';
-import { findFoe, flatDistance, isAwake, turnTo } from './targets.js';
+import { findFoe, flatDistance, isAwake, isBlocked, turnTo } from './targets.js';
 
 const up = new Vector3(0, 1, 0);
 const one = new Vector3(1, 1, 1);
@@ -33,7 +34,7 @@ const commission = ({ kind, offset, when }, { x, z, heading = 0 }, along) => {
   return vehicle;
 };
 
-export const createVehicles = (scene, library, mission, field, onDestroyed) => {
+export const createVehicles = (scene, library, mission, field) => {
   const { physics, effects, units, route, objective } = field;
   const list = mission.vehicles.map(spec => {
     if (spec.at) return commission(spec, { x: spec.at[0], z: spec.at[1] });
@@ -51,11 +52,11 @@ export const createVehicles = (scene, library, mission, field, onDestroyed) => {
     return { mesh, members };
   });
   const driveConvoy = (vehicle, dt) => {
-    const ahead = route.at(vehicle.along + 7);
+    const gap = objective.anchor + vehicle.offset - (objective.contact ? tactics.backOff : 0) - vehicle.along;
+    const ahead = route.at(vehicle.along + Math.sign(gap) * 7);
     const wrecked = list.some(other => !other.alive && flatDistance(other.position, ahead) < 9);
-    const gap = objective.anchor + vehicle.offset - vehicle.along;
-    vehicle.pace = MathUtils.damp(vehicle.pace, objective.contact ? 0 : MathUtils.clamp(gap * 0.6, 0, 5), 2, dt);
-    vehicle.lane = MathUtils.damp(vehicle.lane, wrecked ? -4.5 : cruiseLane, vehicle.pace * 0.25, dt);
+    vehicle.pace = MathUtils.damp(vehicle.pace, MathUtils.clamp(gap * 0.6, -3, 5), 2, dt);
+    vehicle.lane = MathUtils.damp(vehicle.lane, wrecked ? -4.5 : cruiseLane, Math.abs(vehicle.pace) * 0.25, dt);
     vehicle.along += vehicle.pace * dt;
     const { x, z, heading } = route.at(vehicle.along, vehicle.lane);
     vehicle.position.set(x, 0, z);
@@ -83,7 +84,7 @@ export const createVehicles = (scene, library, mission, field, onDestroyed) => {
     if (vehicle.pace > 0.3) turnTo(vehicle, Math.atan2(path.x, path.z), dt * vehicle.pace * 0.22);
     vehicle.position.x += Math.sin(vehicle.heading) * vehicle.pace * dt;
     vehicle.position.z += Math.cos(vehicle.heading) * vehicle.pace * dt;
-    if (vehicle.position.distanceTo(vehicle.foe.position) < vehicle.arms.range) field.fire(vehicle, vehicle.foe, vehicle.arms, dt);
+    if (vehicle.position.distanceTo(vehicle.foe.position) < vehicle.arms.range && !isBlocked(vehicle.position, vehicle.foe.position, field.obstacles)) field.fire(vehicle, vehicle.foe, vehicle.arms, dt);
   };
 
   const alert = vehicle => {
@@ -108,23 +109,24 @@ export const createVehicles = (scene, library, mission, field, onDestroyed) => {
   };
 
   const hurt = (vehicle, damage) => {
-    if (!vehicle.alive) return;
+    if (!vehicle.alive) return false;
     vehicle.health -= damage;
-    if (vehicle.health > 0) return;
+    vehicle.squad.awake = true;
+    if (vehicle.health > 0) return false;
     vehicle.alive = false;
     physics.toss(vehicle, extents[vehicle.model]);
     emit('destroyed', { at: vehicle.position });
-    onDestroyed(vehicle);
+    return true;
   };
 
   return {
     list,
     hurt,
     blast(origin, { blast, damage }) {
-      for (const vehicle of list) {
+      return list.filter(vehicle => {
         const gap = Math.max(vehicle.position.distanceTo(origin) - extents[vehicle.model].z / 2, 0);
-        if (vehicle.alive && gap < blast) hurt(vehicle, damage * (1 - gap / blast * 0.7));
-      }
+        return gap < blast && hurt(vehicle, damage * (1 - gap / blast * 0.7));
+      });
     },
     update(dt) {
       for (const vehicle of list) {

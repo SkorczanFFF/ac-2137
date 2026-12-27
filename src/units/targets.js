@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { MathUtils, Vector3 } from 'three';
 
 export const between = ([low, high]) => low + Math.random() * (high - low);
 
@@ -8,19 +8,49 @@ export const spot = radius => {
   return new Vector3(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
 };
 
+export const openSpot = (center, radius, obstacles) => {
+  for (let tries = 0; tries < 12; tries++) {
+    const point = spot(radius).add(center);
+    if (!obstacles.some(({ x, z, radius: size }) => Math.hypot(point.x - x, point.z - z) < size + 1)) return point;
+  }
+  return center.clone();
+};
+
 export const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+export const nearestTo = (position, units) => {
+  let nearest = null;
+  let lowest = Infinity;
+  for (const unit of units) {
+    const distance = flatDistance(unit.position, position);
+    if (distance >= lowest) continue;
+    lowest = distance;
+    nearest = unit;
+  }
+  return nearest;
+};
 
 export const isAwake = unit => unit.squad?.awake !== false;
 
 export const isFoe = (side, unit) => unit.alive && !unit.down && unit.side !== side && unit.side !== 'neutral' && isAwake(unit);
 
-export const findFoe = (seeker, units, reach) => {
+export const isBlocked = (from, to, obstacles) => {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const length = dx * dx + dz * dz || 1;
+  return obstacles.some(({ x, z, radius }) => {
+    const k = MathUtils.clamp(((x - from.x) * dx + (z - from.z) * dz) / length, 0, 1);
+    return Math.hypot(from.x + dx * k - x, from.z + dz * k - z) < radius * 0.8;
+  });
+};
+
+export const findFoe = (seeker, units, reach, obstacles = []) => {
   let foe = null;
   let nearest = reach;
   for (const unit of units) {
     if (!isFoe(seeker.side, unit)) continue;
     const distance = unit.position.distanceTo(seeker.position) * (unit.convoy ? 1.25 : 1) * (0.7 + Math.random() * 0.6);
-    if (distance >= nearest) continue;
+    if (distance >= nearest || isBlocked(seeker.position, unit.position, obstacles)) continue;
     nearest = distance;
     foe = unit;
   }

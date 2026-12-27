@@ -1,7 +1,7 @@
 import { people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { advance, headingTo, holdPosture } from './movement.js';
-import { between, flatDistance, isFoe, spot } from './targets.js';
+import { between, flatDistance, isFoe, openSpot } from './targets.js';
 
 const inDanger = (person, units) => units.some(unit => unit.side === 'hostile' && isFoe(person.side, unit) && flatDistance(unit.position, person.position) < tactics.civilianAlarm);
 
@@ -32,9 +32,10 @@ export const civilian = (person, field, dt) => {
     return;
   }
 
-  person.house = null;
-  if (person.rest <= 0 && flatDistance(person.position, person.goal) < 1.5) {
-    person.goal.copy(person.home).add(spot(person.radius));
+  const settled = person.rest <= 0 && flatDistance(person.position, person.goal) < 1.5;
+  if (settled || person.house) {
+    person.house = null;
+    person.goal.copy(openSpot(person.home, person.radius, field.obstacles));
     person.rest = 2 + Math.random() * 9;
   }
   holdPosture(person, 0, 0, dt);

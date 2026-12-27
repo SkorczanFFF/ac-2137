@@ -5,17 +5,19 @@ import { advance, headingTo, holdPosture } from './movement.js';
 import { findFoe, flatDistance, isAwake } from './targets.js';
 
 const limpPace = 2.4;
+const jogPace = 2.9;
 
 const lookForFoe = (person, arms, field, dt) => {
   person.decide -= dt;
   if (person.decide > 0 && person.foe?.alive && !person.foe.down) return;
   person.decide = 0.6 + Math.random() * 0.8;
-  person.foe = findFoe(person, field.units, arms.range * 1.25);
+  person.foe = findFoe(person, field.units, arms.range, field.obstacles);
 };
 
 const paceFor = (person, { walk, run }, distance) => {
   const top = person.limping ? limpPace : run;
   if (person.task === 'march') return distance < 1 ? 0 : MathUtils.clamp(0.9 + distance * 0.4, 0, top);
+  if (person.task === 'advance') return Math.min(top, jogPace);
   return person.task === 'guard' ? walk : top;
 };
 
@@ -53,6 +55,5 @@ export const soldier = (person, field, dt) => {
   const kneeling = !lying && (person.task !== 'guard' || Boolean(person.foe));
   holdPosture(person, Number(kneeling), Number(lying), dt);
   advance(person, 0, person.foe ? headingTo(person.position, person.foe.position) : person.watch, field, dt);
-  const reach = person.foe ? person.position.distanceTo(person.foe.position) : Infinity;
-  if (!pinned && person.task !== 'aid' && person.pace < 0.4 && reach < kind.arms.range * 1.2) field.fire(person, person.foe, kind.arms, dt);
+  if (person.foe && !pinned && person.task !== 'aid' && person.pace < 0.4) field.fire(person, person.foe, kind.arms, dt);
 };

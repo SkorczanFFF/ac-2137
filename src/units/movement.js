@@ -1,8 +1,7 @@
 import { MathUtils } from 'three';
+import { tactics } from '../config/tactics.js';
 import { heightAt } from '../world/terrain.js';
 import { turnTo } from './targets.js';
-
-const personalSpace = 2.2;
 
 const pushOut = (position, x, z, radius) => {
   const dx = position.x - x;
@@ -23,7 +22,7 @@ export const advance = (person, pace, facing, field, dt) => {
   person.position.z += Math.cos(person.heading) * person.pace * dt;
   for (const { x, z, radius } of field.obstacles) pushOut(person.position, x, z, radius);
   for (const mate of person.squad?.members ?? []) {
-    if (mate !== person && mate.alive && !mate.down) pushOut(person.position, mate.position.x, mate.position.z, personalSpace);
+    if (mate !== person && mate.alive && !mate.down) pushOut(person.position, mate.position.x, mate.position.z, tactics.personalSpace);
   }
   person.position.y = heightAt(person.position.x, person.position.z);
   person.phase += person.pace / (1.1 + person.pace * 0.35) * Math.PI * 2 * dt;

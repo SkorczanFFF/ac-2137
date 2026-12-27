@@ -1,14 +1,13 @@
 import { Vector3 } from 'three';
 import { body, people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
-import { quality } from '../core/profile.js';
 import { grounded, heightAt } from '../world/terrain.js';
 import { createSquad } from './squads.js';
-import { spot } from './targets.js';
+import { openSpot } from './targets.js';
 
 const createPerson = (kind, position, extra) => ({
   kind, side: kinds[kind].side, position: position.setY(heightAt(position.x, position.z)), goal: position.clone(), heading: 0, watch: 0,
-  pace: 0, phase: Math.random() * 6, crouch: 0, prone: 0, task: 'guard', team: 'base', cover: null, delay: 0,
+  pace: 0, phase: Math.random() * 6, crouch: 0, prone: 0, task: 'guard', team: 'base', cover: null, scattered: false, flank: null, delay: 0,
   suppression: 0, panic: 0, rest: Math.random() * 6, decide: Math.random(), wait: Math.random() * 2, left: 0, foe: null,
   alive: true, down: false, limping: false, care: 0, helper: null, sheltered: false, house: null, deadFor: 0, blink: Math.random(),
   matrices: new Float32Array(body.length * 16), ...extra,
@@ -28,21 +27,18 @@ const escortSquad = ({ kind, teams, from, pace }, route) => {
   return enlist(createSquad({ side: kinds[kind].side, order: 'escort', voice: true, members, anchor: from, pace }));
 };
 
-const groupMembers = ({ kind, count, radius }, home) => {
-  const size = kinds[kind].arms ? count : Math.round(count * quality.people);
-  return Array.from({ length: size }, (_, i) => {
-    const team = i >= size * (1 - tactics.flankShare) ? 'flank' : i % 2 ? 'base' : 'support';
-    return createPerson(kind, home.clone().add(spot(radius)), { home, radius, team });
-  });
-};
+const groupMembers = ({ kind, count, radius }, home, obstacles) => Array.from({ length: count }, (_, i) => {
+  const team = i >= count * (1 - tactics.flankShare) ? 'flank' : i % 2 ? 'base' : 'support';
+  return createPerson(kind, openSpot(home, radius, obstacles), { home, radius, team });
+});
 
-export const createRoster = (mission, route) => {
+export const createRoster = (mission, route, obstacles) => {
   const escort = mission.escort && escortSquad(mission.escort, route);
   const squads = escort ? [escort] : [];
   const people = squads.flatMap(squad => squad.members);
   for (const { at, when, order = when ? 'ambush' : 'guard', ...group } of mission.groups) {
     const home = grounded(...at);
-    const members = groupMembers(group, home);
+    const members = groupMembers(group, home, obstacles);
     people.push(...members);
     if (kinds[group.kind].arms) squads.push(enlist(createSquad({ side: kinds[group.kind].side, order, awake: !when, when, home, radius: group.radius, members })));
   }
