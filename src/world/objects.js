@@ -17,7 +17,7 @@ const toSectors = (placements, reach) => {
   return [...groups.values()].map(group => {
     const sector = { matrices: new Float32Array(group.length * 16), visible: false, moved: false };
     const points = group.map((placement, i) => {
-      const { x, z, turn, scale = 1 } = placement;
+      const { x, z, turn, scale } = placement;
       holder.position.set(x, heightAt(x, z) - 0.15, z);
       holder.rotation.y = turn;
       holder.scale.setScalar(scale);
@@ -35,7 +35,7 @@ const toSectors = (placements, reach) => {
 const place = (scene, { near, far, detail }, placements) => {
   const mesh = new InstancedMesh(far, modelMaterial, placements.length);
   const { center, radius } = near.boundingSphere;
-  const largest = placements.reduce((most, { scale = 1 }) => Math.max(most, scale), 0);
+  const largest = placements.reduce((most, { scale }) => Math.max(most, scale), 0);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.frustumCulled = false;
   mesh.visible = false;
@@ -75,7 +75,7 @@ export const createObjects = (scene, library, terrain, { seed, objects, vegetati
   const random = createRandom(seed);
   const obstacles = objects.map(object => {
     const box = library[object.model].near.boundingBox;
-    return { ...object, box, radius: Math.max(box.max.x, box.max.z), health: buildings[object.model]?.health ?? Infinity, alive: true };
+    return { ...object, scale: 1, box, radius: Math.max(box.max.x, box.max.z), health: buildings[object.model]?.health ?? Infinity, alive: true };
   });
   for (const [model, placements] of groupBy(obstacles, object => object.model)) place(scene, library[model], placements);
   const covers = [...obstacles];

@@ -3,6 +3,7 @@ import { guns } from '../config/guns.js';
 import { zoom } from '../config/scene.js';
 import { settings } from './settings.js';
 import { state } from './state.js';
+import { bindZoom } from './zoom.js';
 
 export const selectGun = id => {
   state.gun = id;
@@ -66,7 +67,7 @@ export const bindInput = canvas => {
     touches.clear();
     state.firing = false;
   });
-  canvas.addEventListener('wheel', event => zoomBy(Math.exp(event.deltaY * 0.001)), { passive: true });
+  bindZoom(canvas, zoomBy);
   addEventListener('keydown', event => {
     const gun = Object.keys(guns)[Number(event.key) - 1];
     if (gun) selectGun(gun);

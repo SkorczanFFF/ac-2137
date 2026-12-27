@@ -1,12 +1,12 @@
 import { t } from '../core/i18n.js';
-import { nextMission, saveWin } from '../core/progress.js';
-import { settings } from '../core/settings.js';
+import { modeId } from '../core/profile.js';
+import { nextMission, saveWin } from '../missions/progress.js';
 import { clock, rows } from './format.js';
 import { missionId, openMenu, openMission, restart } from './navigation.js';
 import { openScreen } from './screen.js';
 
 export const showResult = ({ result: { won, reason }, status, time }) => {
-  const record = won && saveWin(missionId, settings.mode, time);
+  const record = won && saveWin(missionId, modeId, time);
   const next = won && nextMission(missionId);
   document.exitPointerLock?.();
 

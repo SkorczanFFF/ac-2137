@@ -12,6 +12,7 @@
   "loadPhysics": "Obliczenia balistyczne",
   "loadUnits": "Rozpoznanie jednostek",
   "loadSensor": "Chłodzenie sensora",
+  "loadSound": "Strojenie radia",
   "ready": "Gotowość do lotu",
   "failed": "Błąd ładowania",
   "victims": "OFIARY",

@@ -158,7 +158,8 @@
   "order": {
     "guard": "Guards the place",
     "assault": "Attacks",
-    "ambush": "Waits in ambush"
+    "ambush": "Waits in ambush",
+    "advance": "Advances on signal"
   },
   "condition": {
     "time": "After a time",
@@ -211,8 +212,10 @@
     "backwards": "The start must come before the end.",
     "goalTooHigh": "The goal needs more than the mission has.",
     "routeWithoutEscort": "A road trigger needs an escort.",
-    "missingTrigger": "An ambush needs a trigger.",
-    "needlessTrigger": "Only an ambush can wait for a trigger.",
+    "missingTrigger": "This order needs a trigger.",
+    "needlessTrigger": "This order does not use a trigger.",
+    "narrow": "Darkest must be lower than brightest.",
+    "foreignConvoy": "Only friendly vehicles can drive in the convoy.",
     "vehiclePlace": "A vehicle needs a place in the convoy or on the map, not both.",
     "convoyWithoutEscort": "A convoy vehicle needs an escort.",
     "tooManyPeople": "Too many people, {max} at most.",

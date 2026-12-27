@@ -1,7 +1,7 @@
 import { localId, writeLocal } from '../core/local.js';
 import pl from '../locales/pl.json';
 import { loadMap, mapIds } from '../maps/index.js';
-import { loadMission, missionIds } from '../missions/index.js';
+import { loadMission, missionIds, templateId } from '../missions/index.js';
 import { goalNumbers } from '../config/goals.js';
 import { describe } from './describe.js';
 import { ask } from './dialog.js';
@@ -9,10 +9,9 @@ import { doc, openDocument } from './document.js';
 import { make } from './dom.js';
 import { pretty } from './format.js';
 import { t } from './texts.js';
-import { checkStructure, idPattern, limits, validatePair } from './validate.js';
+import { checkStructure, idPattern, limits, radioKeysOf, validatePair } from './validate.js';
 
 const format = { game: 'AC-2137', version: 1 };
-const model = 'pass';
 const blankSize = 3200;
 const opened = { name: null, map: null };
 const saved = { maps: {}, missions: {} };
@@ -22,7 +21,7 @@ const allMissions = () => [...new Set([...missionIds, ...Object.keys(saved.missi
 const getMap = id => saved.maps[id] ?? loadMap(id);
 const getMission = id => saved.missions[id] ?? loadMission(id);
 
-export const radioKeys = Object.keys(pl).filter(key => key.startsWith('radio'));
+export const radioKeys = radioKeysOf(pl);
 
 const nameProblems = name => typeof name === 'string' && idPattern.test(name) ? [] : [{ code: 'id', path: 'name', value: String(name).slice(0, 40) }];
 export const structureOf = ({ name, map, mission }) => [...nameProblems(name), ...checkStructure({ map, mission }, radioKeys)];
@@ -63,7 +62,7 @@ const agree = about => ask({ title: t(about), lines: [t(`${about}About`)], actio
 export const openBlank = async () => {
   if (await agree('new') !== 'yes') return;
   const name = t('blankName');
-  const [map, mission] = await Promise.all([loadMap(model), loadMission(model)]);
+  const [map, mission] = await Promise.all([loadMap(templateId), loadMission(templateId)]);
   const half = blankSize / 2;
   track(null, null);
   openDocument({

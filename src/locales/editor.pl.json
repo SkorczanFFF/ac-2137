@@ -158,7 +158,8 @@
   "order": {
     "guard": "Pilnuje miejsca",
     "assault": "Atakuje",
-    "ambush": "Czeka w zasadzce"
+    "ambush": "Czeka w zasadzce",
+    "advance": "Naciera po sygnale"
   },
   "condition": {
     "time": "Po czasie",
@@ -211,8 +212,10 @@
     "backwards": "Start musi leżeć przed końcem.",
     "goalTooHigh": "Cel wymaga więcej, niż jest w misji.",
     "routeWithoutEscort": "Wyzwalacz z drogi wymaga eskorty.",
-    "missingTrigger": "Zasadzka potrzebuje wyzwalacza.",
-    "needlessTrigger": "Tylko zasadzka może czekać na wyzwalacz.",
+    "missingTrigger": "Ten rozkaz potrzebuje wyzwalacza.",
+    "needlessTrigger": "Ten rozkaz nie używa wyzwalacza.",
+    "narrow": "Najciemniejsze musi być mniejsze od najjaśniejszego.",
+    "foreignConvoy": "W kolumnie mogą jechać tylko swoje pojazdy.",
     "vehiclePlace": "Pojazd musi mieć miejsce w kolumnie albo na mapie, nie oba naraz.",
     "convoyWithoutEscort": "Pojazd w kolumnie wymaga eskorty.",
     "tooManyPeople": "Za dużo ludzi, najwyżej {max}.",

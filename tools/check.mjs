@@ -1,9 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { models } from '../src/config/assets.js';
 import { goalNumbers } from '../src/config/goals.js';
+import { people } from '../src/config/people.js';
+import { startOrders } from '../src/config/tactics.js';
 import { vehicles } from '../src/config/vehicles.js';
+import { conditions } from '../src/core/triggers.js';
 import { describe } from '../src/editor/describe.js';
-import { idPattern, validateMap, validatePair } from '../src/editor/validate.js';
+import { idPattern, radioKeysOf, validateMap, validatePair } from '../src/editor/validate.js';
 import { goals } from '../src/missions/goals.js';
 
 const root = process.argv[2] ?? '.';
@@ -30,11 +33,14 @@ const compareTexts = (first, second) => {
 const texts = loadAll('locales');
 const maps = loadAll('maps');
 const missions = loadAll('missions');
-const known = Object.keys(texts.pl ?? {}).filter(key => key.startsWith('radio'));
+const known = radioKeysOf(texts.pl ?? {});
 const tell = item => describe(item, texts['editor.pl'].problem);
 
 compareTexts('pl', 'en');
 compareTexts('editor.pl', 'editor.en');
+for (const [group, items] of Object.entries({ model: models, vehicle: vehicles, kind: people, order: startOrders, condition: conditions, goal: goalNumbers })) {
+  for (const key of Object.keys(items)) if (!texts['editor.pl'][group]?.[key]) report('locales/editor.pl.json', `brak tekstu ${group}.${key}`);
+}
 
 for (const [name, map] of Object.entries(maps)) {
   if (!idPattern.test(name)) report(`maps/${name}.json`, 'niepoprawna nazwa pliku');

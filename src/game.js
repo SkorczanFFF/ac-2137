@@ -41,6 +41,7 @@ const loadOrder = [
     game.thermal = createThermal(game.renderer, game.map.climate);
     await game.thermal.compile(game.scene, game.camera);
   }],
+  ['loadSound', async game => { game.sound = await createSound(state); }],
 ];
 
 const simulate = ({ camera, ground, battle, rules }, dt) => {
@@ -87,7 +88,6 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
   resize();
   if (import.meta.env.DEV) window.game = Object.assign(game, { simulate: dt => simulate(game, dt) });
 
-  const sound = await createSound(state);
   const timer = new Timer();
   const frame = createFrame(game, hud);
   frame(0);
@@ -101,7 +101,7 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
     pause() {
       state.firing = false;
       game.renderer.setAnimationLoop(null);
-      sound.pause();
+      game.sound.pause();
     },
     resume() {
       lockPointer(canvas);
@@ -109,7 +109,7 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
         timer.update(now);
         frame(Math.min(timer.getDelta(), 0.05));
       });
-      sound.resume();
+      game.sound.resume();
     },
   };
 };

@@ -40,6 +40,7 @@ export const createWorld = canvas => {
     if (changed.climate) {
       built.library = await loadLibrary(climate);
       built.scene = createScene(climate);
+      built.thermal?.dispose();
       built.thermal = createThermal(renderer, climate);
       built.thermal.resize(view.width / view.height);
     }

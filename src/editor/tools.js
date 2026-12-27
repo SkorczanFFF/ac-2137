@@ -1,9 +1,9 @@
 import { conditions } from '../core/triggers.js';
 import { goalNumbers } from '../config/goals.js';
 import { people } from '../config/people.js';
-import { startOrders } from '../config/tactics.js';
+import { defaultOrder, startOrders } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
-import { loadMission } from '../missions/index.js';
+import { loadMission, templateId } from '../missions/index.js';
 import { commit, doc } from './document.js';
 import { bound } from './items.js';
 import { routeOf } from './marks.js';
@@ -12,7 +12,7 @@ import { t } from './texts.js';
 import { limits } from './validate.js';
 import { view } from './view.js';
 
-const defaults = { road: 9, stamp: { radius: 160, height: 25 }, group: { count: 8, radius: 15 }, plants: { density: 12, clear: 12, radius: 120 }, sea: 12, warning: 70, time: 60 };
+export const defaults = { road: 9, stamp: { radius: 160, height: 25 }, group: { count: 8, radius: 15 }, plants: { density: 12, clear: 12, radius: 120 }, sea: 12, warning: 70, time: 60 };
 
 const start = (key, hint, place, once = false) => {
   const tool = { key, hint, place: (x, z) => {
@@ -112,7 +112,7 @@ export const plantCircle = layer => {
 
 export const setEscort = async road => {
   const { mission } = doc.data;
-  const { escort } = mission.escort ? mission : await loadMission('pass');
+  const { escort } = mission.escort ? mission : await loadMission(templateId);
   mission.escort = { ...escort, road };
   const { length } = routeOf(doc.data);
   Object.assign(mission.escort, { from: Math.round(length * 0.3), to: Math.round(length * 0.7) });
@@ -136,7 +136,7 @@ export const setGoal = type => { doc.data.mission.goal = { type, ...goalNumbers[
 export const setOrder = (group, order) => {
   if (startOrders[order]) group.when ??= startTrigger(...group.at);
   else delete group.when;
-  if (order === (group.when ? 'ambush' : 'guard')) delete group.order;
+  if (order === defaultOrder(group.when)) delete group.order;
   else group.order = order;
 };
 

@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { body, people as kinds } from '../config/people.js';
-import { tactics } from '../config/tactics.js';
+import { defaultOrder, tactics } from '../config/tactics.js';
 import { grounded, heightAt } from '../world/terrain.js';
 import { createSquad } from './squads.js';
 import { openSpot } from './targets.js';
@@ -36,7 +36,7 @@ export const createRoster = (mission, route, obstacles) => {
   const escort = mission.escort && escortSquad(mission.escort, route);
   const squads = escort ? [escort] : [];
   const people = squads.flatMap(squad => squad.members);
-  for (const { at, when, order = when ? 'ambush' : 'guard', ...group } of mission.groups) {
+  for (const { at, when, order = defaultOrder(when), ...group } of mission.groups) {
     const home = grounded(...at);
     const members = groupMembers(group, home, obstacles);
     people.push(...members);

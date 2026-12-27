@@ -1,4 +1,5 @@
 export const startOrders = { guard: false, assault: false, ambush: true, advance: true };
+export const defaultOrder = when => when ? 'ambush' : 'guard';
 
 export const tactics = {
   thinkStep: 0.4,

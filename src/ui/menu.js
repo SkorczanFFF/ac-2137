@@ -1,7 +1,7 @@
 import { t } from '../core/i18n.js';
-import { bestTime, isUnlocked } from '../core/progress.js';
 import { choices } from '../core/settings.js';
 import { missionIds } from '../missions/index.js';
+import { bestTime, isUnlocked } from '../missions/progress.js';
 import { clock, rows } from './format.js';
 import { openMission } from './navigation.js';
 import { openScreen } from './screen.js';

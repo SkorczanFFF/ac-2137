@@ -83,6 +83,7 @@ export const createThermal = (renderer, { window: warmth, light }) => {
   const flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   return {
+    dispose: () => target.dispose(),
     async compile(scene, camera) {
       renderer.setRenderTarget(target);
       const ready = renderer.compileAsync(scene, camera);

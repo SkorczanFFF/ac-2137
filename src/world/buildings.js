@@ -1,4 +1,5 @@
 import { Matrix4, Ray, Vector3 } from 'three';
+import { blastDamage } from '../combat/blast.js';
 import { armor, buildings as kinds, rubble as rules } from '../config/destruction.js';
 import { isVisible, moveInstance } from '../render/visibility.js';
 import { heightAt } from './terrain.js';
@@ -44,15 +45,15 @@ export const createBuildings = (list, rubble, effects) => {
       }
       return from.clone().lerp(to, nearest / flight);
     },
-    blast(at, { blast, damage, push }) {
+    blast(at, charge) {
       return list.filter(building => {
         if (!building.alive) return false;
         const gap = building.box.distanceToPoint(toLocal(building, at, local));
-        if (gap >= blast) return false;
-        building.health -= Math.max(damage * (1 - gap / blast * 0.7) - armor, 0);
+        if (gap >= charge.blast) return false;
+        building.health -= Math.max(blastDamage(gap, charge) - armor, 0);
         if (building.health < kinds[building.model]?.health / 2) building.fire = rules.fire;
         if (building.health > 0) return false;
-        collapse(building, at, push);
+        collapse(building, at, charge.push);
         return true;
       });
     },

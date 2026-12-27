@@ -1,7 +1,7 @@
 import { models } from '../config/assets.js';
 import { goalNumbers } from '../config/goals.js';
 import { people } from '../config/people.js';
-import { startOrders } from '../config/tactics.js';
+import { defaultOrder, startOrders } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { t as gameText } from '../core/i18n.js';
 import { commit, doc } from './document.js';
@@ -13,7 +13,7 @@ import { routeOf } from './marks.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
 import {
-  addPlants, addSea, conditionNames, extendRoad, newRoad, placeGroup, placeObject, placeObjective, placeStamp, placeVehicle,
+  addPlants, addSea, conditionNames, defaults, extendRoad, newRoad, placeGroup, placeObject, placeObjective, placeStamp, placeVehicle,
   plantCircle, removeEscort, renameRoad, setEscort, setGoal, setOrder, startTrigger,
 } from './tools.js';
 import { armed, limits } from './validate.js';
@@ -71,7 +71,7 @@ const triggerFields = (item, optional) => {
   return [
     choiceField(t('trigger'), name ?? '', optional ? [['', t('atStart')], ...names] : names, next => {
       if (!next) delete item.when;
-      else item.when = next === 'time' ? { time: 60 } : startTrigger(...item.at ?? [view.x, view.z]);
+      else item.when = next === 'time' ? { time: defaults.time } : startTrigger(...item.at ?? [view.x, view.z]);
     }),
     name && numberField(t(`conditionValue.${name}`), item.when, name, limits.trigger),
   ];
@@ -85,7 +85,6 @@ const chosenIn = name => {
 const sections = {
   map({ map, mission }) {
     const { climate } = map;
-    const extra = Object.keys(climate).filter(key => typeof climate[key] === 'number' && !['ground', 'road', 'water', 'contrast'].includes(key));
     return [
       title(t('files')),
       idField(t('missionFile'), doc.data.name, value => { doc.data.name = value; }),
@@ -95,9 +94,8 @@ const sections = {
       row(numberField(t('relief'), map, 'relief', limits.relief, fine), numberField(t('seed'), map, 'seed', limits.seed)),
       title(t('climate')),
       row(numberField(t('ground'), climate, 'ground', limits.celsius), numberField(t('road'), climate, 'road', limits.celsius)),
-      row(numberField(t('water'), climate, 'water', limits.celsius), numberField(t('contrast'), climate, 'contrast', [0, 3], fine)),
+      row(numberField(t('water'), climate, 'water', limits.celsius), numberField(t('contrast'), climate, 'contrast', limits.contrast, fine)),
       row(numberField(t('coldest'), climate.window, 0, limits.celsius), numberField(t('hottest'), climate.window, 1, limits.celsius)),
-      ...extra.map(key => numberField(t(`climateMore.${key}`), climate, key, limits.celsius, fine)),
       title(t('nightLight')),
       row(numberField(t('moon'), climate.light, 'moon', limits.light, precise), numberField(t('sky'), climate.light, 'sky', limits.light, precise)),
       row(numberField(t('coldest'), climate.light.window, 0, limits.light, precise), numberField(t('hottest'), climate.light.window, 1, limits.light, precise)),
@@ -184,7 +182,7 @@ const sections = {
       group && make('fieldset', {},
         choiceField(t('kindName'), group.kind, named('kind', Object.keys(people)), value => { group.kind = value; }),
         row(numberField(t('count'), group, 'count', limits.count), numberField(t('radius'), group, 'radius', limits.radius)),
-        people[group.kind].arms && choiceField(t('orderName'), group.order ?? (group.when ? 'ambush' : 'guard'), named('order', Object.keys(startOrders)), value => setOrder(group, value)),
+        people[group.kind].arms && choiceField(t('orderName'), group.order ?? defaultOrder(group.when), named('order', Object.keys(startOrders)), value => setOrder(group, value)),
         triggerFields(group, true), place(group.at, 0, 1), itemActions()),
       car && make('fieldset', {},
         choiceField(t('kindName'), car.kind, named('vehicle', Object.keys(vehicles)), value => { car.kind = value; }),
@@ -205,7 +203,7 @@ const sections = {
   mission({ map, mission }) {
     const { goal, escort, radio, objective } = mission;
     const roads = Object.keys(map.roads);
-    const { key, value: message } = chosenIn('radio');
+    const { value: message } = chosenIn('radio');
     return [
       title(t('goalTitle')),
       choiceField(t('goalName'), goal.type, named('goal', Object.keys(goalNumbers)), setGoal),
@@ -228,10 +226,7 @@ const sections = {
       message && make('fieldset', {},
         choiceField(t('radioText'), message.say, radioKeys.map(name => [name, gameText(name)]), value => { message.say = value; }),
         triggerFields(message, false),
-        button(t('remove'), change(() => {
-          radio.splice(Number(key), 1);
-          updateSession({ selected: null });
-        }))),
+        removal()),
       button(t('addRadio'), change(() => updateSession({ selected: `radio.${radio.push({ when: { time: 0 }, say: radioKeys[0] }) - 1}` })), { disabled: radio.length >= limits.radio[1] }),
     ];
   },

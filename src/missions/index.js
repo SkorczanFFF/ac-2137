@@ -2,6 +2,7 @@ import { localId, readLocal } from '../core/local.js';
 
 const files = import.meta.glob('./*.json', { import: 'default' });
 const campaign = ['pass', 'port'];
+export const [templateId] = campaign;
 const place = id => campaign.includes(id) ? campaign.indexOf(id) : campaign.length;
 
 export const missionIds = Object.keys(files).map(path => path.slice(2, -5)).sort((a, b) => place(a) - place(b));

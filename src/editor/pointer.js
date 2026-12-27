@@ -1,3 +1,4 @@
+import { bindZoom } from '../core/zoom.js';
 import { commit, doc, travel } from './document.js';
 import { handlesOf, layers } from './items.js';
 import { session, updateSession } from './session.js';
@@ -6,7 +7,6 @@ import { pan, toScreen, toWorld, view, zoomAt } from './view.js';
 
 const slack = 5;
 const grips = { mouse: 12, pen: 16, touch: 24 };
-const wheelSpeed = 0.0015;
 const far = limits.size[1] / 2;
 
 export const bindPointer = (canvas, { redraw, footprint, onHover }) => {
@@ -124,10 +124,9 @@ export const bindPointer = (canvas, { redraw, footprint, onHover }) => {
   });
 
   canvas.addEventListener('contextmenu', event => event.preventDefault());
-  canvas.addEventListener('wheel', event => {
-    event.preventDefault();
-    zoomAt(...place(event), Math.exp(event.deltaY * wheelSpeed));
+  bindZoom(canvas, (factor, event) => {
+    zoomAt(...place(event), factor);
     onHover(aim(place(event)));
     redraw(true);
-  }, { passive: false });
+  });
 };
