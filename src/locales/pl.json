@@ -35,6 +35,8 @@
   "radioPinned": "Przygwoździli nas, jest ich więcej! Potrzebujemy ognia z góry!",
   "radioWounded": "Mamy rannego, sanitariusz do niego!",
   "radioHalf": "Połowa drogi za nami. Trzymamy odstępy.",
+  "infrared": "TERMOWIZJA",
+  "television": "TELEWIZJA NOCNA",
   "next": "DALEJ",
   "menu": "MENU",
   "pause": "PAUZA",
@@ -63,6 +65,7 @@
       ["Lewy przycisk", "ogień, można przytrzymać"],
       ["Kółko", "przybliżenie"],
       ["1 2 3", "wybór działa"],
+      ["C", "kamera: termowizja lub telewizja nocna"],
       ["T, F", "kolory termowizji, śledzenie oddziału"],
       ["P, Esc", "pauza"]
     ],
@@ -70,7 +73,7 @@
       ["Jeden palec", "celowanie"],
       ["Dwa palce", "przybliżenie"],
       ["OGIEŃ", "strzał, można przytrzymać"],
-      ["Przyciski", "działa po prawej, kolory, śledzenie i pauza po lewej"]
+      ["Przyciski", "działa po prawej, kamera, kolory, śledzenie i pauza po lewej"]
     ]
   },
   "settings": {

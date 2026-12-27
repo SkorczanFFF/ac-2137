@@ -35,6 +35,8 @@
   "radioPinned": "We are pinned and outnumbered! Need fire from above!",
   "radioWounded": "Man down, get the medic to him!",
   "radioHalf": "Halfway there. Keep your spacing.",
+  "infrared": "INFRARED",
+  "television": "NIGHT TV",
   "next": "NEXT",
   "menu": "MENU",
   "pause": "PAUSE",
@@ -63,6 +65,7 @@
       ["Left button", "fire, can be held"],
       ["Wheel", "zoom"],
       ["1 2 3", "choose a gun"],
+      ["C", "camera: infrared or night TV"],
       ["T, F", "thermal colours, track the squad"],
       ["P, Esc", "pause"]
     ],
@@ -70,7 +73,7 @@
       ["One finger", "aim"],
       ["Two fingers", "zoom"],
       ["FIRE", "shoot, can be held"],
-      ["Buttons", "guns on the right; colours, tracking and pause on the left"]
+      ["Buttons", "guns on the right; camera, colours, tracking and pause on the left"]
     ]
   },
   "settings": {

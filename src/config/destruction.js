@@ -6,6 +6,6 @@ export const buildings = {
   workshop: { health: 640, walls: 0.9 },
 };
 
-export const rubble = { thickness: [0.3, 0.7], smallest: 1.5, share: 12, stubs: 6, bricks: 10, cover: 0.6, warmth: [0, 9], glow: 45, cooling: 14, fire: 50, smoke: 0.16 };
+export const rubble = { thickness: [0.3, 0.7], smallest: 1.5, share: 12, stubs: 6, bricks: 10, cover: 0.6, albedo: 0.4, warmth: [0, 9], glow: 45, cooling: 14, fire: 50, smoke: 0.16 };
 
 export const trees = { models: ['pine', 'pineRound'], reach: 0.05, gravity: 14, bounce: 0.25, shock: 40 };

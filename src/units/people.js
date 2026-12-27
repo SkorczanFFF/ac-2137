@@ -1,9 +1,9 @@
-import { BoxGeometry, CapsuleGeometry, InstancedMesh, Matrix4, Vector3 } from 'three';
+import { BoxGeometry, CapsuleGeometry, Color, InstancedMesh, Matrix4, Vector3 } from 'three';
 import { guns } from '../config/guns.js';
 import { body, bodyHeat, bulletPush, corpseCooling, panicRadius, people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { readBody } from '../physics/physics.js';
-import { heat, heatColor, heatMaterial } from '../render/thermal.js';
+import { heat, sensorMaterial, signal } from '../render/thermal.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { civilian } from './civilians.js';
 import { partCount, partMatrix, partPlacements, poseFrames } from './pose.js';
@@ -14,13 +14,14 @@ import { between, spot } from './targets.js';
 const sizes = body.map(part => new Vector3(...part.size));
 const matrix = new Matrix4();
 const away = new Vector3();
+const color = new Color();
 
 export const createPeople = (scene, { people: list, squads }, field) => {
   const { physics, effects, climate: { ground } } = field;
   const near = new CapsuleGeometry(0.5, 1, 2, 8).scale(1, 0.5, 1);
   const far = new BoxGeometry(0.88, 1, 0.88);
-  const mesh = new InstancedMesh(far, heatMaterial(0, { color: 0xffffff }), list.length * body.length);
-  mesh.setColorAt(0, heatColor(ground));
+  const mesh = new InstancedMesh(far, sensorMaterial(), list.length * body.length);
+  mesh.setColorAt(0, color);
   mesh.frustumCulled = false;
   scene.add(mesh);
   addLod(mesh, near, far, 1.8);
@@ -33,8 +34,8 @@ export const createPeople = (scene, { people: list, squads }, field) => {
     const cooling = Math.exp(-person.deadFor / corpseCooling);
     const count = partCount(person.kind);
     for (let k = 0; k < count; k++) {
-      const value = heat(ground + (bodyHeat - ground) * body[k].warmth * cooling);
-      mesh.instanceColor.array.fill(value, (start + k) * 3, (start + k) * 3 + 3);
+      const { warmth, albedo = kinds[person.kind].albedo } = body[k];
+      mesh.setColorAt(start + k, signal(heat(ground + (bodyHeat - ground) * warmth * cooling), albedo, color));
     }
     mesh.instanceMatrix.array.set(person.matrices.subarray(0, count * 16), start * 16);
     return start + count;
@@ -45,7 +46,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
     person.blink += dt;
     if (!strobe || person.blink < strobe) return;
     person.blink = 0;
-    effects.flash(person.position, 1.9 - Math.abs(person.prone) * 1.4, 0.5, 0.14);
+    effects.strobe(person.position, 1.9 - Math.abs(person.prone) * 1.4, 0.5);
   };
 
   const kill = (person, origin, push) => {

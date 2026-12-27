@@ -11,6 +11,7 @@ export const state = {
   gun: 'g105',
   fov: guns.g105.fov,
   ammo: Object.fromEntries(Object.entries(guns).map(([id, gun]) => [id, { rounds: gun.magazine, reload: 0, wait: 0 }])),
+  sensor: 'infrared',
   whiteHot: true,
   firing: false,
   shake: 0,

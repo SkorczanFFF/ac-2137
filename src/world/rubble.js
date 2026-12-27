@@ -1,7 +1,7 @@
 import { BoxGeometry, Color, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { buildings, rubble as rules } from '../config/destruction.js';
 import { quality } from '../core/profile.js';
-import { heat, heatMaterial } from '../render/thermal.js';
+import { heat, sensorMaterial, signal } from '../render/thermal.js';
 import { isVisible, showInstances } from '../render/visibility.js';
 import { grounded } from './terrain.js';
 
@@ -56,8 +56,8 @@ const bricks = size => Array.from({ length: rules.bricks }, () => ({
 
 export const createRubble = (scene, physics, { ground, contrast }) => {
   const chunks = [];
-  const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), heatMaterial(0, { color: 0xffffff }), quality.chunks);
-  mesh.setColorAt(0, color.setScalar(0));
+  const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), sensorMaterial(), quality.chunks);
+  mesh.setColorAt(0, color);
   mesh.frustumCulled = false;
   scene.add(mesh);
 
@@ -99,7 +99,7 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
       for (const { position, quaternion, size, celsius, glow, age } of chunks) {
         if (!isVisible(position, 6)) continue;
         mesh.setMatrixAt(count, matrix.compose(position, quaternion, size));
-        mesh.setColorAt(count, color.setScalar(heat(celsius + glow * Math.exp(-age / rules.cooling))));
+        mesh.setColorAt(count, signal(heat(celsius + glow * Math.exp(-age / rules.cooling)), rules.albedo, color));
         count += 1;
       }
       showInstances(mesh, count);
