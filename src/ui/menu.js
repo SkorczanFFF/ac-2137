@@ -17,6 +17,8 @@ const icons = {
   done: '<path d="M4 12L10 18L20 6"/>',
 };
 
+const author = 'SkorczanFFF';
+
 const bestTimes = id => `<dl>${rows(choices.mode.map(mode => {
   const time = bestTime(id, mode);
   return [t(`settings.${mode}`), time === undefined ? '-:--' : clock(time)];
@@ -26,13 +28,11 @@ const card = (id, i) => {
   const state = missionState(id);
   return `
     <button class="card ${state}" data-action="play" data-value="${id}" ${state === 'locked' ? 'disabled' : ''} ${state === 'next' ? 'data-first' : ''}>
-      <div class="map" data-map="${id}"></div>
+      <div class="map" data-map="${id}"><b><svg viewBox="0 0 24 24">${icons[state]}</svg>${t(`state.${state}`)}</b></div>
       <div class="about">
-        <b><svg viewBox="0 0 24 24">${icons[state]}</svg>${t(`state.${state}`)}</b>
         <strong>${missionTitle(id)}</strong>
         <span>${t(`mission.${id}.place`)}</span>
-        ${state === 'locked' ? `<span>${t('finishFirst')}: ${missionTitle(missionIds[i - 1])}</span>` : ''}
-        ${state === 'done' ? bestTimes(id) : ''}
+        ${state === 'locked' ? `<p>${t('finishFirst')}: ${missionTitle(missionIds[i - 1])}</p>` : bestTimes(id)}
       </div>
     </button>
   `;
@@ -47,12 +47,15 @@ const draw = () => `
     </div>
     <button class="action" data-action="settings">${t('settings.title')}</button>
   </header>
-  <div class="cards scroll">${missionIds.map(card).join('')}</div>
+  <div class="scroll">
+    <div class="cards">${missionIds.map(card).join('')}</div>
+    <footer><a href="https://github.com/${author}" target="_blank" rel="noopener">GitHub: ${author}</a></footer>
+  </div>
 `;
 
 const sketch = async frame => {
   const { map } = await loadMission(frame.dataset.map);
-  frame.innerHTML = minimap(await loadMap(map));
+  frame.insertAdjacentHTML('afterbegin', minimap(await loadMap(map)));
 };
 
 export const openMenuScreen = () => {

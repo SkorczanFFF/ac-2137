@@ -11,25 +11,30 @@ dl div { display: flex; justify-content: space-between; gap: 24px; }
 dt { color: var(--soft); }
 #screen:is(.menu, .settings) { grid-template: auto minmax(0, max-content) / min(880px, 100%); overflow: hidden; }
 #screen.menu { grid-template-columns: min(1240px, 100%); }
+#screen.menu header { padding: 0 12px 0 4px; }
 #screen.menu h1 { margin-bottom: 8px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; }
-.card { display: grid; align-content: start; gap: 10px; padding: 12px; font-size: 13px; text-align: left; background: none; border: 1px solid var(--dim); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); grid-auto-rows: 1fr; gap: 16px; }
+.card { display: grid; align-content: start; gap: 12px; padding: 12px; font-size: 13px; text-align: left; background: none; border: 1px solid var(--dim); }
 .card:not(:disabled):hover { border-color: var(--ink); }
 .card:disabled { color: var(--soft); border-style: dashed; }
 .card.next { padding: 10px; border: 3px solid var(--ink); }
 .about { display: grid; align-content: start; gap: 4px; }
-.about b { display: flex; justify-self: start; align-items: center; gap: 6px; font-weight: 400; }
-.about svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; }
-.next b { padding: 0 8px; color: var(--night); background: var(--ink); }
 .about strong { font-size: 18px; font-weight: 400; }
 .about span { color: var(--soft); }
-.map { height: max(96px, 14vh); background: #ffb34722; }
-.locked .map { opacity: .35; }
-.map svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 3; }
-.map svg * { vector-effect: non-scaling-stroke; }
+.about > :last-child { gap: 0; min-height: 2lh; margin-top: 4px; }
+.about dl div { flex-wrap: wrap; gap: 0 8px; }
+.map { position: relative; height: max(112px, 16vh); background: #ffb34722; }
+.map > svg { position: absolute; width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 3; }
+.map > svg * { vector-effect: non-scaling-stroke; }
+.map b { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 8px; font-weight: 400; background: var(--night); }
+.map b svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; }
+.next b { color: var(--night); background: var(--ink); }
+.locked b { inset: 0; background: #0b0b0ac0; }
 .map polygon { fill: var(--night); stroke: var(--dim); stroke-width: 1; }
 .map polyline { stroke: var(--soft); stroke-width: 1.5; }
-.map path { stroke-linecap: square; }
+.map > svg path { stroke-linecap: square; }
+#screen footer { margin-top: 20px; text-align: center; }
+#screen footer a { display: inline-block; padding: 12px; color: var(--soft); }
 .settings form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px 32px; }
 .settings form > div { display: grid; align-content: start; gap: 18px; }
 .settings fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(136px, 100%), 1fr)); gap: 8px; min-width: 0; padding: 0; border: 0; }
@@ -65,10 +70,12 @@ dt { color: var(--soft); }
 }
 @media (max-height: 480px), (max-width: 600px) {
   .cards { grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 12px; }
-  .card { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; padding: 10px; }
+  .card { grid-template-columns: 104px minmax(0, 1fr); align-content: stretch; padding: 10px; }
   .card.next { padding: 8px; }
   .about strong { font-size: 16px; }
-  .map { height: 88px; }
+  .map { height: auto; min-height: 88px; }
+  .map b { right: 0; padding: 4px; font-size: 12px; }
+  .locked b { flex-direction: column; }
 }
 @media (max-width: 600px) {
   #screen h2 { font-size: 22px; white-space: nowrap; }
