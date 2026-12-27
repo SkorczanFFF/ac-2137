@@ -1,6 +1,7 @@
 import { MathUtils } from 'three';
 import { tactics } from '../config/tactics.js';
 import { heightAt, isWater } from '../world/terrain.js';
+import { strideAt } from './pose.js';
 import { between, flatDistance, turnTo } from './targets.js';
 
 const pushOut = (position, x, z, radius) => {
@@ -61,7 +62,7 @@ export const advance = (person, pace, facing, field, dt) => {
   keepAshore(person.position, fromX, fromZ);
   sidestep(person, dt);
   person.position.y = heightAt(person.position.x, person.position.z);
-  person.phase += person.pace / (1.1 + person.pace * 0.35) * Math.PI * 2 * dt;
+  person.phase += person.pace / strideAt(person.pace) * Math.PI * 2 * dt;
 };
 
 export const holdPosture = (person, crouch, prone, dt) => {

@@ -13,6 +13,13 @@ export const body = [
   { name: 'rifle', parent: 'chest', at: [0, 0.26, 0.3], offset: [0, 0, 0.12], size: [0.07, 0.12, 0.85], warmth: 0.24, albedo: 0.08, loose: true, proneAt: [0.1, 0.72, 0.06] },
 ];
 
+export const gait = {
+  stride: { base: 1.15, growth: 0.6 },
+  running: [2.2, 2.7],
+  walk: { contact: 0.5, bob: 0.6, knee: 0.04, bend: 0.95, lift: 0.35, lean: 0.04, elbow: 0.3 },
+  run: { contact: 0.35, bob: 0, knee: 0.35, bend: 1.4, lift: 0.4, lean: 0.2, elbow: 1.5 },
+};
+
 const rifle = { range: 126, interval: 0.13, burst: 4, pause: 2.2, damage: 0.8, muzzle: 1.1 };
 
 export const people = {
