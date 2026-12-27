@@ -18,7 +18,7 @@ button.bad { color: #ff8a72; border-color: #ff8a72; }
 #panel h2 { margin-top: 6px; font-size: 13px; font-weight: 400; letter-spacing: .1em; text-transform: uppercase; }
 #panel p, .field span { color: var(--soft); }
 #panel fieldset { display: grid; gap: 10px; min-width: 0; padding: 10px; border: 1px solid var(--ink); }
-#panel ol { display: grid; gap: 4px; padding: 0; list-style: none; }
+#panel ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 0; list-style: none; }
 #panel li button { width: 100%; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 .row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; gap: 8px; }
 .palette { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
