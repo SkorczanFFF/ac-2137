@@ -83,6 +83,14 @@ export const createPeople = (scene, { people: list, squads }, field) => {
       }
       return killed;
     },
+    bury(houses, push) {
+      const killed = list.filter(person => person.alive && person.sheltered && houses.includes(person.house));
+      for (const person of killed) {
+        person.sheltered = false;
+        kill(person, person.goal, push);
+      }
+      return killed;
+    },
     update(dt) {
       for (const { owner, bodies } of physics.ragdolls) {
         bodies.forEach((item, k) => {

@@ -13,12 +13,13 @@ export const createWeapons = (state, camera, tracers, detonate) => {
     to.x += Math.cos(angle) * miss;
     to.z += Math.sin(angle) * miss;
     to.y = heightAt(to.x, to.z);
+    const from = muzzle.clone().applyQuaternion(camera.quaternion).add(state.plane);
     tracers.add({
-      from: muzzle.clone().applyQuaternion(camera.quaternion).add(state.plane),
+      from,
       to,
       velocity: gun.velocity,
       size: gun.tracer,
-      arrive: () => detonate(to, gun),
+      arrive: () => detonate(from, to, gun),
     });
     state.shake = Math.max(state.shake, gun.shake);
     emit('fired', { gun: id });

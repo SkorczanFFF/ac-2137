@@ -21,7 +21,7 @@ export const advance = (person, pace, facing, field, dt) => {
   if (!person.pace) return;
   person.position.x += Math.sin(person.heading) * person.pace * dt;
   person.position.z += Math.cos(person.heading) * person.pace * dt;
-  for (const { x, z, radius } of field.obstacles) pushOut(person.position, x, z, radius);
+  for (const { x, z, radius, alive } of field.obstacles) if (alive) pushOut(person.position, x, z, radius);
   for (const mate of person.squad?.members ?? []) {
     if (mate !== person && mate.alive && !mate.down) pushOut(person.position, mate.position.x, mate.position.z, personalSpace);
   }

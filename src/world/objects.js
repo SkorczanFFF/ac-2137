@@ -1,5 +1,6 @@
-import { DynamicDrawUsage, InstancedMesh, Object3D, Sphere, Vector3 } from 'three';
+import { DynamicDrawUsage, InstancedMesh, Object3D, Sphere } from 'three';
 import { models } from '../config/assets.js';
+import { buildings } from '../config/destruction.js';
 import { quality } from '../core/profile.js';
 import { createRandom } from '../core/random.js';
 import { addLod, addSectors } from '../render/visibility.js';
@@ -13,18 +14,20 @@ const holder = new Object3D();
 const toSectors = (placements, reach) => {
   const groups = Map.groupBy(placements, ({ x, z }) => Math.floor(x / sectorSize) + ':' + Math.floor(z / sectorSize));
   return [...groups.values()].map(group => {
-    const matrices = new Float32Array(group.length * 16);
-    const points = group.map(({ x, z, turn, scale = 1 }, i) => {
+    const sector = { matrices: new Float32Array(group.length * 16), visible: false, moved: false };
+    const points = group.map((placement, i) => {
+      const { x, z, turn, scale = 1 } = placement;
       holder.position.set(x, heightAt(x, z) - 0.15, z);
       holder.rotation.y = turn;
       holder.scale.setScalar(scale);
       holder.updateMatrix();
-      holder.matrix.toArray(matrices, i * 16);
+      holder.matrix.toArray(sector.matrices, i * 16);
+      Object.assign(placement, { sector, slot: i });
       return holder.position.clone();
     });
-    const sphere = new Sphere().setFromPoints(points);
-    sphere.radius += reach;
-    return { sphere, matrices, visible: false };
+    sector.sphere = new Sphere().setFromPoints(points);
+    sector.sphere.radius += reach;
+    return sector;
   });
 };
 
@@ -69,18 +72,19 @@ const scatter = (layer, terrain, obstacles, random) => areas(layer, terrain, ran
 
 export const createObjects = (scene, library, terrain, { seed, objects, vegetation }) => {
   const random = createRandom(seed);
-  const extent = new Vector3();
-  const obstacles = objects.map(({ model, x, z }) => {
-    library[model].near.boundingBox.getSize(extent);
-    return { model, x, z, radius: Math.max(extent.x, extent.z) / 2 };
+  const obstacles = objects.map(object => {
+    const box = library[object.model].near.boundingBox;
+    return { ...object, box, radius: Math.max(box.max.x, box.max.z), health: buildings[object.model]?.health ?? Infinity, alive: true };
   });
-  for (const [model, placements] of Map.groupBy(objects, object => object.model)) place(scene, library[model], placements);
+  for (const [model, placements] of Map.groupBy(obstacles, object => object.model)) place(scene, library[model], placements);
   const covers = [...obstacles];
   for (const layer of vegetation) {
-    const placements = scatter(layer, terrain, obstacles, random);
-    place(scene, library[layer.model], placements);
-    const { cover } = models[layer.model];
-    if (cover) covers.push(...placements.map(({ x, z, scale }) => ({ x, z, radius: cover * scale })));
+    const { model } = layer;
+    const { cover = 0 } = models[model];
+    const box = library[model].near.boundingBox;
+    const placements = scatter(layer, terrain, obstacles, random).map(spot => ({ ...spot, model, box, radius: cover * spot.scale }));
+    place(scene, library[model], placements);
+    if (cover) placements.forEach(placement => covers.push(placement));
   }
   return { obstacles, cover: createCover(covers) };
 };

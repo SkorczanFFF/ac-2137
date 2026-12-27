@@ -4,7 +4,7 @@ import { body } from '../config/people.js';
 import { quality } from '../core/profile.js';
 
 const step = 1 / 60;
-const groups = { ground: 0x0001ffff, ragdoll: 0x00020001, wreck: 0x00040001 };
+const groups = { ground: 0x0001ffff, ragdoll: 0x00020001, wreck: 0x00040001, rubble: 0x00080009 };
 const vector = ([x, y, z]) => ({ x, y, z });
 const indexOf = Object.fromEntries(body.map((part, i) => [part.name, i]));
 const direction = new Vector3();
@@ -22,7 +22,7 @@ export const createPhysics = async terrain => {
   world.timestep = step;
   world.createCollider(groundCollider(terrain).setFriction(1).setCollisionGroups(groups.ground));
   const ragdolls = [];
-  const wrecks = new Set();
+  const loose = new Set();
   const center = new Vector3();
   let pending = 0;
 
@@ -36,19 +36,32 @@ export const createPhysics = async terrain => {
     owner.position.sub(center.set(0, half, 0).applyQuaternion(owner.quaternion));
   };
 
+  const release = (owner, extent, { at, velocity, turn, density, group, half = 0 }) => {
+    const item = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(at.x, at.y, at.z)
+      .setRotation(owner.quaternion)
+      .setLinvel(velocity.x, velocity.y, velocity.z)
+      .setAngvel(turn)
+      .setAngularDamping(0.6));
+    world.createCollider(RAPIER.ColliderDesc.cuboid(extent.x * 0.46, extent.y * 0.45, extent.z * 0.47).setDensity(density).setFriction(0.9).setCollisionGroups(group), item);
+    loose.add({ owner, item, half, age: 0 });
+  };
+
   return {
     ragdolls,
+    launch(owner, extent, velocity) {
+      release(owner, extent, { at: owner.position, velocity, turn: { x: spin() * 0.3, y: spin() * 0.2, z: spin() * 0.3 }, density: 900, group: groups.rubble });
+    },
     toss(owner, extent) {
       const half = extent.y / 2;
-      const { x, y, z } = center.set(0, half, 0).applyQuaternion(owner.quaternion).add(owner.position);
-      const item = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(x, y + 0.3, z)
-        .setRotation(owner.quaternion)
-        .setLinvel(spin() * 0.4, 5 + Math.random() * 3, spin() * 0.4)
-        .setAngvel({ x: spin() * 0.6, y: spin() * 0.3, z: spin() * 0.6 })
-        .setAngularDamping(0.6));
-      world.createCollider(RAPIER.ColliderDesc.cuboid(extent.x * 0.46, half * 0.9, extent.z * 0.47).setDensity(300).setFriction(0.9).setCollisionGroups(groups.wreck), item);
-      wrecks.add({ owner, item, half, age: 0 });
+      release(owner, extent, {
+        at: center.set(0, half + 0.3, 0).applyQuaternion(owner.quaternion).add(owner.position),
+        velocity: { x: spin() * 0.4, y: 5 + Math.random() * 3, z: spin() * 0.4 },
+        turn: { x: spin() * 0.6, y: spin() * 0.3, z: spin() * 0.6 },
+        density: 300,
+        group: groups.wreck,
+        half,
+      });
     },
     drop(owner, parts, origin, push) {
       if (ragdolls.length >= quality.ragdolls) freeze(ragdolls[0]);
@@ -88,12 +101,12 @@ export const createPhysics = async terrain => {
         world.step();
         pending -= step;
       }
-      for (const wreck of wrecks) {
-        wreck.age += dt;
-        follow(wreck);
-        if (wreck.age < 15 && !wreck.item.isSleeping()) continue;
-        world.removeRigidBody(wreck.item);
-        wrecks.delete(wreck);
+      for (const piece of loose) {
+        piece.age += dt;
+        follow(piece);
+        if (piece.age < 15 && !piece.item.isSleeping()) continue;
+        world.removeRigidBody(piece.item);
+        loose.delete(piece);
       }
       for (const ragdoll of [...ragdolls]) {
         ragdoll.age += dt;

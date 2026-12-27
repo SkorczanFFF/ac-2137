@@ -10,6 +10,10 @@ const sectored = [];
 
 export const addLod = (mesh, near, far, detail) => levels.push({ mesh, near, far, detail });
 export const addSectors = (mesh, sectors) => sectored.push({ mesh, sectors });
+export const moveInstance = ({ sector, slot }, matrix) => {
+  matrix.toArray(sector.matrices, slot * 16);
+  sector.moved = true;
+};
 export const isVisible = (center, radius) => frustum.intersectsSphere(sphere.set(center, radius));
 
 export const showInstances = (mesh, count) => {
@@ -27,8 +31,9 @@ const refresh = ({ mesh, sectors }) => {
   let changed = false;
   for (const sector of sectors) {
     const visible = frustum.intersectsSphere(sector.sphere);
-    changed ||= visible !== sector.visible;
+    changed ||= visible !== sector.visible || visible && sector.moved;
     sector.visible = visible;
+    sector.moved = false;
   }
   if (!changed) return;
   let count = 0;
