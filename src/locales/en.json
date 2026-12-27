@@ -1,7 +1,7 @@
 {
   "altitude": "ALT",
   "range": "RNG",
-  "flightTime": "TOF",
+  "flightTime": "SHELL",
   "whiteHot": "WHITE = HOT",
   "blackHot": "BLACK = HOT",
   "fire": "FIRE",
@@ -15,7 +15,8 @@
   "loadSound": "Tuning the radio",
   "ready": "Ready for flight",
   "failed": "Loading failed",
-  "victims": "VICTIMS",
+  "victims": "INNOCENTS",
+  "kills": "ENEMIES HIT",
   "follow": "TRACK FRIENDLIES",
   "won": "MISSION COMPLETE",
   "lost": "MISSION FAILED",
@@ -25,17 +26,19 @@
   "radioStart": "Leaving the village with the ambulances. Cover us to the next settlement.",
   "radioContact": "Contact! Take cover and return fire!",
   "radioTechnical": "Armed pickup, trying to get around us!",
-  "radioVictim": "Check fire! You are hitting the wrong people!",
+  "radioVictim": "Check fire! You are hitting friendlies or civilians!",
   "radioLost": "We lost a vehicle!",
   "squad": "SQUAD",
   "vehicles": "VEHICLES",
   "route": "ROUTE",
-  "wonEscort": "The squad brought the ambulances to the village.",
+  "wonEscort": "The squad reached the village with the convoy.",
   "lostSquad": "The squad took too many losses.",
   "radioMoving": "Clear. Forming the column and moving on.",
   "radioPinned": "We are pinned and outnumbered! Need fire from above!",
   "radioWounded": "Man down, get the medic to him!",
   "radioHalf": "Halfway there. Keep your spacing.",
+  "radioAhead": "Something is moving in the trees ahead. Check it from above.",
+  "radioGoodHit": "Good hit! The whole group is down!",
   "aboard": "ABOARD",
   "ferry": "FERRY",
   "defenders": "DEFENDERS",
@@ -71,7 +74,7 @@
   "missionNumber": "MISSION",
   "notWon": "not completed",
   "locked": "Locked. Complete the previous mission first.",
-  "recognition": "Friendlies and their vehicles carry flashing lights. Civilians have no weapons and no lights. Every one of them you kill counts against you.",
+  "recognition": "Friendlies and their vehicles carry flashing lights, best seen on night TV. Civilians have no weapons and no lights. Every friendly or civilian you kill counts against you. A red reticle warns that they are inside the blast.",
   "arsenal": "WEAPONS",
   "gun": {
     "g25": "Fast bursts against single people.",
@@ -93,7 +96,7 @@
       ["One finger", "aim"],
       ["Two fingers", "zoom"],
       ["FIRE", "shoot, can be held"],
-      ["Buttons", "guns on the right; camera, colours, tracking and pause on the left"]
+      ["Buttons", "guns next to FIRE; camera, colours, tracking and pause at the top left"]
     ]
   },
   "settings": {

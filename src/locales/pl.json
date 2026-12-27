@@ -1,7 +1,7 @@
 {
   "altitude": "WYS",
   "range": "ODL",
-  "flightTime": "LOT",
+  "flightTime": "POCISK",
   "whiteHot": "BIAŁE = CIEPŁE",
   "blackHot": "CZARNE = CIEPŁE",
   "fire": "OGIEŃ",
@@ -15,7 +15,8 @@
   "loadSound": "Strojenie radia",
   "ready": "Gotowość do lotu",
   "failed": "Błąd ładowania",
-  "victims": "OFIARY",
+  "victims": "NIEWINNI",
+  "kills": "TRAFIENI WROGOWIE",
   "follow": "ŚLEDŹ SWOICH",
   "won": "MISJA WYKONANA",
   "lost": "MISJA PRZEGRANA",
@@ -25,17 +26,19 @@
   "radioStart": "Wychodzimy z osady z karetkami. Osłaniajcie nas aż do następnej wioski.",
   "radioContact": "Kontakt! Kryć się, odpowiadamy ogniem!",
   "radioTechnical": "Uzbrojony pickup, próbuje nas obejść!",
-  "radioVictim": "Wstrzymać ogień! Trafiacie w niewłaściwych ludzi!",
+  "radioVictim": "Wstrzymać ogień! Trafiacie swoich albo cywilów!",
   "radioLost": "Straciliśmy pojazd!",
   "squad": "ODDZIAŁ",
   "vehicles": "POJAZDY",
   "route": "TRASA",
-  "wonEscort": "Oddział doprowadził karetki do osady.",
+  "wonEscort": "Oddział dotarł z kolumną do osady.",
   "lostSquad": "Oddział poniósł zbyt duże straty.",
   "radioMoving": "Czysto. Formujemy kolumnę i idziemy dalej.",
   "radioPinned": "Przygwoździli nas, jest ich więcej! Potrzebujemy ognia z góry!",
   "radioWounded": "Mamy rannego, sanitariusz do niego!",
   "radioHalf": "Połowa drogi za nami. Trzymamy odstępy.",
+  "radioAhead": "Coś się rusza w lesie przed nami. Sprawdźcie to z góry.",
+  "radioGoodHit": "Trafienie! Cała grupa leży!",
   "aboard": "NA POKŁADZIE",
   "ferry": "PROM",
   "defenders": "OBROŃCY",
@@ -71,7 +74,7 @@
   "missionNumber": "MISJA",
   "notWon": "nieukończona",
   "locked": "Zablokowana. Najpierw ukończ poprzednią misję.",
-  "recognition": "Swoi i ich pojazdy błyskają światłem. Cywile nie mają broni ani świateł. Każda ofiara wśród nich liczy się przeciwko Tobie.",
+  "recognition": "Swoi i ich pojazdy błyskają światłem, które najlepiej widać w telewizji nocnej. Cywile nie mają broni ani świateł. Każda ofiara wśród swoich i cywilów liczy się przeciwko Tobie. Czerwony celownik ostrzega, że są w zasięgu wybuchu.",
   "arsenal": "UZBROJENIE",
   "gun": {
     "g25": "Szybka seria na pojedynczych ludzi.",
@@ -93,7 +96,7 @@
       ["Jeden palec", "celowanie"],
       ["Dwa palce", "przybliżenie"],
       ["OGIEŃ", "strzał, można przytrzymać"],
-      ["Przyciski", "działa po prawej, kamera, kolory, śledzenie i pauza po lewej"]
+      ["Przyciski", "działa obok przycisku OGIEŃ, kamera, kolory, śledzenie i pauza po lewej u góry"]
     ]
   },
   "settings": {

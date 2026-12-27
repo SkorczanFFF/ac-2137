@@ -1,5 +1,5 @@
 :root {
-  --ink: #ffb347; --soft: #d6a05a; --dim: #ffb34766; --night: #0b0b0a;
+  --ink: #ffb347; --soft: #d6a05a; --dim: #ffb34766; --night: #0b0b0a; --alert: #ff5a3c;
   --top: max(20px, env(safe-area-inset-top)); --right: max(24px, env(safe-area-inset-right));
   --bottom: max(20px, env(safe-area-inset-bottom)); --left: max(24px, env(safe-area-inset-left));
 }

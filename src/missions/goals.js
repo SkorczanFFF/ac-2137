@@ -8,7 +8,7 @@ export const goals = {
     const convoy = vehicles.list.filter(vehicle => vehicle.convoy);
     const squad = counter('squad', objective.members.length);
     const cargo = counter('vehicles', convoy.length);
-    const route = counter('route', 100, 0);
+    const route = { ...counter('route', 100, 0), percent: true };
     return {
       status: [squad, cargo, route],
       update() {
@@ -30,7 +30,7 @@ export const goals = {
     const guards = people.list.filter(person => person.side === 'friendly');
     const passengers = people.list.filter(person => person.boards);
     const aboard = counter('aboard', goal.civilians, 0);
-    const hull = counter('ferry', 100);
+    const hull = { ...counter('ferry', 100), percent: true };
     const defenders = counter('defenders', guards.length);
     const departure = { ...counter('departure', ferry.departs), timed: true };
     let boarding = true;

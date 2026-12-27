@@ -3,6 +3,7 @@ import { t } from './core/i18n.js';
 import { settings } from './core/settings.js';
 import { blockPageZoom } from './core/zoom.js';
 import { hasMission } from './missions/index.js';
+import { fillScreen } from './ui/fullscreen.js';
 import { createLoader } from './ui/loader.js';
 import { openMenuScreen } from './ui/menu.js';
 import { missionId } from './ui/navigation.js';
@@ -25,6 +26,7 @@ const play = async () => {
   const game = await loadGame({ canvas: find('#view'), hud: find('#hud'), report: loader.show, missionId });
   on('finished', () => showResult(game.state));
   await loader.ready();
+  if (matchMedia('(pointer: coarse)').matches) fillScreen();
   game.start();
   bindPause(game);
 };

@@ -14,7 +14,14 @@
       { "name": "rear", "count": 4, "ahead": -40, "lateral": 4.5 }
     ]
   },
-  "radio": [{ "when": { "time": 0 }, "say": "radioStart" }, { "when": { "route": 2648 }, "say": "radioHalf" }],
+  "radio": [
+    { "when": { "time": 0 }, "say": "radioStart" },
+    { "when": { "route": 2358 }, "say": "radioAhead" },
+    { "when": { "route": 2514 }, "say": "radioAhead" },
+    { "when": { "route": 2648 }, "say": "radioHalf" },
+    { "when": { "route": 2674 }, "say": "radioAhead" },
+    { "when": { "route": 2857 }, "say": "radioAhead" }
+  ],
   "groups": [
     { "kind": "civilian", "count": 14, "at": [-211, -760], "radius": 40 },
     { "kind": "civilian", "count": 38, "at": [36, 48], "radius": 60 },
@@ -25,7 +32,7 @@
     { "kind": "hostile", "count": 12, "at": [-61, -240], "radius": 16, "when": { "route": 2708 } },
     { "kind": "hostile", "count": 10, "at": [-217, -215], "radius": 15, "when": { "route": 2740 } },
     { "kind": "hostile", "count": 14, "at": [37, -60], "radius": 16, "when": { "route": 2891 } },
-    { "kind": "hostile", "count": 10, "at": [-387, -480], "radius": 16, "when": { "route": 2843 } }
+    { "kind": "hostile", "count": 8, "at": [-90, 5], "radius": 16, "when": { "route": 2955 } }
   ],
   "vehicles": [
     { "kind": "truck", "offset": 10 },

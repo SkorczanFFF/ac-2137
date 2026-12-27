@@ -1,6 +1,6 @@
 import { BoxGeometry, CapsuleGeometry, Color, InstancedMesh, Matrix4, Vector3 } from 'three';
 import { guns } from '../config/guns.js';
-import { body, bodyHeat, bulletPush, corpseCooling, panicRadius, people as kinds } from '../config/people.js';
+import { body, bodyHeat, bullet, corpseCooling, fright, panicRadius, people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { readBody } from '../physics/physics.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
@@ -66,11 +66,11 @@ export const createPeople = (scene, { people: list, squads }, field) => {
       person.panic = between(tactics.shelterTime);
       return;
     }
-    if (person.side !== 'hostile' || distance > panicRadius * 0.5 || Math.random() > 0.3 + power) return;
-    person.panic = 1 + Math.random() * 2;
+    if (person.side !== 'hostile' || distance > fright.reach || Math.random() > fright.chance + power) return;
+    person.panic = between(fright.time);
     person.cover = null;
     person.scattered = true;
-    person.goal.copy(person.position).add(away.subVectors(person.position, origin).setY(0).setLength(22)).add(spot(10));
+    person.goal.copy(person.position).add(away.subVectors(person.position, origin).setY(0).setLength(fright.run)).add(spot(fright.spread));
   };
 
   return {
@@ -79,7 +79,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
       if (person.side === 'friendly' && !person.down && Math.random() < tactics.woundChance) {
         person.down = true;
         person.cover = null;
-      } else kill(person, origin, bulletPush);
+      } else kill(person, origin, bullet.push);
     },
     blast(origin, { blast, push }) {
       const killed = [];

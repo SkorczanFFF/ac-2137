@@ -23,8 +23,10 @@ export const people = {
 
 export const bodyHeat = 34;
 
-export const bulletPush = 3;
+export const bullet = { velocity: 420, size: [0.1, 4], push: 3, scatter: 2.5 };
 
 export const panicRadius = 70;
+
+export const fright = { reach: 35, chance: 0.3, time: [1, 3], run: 22, spread: 10 };
 
 export const corpseCooling = 90;

@@ -5,7 +5,7 @@ import { clock, rows, tally } from './format.js';
 import { missionId, openMenu, openMission, restart } from './navigation.js';
 import { openScreen } from './screen.js';
 
-export const showResult = ({ result: { won, reason }, status, time }) => {
+export const showResult = ({ result: { won, reason }, status, kills, time }) => {
   const record = won && saveWin(missionId, modeId, time);
   const next = won && nextMission(missionId);
   document.exitPointerLock?.();
@@ -16,6 +16,7 @@ export const showResult = ({ result: { won, reason }, status, time }) => {
     <dl>${rows([
       [t('time'), `${clock(time)}${record ? ` ${t('record')}` : ''}`],
       ...status.map(item => [t(item.key), tally(item)]),
+      [t('kills'), kills],
     ])}</dl>
     <nav>
       ${next ? `<button class="action main" data-action="next" data-first>${t('next')}: ${t(`mission.${next}.name`)}</button>` : ''}

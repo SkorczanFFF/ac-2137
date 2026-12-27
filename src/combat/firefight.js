@@ -1,11 +1,11 @@
 import { Vector3 } from 'three';
+import { bullet } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { emit } from '../core/events.js';
 import { isVisible } from '../render/visibility.js';
 import { flatDistance } from '../units/targets.js';
 
 const inCover = ({ cover, position, goal }) => Boolean(cover) && flatDistance(position, goal) < 2;
-const bullet = { velocity: 420, size: [0.1, 4] };
 
 const aimPoint = ({ position, heading, size, draft = 0 }) => {
   const along = size ? (Math.random() - 0.5) * (size.z - size.x) : 0;
@@ -21,10 +21,10 @@ export const createFirefight = (tracers, effects, hit) => (shooter, foe, arms, d
   const from = shooter.position.clone();
   const to = aimPoint(foe);
   from.y += arms.muzzle;
-  if (!lands) to.add(new Vector3().randomDirection().multiplyScalar(2.5));
+  if (!lands) to.add(new Vector3().randomDirection().multiplyScalar(bullet.scatter));
   emit('shot', { at: from, side: shooter.side });
   if (isVisible(from, 3)) effects.flash(from, 0, 0.32, 0.07);
-  tracers.add({ ...bullet, from, to, arrive: () => {
+  tracers.add({ velocity: bullet.velocity, size: bullet.size, from, to, arrive: () => {
     if (!foe.alive) return;
     if (lands) hit(foe, arms.damage, from);
     else if (!foe.vehicle) foe.suppression = Math.min(1, foe.suppression + tactics.suppression.shot);

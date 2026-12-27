@@ -1,7 +1,7 @@
 {
   "map": "port",
   "victims": 3,
-  "goal": { "type": "evacuation", "civilians": 30, "defenders": 5 },
+  "goal": { "type": "evacuation", "civilians": 25, "defenders": 5 },
   "objective": [0, 12],
   "radio": [
     { "when": { "time": 0 }, "say": "radioBoarding" },

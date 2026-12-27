@@ -13,6 +13,8 @@ import { createFirefight } from './firefight.js';
 import { createTracers } from './tracers.js';
 import { createWeapons } from './weapons.js';
 
+const impactShake = 0.4;
+
 export const createBattle = ({ state, scene, camera, library, map, terrain, obstacles, cover, physics }, mission) => {
   const effects = createEffects(scene);
   const tracers = createTracers(scene);
@@ -43,7 +45,10 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, obst
   const crowd = createPeople(scene, roster, field);
   field.units.push(...crowd.list, ...vehicles.list);
   const battle = { units: field.units, objective, isDue, squads: roster.squads, people: crowd, vehicles, ferry: field.ferry, playerKills: [] };
-  const weapons = createWeapons(state, camera, tracers, (from, to, gun) => battle.playerKills.push(...detonate(buildings.intercept(from, to), gun)));
+  const weapons = createWeapons(state, camera, tracers, (from, to, gun) => {
+    state.shake = Math.max(state.shake, gun.shake * impactShake);
+    battle.playerKills.push(...detonate(buildings.intercept(from, to), gun));
+  });
 
   return Object.assign(battle, {
     update(dt) {

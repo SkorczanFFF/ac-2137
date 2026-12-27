@@ -6,4 +6,6 @@ export const smokeAlbedo = 0.5;
 
 export const flight = { radius: 1200, altitude: 1000, speed: 90, reach: 600, slack: 160, drift: 75 };
 
-export const zoom = { min: 1.5, max: 16 };
+export const radar = 400;
+
+export const zoom = { min: 1.5, max: 16, touch: 0.6 };

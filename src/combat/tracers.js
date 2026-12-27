@@ -1,7 +1,7 @@
 import { AdditiveBlending, CapsuleGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import { lights } from '../config/scene.js';
 import { signal } from '../render/thermal.js';
-import { isVisible, showInstances } from '../render/visibility.js';
+import { isVisible, showInstances, visibleWidth } from '../render/visibility.js';
 
 const up = new Vector3(0, 1, 0);
 const position = new Vector3();
@@ -39,7 +39,8 @@ export const createTracers = scene => {
         position.lerpVectors(from, to, age / flight);
         if (count === capacity || !isVisible(position, length)) continue;
         quaternion.setFromUnitVectors(up, direction.subVectors(to, from).normalize());
-        mesh.setMatrixAt(count, matrix.compose(position, quaternion, scale.set(width, length, width)));
+        const thickness = visibleWidth(width);
+        mesh.setMatrixAt(count, matrix.compose(position, quaternion, scale.set(thickness, length, thickness)));
         count += 1;
       }
       showInstances(mesh, count);

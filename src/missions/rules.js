@@ -1,10 +1,12 @@
+import { guns } from '../config/guns.js';
 import { emit } from '../core/events.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
-import { isFoe } from '../units/targets.js';
+import { hullGap, isFoe } from '../units/targets.js';
 import { goals } from './goals.js';
 
 const surveyStep = 0.25;
+const praised = 4;
 
 export const createRules = (mission, battle) => {
   const { units, objective, isDue, playerKills } = battle;
@@ -17,10 +19,22 @@ export const createRules = (mission, battle) => {
   state.aim.copy(objective.center);
   state.center.copy(objective.center).setY(0);
 
-  const countVictims = () => {
-    const hit = playerKills.splice(0).filter(unit => unit.side !== 'hostile').length;
-    victims.value += hit;
-    if (hit) say('radioVictim', true);
+  const countKills = () => {
+    if (!playerKills.length) return;
+    const killed = playerKills.splice(0);
+    const innocent = killed.filter(unit => unit.side !== 'hostile').length;
+    const hostile = killed.length - innocent;
+    victims.value += innocent;
+    if (innocent) say('radioVictim', true);
+    if (!hostile) return;
+    state.kills += hostile;
+    state.confirmed = state.time;
+    if (hostile >= praised) say('radioGoodHit');
+  };
+
+  const isUnderFire = unit => {
+    const { blast, spread } = guns[state.gun];
+    return (unit.vehicle ? hullGap(unit, state.aim) : unit.position.distanceTo(state.aim)) < blast + spread;
   };
 
   const spotThreats = () => {
@@ -38,13 +52,14 @@ export const createRules = (mission, battle) => {
   return {
     update(dt) {
       if (state.result) return;
-      countVictims();
+      countKills();
       survey -= dt;
       if (survey > 0) return;
       survey = surveyStep;
       const due = messages.find(({ when }) => isDue(when));
       if (due && say(due.say)) messages.splice(messages.indexOf(due), 1);
       spotThreats();
+      state.danger = units.some(unit => unit.alive && unit.side !== 'hostile' && !unit.sheltered && isUnderFire(unit));
       goal.update();
       judge();
     },

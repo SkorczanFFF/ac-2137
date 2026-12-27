@@ -1,6 +1,7 @@
 import { MathUtils } from 'three';
 import { people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
+import { heightAt } from '../world/terrain.js';
 import { advance, headingTo, holdPosture } from './movement.js';
 import { findFoe, flatDistance, isAwake } from './targets.js';
 
@@ -13,9 +14,17 @@ const lookForFoe = (person, arms, field, dt) => {
 
 const paceFor = (person, { walk, run }, distance) => {
   const top = person.limping ? tactics.pace.limp : run;
+  if (person.towing) return tactics.pace.tow;
   if (person.task === 'march') return distance < 1 ? 0 : MathUtils.clamp(0.9 + distance * 0.4, 0, top);
   if (person.task === 'advance') return Math.min(top, tactics.pace.jog);
   return person.task === 'guard' ? walk : top;
+};
+
+const followHelper = ({ position, helper }) => {
+  const gap = flatDistance(position, helper.position);
+  if (gap < tactics.towLength || gap > tactics.aidReach * 1.5) return;
+  position.lerp(helper.position, 1 - tactics.towLength / gap);
+  position.y = heightAt(position.x, position.z);
 };
 
 export const soldier = (person, field, dt) => {
@@ -26,6 +35,7 @@ export const soldier = (person, field, dt) => {
   if (person.down) {
     holdPosture(person, 0, -1, dt);
     person.pace = 0;
+    if (person.helper?.towing) followHelper(person);
     return;
   }
 
@@ -40,6 +50,11 @@ export const soldier = (person, field, dt) => {
   if (isAwake(person)) lookForFoe(person, kind.arms, field, dt);
   else person.foe = null;
   const pinned = person.suppression > tactics.pinned;
+  person.reaction -= dt;
+  if (person.reaction > 0 && !pinned) {
+    advance(person, person.pace, person.heading, field, dt);
+    return;
+  }
   const travelling = !pinned && person.delay <= 0 && distance > (person.task === 'march' ? 1 : 1.3);
   if (travelling) {
     const weave = person.task === 'fight' ? Math.sin(person.phase * 0.3) * 0.25 : 0;

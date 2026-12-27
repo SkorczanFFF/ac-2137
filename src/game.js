@@ -1,8 +1,9 @@
 import { PerspectiveCamera, Timer, WebGLRenderer } from 'three';
 import { createSound } from './audio/sound.js';
 import { createBattle } from './combat/battle.js';
+import { startGun } from './config/guns.js';
 import { flight } from './config/scene.js';
-import { bindInput, lockPointer } from './core/input.js';
+import { bindInput, lockPointer, selectGun } from './core/input.js';
 import { state } from './core/state.js';
 import { loadMap } from './maps/index.js';
 import { loadMission } from './missions/index.js';
@@ -65,6 +66,7 @@ const createFrame = (game, hud) => {
 
 export const loadGame = async ({ canvas, hud, report, missionId }) => {
   const mission = await loadMission(missionId);
+  selectGun(startGun);
   const game = {
     state,
     mission,

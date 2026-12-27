@@ -88,7 +88,7 @@ export const createEffects = scene => {
       puffs.add({ position: new Vector3(at.x, at.y + height, at.z), from: size, to: size, heat: 1, light: lights.flash, life });
     },
     strobe(at, height, size) {
-      puffs.add({ position: new Vector3(at.x, at.y + height, at.z), from: size, to: size, heat: 0.16, light: lights.strobe, life: 0.14 });
+      puffs.add({ position: new Vector3(at.x, at.y + height, at.z), from: size, to: size, heat: 0.45, light: lights.strobe, life: 0.28 });
     },
     explode(at, radius) {
       const position = at.clone().setY(at.y + radius * 0.1);

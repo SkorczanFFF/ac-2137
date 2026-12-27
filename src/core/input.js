@@ -5,9 +5,11 @@ import { settings } from './settings.js';
 import { state } from './state.js';
 import { bindZoom } from './zoom.js';
 
+const closeUp = matchMedia('(pointer: coarse)').matches ? zoom.touch : 1;
+
 export const selectGun = id => {
   state.gun = id;
-  state.fov = guns[id].fov;
+  state.fov = guns[id].fov * closeUp;
 };
 export const togglePolarity = () => { state.whiteHot = !state.whiteHot; };
 export const switchSensor = () => { state.sensor = state.sensor === 'infrared' ? 'television' : 'infrared'; };

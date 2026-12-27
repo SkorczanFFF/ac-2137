@@ -7,6 +7,8 @@ const projection = new Matrix4();
 const sphere = new Sphere();
 const levels = [];
 const sectored = [];
+const thinnest = 1.3;
+let metersPerLine = 0;
 
 export const addLod = (mesh, near, far, detail) => levels.push({ mesh, near, far, detail });
 export const addSectors = (mesh, sectors) => sectored.push({ mesh, sectors });
@@ -17,6 +19,7 @@ export const moveInstance = ({ sector, slot }, matrix) => {
 export const forget = parent => {
   for (const items of [levels, sectored]) items.splice(0, items.length, ...items.filter(({ mesh }) => mesh.parent !== parent));
 };
+export const visibleWidth = width => Math.max(width, metersPerLine * thinnest);
 export const isVisible = (center, radius) => frustum.intersectsSphere(sphere.set(center, radius));
 
 export const showInstances = (mesh, count) => {
@@ -51,7 +54,7 @@ const refresh = ({ mesh, sectors }) => {
 export const updateVisibility = (camera, range) => {
   camera.updateMatrixWorld();
   frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  const metersPerLine = 2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * range / quality.lines;
+  metersPerLine = 2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * range / quality.lines;
   for (const { mesh, near, far, detail } of levels) mesh.geometry = detail / metersPerLine > lodPixels ? near : far;
   sectored.forEach(refresh);
 };

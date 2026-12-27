@@ -34,6 +34,7 @@ const takeCover = (person, field, threat, near) => {
 const fightFromCover = (members, field, threat) => {
   for (const member of members) {
     member.task = 'fight';
+    member.reaction = between(tactics.reaction);
     takeCover(member, field, threat, member.post?.position ?? member.position);
   }
 };
@@ -66,7 +67,8 @@ const alternateBounds = (squad, field, threat, dt) => {
 
 const releaseHelpers = squad => {
   for (const member of squad.members) {
-    if (member.task === 'aid' && !squad.members.some(patient => patient.alive && patient.down && patient.helper === member)) member.task = 'fight';
+    if (member.task !== 'aid' || squad.members.some(patient => patient.alive && patient.down && patient.helper === member)) continue;
+    Object.assign(member, { task: 'fight', towing: false });
   }
 };
 
@@ -76,7 +78,17 @@ const findHelper = (squad, patient) => {
   return nearestTo(patient.position, free);
 };
 
-const helpWounded = (squad, dt) => {
+const treat = (patient, field, threat, dt) => {
+  const { helper } = patient;
+  const reached = flatDistance(helper.position, patient.position) < tactics.aidReach;
+  if (reached) patient.shelter ??= (threat && field.cover.find(patient, threat, patient.position)?.position || patient.position).clone();
+  helper.task = 'aid';
+  helper.goal.copy(reached ? patient.shelter : patient.position);
+  helper.towing = reached && flatDistance(helper.position, patient.shelter) > tactics.aidReach;
+  if (reached && (!helper.towing || !helper.pace)) patient.care += dt;
+};
+
+const helpWounded = (squad, field, threat, dt) => {
   releaseHelpers(squad);
   const alone = !squad.contact && !able(squad).length;
   for (const patient of squad.members) {
@@ -86,13 +98,9 @@ const helpWounded = (squad, dt) => {
       patient.helper = findHelper(squad, patient);
       if (patient.helper) report(squad, 'radioWounded');
     }
-    if (patient.helper) {
-      patient.helper.task = 'aid';
-      patient.helper.goal.copy(patient.position);
-      if (flatDistance(patient.helper.position, patient.position) < 2) patient.care += dt;
-    }
+    if (patient.helper) treat(patient, field, threat, dt);
     if (patient.care < tactics.aidTime) continue;
-    Object.assign(patient, { down: false, limping: true, care: 0, task: 'fight', helper: null });
+    Object.assign(patient, { down: false, limping: true, care: 0, task: 'fight', helper: null, shelter: null });
     patient.goal.copy(patient.post?.position ?? patient.position);
   }
 };
@@ -190,13 +198,14 @@ const orders = {
     const foes = reactToContact(squad, field, dt);
     if (squad.contact && !before) report(squad, 'radioContact');
     if (!squad.contact && before) report(squad, 'radioMoving');
-    helpWounded(squad, dt);
+    helpWounded(squad, field, foes[0]?.position, dt);
     squad.speed = 0;
     const members = able(squad);
     if (!members.length) return;
     if (squad.contact) {
       if (!foes.length) return;
-      if (members.length >= foes.length * tactics.advantage && calmness(members) > tactics.steady) alternateBounds(squad, field, foes[0].position, dt);
+      const bold = members.length >= foes.length * tactics.superiority;
+      if (bold || members.length >= foes.length * tactics.advantage && calmness(members) > tactics.steady) alternateBounds(squad, field, foes[0].position, dt);
       else if (foes.length > members.length) report(squad, 'radioPinned');
       return;
     }
@@ -216,7 +225,7 @@ const orders = {
 
   guard(squad, field, dt) {
     const foes = reactToContact(squad, field, dt);
-    helpWounded(squad, dt);
+    helpWounded(squad, field, foes[0]?.position, dt);
     if (squad.inner && foes.length && isOverrun(squad, foes)) pullBack(squad, field, foes[0].position);
     if (squad.contact) return;
     if (squad.sector) {

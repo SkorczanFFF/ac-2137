@@ -3,10 +3,13 @@
 #hud button { background: #0009; border: 0; pointer-events: auto; }
 body:has(#screen:not([hidden])) #hud { visibility: hidden; }
 .reticle { left: 50%; top: 50%; width: 1px; height: 1px; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000); }
+#hud .reticle.hit { stroke: #fff; stroke-width: 3; }
+#hud .reticle.danger { stroke: var(--alert); stroke-width: 2.5; }
+#hud .bearing { fill: var(--alert); stroke: none; }
 .orbit { right: var(--right); top: var(--top); width: 96px; height: 96px; }
 .orbit .plane { fill: var(--ink); stroke: none; }
 .orbit .convoy { fill: var(--ink); stroke: none; }
-.orbit .threat { stroke: #ff5a3c; stroke-width: 2; }
+.orbit .threat { stroke: var(--alert); stroke-width: 2; }
 #hud .wind { position: absolute; right: var(--right); top: calc(var(--top) + 108px); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 #hud .wind[hidden] { display: none; }
 #hud .wind svg { position: static; width: 24px; height: 24px; }
@@ -21,10 +24,15 @@ body:has(#screen:not([hidden])) #hud { visibility: hidden; }
 #hud .guns button.on { color: var(--ink); border-color: var(--ink); }
 .guns b { float: right; font-weight: 400; }
 .guns i { display: block; height: 3px; margin-top: 6px; background: currentColor; }
-#hud .fire { display: none; position: absolute; right: calc(var(--right) + 152px); bottom: var(--bottom); width: 92px; height: 92px; border: 3px solid var(--ink); border-radius: 50%; background: #ffb34733; touch-action: none; }
+#hud .fire { display: none; position: absolute; right: var(--right); bottom: var(--bottom); width: 100px; height: 100px; border: 3px solid var(--ink); border-radius: 50%; background: #ffb34733; touch-action: none; }
 .tools { position: absolute; left: var(--left); bottom: var(--bottom); display: flex; gap: 8px; }
 .tools button { min-height: 44px; padding: 10px 12px; }
 .tools button.on { outline: 2px solid var(--ink); }
 @media (pointer: fine) { [data-key]::before { content: attr(data-key) " "; opacity: .7; } }
-@media (pointer: coarse) { #hud .fire { display: block; } }
+@media (pointer: coarse) {
+  #hud .fire { display: block; }
+  .guns { right: calc(var(--right) + 112px); grid-auto-flow: column; }
+  #hud .guns button { width: 84px; }
+  .tools { top: calc(var(--top) + 92px); bottom: auto; display: grid; grid-template-columns: auto auto; }
+}
 @media (max-height: 480px) { .radio { top: calc(var(--top) + 26px); bottom: auto; width: 40vw; font-size: 14px; } }
