@@ -35,4 +35,10 @@ body:has(#screen:not([hidden])) #hud { visibility: hidden; }
   #hud .guns button { width: 84px; }
   .tools { top: calc(var(--top) + 92px); bottom: auto; display: grid; grid-template-columns: auto auto; }
 }
-@media (max-height: 480px) { .radio { top: calc(var(--top) + 26px); bottom: auto; width: 40vw; font-size: 14px; } }
+@media (max-height: 480px) {
+  .title { display: none; }
+  .status { left: var(--left); transform: none; font-size: 12px; }
+  .data { margin-top: 24px; }
+  .orbit { top: calc(var(--top) + 24px); width: 80px; height: 80px; }
+  .radio { top: calc(var(--top) + 24px); bottom: auto; width: 40vw; font-size: 13px; }
+}

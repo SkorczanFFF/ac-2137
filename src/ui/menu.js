@@ -3,6 +3,7 @@ import { choices } from '../core/settings.js';
 import { missionIds } from '../missions/index.js';
 import { bestTime, isUnlocked } from '../missions/progress.js';
 import { clock, rows } from './format.js';
+import { needsInstall } from './fullscreen.js';
 import { openMission } from './navigation.js';
 import { openScreen } from './screen.js';
 import { openSettings } from './settings.js';
@@ -23,10 +24,10 @@ const card = (id, i) => `
 
 const draw = () => `
   <header>
-    <div><h1>AC-2137</h1><p>${t('tagline')}</p></div>
+    <div><h1>AC-2137</h1><p>${t(needsInstall ? 'install' : 'tagline')}</p></div>
     <button class="action" data-action="settings">${t('settings.title')}</button>
   </header>
-  <div class="cards">${missionIds.map(card).join('')}</div>
+  <div class="cards scroll">${missionIds.map(card).join('')}</div>
 `;
 
 export const openMenuScreen = () => openScreen('menu', draw, { play: openMission, settings: () => openSettings(openMenuScreen) });

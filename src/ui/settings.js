@@ -29,7 +29,7 @@ const slider = key => {
 export const openSettings = (back, playing = false) => {
   const draw = () => `
     <header><h2>${t('settings.title')}</h2><button class="action" data-action="back">${t('back')}</button></header>
-    <form>
+    <form class="scroll">
       <div>${choice('language')}${Object.keys(ranges).map(slider).join('')}</div>
       <div>${choice('mode')}${choice('quality')}${playing ? `<p>${t('settings.later')}</p>` : ''}</div>
     </form>

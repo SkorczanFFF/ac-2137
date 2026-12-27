@@ -7,12 +7,13 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>AC-2137</title>
 <style>
 body { background: #0b0b0a; }
-#loader { position: fixed; inset: 0; z-index: 1; display: grid; place-content: center; gap: 24px 48px; padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); overflow: auto; background: #0b0b0a; color: #ffb347; font: 14px/1.4 ui-monospace, Consolas, monospace; transition: opacity .5s, visibility .5s; }
+#loader { position: fixed; inset: 0; z-index: 1; display: grid; place-content: center; gap: 24px 48px; padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); overflow: hidden; background: #0b0b0a; color: #ffb347; font: 14px/1.4 ui-monospace, Consolas, monospace; transition: opacity .5s, visibility .5s; }
 #loader.done { opacity: 0; visibility: hidden; }
-#loader.briefed { grid-template-columns: 200px auto; place-content: safe center center; }
+#loader.briefed { grid-template: minmax(0, max-content) / 200px auto; }
 .boot { display: grid; align-content: start; justify-items: center; gap: 16px; text-align: center; }
 .boot h1 { font-size: 28px; font-weight: 400; letter-spacing: .3em; margin: 0 -.3em 0 0; }
 .boot p { margin: 0; min-height: 1.4em; }
@@ -25,6 +26,7 @@ body { background: #0b0b0a; }
 .boot .menu { min-height: 44px; color: #d6a05a; background: none; }
 #loader:not(.briefed) button { display: none !important; }
 @media (max-height: 480px) { #loader.briefed { gap: 24px; grid-template-columns: 176px auto; } .boot { gap: 8px; } .boot h1 { font-size: 22px; } .boot svg { width: 104px; } }
+@media (max-height: 340px) { .boot svg { width: 64px; } }
 @keyframes orbit { to { transform: rotate(-360deg); } }
 </style>
 <link rel="stylesheet" href="/src/ui/base.css">
@@ -42,7 +44,7 @@ body { background: #0b0b0a; }
 <button class="start" hidden></button>
 <button class="menu"></button>
 </section>
-<article class="briefing"></article>
+<article class="briefing scroll"></article>
 </div>
 <main id="screen" hidden></main>
 <p id="rotate"></p>

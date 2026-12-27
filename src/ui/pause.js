@@ -1,5 +1,6 @@
 import { on } from '../core/events.js';
 import { t } from '../core/i18n.js';
+import { fillScreen } from './fullscreen.js';
 import { missionId, openMenu, restart } from './navigation.js';
 import { closeScreen, openScreen } from './screen.js';
 import { openSettings } from './settings.js';
@@ -24,6 +25,7 @@ export const bindPause = game => {
   const resume = () => {
     paused = false;
     closeScreen();
+    fillScreen();
     game.resume();
   };
   const pause = () => {

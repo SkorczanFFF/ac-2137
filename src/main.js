@@ -3,7 +3,7 @@ import { t } from './core/i18n.js';
 import { settings } from './core/settings.js';
 import { blockPageZoom } from './core/zoom.js';
 import { hasMission } from './missions/index.js';
-import { fillScreen } from './ui/fullscreen.js';
+import { bindRotation, canFill, fillScreen } from './ui/fullscreen.js';
 import { createLoader } from './ui/loader.js';
 import { openMenuScreen } from './ui/menu.js';
 import { missionId } from './ui/navigation.js';
@@ -15,7 +15,7 @@ const loader = createLoader(find('#loader'));
 
 const applyLanguage = () => {
   document.documentElement.lang = settings.language;
-  find('#rotate').textContent = t('rotate');
+  find('#rotate').textContent = t(canFill ? 'rotateOrTap' : 'rotate');
 };
 
 const play = async () => {
@@ -26,7 +26,7 @@ const play = async () => {
   const game = await loadGame({ canvas: find('#view'), hud: find('#hud'), report: loader.show, missionId });
   on('finished', () => showResult(game.state));
   await loader.ready();
-  if (matchMedia('(pointer: coarse)').matches) fillScreen();
+  fillScreen();
   game.start();
   bindPause(game);
 };
@@ -34,6 +34,7 @@ const play = async () => {
 on('settings', applyLanguage);
 applyLanguage();
 blockPageZoom();
+bindRotation(find('#rotate'));
 
 if (hasMission(missionId)) {
   play().catch(error => {

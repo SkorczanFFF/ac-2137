@@ -1,4 +1,4 @@
-#screen { position: fixed; inset: 0; z-index: 2; display: grid; align-content: safe center; justify-content: center; gap: 20px; padding: var(--top) var(--right) var(--bottom) var(--left); overflow: auto; font-size: 14px; background: var(--night); }
+#screen { position: fixed; inset: 0; z-index: 2; display: grid; align-content: safe center; justify-content: center; gap: 20px; padding: var(--top) var(--right) var(--bottom) var(--left); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; font-size: 14px; background: var(--night); }
 #screen.pause, #screen.result { justify-items: center; gap: 14px; text-align: center; background: #0b0b0ae0; }
 #screen h1, #screen h2, .briefing h2 { font-size: 26px; font-weight: 400; line-height: 1.2; letter-spacing: .12em; }
 #screen header { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
@@ -9,7 +9,7 @@
 dl { display: grid; gap: 4px; }
 dl div { display: flex; justify-content: space-between; gap: 24px; }
 dt { color: var(--soft); }
-.menu, .settings { grid-template-columns: min(880px, 100%); }
+#screen:is(.menu, .settings) { grid-template: auto minmax(0, max-content) / min(880px, 100%); overflow: hidden; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
 .card { display: grid; align-content: start; gap: 6px; padding: 18px; text-align: left; background: none; border: 1px solid var(--dim); }
 .card:not(:disabled):hover { border-color: var(--ink); }
@@ -41,11 +41,14 @@ dt { color: var(--soft); }
 @media (max-height: 480px) {
   #screen { gap: 12px; font-size: 13px; }
   #screen h1, #screen h2, .briefing h2 { font-size: 20px; }
+  .cards { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
   .card { padding: 12px 14px; gap: 3px; }
   .settings form > div { gap: 10px; }
   .pause nav { grid-template-columns: 1fr 1fr; width: 380px; }
-  .briefing { gap: 6px; font-size: 12px; }
+  .result dl { grid-template-columns: 1fr 1fr; gap: 4px 32px; min-width: min(560px, 100%); }
+  .briefing { gap: 6px; font-size: 13px; }
+  .briefing dt { flex-basis: 96px; }
   .briefing h3 { margin-top: 2px; }
   .briefing dl { gap: 1px; }
 }
-@media (max-width: 600px) { .result nav { grid-auto-flow: row; } }
+@media (max-width: 600px) { #screen h1 { white-space: nowrap; } #screen header { gap: 16px; } #screen header .action { min-width: 0; } .result nav { grid-auto-flow: row; } }
