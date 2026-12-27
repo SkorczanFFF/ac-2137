@@ -2,12 +2,14 @@ import { Color, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from 't
 import { tactics } from '../config/tactics.js';
 import { vehicles as kinds, wreck } from '../config/vehicles.js';
 import { emit } from '../core/events.js';
+import { groupBy } from '../core/group.js';
 import { say } from '../core/radio.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { modelMaterial } from '../world/library.js';
 import { grounded, heightAt, normalAt } from '../world/terrain.js';
 import { between, findFoe, flatDistance, isAwake, isBlocked, turnTo } from './targets.js';
 
+const paint = modelMaterial.clone();
 const up = new Vector3(0, 1, 0);
 const one = new Vector3(1, 1, 1);
 const path = new Vector3();
@@ -39,9 +41,9 @@ export const createVehicles = (scene, library, mission, field) => {
     return commission(spec, route.at(along, tactics.convoy.lane), along);
   });
   const extents = Object.fromEntries(list.map(({ model }) => [model, library[model].near.boundingBox.getSize(new Vector3())]));
-  const fleets = [...Map.groupBy(list, vehicle => vehicle.model)].map(([model, members]) => {
+  const fleets = [...groupBy(list, vehicle => vehicle.model)].map(([model, members]) => {
     const { near, far, detail } = library[model];
-    const mesh = new InstancedMesh(far, modelMaterial, members.length);
+    const mesh = new InstancedMesh(far, paint, members.length);
     mesh.setColorAt(0, color.setScalar(1));
     mesh.frustumCulled = false;
     scene.add(mesh);

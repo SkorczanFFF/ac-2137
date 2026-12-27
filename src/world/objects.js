@@ -1,6 +1,7 @@
 import { DynamicDrawUsage, InstancedMesh, Object3D, Sphere } from 'three';
 import { models } from '../config/assets.js';
 import { buildings } from '../config/destruction.js';
+import { groupBy } from '../core/group.js';
 import { quality } from '../core/profile.js';
 import { createRandom } from '../core/random.js';
 import { addLod, addSectors } from '../render/visibility.js';
@@ -12,7 +13,7 @@ const sectorSize = 140;
 const holder = new Object3D();
 
 const toSectors = (placements, reach) => {
-  const groups = Map.groupBy(placements, ({ x, z }) => Math.floor(x / sectorSize) + ':' + Math.floor(z / sectorSize));
+  const groups = groupBy(placements, ({ x, z }) => Math.floor(x / sectorSize) + ':' + Math.floor(z / sectorSize));
   return [...groups.values()].map(group => {
     const sector = { matrices: new Float32Array(group.length * 16), visible: false, moved: false };
     const points = group.map((placement, i) => {
@@ -64,7 +65,7 @@ const scatter = (layer, terrain, obstacles, random) => areas(layer, terrain, ran
     const { x, z } = pick();
     if (wild && forestAt(x, z) < random() * 0.9 - 0.15) continue;
     if (roadGap(x, z) < layer.clear || isWater(x, z)) continue;
-    if (obstacles.some(obstacle => Math.hypot(x - obstacle.x, z - obstacle.z) < obstacle.radius + 5)) continue;
+    if (obstacles.some(obstacle => (x - obstacle.x) ** 2 + (z - obstacle.z) ** 2 < (obstacle.radius + 5) ** 2)) continue;
     placements.push({ x, z, turn: random() * 6.28, scale: 0.55 + random() ** 2 * 0.95 });
   }
   return placements;
@@ -76,7 +77,7 @@ export const createObjects = (scene, library, terrain, { seed, objects, vegetati
     const box = library[object.model].near.boundingBox;
     return { ...object, box, radius: Math.max(box.max.x, box.max.z), health: buildings[object.model]?.health ?? Infinity, alive: true };
   });
-  for (const [model, placements] of Map.groupBy(obstacles, object => object.model)) place(scene, library[model], placements);
+  for (const [model, placements] of groupBy(obstacles, object => object.model)) place(scene, library[model], placements);
   const covers = [...obstacles];
   for (const layer of vegetation) {
     const { model } = layer;

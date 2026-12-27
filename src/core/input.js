@@ -14,6 +14,7 @@ const zoomBy = factor => { state.fov = MathUtils.clamp(state.fov * factor, zoom.
 
 export const bindTrigger = button => {
   button.addEventListener('pointerdown', () => { state.firing = true; });
+  for (const end of ['pointerup', 'pointercancel']) button.addEventListener(end, () => { state.firing = false; });
 };
 
 export const lockPointer = canvas => {
@@ -54,11 +55,16 @@ export const bindInput = canvas => {
     if (before) zoomBy(before / spread());
   });
 
-  const release = event => {
-    if (!touches.delete(event.pointerId)) state.firing = false;
+  const release = ({ pointerId, pointerType }) => {
+    touches.delete(pointerId);
+    if (pointerType === 'mouse') state.firing = false;
   };
   addEventListener('pointerup', release);
   addEventListener('pointercancel', release);
+  addEventListener('blur', () => {
+    touches.clear();
+    state.firing = false;
+  });
   canvas.addEventListener('wheel', event => zoomBy(Math.exp(event.deltaY * 0.001)), { passive: true });
   addEventListener('keydown', event => {
     const gun = Object.keys(guns)[Number(event.key) - 1];

@@ -18,6 +18,8 @@ import { loadLibrary } from './world/library.js';
 import { createObjects } from './world/objects.js';
 import { buildTerrain } from './world/terrain.js';
 
+const sharpest = 1440;
+
 const loadOrder = [
   ['loadTerrain', game => {
     game.scene = createScene(game.map.climate);
@@ -37,7 +39,7 @@ const loadOrder = [
   }],
   ['loadSensor', async game => {
     game.thermal = createThermal(game.renderer, game.map.climate);
-    await game.renderer.compileAsync(game.scene, game.camera);
+    await game.thermal.compile(game.scene, game.camera);
   }],
 ];
 
@@ -49,12 +51,10 @@ const simulate = ({ camera, ground, battle, rules }, dt) => {
   rules.update(dt);
 };
 
-const createLoop = (game, hud) => {
-  const timer = new Timer();
+const createFrame = (game, hud) => {
   const updateHud = createHud(hud);
-  return now => {
-    timer.update(now);
-    simulate(game, Math.min(timer.getDelta(), 0.05));
+  return dt => {
+    simulate(game, dt);
     updateVisibility(game.camera, state.plane.distanceTo(state.aim));
     game.battle.draw();
     game.thermal.render(game.scene, game.camera, state);
@@ -77,8 +77,9 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
   }
 
   const resize = () => {
+    state.height = innerHeight;
     game.camera.aspect = innerWidth / innerHeight;
-    game.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    game.renderer.setPixelRatio(Math.min(devicePixelRatio, 2, sharpest / innerHeight));
     game.renderer.setSize(innerWidth, innerHeight, false);
     game.thermal.resize(game.camera.aspect);
   };
@@ -87,13 +88,14 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
   if (import.meta.env.DEV) window.game = Object.assign(game, { simulate: dt => simulate(game, dt) });
 
   const sound = await createSound(state);
-  let loop;
+  const timer = new Timer();
+  const frame = createFrame(game, hud);
+  frame(0);
 
   return {
     state,
     start() {
       bindInput(canvas);
-      loop = createLoop(game, hud);
       this.resume();
     },
     pause() {
@@ -103,7 +105,10 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
     },
     resume() {
       lockPointer(canvas);
-      game.renderer.setAnimationLoop(loop);
+      game.renderer.setAnimationLoop(now => {
+        timer.update(now);
+        frame(Math.min(timer.getDelta(), 0.05));
+      });
       sound.resume();
     },
   };

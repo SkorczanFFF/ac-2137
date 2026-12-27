@@ -15,6 +15,7 @@ export const state = {
   firing: false,
   shake: 0,
   area: 0,
+  height: 1,
   track: null,
   objective: null,
   threats: [],

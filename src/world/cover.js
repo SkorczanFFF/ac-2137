@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
+import { groupBy } from '../core/group.js';
 import { heightAt } from './terrain.js';
 
 const cellSize = 16;
@@ -15,7 +16,7 @@ const standBehind = ({ x, z, radius }, dx, dz, position) => {
 };
 
 export const createCover = covers => {
-  const grid = Map.groupBy(covers, ({ x, z }) => cellKey(cellOf(x), cellOf(z)));
+  const grid = groupBy(covers, ({ x, z }) => cellKey(cellOf(x), cellOf(z)));
 
   const nearby = function* ({ x, z }, reach) {
     for (let column = cellOf(x - reach); column <= cellOf(x + reach); column++) {

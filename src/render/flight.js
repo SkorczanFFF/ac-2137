@@ -10,7 +10,7 @@ const moveAim = (state, dt) => {
   const range = forward.length();
   const steepness = Math.abs(forward.y) / range;
   forward.setY(0).normalize();
-  const metersPerPixel = 2 * Math.tan(MathUtils.degToRad(state.fov / 2)) * range / innerHeight;
+  const metersPerPixel = 2 * Math.tan(MathUtils.degToRad(state.fov / 2)) * range / state.height;
   if (state.look.x || state.look.y) state.track = null;
   if (state.track) state.aim.lerp(state.track.center, 1 - Math.exp(-5 * dt));
   const right = state.look.x * metersPerPixel;
