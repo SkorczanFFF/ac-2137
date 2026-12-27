@@ -41,11 +41,11 @@ Przydatne adresy:
 | Celowanie | ruch myszy | jeden palec |
 | Strzał | lewy przycisk, można przytrzymać | OGIEŃ |
 | Zoom | rolka albo szczypanie na touchpadzie | dwa palce |
-| Działo 25, 40, 105 mm | 1, 2, 3 | przyciski po prawej |
-| Kamera | C | przycisk po lewej |
-| Białe albo czarne ciepłe | T | przycisk po lewej |
-| Śledzenie swoich | F | przycisk po lewej |
-| Pauza | P albo Esc | przycisk po lewej |
+| Działo 25, 40, 105 mm | 1, 2, 3 | kółka wokół przycisku OGIEŃ |
+| Kamera | C | ikona na dole po lewej |
+| Białe albo czarne ciepłe | T | ikona na dole po lewej |
+| Śledzenie swoich | F | ikona na dole po lewej |
+| Pauza | P albo Esc | ikona u góry po lewej |
 
 ## Stack
 

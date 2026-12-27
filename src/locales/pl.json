@@ -98,7 +98,7 @@
       ["Jeden palec", "celowanie"],
       ["Dwa palce", "przybliżenie"],
       ["OGIEŃ", "strzał, można przytrzymać"],
-      ["Przyciski", "działa obok przycisku OGIEŃ, kamera, kolory, śledzenie i pauza po lewej u góry"]
+      ["Przyciski", "działa wokół przycisku OGIEŃ; na dole po lewej kamera, śledzenie swoich i kolory; pauza u góry"]
     ]
   },
   "settings": {

@@ -98,7 +98,7 @@
       ["One finger", "aim"],
       ["Two fingers", "zoom"],
       ["FIRE", "shoot, can be held"],
-      ["Buttons", "guns next to FIRE; camera, colours, tracking and pause at the top left"]
+      ["Buttons", "guns around FIRE; camera, friendly tracking and colours at the bottom left; pause at the top"]
     ]
   },
   "settings": {
