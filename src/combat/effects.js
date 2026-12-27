@@ -1,4 +1,5 @@
 import { AdditiveBlending, BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
+import { lights } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { showInstances } from '../render/visibility.js';
 import { heightAt, normalAt } from '../world/terrain.js';
@@ -28,7 +29,7 @@ const softMaterial = () => {
 
 const createPool = (scene, geometry, material, size) => {
   const mesh = new InstancedMesh(geometry, material, size);
-  const items = Array.from({ length: size }, () => ({ age: 1, life: 0, position: new Vector3(), velocity: new Vector3(), quaternion: new Quaternion(), from: 0, to: 0, heat: 0, drag: 0, fall: 0 }));
+  const items = Array.from({ length: size }, () => ({ age: 1, life: 0, position: new Vector3(), velocity: new Vector3(), quaternion: new Quaternion(), from: 0, to: 0, heat: 0, light: 0, smoke: 0, drag: 0, fall: 0 }));
   let next = 0;
   mesh.frustumCulled = false;
   mesh.setColorAt(0, color.setScalar(0));
@@ -39,7 +40,7 @@ const createPool = (scene, geometry, material, size) => {
       next = (next + 1) % size;
       item.velocity.set(0, 0, 0);
       item.quaternion.identity();
-      for (const [key, value] of Object.entries({ drag: 0, fall: 0, age: 0, ...values })) value.isVector3 || value.isQuaternion ? item[key].copy(value) : item[key] = value;
+      for (const [key, value] of Object.entries({ heat: 0, light: 0, smoke: 0, drag: 0, fall: 0, age: 0, ...values })) value.isVector3 || value.isQuaternion ? item[key].copy(value) : item[key] = value;
     },
     update(dt) {
       for (const item of items) {
@@ -60,7 +61,8 @@ const createPool = (scene, geometry, material, size) => {
         holder.scale.setScalar(item.from + (item.to - item.from) * Math.sqrt(k));
         holder.updateMatrix();
         mesh.setMatrixAt(count, holder.matrix);
-        mesh.setColorAt(count, color.setScalar(item.heat * (1 - k) ** 2));
+        const fade = (1 - k) ** 2;
+        mesh.setColorAt(count, color.setRGB(item.heat * fade, item.light * fade, item.smoke * (1 - k)));
         count += 1;
       }
       showInstances(mesh, count);
@@ -83,37 +85,48 @@ export const createEffects = scene => {
 
   return {
     flash(at, height, size, life) {
-      puffs.add({ position: new Vector3(at.x, at.y + height, at.z), from: size, to: size, heat: 1, life });
+      puffs.add({ position: new Vector3(at.x, at.y + height, at.z), from: size, to: size, heat: 1, light: lights.flash, life });
+    },
+    strobe(at, height, size) {
+      puffs.add({ position: new Vector3(at.x, at.y + height, at.z), from: size, to: size, heat: 0.16, light: lights.strobe, life: 0.14 });
     },
     explode(at, radius) {
       const position = at.clone().setY(at.y + radius * 0.1);
-      puffs.add({ position, from: radius * 0.3, to: radius * 0.75, heat: 1.4, life: 0.16 + radius * 0.012 });
+      puffs.add({ position, from: radius * 0.3, to: radius * 0.75, heat: 1.4, light: lights.flash, life: 0.16 + radius * 0.012 });
       for (let i = 0; i < 3 + radius; i++) {
         const velocity = new Vector3(random(), Math.random() * 0.7, random()).multiplyScalar(radius * 3);
-        smoke.add({ position, velocity, drag: 3, from: radius * 0.15, to: radius * 0.6, heat: 0.4, life: 0.7 + Math.random() * radius * 0.12 });
+        smoke.add({ position, velocity, drag: 3, from: radius * 0.15, to: radius * 0.6, heat: 0.4, smoke: 1.2, life: 0.7 + Math.random() * radius * 0.12 });
       }
       for (let i = 0; i < 3 + radius * 1.5; i++) {
         const velocity = new Vector3(random(), 0.25 + Math.random() * 0.7, random()).multiplyScalar(10 + radius * 3.2);
-        puffs.add({ position, velocity, fall: 12, drag: 0.5, from: 0.12 + radius * 0.02, to: 0.05, heat: 1, life: 0.6 + Math.random() * (0.6 + radius * 0.08) });
+        puffs.add({ position, velocity, fall: 12, drag: 0.5, from: 0.12 + radius * 0.02, to: 0.05, heat: 1, light: lights.spark, life: 0.6 + Math.random() * (0.6 + radius * 0.08) });
       }
       const quaternion = new Quaternion().setFromUnitVectors(up, normalAt(at.x, at.z));
-      scars.add({ position: new Vector3(at.x, heightAt(at.x, at.z) + 0.15, at.z), quaternion, from: radius * 0.28, to: radius * 0.34, heat: 0.26, life: 10 + radius * 2 });
+      const ground = new Vector3(at.x, heightAt(at.x, at.z) + 0.15, at.z);
+      if (radius > 5) {
+        scars.add({ position: ground.clone().setY(ground.y + radius * 0.06), quaternion, from: radius * 1.3, to: radius * 1.8, light: 1.8, life: 0.6 });
+        for (let i = 0; i < 2 + radius / 4; i++) {
+          const velocity = new Vector3(random() * 2, 0.5 + Math.random(), random() * 2).multiplyScalar(radius * 0.4);
+          smoke.add({ position, velocity, drag: 0.9, from: radius * 0.4, to: radius * 1.1, smoke: 2, life: 4 + Math.random() * radius * 0.4 });
+        }
+      }
+      scars.add({ position: ground, quaternion, from: radius * 0.28, to: radius * 0.34, heat: 0.26, life: 10 + radius * 2 });
     },
     dust(at, radius) {
       for (let i = 0; i < 6 + radius; i++) {
         const angle = Math.random() * Math.PI * 2;
         const position = new Vector3(at.x + Math.cos(angle) * radius * 0.4, at.y + Math.random() * radius * 0.4, at.z + Math.sin(angle) * radius * 0.4);
         const velocity = new Vector3(Math.cos(angle) * radius * 0.5, 0.6 + Math.random() * 1.6, Math.sin(angle) * radius * 0.5);
-        smoke.add({ position, velocity, drag: 0.9, from: radius * 0.3, to: radius * 0.9, heat: 0.22, life: 2.5 + Math.random() * 3 });
+        smoke.add({ position, velocity, drag: 0.9, from: radius * 0.3, to: radius * 0.9, heat: 0.22, smoke: 1, life: 2.5 + Math.random() * 3 });
       }
     },
     burn(at) {
       const position = new Vector3(at.x + random() * 2, at.y + 1.2, at.z + random() * 2);
-      smoke.add({ position, velocity: new Vector3(random() * 1.5, 4 + Math.random() * 3, random() * 1.5), drag: 0.6, from: 1.1, to: 3.2, heat: 0.45, life: 1.1 + Math.random() * 0.9 });
+      smoke.add({ position, velocity: new Vector3(random() * 1.5, 4 + Math.random() * 3, random() * 1.5), drag: 0.6, from: 1.1, to: 3.2, heat: 0.45, light: lights.fire, smoke: 0.4, life: 1.1 + Math.random() * 0.9 });
     },
     wake(at, width) {
       const position = new Vector3(at.x, 0.2, at.z);
-      smoke.add({ position, velocity: new Vector3(random(), 0, random()), drag: 1, from: width * 0.35, to: width * 1.3, heat: 0.025, life: 4 });
+      smoke.add({ position, velocity: new Vector3(random(), 0, random()), drag: 1, from: width * 0.35, to: width * 1.3, heat: 0.025, light: 0.2, life: 4 });
     },
     update(dt) {
       puffs.update(dt);

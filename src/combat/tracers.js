@@ -1,4 +1,6 @@
 import { AdditiveBlending, CapsuleGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
+import { lights } from '../config/scene.js';
+import { signal } from '../render/thermal.js';
 import { isVisible, showInstances } from '../render/visibility.js';
 
 const up = new Vector3(0, 1, 0);
@@ -13,7 +15,7 @@ export const createTracers = scene => {
   const flying = new Set();
   const mesh = new InstancedMesh(
     new CapsuleGeometry(0.5, 1, 1, 6).scale(1, 0.5, 1),
-    new MeshBasicMaterial({ color: 0xffffff, blending: AdditiveBlending, transparent: true, depthWrite: false }),
+    new MeshBasicMaterial({ color: signal(1, lights.tracer), blending: AdditiveBlending, transparent: true, depthWrite: false }),
     capacity,
   );
   mesh.frustumCulled = false;

@@ -53,6 +53,9 @@
   "radioFallback": "We cannot hold this position! Falling back to the ferry!",
   "radioFerry": "The ferry is badly hit! Take out whoever is shooting at it!",
   "radioCastOff": "The ferry is casting off! Cover it until it clears the harbour!",
+  "infrared": "INFRARED",
+  "television": "NIGHT TV",
+  "wind": "WIND",
   "next": "NEXT",
   "menu": "MENU",
   "pause": "PAUSE",
@@ -81,6 +84,7 @@
       ["Left button", "fire, can be held"],
       ["Wheel", "zoom"],
       ["1 2 3", "choose a gun"],
+      ["C", "camera: infrared or night TV"],
       ["T, F", "thermal colours, track friendlies"],
       ["P, Esc", "pause"]
     ],
@@ -88,7 +92,7 @@
       ["One finger", "aim"],
       ["Two fingers", "zoom"],
       ["FIRE", "shoot, can be held"],
-      ["Buttons", "guns on the right; colours, tracking and pause on the left"]
+      ["Buttons", "guns on the right; camera, colours, tracking and pause on the left"]
     ]
   },
   "settings": {

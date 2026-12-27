@@ -14,4 +14,4 @@ export const vehicles = {
 };
 
 export const vehicleCharge = { blast: 8, push: 6, damage: 45 };
-export const wreck = { glow: 2.4, cooling: 35, burning: 40, sinking: { delay: 7, speed: 0.3, lean: 0.8 } };
+export const wreck = { glow: 2.4, cooling: 35, burning: 40, albedo: 0.3, sinking: { delay: 7, speed: 0.3, lean: 0.8 } };

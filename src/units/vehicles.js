@@ -4,6 +4,7 @@ import { vehicles as kinds, wreck } from '../config/vehicles.js';
 import { emit } from '../core/events.js';
 import { groupBy } from '../core/group.js';
 import { say } from '../core/radio.js';
+import { signal } from '../render/thermal.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { modelMaterial } from '../world/library.js';
 import { grounded, heightAt, isWater, normalAt } from '../world/terrain.js';
@@ -18,6 +19,7 @@ const one = new Vector3(1, 1, 1);
 const path = new Vector3();
 const turn = new Quaternion();
 const matrix = new Matrix4();
+const intact = new Color(1, 1, 1);
 const color = new Color();
 
 const stand = vehicle => {
@@ -50,7 +52,7 @@ export const createVehicles = (scene, library, mission, field) => {
   const fleets = [...groupBy(list, vehicle => vehicle.model)].map(([model, members]) => {
     const { near, far, detail } = library[model];
     const mesh = new InstancedMesh(far, paint, members.length);
-    mesh.setColorAt(0, color.setScalar(1));
+    mesh.setColorAt(0, intact);
     mesh.frustumCulled = false;
     scene.add(mesh);
     addLod(mesh, near, far, detail);
@@ -133,7 +135,7 @@ export const createVehicles = (scene, library, mission, field) => {
     vehicle.blink += dt;
     if (!vehicle.strobe || vehicle.blink < vehicle.strobe) return;
     vehicle.blink = 0;
-    effects.flash(vehicle.position, vehicle.lamp ?? vehicle.size.y + 0.6, 0.8, 0.14);
+    effects.strobe(vehicle.position, vehicle.lamp ?? vehicle.size.y + 0.6, 0.8);
   };
 
   const trail = (boat, dt) => {
@@ -198,7 +200,7 @@ export const createVehicles = (scene, library, mission, field) => {
         for (const vehicle of members) {
           if (isSunk(vehicle) || !isVisible(vehicle.position, vehicle.size.z)) continue;
           mesh.setMatrixAt(count, matrix.compose(vehicle.position, vehicle.quaternion, one));
-          mesh.setColorAt(count, color.setScalar(vehicle.alive ? 1 : 1 + wreck.glow * Math.exp(-vehicle.deadFor / wreck.cooling)));
+          mesh.setColorAt(count, vehicle.alive ? intact : signal(1 + wreck.glow * Math.exp(-vehicle.deadFor / wreck.cooling), wreck.albedo, color));
           count += 1;
         }
         showInstances(mesh, count);

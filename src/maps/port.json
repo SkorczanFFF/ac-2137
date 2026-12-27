@@ -3,7 +3,16 @@
   "seed": 7,
   "area": 1000,
   "relief": 0.8,
-  "climate": { "ground": 18, "road": 22.5, "water": 14, "contrast": 0.7, "shade": 1.6, "window": [10, 33] },
+  "climate": {
+    "ground": 18,
+    "road": 22.5,
+    "water": 14,
+    "contrast": 0.7,
+    "shade": 1.6,
+    "window": [10, 33],
+    "albedo": { "land": 0.22, "road": 0.33, "water": 0.06 },
+    "light": { "moon": 0.8, "from": [0.55, 0.6, 0.55], "sky": 0.24, "window": [0.01, 0.62] }
+  },
   "roads": {
     "north": {
       "width": 8,

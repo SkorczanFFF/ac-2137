@@ -23,17 +23,18 @@ const tileGeometry = ({ attributes, index }, cells, row, column) => {
   return tile;
 };
 
-const createLand = ({ heights, cells, size }, { ground, contrast }) => {
+const createLand = ({ heights, cells, size }, { ground, contrast, albedo }) => {
   const geometry = new PlaneGeometry(size, size, cells, cells).rotateX(-Math.PI / 2);
   heights.forEach((height, i) => geometry.attributes.position.setY(i, height));
   geometry.computeVertexNormals();
   const material = surfaceMaterial({
     celsius: `${ground.toFixed(1)} + ${contrast.toFixed(2)} * (grain(at / 190.0) * 3.5 + grain(at.yx / 61.0 + 7.0) * 4.0 + grain(at / 17.0) * 3.0 + fine)`,
+    albedo: `${albedo.land.toFixed(3)} * (1.0 + grain(at / 17.0) * 0.6 - grain(at.yx / 61.0 + 7.0) * 0.8 + fine * 0.12)`,
   });
   return Array.from({ length: tiles * tiles }, (_, i) => new Mesh(tileGeometry(geometry, cells, Math.floor(i / tiles), i % tiles), material));
 };
 
-const createRoad = ({ samples, length, at }, width, { road, contrast }) => {
+const createRoad = ({ samples, length, at }, width, { road, contrast, albedo }) => {
   const edge = width / 2 + 1;
   const positions = [];
   const sides = [];
@@ -60,15 +61,17 @@ const createRoad = ({ samples, length, at }, width, { road, contrast }) => {
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
     celsius: `${road.toFixed(1)} + ${contrast.toFixed(2)} * (fine * 0.5 + 1.6 * smoothstep(0.7, 0.2, abs(abs(side) - 1.4)))`,
+    albedo: `${albedo.road.toFixed(3)} * (1.0 + fine * 0.05 - 0.3 * smoothstep(0.7, 0.2, abs(abs(side) - 1.4)))`,
     alpha: `smoothstep(${edge.toFixed(2)}, ${(edge - 2).toFixed(2)}, abs(side) + grain(at / 5.0))`,
   }));
 };
 
-const createSea = (size, { water, contrast }, clock) => {
+const createSea = (size, { water, contrast, albedo }, clock) => {
   const geometry = new PlaneGeometry(size + seaMargin, size + seaMargin).rotateX(-Math.PI / 2);
   return new Mesh(geometry, surfaceMaterial({
     uniforms: { time: clock },
     celsius: `${water.toFixed(1)} + ${contrast.toFixed(2)} * (grain(at / 90.0 + time * 0.02) * 1.6 + grain(at / vec2(9.0, 4.0) + time * vec2(0.25, 0.4)) * 1.2 + grain(at / vec2(3.0, 5.0) - time * 0.5) * 0.7)`,
+    albedo: `${albedo.water.toFixed(3)} * (1.0 + grain(at / 60.0) * 0.8 + grain(at / vec2(5.0, 2.0) + time * vec2(0.3, 0.5)) * 1.2 + 2.2 * smoothstep(0.32, 0.46, grain(at / vec2(4.0, 1.5) + time * vec2(0.2, 0.35))))`,
   }));
 };
 

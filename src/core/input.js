@@ -9,6 +9,7 @@ export const selectGun = id => {
   state.fov = guns[id].fov;
 };
 export const togglePolarity = () => { state.whiteHot = !state.whiteHot; };
+export const switchSensor = () => { state.sensor = state.sensor === 'infrared' ? 'television' : 'infrared'; };
 export const followSquad = () => { state.track = state.objective; };
 const zoomBy = factor => { state.fov = MathUtils.clamp(state.fov * factor, zoom.min, zoom.max); };
 
@@ -70,6 +71,7 @@ export const bindInput = canvas => {
     const gun = Object.keys(guns)[Number(event.key) - 1];
     if (gun) selectGun(gun);
     if (event.code === 'KeyT') togglePolarity();
+    if (event.code === 'KeyC') switchSensor();
     if (event.code === 'KeyF') followSquad();
   });
 };

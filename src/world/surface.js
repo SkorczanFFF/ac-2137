@@ -1,7 +1,7 @@
-import { heat, heatMaterial } from '../render/thermal.js';
+import { hashShader } from '../render/hash.js';
+import { heat, sensorMaterial } from '../render/thermal.js';
 
-const noise = `
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+const noise = `${hashShader}
   float grain(vec2 p) {
     vec2 i = floor(p);
     vec2 f = smoothstep(0.0, 1.0, fract(p));
@@ -9,8 +9,8 @@ const noise = `
   }
 `;
 
-export const surfaceMaterial = ({ celsius, alpha, across, uniforms = {}, ...options }) => {
-  const material = heatMaterial(0, { color: 0xffffff, ...options });
+export const surfaceMaterial = ({ celsius, albedo, alpha, across, uniforms = {}, ...options }) => {
+  const material = sensorMaterial(options);
   const varyings = `varying vec2 at;${across ? 'varying float side;' : ''}`;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
@@ -21,9 +21,9 @@ export const surfaceMaterial = ({ celsius, alpha, across, uniforms = {}, ...opti
       .replace('#include <common>', `#include <common>\n${varyings}${Object.keys(uniforms).map(name => `uniform float ${name};`).join('')}${noise}`)
       .replace('#include <color_fragment>', `
         float fine = grain(at * 0.7) * 2.0 + grain(at * 2.3) * 1.5;
-        diffuseColor.rgb = vec3(${heat(0).toFixed(5)} + ${(heat(1) - heat(0)).toFixed(6)} * (${celsius}));
+        diffuseColor.rgb = vec3(${heat(0).toFixed(5)} + ${(heat(1) - heat(0)).toFixed(6)} * (${celsius}), ${albedo}, 0.0);
         ${alpha ? `diffuseColor.a = ${alpha};` : ''}`);
   };
-  material.customProgramCacheKey = () => celsius + alpha;
+  material.customProgramCacheKey = () => celsius + albedo + alpha;
   return material;
 };

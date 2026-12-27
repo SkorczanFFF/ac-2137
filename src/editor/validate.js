@@ -8,7 +8,7 @@ import { createPath } from '../world/paths.js';
 import { depthInside } from '../world/polygon.js';
 
 export const limits = {
-  size: [1000, 8000], seed: [0, 9999], area: [200, 4000], relief: [0, 3], celsius: [-60, 120], shade: [0, 10],
+  size: [1000, 8000], seed: [0, 9999], area: [200, 4000], relief: [0, 3], celsius: [-60, 120], shade: [0, 10], albedo: [0, 1], light: [0, 5], direction: [-1, 1],
   roads: [0, 12], roadPoints: [2, 200], roadWidth: [3, 60], roadMargin: 300,
   stamps: [0, 64], stampRadius: [10, 3000], stampHeight: [-100, 400], seaPoints: [3, 64], seaDepth: [1, 60], shore: [0, 30],
   roadsLength: 60000, layers: [0, 24], density: [0, 60], clear: [0, 300], near: [5, 500], zoneRadius: [5, 3000], plants: 150000,
@@ -54,8 +54,13 @@ const record = (check, [min, max]) => (value, path) => {
   return entries.flatMap(([key, item]) => [...id(key, `${path}.${key}`), ...check(item, `${path}.${key}`)]);
 };
 const celsius = number(limits.celsius);
+const [albedo, light, direction] = [limits.albedo, limits.light, limits.direction].map(number);
 const climate = (value, path) => {
-  const known = { ground: celsius, road: celsius, water: celsius, contrast: number([0, 3]), shade: number(limits.shade), window: tuple(celsius, celsius) };
+  const known = {
+    ground: celsius, road: celsius, water: celsius, contrast: number([0, 3]), shade: number(limits.shade), window: tuple(celsius, celsius),
+    albedo: shape({ land: albedo, road: albedo, water: albedo }),
+    light: shape({ moon: light, from: tuple(direction, direction, direction), sky: light, window: tuple(light, light) }),
+  };
   const extra = Object.keys(isObject(value) ? value : {}).filter(key => !Object.hasOwn(known, key));
   const loose = (item, at) => Array.isArray(item) ? list(celsius, [1, 4])(item, at) : celsius(item, at);
   return shape(known, Object.fromEntries(extra.map(key => [key, loose])))(value, path);

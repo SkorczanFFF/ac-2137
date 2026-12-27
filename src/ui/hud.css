@@ -1,12 +1,15 @@
 #hud { position: fixed; inset: 0; padding: var(--top) var(--right) var(--bottom) var(--left); pointer-events: none; text-shadow: 0 0 1px #000, 0 0 2px #000, 0 0 3px #000, 0 1px 5px #000; }
 #hud svg { position: absolute; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 1.5; }
-#hud button { background: #0006; border: 0; pointer-events: auto; }
+#hud button { background: #0009; border: 0; pointer-events: auto; }
 body:has(#screen:not([hidden])) #hud { visibility: hidden; }
 .reticle { left: 50%; top: 50%; width: 1px; height: 1px; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000); }
 .orbit { right: var(--right); top: var(--top); width: 96px; height: 96px; }
 .orbit .plane { fill: var(--ink); stroke: none; }
 .orbit .convoy { fill: var(--ink); stroke: none; }
 .orbit .threat { stroke: #ff5a3c; stroke-width: 2; }
+#hud .wind { position: absolute; right: var(--right); top: calc(var(--top) + 108px); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+#hud .wind[hidden] { display: none; }
+#hud .wind svg { position: static; width: 24px; height: 24px; }
 .title { letter-spacing: .3em; }
 .data { margin-top: 8px; white-space: pre; }
 .status { position: absolute; left: 50%; top: var(--top); transform: translateX(-50%); white-space: pre; }
@@ -16,6 +19,7 @@ body:has(#screen:not([hidden])) #hud { visibility: hidden; }
 .guns { position: absolute; right: var(--right); bottom: var(--bottom); display: grid; gap: 8px; }
 #hud .guns button { width: 132px; min-height: 48px; padding: 10px 12px; text-align: left; color: var(--soft); border-left: 3px solid var(--dim); }
 #hud .guns button.on { color: var(--ink); border-color: var(--ink); }
+.guns b { float: right; font-weight: 400; }
 .guns i { display: block; height: 3px; margin-top: 6px; background: currentColor; }
 #hud .fire { display: none; position: absolute; right: calc(var(--right) + 152px); bottom: var(--bottom); width: 92px; height: 92px; border: 3px solid var(--ink); border-radius: 50%; background: #ffb34733; touch-action: none; }
 .tools { position: absolute; left: var(--left); bottom: var(--bottom); display: flex; gap: 8px; }
