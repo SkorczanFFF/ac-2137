@@ -7,6 +7,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { height: 100%; overflow: hidden; touch-action: none; background: var(--night); color: var(--ink); font: 13px/1.4 ui-monospace, Consolas, monospace; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.brand { display: block; height: 52px; }
 button { font: inherit; color: inherit; touch-action: manipulation; }
 button:not(:disabled) { cursor: pointer; }
 :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -17,5 +18,6 @@ button:not(:disabled) { cursor: pointer; }
 @supports not selector(::-webkit-scrollbar) { .scroll { scrollbar-width: thin; scrollbar-color: var(--ink) #ffb34722; } }
 [hidden] { display: none !important; }
 #rotate { display: none; position: fixed; inset: 0; z-index: 3; place-content: center; padding: 32px; font-size: 18px; text-align: center; background: var(--night); }
+@media (max-height: 480px), (max-width: 600px) { .brand { height: 32px; } }
 @media (max-height: 480px) { :root { --top: max(12px, env(safe-area-inset-top)); --bottom: max(12px, env(safe-area-inset-bottom)); } }
 @media (pointer: coarse) and (orientation: portrait) { .playing:has(#loader.done):has(#screen[hidden]) #rotate { display: grid; } }

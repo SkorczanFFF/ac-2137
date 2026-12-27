@@ -15,7 +15,6 @@ body { background: #0b0b0a; }
 #loader.done { opacity: 0; visibility: hidden; }
 #loader.briefed { grid-template: minmax(0, max-content) / 200px auto; }
 .boot { display: grid; align-content: start; justify-items: center; gap: 16px; text-align: center; }
-.boot h1 { font-size: 28px; font-weight: 400; letter-spacing: .3em; margin: 0 -.3em 0 0; }
 .boot p { margin: 0; min-height: 1.4em; }
 .boot svg { width: 128px; fill: none; stroke: #ffb347; stroke-width: 2; }
 .boot .track { stroke: #ffb34733; stroke-dasharray: 3 5; }
@@ -25,7 +24,7 @@ body { background: #0b0b0a; }
 .boot .start[hidden] { display: block !important; visibility: hidden; }
 .boot .menu { min-height: 44px; color: #d6a05a; background: none; }
 #loader:not(.briefed) button { display: none !important; }
-@media (max-height: 480px) { #loader.briefed { gap: 24px; grid-template-columns: 176px auto; } .boot { gap: 8px; } .boot h1 { font-size: 22px; } .boot svg { width: 104px; } }
+@media (max-height: 480px) { #loader.briefed { gap: 24px; grid-template-columns: 176px auto; } .boot { gap: 8px; } .boot svg { width: 104px; } }
 @media (max-height: 340px) { .boot svg { width: 64px; } }
 @media (max-width: 600px) and (orientation: portrait) {
   #loader.briefed { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); place-content: stretch; gap: 12px; }
@@ -50,7 +49,7 @@ body { background: #0b0b0a; }
 <div id="hud"></div>
 <div id="loader">
 <section class="boot">
-<h1>AC-2137</h1>
+<h1><img class="brand" src="/logo.svg" alt="AC-2137"></h1>
 <svg viewBox="-50 -50 100 100"><circle class="track" r="42"/><circle class="progress" r="42" pathLength="1"/><path class="plane" d="M42 -7L47 6H37Z"/></svg>
 <p class="label" role="status"></p>
 <button class="start" hidden></button>

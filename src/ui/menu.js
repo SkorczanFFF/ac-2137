@@ -41,7 +41,7 @@ const card = (id, i) => {
 const draw = () => `
   <header>
     <div>
-      <h1>AC-2137</h1>
+      <h1><img class="brand" src="/logo.svg" alt="AC-2137"></h1>
       <p>${t('completed')} ${wonCount()}/${missionIds.length}. ${t('settings.mode')}: ${t(`settings.${settings.mode}`)}.</p>
       <p>${t(needsInstall ? 'install' : 'tagline')}</p>
     </div>

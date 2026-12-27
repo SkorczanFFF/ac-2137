@@ -35,7 +35,7 @@ const gunButton = ([id, { name }], i) => {
 
 export const createHud = (root, goals) => {
   root.innerHTML = `
-    <div class="title">AC-2137</div>
+    <img class="brand title" src="/logo.svg" alt="AC-2137">
     <div class="data"><span></span><span></span><span></span></div>
     <div class="status">${'<span><small></small> <b></b></span>'.repeat(goals.length)}</div>
     <div class="radio"></div>
