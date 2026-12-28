@@ -39,7 +39,28 @@
       ]
     },
     "trail-east": { "width": 4, "points": [[1350, 980], [1600, 1140], [1860, 1290]] },
-    "strip": { "width": 28, "points": [[-494, -75], [-412, -175], [-330, -275], [-248, -375], [-166, -475]] }
+    "strip": { "width": 28, "points": [[-494, -75], [-412, -175], [-330, -275], [-248, -375], [-166, -475]] },
+    "taxiway": {
+      "width": 15,
+      "points": [
+        [-488.3, -82],
+        [-515.3, -96.3],
+        [-539.6, -126.6],
+        [-537.7, -165.2],
+        [-469.3, -248.7],
+        [-380.5, -356.9],
+        [-298.1, -457.5],
+        [-259, -500.4],
+        [-222.7, -506.8],
+        [-195.1, -486.8],
+        [-171.9, -467.8]
+      ]
+    },
+    "apron": { "width": 42, "points": [[-542.1, -194.6], [-514.8, -227.8], [-487.5, -261.1], [-459.6, -295.1]] },
+    "base": {
+      "width": 4,
+      "points": [[-477.9, -362.6], [-496.5, -330.5], [-524.9, -294.3], [-562.5, -250.1], [-572, -224.3], [-562.4, -206.1], [-547.8, -201.8]]
+    }
   },
   "stamps": [
     { "x": 145, "z": 97, "radius": 34, "height": 9 },
@@ -48,7 +69,15 @@
     { "x": 107, "z": 258, "radius": 60, "height": 16 },
     { "x": 264, "z": -164, "radius": 70, "height": 18 },
     { "x": -185, "z": 239, "radius": 60, "height": 14 },
-    { "x": 10, "z": -213, "radius": 50, "height": 12 }
+    { "x": 10, "z": -213, "radius": 50, "height": 12 },
+    { "x": 152, "z": 276, "radius": 44, "height": 9 },
+    { "x": 78, "z": 292, "radius": 34, "height": 7 },
+    { "x": 222, "z": -196, "radius": 52, "height": 10 },
+    { "x": 312, "z": -140, "radius": 46, "height": 8 },
+    { "x": -228, "z": 262, "radius": 46, "height": 8 },
+    { "x": -160, "z": 276, "radius": 34, "height": 6 },
+    { "x": 44, "z": -236, "radius": 40, "height": 7 },
+    { "x": -26, "z": -196, "radius": 32, "height": 5 }
   ],
   "sea": {
     "depth": 1.5,
@@ -74,10 +103,10 @@
   },
   "vegetation": [
     { "model": "scrub", "density": 1.2, "clear": 12 },
-    { "model": "cactus", "density": 0.4, "clear": 12 },
+    { "model": "scrub", "density": 0.4, "clear": 12 },
     { "model": "rock", "density": 0.5, "clear": 12 },
     { "model": "rock", "density": 2.5, "clear": 8, "near": 70 },
-    { "model": "cactus", "density": 1, "clear": 9, "near": 90 },
+    { "model": "scrub", "density": 1, "clear": 9, "near": 90 },
     { "model": "rock", "density": 26, "clear": 12, "zone": [145, 97, 34] },
     { "model": "rock", "density": 26, "clear": 12, "zone": [-208, -16, 34] },
     { "model": "rock", "density": 26, "clear": 12, "zone": [-198, -208, 34] },
@@ -161,6 +190,18 @@
     { "model": "container", "x": 666, "z": 566, "turn": 1.1 },
     { "model": "waterTower", "x": 672, "z": 578, "turn": 0 },
     { "model": "tent", "x": 528, "z": -716, "turn": 2.2 },
-    { "model": "container", "x": 518, "z": -724, "turn": 0.4 }
+    { "model": "container", "x": 518, "z": -724, "turn": 0.4 },
+    { "model": "hangar", "x": -547.4, "z": -237.8, "turn": 0.88 },
+    { "model": "hangar", "x": -528.4, "z": -261, "turn": 0.88 },
+    { "model": "hangar", "x": -509.4, "z": -284.2, "turn": 0.88 },
+    { "model": "workshop", "x": -489.7, "z": -304.2, "turn": 0.88 },
+    { "model": "depot", "x": -569, "z": -265.8, "turn": 0.88 },
+    { "model": "depot", "x": -555.1, "z": -282.8, "turn": 0.88 },
+    { "model": "house", "x": -534.1, "z": -314.8, "turn": 0.88 },
+    { "model": "house", "x": -515.8, "z": -338.6, "turn": 0.88 },
+    { "model": "waterTower", "x": -585.2, "z": -242.9, "turn": 0 },
+    { "model": "container", "x": -468.6, "z": -328.3, "turn": 2.45 },
+    { "model": "container", "x": -465.1, "z": -326.3, "turn": 2.49 },
+    { "model": "container", "x": -476.9, "z": -326.1, "turn": 1.18 }
   ]
 }

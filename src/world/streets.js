@@ -47,9 +47,11 @@ const measureKerbs = (shapes, visit) => {
   const [outX, outZ, own, ownX, ownZ] = Array.from({ length: 5 }, () => new Float32Array(cells * cells));
   own.fill(Infinity);
 
-  for (const { width, parts } of shapes) {
+  for (const shape of shapes) {
+    const { width, parts, samples = [] } = shape;
     const touched = [];
     const reach = width / 2 + rules.reach;
+    const open = [samples.slice(0, 2), samples.slice(-2).reverse()].filter(([tip]) => tip && shapes.every(other => other === shape || other.gap(tip) > 0));
     for (const [a, b] of parts) {
       const [dx, dz] = [b.x - a.x, b.z - a.z];
       const span = dx * dx + dz * dz || 1;
@@ -58,6 +60,7 @@ const measureKerbs = (shapes, visit) => {
         const [offX, offZ] = [x - a.x - dx * share, z - a.z - dz * share];
         const distance = Math.sqrt(offX * offX + offZ * offZ);
         if (distance > reach || distance - width / 2 >= own[i]) return;
+        if (open.some(([tip, back]) => (x - tip.x) * (tip.x - back.x) + (z - tip.z) * (tip.z - back.z) > 0 && Math.hypot(x - tip.x, z - tip.z) < reach)) return;
         if (own[i] === Infinity) touched.push(i);
         own[i] = distance - width / 2;
         ownX[i] = offX / (distance || 1);

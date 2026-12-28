@@ -42,7 +42,7 @@ export const buildTerrain = map => {
   const line = cells + 1;
   const cell = map.size / cells;
   const half = map.size / 2;
-  const roads = Object.fromEntries(Object.entries(map.roads).map(([id, { points }]) => [id, createPath(points)]));
+  const roads = Object.fromEntries(Object.entries(map.roads).map(([id, { width, points }]) => [id, { width, ...createPath(points) }]));
   const rails = Object.fromEntries(Object.entries(map.rails ?? {}).map(([id, points]) => [id, createPath(points)]));
   const ways = [...Object.values(roads), ...Object.values(rails)];
   const gaps = measureWays(ways, line, cell, half);

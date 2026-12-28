@@ -11,6 +11,7 @@ import { lampPosts } from './streets.js';
 import { footing, forestAt, isWater, roadGap } from './terrain.js';
 
 const sectorSize = 140;
+const verge = 2;
 const holder = new Object3D();
 const hidden = new Matrix4().makeScale(0, 0, 0);
 
@@ -63,12 +64,13 @@ const scatter = (layer, terrain, obstacles, fields, seed) => areas(layer, terrai
   const random = createRandom(seed + i * 7919);
   const placements = [];
   const wild = !layer.near && !layer.zone;
+  const wide = Object.values(terrain.roads).filter(({ width }) => width / 2 > layer.clear);
   const count = Math.round(layer.density * area / 10000);
   for (let tries = count * 12; tries > 0 && placements.length < count; tries--) {
     const { x, z } = pick(random);
     const [luck, turn, size] = [random(), random(), random()];
     if (wild && forestAt(x, z) < luck * 0.9 - 0.15) continue;
-    if (roadGap(x, z) < layer.clear || isWater(x, z)) continue;
+    if (roadGap(x, z) < layer.clear || isWater(x, z) || wide.some(({ width, nearest }) => nearest({ x, z }).gap < width / 2 + verge)) continue;
     if (fields.some(({ points }) => depthInside(points, x, z) > 0)) continue;
     if (obstacles.some(obstacle => (x - obstacle.x) ** 2 + (z - obstacle.z) ** 2 < (obstacle.radius + 5) ** 2)) continue;
     placements.push({ x, z, turn: turn * 6.28, scale: 0.55 + size ** 2 * 0.95 });

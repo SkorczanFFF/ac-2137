@@ -50,7 +50,7 @@
     { "kind": "speedboat", "at": [160, 880], "turn": 3.14, "when": { "time": 276 } },
     { "kind": "speedboat", "at": [60, 940], "turn": 3.14, "when": { "time": 282 } },
     { "kind": "speedboat", "at": [-160, 960], "turn": 2.9, "when": { "time": 290 } },
-    { "kind": "speedboat", "at": [-420, 800], "turn": 2.4, "when": { "time": 298 } },
+    { "kind": "speedboat", "at": [-230, 900], "turn": 3.1, "when": { "time": 298 } },
     { "kind": "speedboat", "at": [420, 760], "turn": 3.5, "when": { "time": 425 } },
     { "kind": "speedboat", "at": [40, 900], "turn": 3.14, "when": { "time": 432 } },
     { "kind": "technical", "at": [-812, -380], "when": { "time": 367 }, "road": "west" }

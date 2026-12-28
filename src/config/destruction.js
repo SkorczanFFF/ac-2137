@@ -16,6 +16,7 @@ export const buildings = {
   wellhead: { health: Infinity, walls: 1, fire: Infinity, blaze: 5 },
   tank: { health: 200, walls: 0.4, charge: { blast: 26, push: 11, damage: 420 } },
   waterTower: { health: 260, walls: 0.5 },
+  pumpjack: { health: 160, walls: 0.4 },
   bridge: { health: 420, walls: 1, deck: true, cover: 2 },
   tent: { health: 30, walls: 0.4, shelter: true },
   station: { health: 160, walls: 0.4, charge: { blast: 18, push: 10, damage: 300 } },
