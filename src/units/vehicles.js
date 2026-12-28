@@ -234,7 +234,7 @@ export const createVehicles = (scene, library, mission, field) => {
         }
         alert(vehicle);
         if (vehicle.convoy) driveConvoy(vehicle, dt);
-        else if (vehicle.path) sail(vehicle, dt);
+        else if (vehicle.path) sail(vehicle, field, dt);
         else if (isAwake(vehicle) && (vehicle.arms || roads[vehicle.road])) (vehicle.arms ? hunt : haul)(vehicle, dt);
         settle(vehicle);
         blink(vehicle, dt);

@@ -3,6 +3,7 @@ import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { arrivals, defaultOrder, startOrders } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
+import { escortsOf } from '../missions/stages.js';
 import { doc } from './document.js';
 import { button } from './dom.js';
 import { choiceField, fine, idField, named, note, numberField, row } from './fields.js';
@@ -23,8 +24,12 @@ const place = (holder, x, z) => {
   return row(numberField('X', holder, x, [-far, far]), numberField('Z', holder, z, [-far, far]));
 };
 
+const whenNote = (key, when) => note(t(key, { list: Object.entries(when).map(([name, value]) => `${t(`condition.${name}`)} (${value})`).join(', ') }));
+
 const triggerFields = (item, optional) => {
-  const [name] = Object.keys(item.when ?? {});
+  const given = Object.keys(item.when ?? {});
+  if (given.some(key => !['time', 'route'].includes(key))) return whenNote('fileTrigger', item.when);
+  const [name] = given;
   const names = named('condition', conditionNames());
   return [
     choiceField(t('trigger'), name ?? '', optional ? [['', t('atStart')], ...names] : names, next => {
@@ -34,6 +39,8 @@ const triggerFields = (item, optional) => {
     name && numberField(t(`conditionValue.${name}`), item.when, name, limits.trigger),
   ];
 };
+
+const departureField = voyage => Number.isFinite(voyage.departs) ? numberField(t('departs'), voyage, 'departs', limits.trigger) : whenNote('fileDeparts', voyage.departs);
 
 const optionField = (label, item, key, none, options) => choiceField(label, item[key] ?? '', [['', none], ...options], value => {
   if (value) item[key] = value;
@@ -50,7 +57,7 @@ const forms = {
   roads(road, name) {
     const { map, mission } = doc.data;
     const taken = Object.keys(map.roads).filter(other => other !== name);
-    const used = mission.escort?.road === name;
+    const used = escortsOf(mission).some(escort => escort.road === name);
     return [
       idField(t('name'), name, value => renameRoad(name, value), taken),
       numberField(t('width'), road, 'width', limits.roadWidth, fine),
@@ -93,8 +100,8 @@ const forms = {
     }),
     car.at ? [
       numberField(t('turn'), car, 'turn', limits.turn, angle),
-      !vehicles[car.kind].afloat && roadField(car),
-      car.voyage ? numberField(t('departs'), car.voyage, 'departs', limits.trigger) : triggerFields(car, true),
+      !vehicles[car.kind].afloat && !car.voyage && roadField(car),
+      car.voyage ? [departureField(car.voyage), car.voyage.wait !== undefined && numberField(t('wait'), car.voyage, 'wait', limits.trigger)] : triggerFields(car, true),
       place(car.at, 0, 1),
     ] : numberField(t('offset'), car, 'offset', limits.offset),
   ],

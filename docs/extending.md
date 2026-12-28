@@ -4,15 +4,15 @@ Run `npm run check` after every change to the data. It lists, in Polish, what is
 
 ## A new mission and map in the editor
 
-1. Run `npm run dev` and open http://localhost:5173/editor.html. The menu also leads there once no mission is locked, so always with `/?unlocked`.
+1. Run `npm run dev` and open http://localhost:5173/editor.html. The menu also leads there once no mission of the campaign is locked, so always with `/?unlocked`.
 2. "New" in the "File" menu creates an empty map with a road, and "Duplicate" copies the open mission.
 3. The layers on the left are the steps to follow: map, terrain, roads, objects, plants, units, mission.
 4. "Play" opens the mission in the same tab without saving it to the project. "Editor" in the pause and on the result screen leads back to it.
 5. "Save to project", which only the development server has, creates `src/maps/<map>.json` and `src/missions/<name>.json`, named under "File names" in the map layer. Players keep their missions as files on their own disk ("Export file" and "Import file").
 6. Add the name, place and briefing to `mission.<name>` in `src/locales/pl.json` and `en.json`. A new radio message needs a key that starts with `radio` in both files.
-7. The `campaign` list in `src/missions/index.js` sets the place in the campaign. A mission that is not on the list goes to the end.
+7. The `campaign` list in `src/missions/index.js` sets the place in the campaign. A mission that is not on the list stands below the editor in the menu, by file name, and unlocks after the one before it. It never delays the editor.
 
-Four things have to be added in the JSON file: the route of the evacuation truck (`voyage`), the direction of defence and the second line (`sector`, `inner`), the angle of the light (`climate.light.from`), and the place (`at`) of a friendly vehicle that stands on the map of an escort mission. The editor keeps them, and the points of the route and the defence can then be moved on the map. A ferry gets its route as soon as it is placed.
+Five things have to be added in the JSON file: the route of the evacuation truck (`voyage`), the direction of defence and the second line (`sector`, `inner`), the angle of the light (`climate.light.from`), the place (`at`) of a friendly vehicle that stands on the map of an escort mission, and stages with everything that depends on them (`stages`, `marks` and their conditions). The editor keeps them, and the points of the route and the defence can then be moved on the map. A ferry gets its route as soon as it is placed.
 
 ## Map fields
 
@@ -39,13 +39,15 @@ Four things have to be added in the JSON file: the route of the evacuation truck
 | `groups` | groups of people: kind, count, place, order, trigger; `road` is the road of an attack, `sector` and `inner` are the direction of defence and the second line |
 | `vehicles` | vehicles in the convoy (`offset`) or on the map (`at`), there with a road (`road`) or a transport route (`voyage`) |
 | `radio` | messages and their triggers |
+| `marks` | named circles for the `fallen` and `cleared` conditions: `{ "north-gate": { "at": [-84, -32], "radius": 8 } }` |
+| `stages` | what comes after the first goal, see "Stages" |
 
 Goal types (`goal.type`):
 
 | Goal | Won when | Numbers |
 |---|---|---|
 | `escort` | the squad has reached the end of the section, or the enemy is beaten | `squad`, `vehicles`: how many must survive |
-| `evacuation` | the transport with civilians has reached the end of its route, or the enemy is beaten | `civilians`, `defenders` |
+| `evacuation` | the transport with civilians has reached the end of its route, or the enemy is beaten | `civilians`, `defenders`, and optionally `squad`: how many of the escort must be aboard |
 | `defense` | the time has passed, or the enemy is beaten | `seconds`, `defenders`, `vehicles` |
 | `demolition` | every building with a `charge` is destroyed | `seconds`, `defenders` |
 | `intercept` | no enemy truck is on its way any more | `escaped`: how many escapes lose the mission |
@@ -54,7 +56,7 @@ The enemy is beaten when only the share given by `beaten` in `src/config/tactics
 
 In an `intercept` mission the escaping vehicles are `hauler`. Each one starts at its `when` and follows its `road` to the end, so the roads have to end outside `area`. `prison` vehicles drive the same way but carry prisoners: they do not count towards the goal, and one destroyed by the player is a victim.
 
-In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once.
+In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian with a `when` and a squad that `boards` is in.
 
 A group that advances (`"order": "advance"`) can have an `arrival`:
 
@@ -73,7 +75,46 @@ Give enemies who wait a place that explains them: a roadblock, a camp, a fuel st
 
 Posts of friendly squads with their radius, friendly vehicles and the section walked by the whole escort have to lie at least 140 m (`contactRange` in `src/config/tactics.js`) inside `area`. Otherwise the enemy could attack them from a place where the player cannot aim, and the check reports it. It leaves out the evacuation transport.
 
-The `when` trigger is `{ "time": 45 }`, a second of the mission that comes sooner while no enemy is active, or `{ "route": 2392 }`, the metre of the road the escort has reached. In an evacuation, `when` on civilians says when they set off for the transport.
+The `when` trigger needs all its conditions at once. In an evacuation, `when` on civilians says when they set off for the transport.
+
+| Condition | Met when |
+|---|---|
+| `"time": 45` | this second of the mission has come, sooner while no enemy is active |
+| `"route": 2392` | the escort has reached this metre of the road it is on |
+| `"stage": "hospital"` | this stage has begun, also when a later one is on |
+| `"after": 20` | this many seconds have passed since the `stage` named next to it began, on the same clock as `time` |
+| `"fallen": "north-gate"` | an object at this mark has been destroyed |
+| `"cleared": "square"` | no active enemy is at this mark; one who still waits for a trigger does not count, so name a `stage` or `route` too |
+
+## Stages
+
+A mission can go on after its `goal`. Each entry of `stages` is the next stage, and only the last one can win the mission. Every stage can lose it.
+
+```json
+"goal": { "type": "escort", "squad": 3, "vehicles": 0 },
+"marks": { "north-gate": { "at": [-84, -32], "radius": 8 }, "south-gate": { "at": [-84, 32], "radius": 8 } },
+"stages": [
+  [
+    { "id": "north", "when": { "route": 150, "fallen": "north-gate" }, "escort": { "road": "north", "from": 0, "to": 270 } },
+    { "id": "south", "when": { "route": 150, "fallen": "south-gate" }, "escort": { "road": "south", "from": 0, "to": 270 } }
+  ],
+  { "id": "hospital", "goal": { "type": "defense", "seconds": 120, "defenders": 4, "vehicles": 0 }, "blackout": true },
+  { "id": "leave", "goal": { "type": "evacuation", "civilians": 20, "defenders": 0, "squad": 3 }, "escort": { "road": "yard", "from": 0, "to": 40, "boards": true } }
+]
+```
+
+A list inside the list is a branch: the first stage in it whose `when` is met is taken, and the others never come. Give a branch that waits for the player one more way with `after`, or the mission can stand still.
+
+| Field | Meaning |
+|---|---|
+| `id` | name for the `stage` condition |
+| `when` | when the stage begins; without it, once the goal before it is won. Here `after` alone counts from the stage that is on |
+| `goal` | the new goal, counted from the start of the stage; without it the old one goes on |
+| `objective` | the new point of the goal, only in a mission without an escort |
+| `escort` | another road for the squad: `road`, `from`, `to`. It walks straight to `from`, so start the stage close to it. At `to` it stops and guards the place, or with `boards` gets into the transport once no enemy is in sight. A squad with a convoy cannot change its road |
+| `blackout` | `true` turns the city lights off for good |
+
+An ambush by a road the escort does not start on needs that `road`, so that it lies facing it. Enemies of a branch that was not taken stay on the map asleep and still count as not beaten.
 
 ## A new model
 
@@ -104,7 +145,7 @@ Outside a convoy, a vehicle with a weapon finds targets and changes position by 
 ## A new mission goal
 
 1. Add the starting numbers to `src/config/goals.js` and their range to `limits.goal` in `src/config/limits.js`.
-2. Add the logic to `src/missions/goals.js`: the `status` counters, `update()` and `outcome()` with the reason for the result.
+2. Add the logic to `src/missions/goals.js`: the `status` counters, `update()` and `outcome()` with the reason for the result. A goal is created when its stage begins, so measure time from then.
 3. In `src/missions/validate.js` add to `available` what a mission can offer for these numbers, and other conditions to `goalSense`.
 4. Add the texts of the counters, reasons and briefing conditions (`limit`) to `pl.json` and `en.json`, and the names of the goal and its numbers to the editor files.
 
@@ -133,4 +174,5 @@ node tools/simulate.mjs pass good arcade desktop verbose
 - With `HUNT=1` the player also shoots enemies who are still waiting. In PowerShell set it with `$env:HUNT = '1'`.
 - `SIM_ROOT` points at another copy of the project with its own `node_modules`, for comparing versions. `SIM_UNTIL` ends a game after that many seconds.
 - In `study.mjs` the bridge on The Crossing is shot down from second 250 (`SIM_BRIDGE` changes it), even with people on it, so weak players always lose there. In `simulate.mjs` that happens only when `SIM_BRIDGE` is set.
+- In a mission with stages the player shoots at the first open mark with a `fallen` condition, or at the one named in `SIM_MARK`.
 - It runs the game code without graphics, so it says nothing about looks, frame rate or how aiming feels.

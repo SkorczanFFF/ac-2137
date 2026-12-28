@@ -27,8 +27,8 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const route = roads[mission.escort?.road];
   const roster = createRoster(mission, route, roads, { obstacles, cover });
   const objective = roster.escort ?? { center: grounded(...mission.objective) };
-  const isDue = createTriggers(objective);
-  const field = { units: [], obstacles, cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, objective, isDue };
+  const field = { units: [], obstacles, cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, objective, marks: mission.marks };
+  field.isDue = createTriggers(field);
 
   const detonate = (at, charge) => {
     const boat = vehicles.list.find(vehicle => vehicle.afloat && !hullGap(vehicle, at));
@@ -55,13 +55,20 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   field.ferry = vehicles.list.find(vehicle => vehicle.path);
   const crowd = createPeople(scene, roster, field);
   field.units.push(...crowd.list, ...vehicles.list);
-  const battle = { units: field.units, objective, isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
+  const battle = { units: field.units, objective, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
   const weapons = createWeapons(state, camera, tracers, (from, to, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
     battle.playerKills.push(...detonate(buildings.intercept(from, to), gun));
   });
 
   return Object.assign(battle, {
+    redirect({ objective: place, escort }) {
+      if (place) objective.center.copy(grounded(...place));
+      if (!escort) return;
+      const { road, from, to, boards } = escort;
+      field.route = roads[road];
+      Object.assign(objective, { order: 'escort', anchor: from, to, boards });
+    },
     update(dt) {
       for (const layer of [weapons, tracers, physics, buildings, trees, vehicles, crowd, effects]) layer.update(dt);
     },

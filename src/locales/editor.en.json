@@ -97,6 +97,9 @@
   "arrivalName": "Arrives",
   "onFoot": "On foot",
   "departs": "Leaves at second",
+  "wait": "Waits at most (s)",
+  "fileTrigger": "Starts when: {list}. These conditions can only be changed in the mission file.",
+  "fileDeparts": "Leaves when: {list}. These conditions can only be changed in the mission file.",
   "offset": "Place in convoy (m from front)",
   "addGroup": "Add a group",
   "addVehicle": "Add a vehicle",
@@ -104,6 +107,8 @@
   "groupRow": "{name}, {count}",
   "vehicleRow": "{name}",
   "convoyRow": "{name}, in convoy {offset} m",
+  "stageName": "Stage {name}",
+  "markName": "Marked place {name}",
   "goalName": "Goal type",
   "victims": "Victims that lose the mission",
   "addObjective": "Place the objective",
@@ -224,7 +229,11 @@
   },
   "condition": {
     "time": "After a time",
-    "route": "When the squad gets there"
+    "route": "When the squad gets there",
+    "stage": "Stage",
+    "after": "Stage second",
+    "fallen": "Target destroyed",
+    "cleared": "Clear of enemies"
   },
   "conditionValue": {
     "time": "Mission second",
@@ -301,6 +310,11 @@
     "outOfReach": "The enemy could fight here from outside the mission area, where the player cannot aim. The area needs at least {min} m.",
     "arrivalOrder": "Only soldiers who advance on signal can arrive this way.",
     "arrivalRoad": "The truck needs a road.",
-    "noShelter": "The map has no building they could step out of."
+    "noShelter": "The map has no building they could step out of.",
+    "sameStage": "Two stages share this name.",
+    "squadObjective": "In an escort mission the squad is the objective, so a stage cannot move it.",
+    "convoyRoad": "A squad with a convoy cannot change its road.",
+    "afterWithoutStage": "The stage second needs the name of a stage.",
+    "emptyMark": "There is nothing to destroy here."
   }
 }

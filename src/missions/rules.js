@@ -4,6 +4,7 @@ import { tactics } from '../config/tactics.js';
 import { emit } from '../core/events.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
+import { clock } from '../core/triggers.js';
 import { enterOrbit } from '../render/flight.js';
 import { flatDistance, hullGap, isFoe } from '../units/targets.js';
 import { grounded } from '../world/terrain.js';
@@ -11,15 +12,34 @@ import { goals } from './goals.js';
 
 const surveyStep = 0.25;
 const praised = 4;
+const blackoutTime = 2;
 
 export const createRules = (mission, battle) => {
   const { units, obstacles, objective, isDue, playerKills } = battle;
-  const goal = goals[mission.goal.type](mission, battle);
   const victims = { key: 'victims', value: 0, total: mission.victims, lost: mission.victims };
   const messages = [...mission.radio];
+  const ahead = [...mission.stages ?? []];
+  let stage = mission;
+  let goal;
   let survey = 0;
 
-  Object.assign(state, { status: [...goal.status, victims], objective });
+  const setGoal = () => {
+    goal = goals[stage.goal.type](stage, battle);
+    state.status = [...goal.status, victims];
+  };
+
+  const enter = next => {
+    ahead.shift();
+    stage = { ...stage, ...next };
+    state.stages.push({ id: next.id, since: clock() });
+    battle.redirect(next);
+    if (!next.goal && !next.escort) return;
+    setGoal();
+    goal.update();
+  };
+
+  setGoal();
+  state.objective = objective;
   enterOrbit(state, objective.center);
 
   const countKills = () => {
@@ -63,6 +83,11 @@ export const createRules = (mission, battle) => {
 
   const judge = () => {
     const result = victims.value >= victims.total ? { won: false, reason: 'lostVictims' } : goal.outcome();
+    if (ahead.length && (!result || result.won)) {
+      const next = [ahead[0]].flat().find(({ when }) => when ? isDue(when) : result);
+      if (next) enter(next);
+      return;
+    }
     if (!result) return;
     state.result = result;
     emit('finished', result);
@@ -72,6 +97,7 @@ export const createRules = (mission, battle) => {
     update(dt) {
       if (state.result) return;
       countKills();
+      if (stage.blackout) state.lights = Math.max(state.lights - dt / blackoutTime, 0);
       survey -= dt;
       if (survey > 0) return;
       survey = surveyStep;

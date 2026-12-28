@@ -20,14 +20,26 @@ export const partOf = (data, id) => {
   return { group, key, item: locate(data, `${group}.${key}`).value };
 };
 
-export const nameOf = (data, id) => {
+const seconds = ['time', 'after'];
+const startOf = ({ when = {} }) => Object.entries(when).map(([name, value]) => typeof value === 'string' ? value : `${value} ${seconds.includes(name) ? 's' : 'm'}`);
+const labelOf = (data, id) => {
   const { group, key, item } = partOf(data, id);
-  return names[group](item, key);
+  return [names[group](item, key), ...group === 'groups' || group === 'vehicles' ? startOf(item) : []].join(', ');
+};
+
+export const nameOf = (data, id) => {
+  const label = labelOf(data, id);
+  const [, list, i] = id.match(/^(groups|vehicles|squares|stamps|sea\.ponds)\.(\d+)/) ?? [];
+  const twins = Array.from({ length: i ?? 0 }, (_, n) => labelOf(data, `${list}.${n}`)).filter(other => other === label).length;
+  return twins ? `${label} (${twins + 1})` : label;
 };
 
 export const placeOf = (data, path) => {
   const id = path.replace(/^(map|mission)\./, '').replace(/\[(\d+)\]/g, '.$1');
-  const [group, key] = id.split('.');
+  const [group, key, branch] = id.split('.');
+  const { marks = {}, stages = [] } = data.mission;
+  if (group === 'marks' && marks[key]) return { layer: 'objects', selected: null, at: marks[key].at, name: t('markName', { name: key }) };
+  if (group === 'stages' && stages[key]) return { layer: 'mission', selected: null, name: t('stageName', { name: [stages[key]].flat()[Number(branch) || 0].id }) };
   const found = layers.flatMap(layer => handlesOf(data, layer, null).map(({ owner, at }) => ({ layer, selected: owner, at }))).find(({ selected }) => selected && (id === selected || id.startsWith(`${selected}.`)));
-  return found ?? { layer: layerOf[group] ?? (path.startsWith('mission.') ? 'mission' : 'map'), selected: Number(key) >= 0 ? `${group}.${key}` : null };
+  return found ?? { layer: layerOf[group] ?? (path.startsWith('mission.') ? 'mission' : 'map'), selected: Number(key) >= 0 && names[group] ? `${group}.${key}` : null };
 };

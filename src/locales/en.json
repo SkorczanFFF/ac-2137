@@ -47,6 +47,7 @@
   "lostDefenders": "Too many defenders were killed.",
   "lostCivilians": "Too few civilians made it aboard.",
   "lostBridge": "The bridge fell before the civilians got across.",
+  "lostBehind": "Too few of the squad got aboard in time.",
   "destroyed": "DESTROYED",
   "stopped": "STOPPED",
   "escaped": "ESCAPED",

@@ -9,5 +9,6 @@ export const limits = {
   victims: [1, 50], groups: [0, 40], count: [1, 60], people: 400, radius: [1, 300],
   goal: { squad: [0, 72], vehicles: [0, 30], civilians: [0, 400], defenders: [0, 400], seconds: [1, 1200], escaped: [1, 30] },
   vehicles: [0, 30], course: [1, 24], offset: [-300, 300], teams: [1, 6], teamCount: [1, 12], ahead: [-200, 200], lateral: [0, 60], pace: [0.5, 6],
+  stages: [0, 12], branches: [1, 4], marks: [0, 24],
   radio: [0, 30], trigger: [0, 20000], problems: 40, bytes: 2000000,
 };

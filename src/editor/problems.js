@@ -10,8 +10,8 @@ export const structureOf = data => checkStructure(data, radioKeys);
 export const problemsOf = data => validateMission(data, radioKeys);
 
 const placeName = (data, path) => {
-  const { layer, selected } = placeOf(data, path);
-  return selected ? nameOf(data, selected).replace(/[.!]$/, '') : t(`layer.${layer}`);
+  const { layer, selected, name } = placeOf(data, path);
+  return selected ? nameOf(data, selected).replace(/[.!]$/, '') : name ?? t(`layer.${layer}`);
 };
 export const tell = (item, data) => describe(data ? { ...item, path: placeName(data, item.path) } : item, t('problem'));
 

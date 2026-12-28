@@ -1,7 +1,7 @@
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { vehicles } from '../config/vehicles.js';
-import { pathOf, routeOf } from './marks.js';
+import { isOnRoute, pathOf, routeOf } from './marks.js';
 import { t } from './texts.js';
 import { view } from './view.js';
 
@@ -134,7 +134,7 @@ const collect = {
   units(data, selected) {
     const { groups, vehicles: cars, escort, objective } = data.mission;
     const route = routeOf(data);
-    const due = (id, item, tint) => route && item.when?.route !== undefined ? [mark(`${id}.when`, id, route, item.when, 'route', { tint, line: true })] : [];
+    const due = (id, item, tint) => route && isOnRoute(item) ? [mark(`${id}.when`, id, route, item.when, 'route', { tint, line: true })] : [];
     return [
       ...groups.flatMap((group, i) => {
         const id = `groups.${i}`;
@@ -165,7 +165,7 @@ const collect = {
 
   mission(data) {
     const route = routeOf(data);
-    return route ? data.mission.radio.flatMap(({ when }, i) => when.route === undefined ? [] : [mark(`radio.${i}`, `radio.${i}`, route, when, 'route', { label: String(i + 1) })]) : [];
+    return route ? data.mission.radio.flatMap((message, i) => isOnRoute(message) ? [mark(`radio.${i}`, `radio.${i}`, route, message.when, 'route', { label: String(i + 1) })] : []) : [];
   },
 };
 

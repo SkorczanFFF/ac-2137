@@ -1,14 +1,14 @@
-import { conditions } from '../core/triggers.js';
 import { goalNumbers } from '../config/goals.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { defaultOrder, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { loadMission, templateId } from '../missions/index.js';
+import { escortsOf } from '../missions/stages.js';
 import { columnOf } from '../missions/validate.js';
 import { commit, doc } from './document.js';
 import { bound } from './items.js';
-import { routeOf } from './marks.js';
+import { isOnRoute, marksOf, routeOf } from './marks.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
 import { view } from './view.js';
@@ -64,7 +64,7 @@ export const placeObjective = () => start('objective', t('hint.objective'), (x, 
 export const renameRoad = (name, next) => {
   const { map, mission } = doc.data;
   map.roads = Object.fromEntries(Object.entries(map.roads).map(([key, road]) => [key === name ? next : key, road]));
-  for (const item of [mission.escort, ...mission.groups, ...mission.vehicles]) if (item?.road === name) item.road = next;
+  for (const item of [...escortsOf(mission), ...mission.groups, ...mission.vehicles]) if (item.road === name) item.road = next;
   updateSession({ selected: session.selected.replace(`roads.${name}.`, `roads.${next}.`) });
 };
 
@@ -134,11 +134,11 @@ export const setEscort = async road => {
   const { tail, head } = columnOf(mission);
   const [from, to] = [(inside[0] ?? length * 0.3) - tail, (inside.at(-1) ?? length * 0.7) - head].map(along => bound(along, limits.trigger));
   Object.assign(mission.escort, { from: Math.ceil(from), to: Math.floor(to) });
-  for (const { when } of triggered(mission)) if (when.route > length) when.route = Math.floor(length);
+  for (const { road: name, holder } of marksOf(mission)) if (name === road && holder.route > length) holder.route = Math.floor(length);
   commit();
 };
 
-const triggered = ({ groups, vehicles: cars, radio }) => [...groups, ...cars, ...radio].filter(({ when }) => when?.route !== undefined);
+const triggered = ({ groups, vehicles: cars, radio }) => [...groups, ...cars, ...radio].filter(isOnRoute);
 
 export const removeEscort = () => {
   const { mission } = doc.data;
@@ -151,17 +151,23 @@ export const removeEscort = () => {
 
 export const setGoal = type => { doc.data.mission.goal = { type, ...goalNumbers[type] }; };
 
-export const setKind = (group, kind) => {
-  group.kind = kind;
-  if (!people[kind].arms) for (const key of ['order', 'road', 'arrival']) delete group[key];
-};
+const past = new WeakMap();
 
 export const setOrder = (group, order) => {
-  if (startOrders[order]) group.when ??= startTrigger(...group.at);
-  else delete group.when;
-  if (order === defaultOrder(group.when)) delete group.order;
-  else group.order = order;
-  if (order !== 'advance') for (const key of ['road', 'arrival']) delete group[key];
+  const { when, road, arrival } = group;
+  const known = { ...past.get(group), ...when && { when }, [group.order ?? defaultOrder(when)]: { road, arrival } };
+  past.set(group, known);
+  const trigger = startOrders[order] ? known.when ?? startTrigger(...group.at) : undefined;
+  const march = known[order] ?? { road: order === 'advance' ? road : undefined, arrival: undefined };
+  Object.assign(group, { order: order === defaultOrder(trigger) ? undefined : order, when: trigger, ...march });
+  for (const key of ['order', 'when', 'road', 'arrival']) if (group[key] === undefined) delete group[key];
 };
 
-export const conditionNames = () => Object.keys(conditions).filter(name => name !== 'route' || doc.data.mission.escort);
+export const setKind = (group, kind) => {
+  group.kind = kind;
+  if (people[kind].arms) return;
+  setOrder(group, defaultOrder(group.when));
+  for (const key of ['road', 'arrival']) delete group[key];
+};
+
+export const conditionNames = () => ['time', ...doc.data.mission.escort ? ['route'] : []];

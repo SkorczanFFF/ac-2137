@@ -53,25 +53,34 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const placeOf = thing => thing.position ?? thing;
 const last = new Map();
 let target = null, wait = 0, seen = 0, offset = new THREE.Vector3(), shots = 0;
-const goalType = mission.goal.type;
+const stages = (mission.stages ?? []).flat();
+const goalOf = () => (state.stages ?? []).map(({ id }) => stages.find(stage => stage.id === id)?.goal).findLast(Boolean)?.type ?? mission.goal.type;
+let goalType = goalOf();
+const choices = () => {
+  const open = [mission.stages?.[state.stages.length - 1] ?? []].flat().flatMap(({ when }) => when?.fallen ?? []);
+  const mark = mission.marks?.[open.includes(process.env.SIM_MARK) ? process.env.SIM_MARK : open[0]];
+  return mark ? battle.obstacles.filter(o => o.alive && o.health < Infinity && flat(o, { x: mark.at[0], z: mark.at[1] }) < mark.radius) : [];
+};
 const scared = new Map();
 const choose = () => {
   const friends = battle.units.filter(u => u.alive && u.side !== 'hostile' && !u.aboard);
   const own = friends.filter(u => u.side === 'friendly');
   const near = list => list.reduce((n, u) => Math.min(n, u), Infinity);
   const foes = battle.units.filter(u => u.alive && u.side === 'hostile' && (process.env.HUNT ? u.squad?.order !== 'scattered' : u.squad?.awake !== false) && !u.sheltered && (!u.vehicle || u.arms || u.troops || goalType === 'intercept') && Math.hypot(u.position.x, u.position.z) < state.area + 5);
+  const chosen = choices();
   const stores = goalType === 'demolition' ? battle.obstacles.filter(o => o.alive && o.charge) : [];
   let best = null, lowest = Infinity;
-  for (const thing of [...foes, ...stores]) {
+  for (const thing of [...foes, ...stores, ...chosen]) {
     const place = placeOf(thing);
     const danger = own.length ? near(own.map(u => flat(u.position, place))) : 300;
     const travel = flat(place, state.aim);
     let score = travel * 0.7 + Math.min(danger, 500) * 0.9 - (thing.vehicle ? 60 : 0) - (thing === target ? 60 : 0);
     if (thing.charge) score = travel * 0.4 + 170;
+    if (chosen.includes(thing)) score = travel * 0.4 - 100;
     const linked = thing.charge ? stores.filter(s => flat(s, thing) < 60) : [];
     const scare = linked.some(s => friends.some(u => u.side === 'neutral' && (u.sheltered ? flat(u.house, s) - u.house.radius : flat(u.position, s) - 2) < s.charge.blast));
     if (goalType === 'intercept' && thing.vehicle && !thing.arms) score = travel * 0.6 - 200;
-    const crowd = thing.vehicle || thing.charge ? 3 : foes.filter(f => flat(f.position, place) < 12).length;
+    const crowd = thing.vehicle || !thing.position ? 3 : foes.filter(f => flat(f.position, place) < 12).length;
     const gap = near(friends.map(u => flat(u.position, place)));
     const reach = thing.charge ? thing.charge.blast : 0;
     const gun = thing.charge ? (!scare ? 'g105' : state.time - (scared.get(thing) ?? -99) > 12 ? 'g40' : null) : crowd >= 3 && gap > guns.g105.blast + 4 ? 'g105' : gap > guns.g40.blast + 3 ? 'g40' : gap > guns.g25.blast + 2.5 ? 'g25' : null;
@@ -132,6 +141,7 @@ while (!state.result && state.time < limit) {
   updateFlight(state, camera, step);
   battle.update(step);
   rules.update(step);
+  goalType = goalOf();
   { const live = battle.units.filter(u => u.alive && u.side === 'hostile' && !u.escaped && u.squad?.order !== 'scattered' && (!u.vehicle || u.arms || u.troops || goalType === 'intercept'));
     M.total ||= live.length;
     const targets = live.filter(u => !u.sheltered && Math.hypot(u.position.x, u.position.z) < state.area + 5).length + (goalType === 'demolition' ? battle.obstacles.filter(o => o.alive && o.charge).length : 0);
@@ -140,7 +150,7 @@ while (!state.result && state.time < limit) {
     if (targets) M.streak = 0; else { M.empty += step; M.streak += step; if (M.streak > M.longest) { M.longest = M.streak; M.longestAt = Math.round(state.time - M.streak); } }
     M.left = live.length; }
   updateVisibility(camera, 1500);
-  if (verbose && state.time >= nextLog) { nextLog += 30; const foes = battle.units.filter(u => u.alive && u.side === 'hostile' && u.squad?.awake !== false); log.push(Math.round(state.time) + 's ' + show() + ' | active foes ' + foes.length + ' | kills ' + state.kills + (battle.objective.anchor !== undefined ? ' | route ' + Math.round(battle.objective.anchor) : '')); }
+  if (verbose && state.time >= nextLog) { nextLog += 30; const foes = battle.units.filter(u => u.alive && u.side === 'hostile' && u.squad?.awake !== false); log.push(Math.round(state.time) + 's ' + (stages.length ? (state.stages.at(-1).id ?? 'first') + ': ' : '') + show() + ' | active foes ' + foes.length + ' | kills ' + state.kills + (battle.objective.anchor !== undefined ? ' | route ' + Math.round(battle.objective.anchor) : '')); }
 }
-console.log(JSON.stringify({ won: Boolean(state.result?.won), reason: state.result?.reason ?? 'unfinished', time: Math.round(state.time), status: show(), kills: state.kills, shots, route: state.status.find(s => s.key === "route")?.value, m: M, log: verbose ? log : undefined }));
+console.log(JSON.stringify({ won: Boolean(state.result?.won), reason: state.result?.reason ?? 'unfinished', time: Math.round(state.time), status: show(), kills: state.kills, shots, route: state.status.find(s => s.key === "route")?.value, stages: stages.length ? state.stages.slice(1).map(({ id }) => id).join(' ') : undefined, m: M, log: verbose ? log : undefined }));
 process.exit(0);

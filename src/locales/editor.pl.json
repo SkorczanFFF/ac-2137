@@ -97,6 +97,9 @@
   "arrivalName": "Jak przybywa",
   "onFoot": "Pieszo",
   "departs": "Odpływa w sekundzie",
+  "wait": "Czeka najwyżej (s)",
+  "fileTrigger": "Zaczyna, gdy: {list}. Te warunki zmienisz tylko w pliku misji.",
+  "fileDeparts": "Odjeżdża, gdy: {list}. Te warunki zmienisz tylko w pliku misji.",
   "offset": "Miejsce w kolumnie (m od czoła)",
   "addGroup": "Dodaj grupę",
   "addVehicle": "Dodaj pojazd",
@@ -104,6 +107,8 @@
   "groupRow": "{name}, {count}",
   "vehicleRow": "{name}",
   "convoyRow": "{name}, w kolumnie {offset} m",
+  "stageName": "Etap {name}",
+  "markName": "Oznaczone miejsce {name}",
   "goalName": "Rodzaj celu",
   "victims": "Tyle ofiar oznacza porażkę",
   "addObjective": "Wskaż punkt celu",
@@ -224,7 +229,11 @@
   },
   "condition": {
     "time": "Po czasie",
-    "route": "Gdy oddział dojdzie"
+    "route": "Gdy oddział dojdzie",
+    "stage": "Etap",
+    "after": "Sekunda etapu",
+    "fallen": "Zniszczony cel",
+    "cleared": "Bez wroga"
   },
   "conditionValue": {
     "time": "Sekunda misji",
@@ -301,6 +310,11 @@
     "outOfReach": "Wróg mógłby tu strzelać spoza obszaru misji, a tam gracz nie wyceluje. Obszar musi mieć co najmniej {min} m.",
     "arrivalOrder": "Tak przybywają tylko żołnierze, którzy nacierają po sygnale.",
     "arrivalRoad": "Ciężarówka potrzebuje drogi.",
-    "noShelter": "Na mapie nie ma budynku, z którego mogliby wyjść."
+    "noShelter": "Na mapie nie ma budynku, z którego mogliby wyjść.",
+    "sameStage": "Dwa etapy mają tę samą nazwę.",
+    "squadObjective": "W misji z eskortą celem jest oddział, więc etap nie może przenieść punktu celu.",
+    "convoyRoad": "Oddział z kolumną pojazdów nie może zmienić drogi.",
+    "afterWithoutStage": "Sekunda etapu wymaga nazwy etapu.",
+    "emptyMark": "W tym miejscu nie ma nic, co można zniszczyć."
   }
 }

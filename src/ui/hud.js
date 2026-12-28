@@ -37,10 +37,10 @@ const gunButton = ([id, { name }], i) => {
   return `<button data-gun="${id}" data-key="${i + 1}">${caliber}<small> ${unit}</small><b></b><i></i></button>`;
 };
 
-export const createHud = (root, goals) => {
+export const createHud = root => {
   root.innerHTML = `
     <div class="data"><span></span><span></span></div>
-    <div class="status">${'<span><small></small> <b></b></span>'.repeat(goals.length)}</div>
+    <div class="status"></div>
     <div class="radio"></div>
     <div class="hint"></div>
     <svg class="reticle"><g class="casing">${cross}</g>${cross}${'<path class="bearing" d="M-6 -80L0 -100L6 -80L0 -85Z"/>'.repeat(threatMarks)}</svg>
@@ -53,7 +53,9 @@ export const createHud = (root, goals) => {
   const find = selector => root.querySelector(selector);
   const [radio, hint, plane, aim, convoy, trigger, charge] = ['.radio', '.hint', '.plane', '.aim', '.convoy', '.fire', '.fire i'].map(find);
   const data = [...find('.data').children];
-  const status = [...find('.status').children].map(item => [item, ...item.children]);
+  const board = find('.status');
+  let shown = null;
+  let status = [];
   const [arrow, breeze] = ['.wind path', '.wind span'].map(find);
   const [sensor, follow, polarity, pause] = Object.keys(tools).map(tool => find(`[data-tool=${tool}]`));
   const label = (button, text) => set(button.lastChild, 'text', text);
@@ -74,12 +76,19 @@ export const createHud = (root, goals) => {
     set(element, 'transform', `translate(${(dx * scale).toFixed(1)} ${(dz * scale).toFixed(1)}) rotate(${degrees(rotation)})`);
   };
 
+  const showStatus = items => {
+    shown = items;
+    board.innerHTML = '<span><small></small> <b></b></span>'.repeat(items.length);
+    status = [...board.children].map(item => [item, ...item.children]);
+  };
+
   return state => {
     const range = state.plane.distanceTo(state.aim);
     [
       `${t('range')} ${range.toFixed(0)} M`,
       `${t('flightTime')} ${(range / guns[state.gun].velocity).toFixed(1)} S`,
     ].forEach((text, i) => set(data[i], 'text', text));
+    if (state.status !== shown) showStatus(state.status);
     state.status.forEach((item, i) => {
       const [box, name, value] = status[i];
       set(box, 'class', isCritical(item) ? 'critical' : '');

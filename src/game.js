@@ -56,7 +56,7 @@ const simulate = ({ camera, ground, battle, rules }, dt) => {
 };
 
 const createFrame = (game, hud) => {
-  const updateHud = createHud(hud, state.status);
+  const updateHud = createHud(hud);
   return dt => {
     simulate(game, dt);
     updateVisibility(game.camera, state.plane.distanceTo(state.aim));

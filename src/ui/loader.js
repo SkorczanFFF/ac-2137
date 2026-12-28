@@ -1,6 +1,7 @@
 import { guns } from '../config/guns.js';
 import { t } from '../core/i18n.js';
 import { loadMission } from '../missions/index.js';
+import { stagesOf } from '../missions/stages.js';
 import { legend } from './dial.js';
 import { clock, controls, rows } from './format.js';
 import { drawMaps } from './minimap.js';
@@ -23,9 +24,14 @@ const briefing = () => `
   <section><h3 class="plate">${t('controls.title')}</h3>${controls()}</section>
 `;
 
-const limits = ({ goal: { type, ...numbers }, victims }) => rows(Object.entries({ ...numbers, victims })
-  .filter(([, value]) => value)
-  .map(([key, value]) => [key === 'seconds' ? clock(value) : value, t(`limit.${key}`)]));
+const given = ({ goal = {} }) => Object.fromEntries(Object.entries(goal).filter(([, value]) => value));
+const limits = mission => {
+  const stages = stagesOf(mission);
+  const { type, ...numbers } = Object.assign({}, ...[mission, ...stages].map(given));
+  return rows(Object.entries({ ...numbers, victims: mission.victims })
+    .filter(([key]) => !(stages.length && key === 'seconds'))
+    .map(([key, value]) => [key === 'seconds' ? clock(value) : value, t(`limit.${key}`)]));
+};
 
 export const createLoader = root => {
   const [label, dial, ring, button, menu] = ['.label', '.dial', '.progress', '.start', '.menu'].map(selector => root.querySelector(selector));

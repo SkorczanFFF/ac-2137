@@ -10,7 +10,7 @@ export const clock = seconds => {
 };
 
 export const tally = ({ value, total, timed, percent }) => {
-  if (timed) return clock(value);
+  if (timed) return Number.isFinite(value) ? clock(value) : '–:––';
   return percent ? `${value}%` : `${value}/${total}`;
 };
 

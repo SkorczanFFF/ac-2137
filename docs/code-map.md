@@ -52,9 +52,9 @@ updateHud          texts and buttons, only what has changed
 
 | File | Role |
 |---|---|
-| `state.js` | state visible to the player: time, aircraft, sight, gun, ammunition, camera, result |
+| `state.js` | state visible to the player: time, aircraft, sight, gun, ammunition, camera, city lights (`lights`, from 1 to 0), stages that have begun, result |
 | `events.js` | `on` and `emit`, the events between layers |
-| `triggers.js` | start conditions: mission time (it runs faster while no enemy is active), metre of the road |
+| `triggers.js` | start conditions: mission time (it runs faster while no enemy is active), metre of the road, stage and its time, what happened at a mark |
 | `radio.js` | messages, so that they do not talk over each other |
 | `input.js`, `zoom.js` | mouse, keyboard, touch, touchpad |
 | `device.js` | whether the player uses a touch screen |
@@ -100,7 +100,7 @@ updateHud          texts and buttons, only what has changed
 | `combat` | `battle.js` puts the whole fight together, next to it the player's shots, people's fire, tracers and blast strength; `effects.js` draws flashes, fire and smoke on low quality and leaves fire and smoke to `blaze.js` (what burns) and `billows.js` (how it is drawn) on high; `splash.js` throws up water on both |
 | `physics` | the Rapier world (`physics.js`): ragdolls, wrecks, rubble; `solids.js` makes the trunks, rocks and buildings around a fresh ragdoll solid until it comes to rest |
 | `render` | `thermal.js` draws both cameras, `scene.js` sets the sky and moon, `shadows.js` casts the moon shadows, `skin.js` adds surface detail to the models, `visibility.js` hides what cannot be seen, `flight.js` flies the aircraft and moves the sight, `blending.js` says how glowing and solid things mix with the smoke behind them, `hash.js` gives noise to the shaders and `noise.js` to the textures |
-| `missions` | mission data, campaign order (`index.js`), goals (`goals.js`), common rules (`rules.js`), player progress and the state of each mission (`progress.js`), what a correct map and mission is (`validate.js`, also for `npm run check` and saving) |
+| `missions` | mission data, campaign order (`index.js`), goals (`goals.js`), common rules and the change of stages (`rules.js`), stages of a mission as one list (`stages.js`), player progress and the state of each mission (`progress.js`), what a correct map and mission is (`validate.js`, also for `npm run check` and saving) |
 | `maps` | map data |
 | `ui` | campaign menu with map thumbnails (`minimap.js`), briefing (`loader.js`), HUD, pause, result, settings, moving between missions, the menu and the editor (`navigation.js`), full screen and the notice to turn the phone (`fullscreen.js`), icons shared with the editor (`icons.js`); `screen.js` shows one screen at a time, and the screens share the dial with its legend (`dial.js`), the mission counters (`report.js`) and numbers as text (`format.js`) |
 | `audio` | sound synthesis, mixer, aircraft engines |
@@ -137,7 +137,7 @@ A squad thinks every fraction of a second and gives an order, and each soldier c
 
 | Order | Behaviour |
 |---|---|
-| `escort` | marches in formation split into point, middle and rear; after contact takes cover and bounds by teams |
+| `escort` | marches in formation split into point, middle and rear; after contact takes cover and bounds by teams; at the end of its section guards the place or boards the transport |
 | `guard` | holds a place, and with `sector` and `inner` defends a direction and falls back to a second line |
 | `ambush` | lies hidden by the road and opens fire together |
 | `advance` | walks around its place until its trigger, then approaches in a wedge, straight ahead or along a road, then assaults |
@@ -160,7 +160,7 @@ A heavy shell or an exploding vehicle close by can tear limbs off a soldier or c
 - **A convoy** stays with its escort, backs off on contact and drives around wrecks.
 - **An escaping truck** follows its road to the end. It waits behind a truck ahead of it on the same road. A fresh wreck stops it for `convoy.clearing` seconds, then it drives around. A destroyed bridge stops it for good.
 - **A truck with a squad** follows its road and lets the squad out near the enemy, near the objective or the end of the road, or when a wreck, a parked truck or a destroyed bridge blocks the way.
-- **The evacuation ferry or truck** waits at its `gangway` until `departs`, then follows its own `course`.
+- **The evacuation ferry or truck** waits at its `gangway` until `departs`, and with `wait` a little longer for those still on their way, then follows its own `course`.
 - **A pickup or motorboat** heads for the nearest target, even across the whole map, and changes position within firing range every few seconds. A pickup with a `road` field stays on that road until the target is in range. A badly damaged motorboat goes back to where it started and then counts as one that has fled.
 
 ## The camera image

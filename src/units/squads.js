@@ -11,13 +11,13 @@ const sectors = { point: 0, rear: Math.PI };
 const toward = new Vector3();
 const around = new Vector3();
 
-const able = squad => squad.members.filter(member => member.alive && !member.down);
+const able = squad => squad.members.filter(member => member.alive && !member.down && !member.aboard);
 const calmness = members => 1 - members.reduce((sum, member) => sum + member.suppression, 0) / (members.length || 1);
 const report = (squad, key) => { if (squad.voice) say(key); };
 const foesOf = (squad, field) => field.units.filter(unit => isFoe(squad.side, unit));
 const gapTo = (squad, position) => squad.members.reduce((least, member) => member.alive ? Math.min(least, flatDistance(member.position, position)) : least, Infinity);
 
-const sees = (squad, { position }, obstacles) => squad.members.some(member => member.alive && flatDistance(member.position, position) < tactics.contactRange && !isBlocked(member.position, position, obstacles));
+const sees = (squad, { position }, obstacles) => squad.members.some(member => member.alive && !member.aboard && flatDistance(member.position, position) < tactics.contactRange && !isBlocked(member.position, position, obstacles));
 
 const goOpen = (person, near) => {
   person.cover = null;
@@ -188,6 +188,17 @@ const loiter = (squad, { obstacles, cover }) => {
   }
 };
 
+const stay = squad => Object.assign(squad, { order: 'guard', home: squad.center.clone(), placed: true, speed: 0 });
+
+const board = (members, ferry) => {
+  for (const member of members) {
+    if (member.task === 'aid') continue;
+    Object.assign(member, { task: 'march', cover: null });
+    member.goal.copy(ferry.gangway);
+    if (flatDistance(member.position, ferry.gangway) < tactics.ferry.gate) Object.assign(member, { aboard: true, sheltered: true, house: ferry, squad: { awake: false } });
+  }
+};
+
 const isOverrun = (squad, foes) => {
   const alive = squad.members.filter(member => member.alive).length;
   return alive <= squad.strength * tactics.holdLosses || foes.filter(foe => !foe.vehicle && gapTo(squad, foe.position) < tactics.overrun).length > alive;
@@ -224,6 +235,12 @@ const orders = {
       else if (foes.length > members.length) report(squad, 'radioPinned');
       return;
     }
+    if (squad.anchor >= squad.to) {
+      const { ferry } = field;
+      if (squad.boards && ferry.alive && ferry.boarding) board(members, ferry);
+      else stay(squad);
+      return;
+    }
     let gathered = !squad.members.some(member => member.alive && member.down);
     for (const member of members) {
       if (member.task === 'aid') continue;
@@ -249,7 +266,8 @@ const orders = {
   ambush(squad, field) {
     if (!squad.placed) {
       squad.placed = true;
-      const killZone = field.route ? field.route.at(field.route.nearest(squad.home).along) : field.objective.center;
+      const road = squad.road ?? field.route;
+      const killZone = road ? road.at(road.nearest(squad.home).along) : field.objective.center;
       for (const member of squad.members) {
         member.task = 'ambush';
         takeCover(member, field, killZone, member.position);
@@ -280,7 +298,7 @@ const orders = {
     const isClose = foe && gapTo(squad, foe.position) < tactics.contactRange;
     const isThere = road && !isOnRoad || flatDistance(squad.center, field.objective.center) < tactics.arrival.objective;
     if (squad.side === 'friendly' && (isClose || isThere)) {
-      Object.assign(squad, { order: 'guard', home: squad.center.clone(), placed: true });
+      stay(squad);
       return;
     }
     if (isClose) {

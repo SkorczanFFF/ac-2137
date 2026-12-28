@@ -20,14 +20,14 @@ const enlist = squad => {
   return squad;
 };
 
-const escortSquad = ({ kind, teams, from, pace }, route) => {
+const escortSquad = ({ kind, teams, from, to, pace }, route) => {
   const members = teams.flatMap(({ name, count, ahead, lateral }) => Array.from({ length: count }, (_, i) => {
     const loose = () => between([-tactics.looseness, tactics.looseness]);
     const slot = { ahead: ahead - i * tactics.spacing + loose(), lateral: (i % 2 ? -1 : 1) * lateral + loose() };
     const { x, z } = route.at(from + slot.ahead, slot.lateral);
     return createPerson(kind, new Vector3(x, 0, z), { slot, team: name, task: 'march' });
   }));
-  return enlist(createSquad({ side: kinds[kind].side, order: 'escort', voice: true, members, anchor: from, pace }));
+  return enlist(createSquad({ side: kinds[kind].side, order: 'escort', voice: true, members, anchor: from, to, pace, radius: tactics.haltRadius }));
 };
 
 const groupMembers = ({ kind, count, radius }, home, cover) => Array.from({ length: count }, (_, i) => {
