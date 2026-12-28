@@ -135,7 +135,7 @@ const isSprung = (squad, field) => {
   return squad.shock > 0 || field.isDue(squad.when) || Boolean(objective.contact) && gapTo(objective, squad.center) < tactics.springRange;
 };
 
-const flankCenter = (threat, side) => new Vector3(-toward.z, 0, toward.x).multiplyScalar(tactics.flankDistance * side).add(threat).addScaledVector(toward, -25);
+const flankCenter = (threat, side) => new Vector3(-toward.z, 0, toward.x).multiplyScalar(tactics.flankDistance * side).add(threat).addScaledVector(toward, -tactics.flankShort);
 
 const flankOut = (squad, field, threat) => {
   toward.subVectors(threat, squad.center).setY(0).normalize();
@@ -144,7 +144,7 @@ const flankOut = (squad, field, threat) => {
   for (const member of able(squad)) {
     if (member.team !== 'flank' || member.flank) continue;
     member.flank = 'moving';
-    takeCover(member, field, threat, around.copy(center).add(spot(12)));
+    takeCover(member, field, threat, around.copy(center).add(spot(tactics.flankSpread)));
   }
 };
 
@@ -155,8 +155,8 @@ const fallBack = (squad, field, members) => {
     member.cover = null;
     if (refuge) {
       toward.subVectors(member.position, refuge).setY(0).setLength(tactics.withdrawDistance);
-      member.goal.copy(member.position).add(toward).add(spot(40));
-    } else member.goal.copy(openSpot(squad.home, 40, field.cover));
+      member.goal.copy(member.position).add(toward).add(spot(tactics.withdrawSpread));
+    } else member.goal.copy(openSpot(squad.home, tactics.withdrawSpread, field.cover));
   }
 };
 
@@ -347,7 +347,7 @@ const orders = {
     const members = able(squad);
     if (squad.coverFire <= 0) fallBack(squad, field, members.filter(member => member.task !== 'withdraw'));
     if (squad.rally > 0) return;
-    const willing = members.length >= 3 && members.length / squad.strength > 0.3 && flatDistance(squad.center, field.objective.center) < tactics.rallyReach;
+    const willing = members.length >= tactics.rallyFewest && members.length / squad.strength > tactics.rallyShare && flatDistance(squad.center, field.objective.center) < tactics.rallyReach;
     if (!willing || squad.regrouped) {
       Object.assign(squad, { awake: false, order: 'scattered' });
       return;

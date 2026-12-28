@@ -350,7 +350,7 @@
     "surplus": "Unknown field.",
     "emptyTrigger": "The trigger has no condition.",
     "outside": "The point is outside the map.",
-    "inSea": "The point is in the water.",
+    "inSea": "The point is in the water or too close to it.",
     "areaTooBig": "The mission area does not fit on the map, {max} m at most.",
     "tooManyPlants": "Too many plants, {max} at most. Lower the density or the range.",
     "roadsTooLong": "Roads are too long, {max} m in total at most.",

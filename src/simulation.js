@@ -1,0 +1,46 @@
+import { PerspectiveCamera } from 'three';
+import { createBattle } from './combat/battle.js';
+import { startGun } from './config/guns.js';
+import { flight } from './config/scene.js';
+import { selectGun } from './core/input.js';
+import { state } from './core/state.js';
+import { createRules } from './missions/rules.js';
+import { createPhysics } from './physics/physics.js';
+import { updateFlight } from './render/flight.js';
+import { createScene } from './render/scene.js';
+import { createGround } from './world/ground.js';
+import { loadLibrary } from './world/library.js';
+import { createObjects } from './world/objects.js';
+import { buildTerrain } from './world/terrain.js';
+
+export const createGame = (mission, map) => {
+  selectGun(startGun);
+  return { state, mission, map, camera: new PerspectiveCamera(state.fov, 1, 100, flight.radius * 5) };
+};
+
+export const worldOrder = [
+  ['loadTerrain', game => {
+    game.scene = createScene(game.map.climate);
+    game.terrain = buildTerrain(game.map);
+    game.ground = createGround(game.terrain, game.map);
+    game.scene.add(game.ground.group);
+    state.area = game.map.area;
+  }],
+  ['loadModels', async game => {
+    game.library = await loadLibrary(game.map.climate);
+    Object.assign(game, createObjects(game.scene, game.library, game.terrain, game.map));
+  }],
+  ['loadPhysics', async game => { game.physics = await createPhysics(game.terrain, game.library); }],
+  ['loadUnits', game => {
+    game.battle = createBattle(game, game.mission);
+    game.rules = createRules(game.mission, game.battle);
+  }],
+];
+
+export const simulate = ({ camera, ground, battle, rules }, dt) => {
+  state.time += dt;
+  ground.clock.value = state.time;
+  updateFlight(state, camera, dt);
+  battle.update(dt);
+  rules.update(dt);
+};

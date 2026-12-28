@@ -1,4 +1,5 @@
 import { groundOf, grounds } from '../config/ground.js';
+import { widestDirt } from '../config/scene.js';
 import { soilTexture } from './soil.js';
 
 const helpers = `
@@ -58,7 +59,7 @@ export const landDetail = (climate, sea) => {
 
 export const roadDetail = (climate, width, edge) => {
   const { road, contrast, albedo } = climate;
-  const paved = width > 14;
+  const paved = width > widestDirt;
   return {
     helpers,
     uniforms: { soil: { value: soilTexture(groundOf(climate)) }, edge: { value: edge } },

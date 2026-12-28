@@ -1,45 +1,20 @@
-import { PerspectiveCamera, Timer, WebGLRenderer } from 'three';
+import { Timer, WebGLRenderer } from 'three';
 import { createSound } from './audio/sound.js';
-import { createBattle } from './combat/battle.js';
-import { startGun } from './config/guns.js';
-import { flight } from './config/scene.js';
-import { bindInput, lockPointer, selectGun } from './core/input.js';
+import { bindInput, lockPointer } from './core/input.js';
 import { state } from './core/state.js';
 import { loadMap } from './maps/index.js';
 import { loadMission } from './missions/index.js';
-import { createRules } from './missions/rules.js';
-import { createPhysics } from './physics/physics.js';
-import { updateFlight } from './render/flight.js';
-import { createScene } from './render/scene.js';
 import { createShadows } from './render/shadows.js';
 import { createThermal } from './render/thermal.js';
 import { updateVisibility } from './render/visibility.js';
+import { createGame, simulate, worldOrder } from './simulation.js';
 import { createHud } from './ui/hud.js';
-import { createGround } from './world/ground.js';
-import { loadLibrary } from './world/library.js';
-import { createObjects } from './world/objects.js';
-import { buildTerrain } from './world/terrain.js';
 
 const sharpest = 1440;
 const shortest = 9;
 
 const loadOrder = [
-  ['loadTerrain', game => {
-    game.scene = createScene(game.map.climate);
-    game.terrain = buildTerrain(game.map);
-    game.ground = createGround(game.terrain, game.map);
-    game.scene.add(game.ground.group);
-    state.area = game.map.area;
-  }],
-  ['loadModels', async game => {
-    game.library = await loadLibrary(game.map.climate);
-    Object.assign(game, createObjects(game.scene, game.library, game.terrain, game.map));
-  }],
-  ['loadPhysics', async game => { game.physics = await createPhysics(game.terrain, game.library); }],
-  ['loadUnits', game => {
-    game.battle = createBattle(game, game.mission);
-    game.rules = createRules(game.mission, game.battle);
-  }],
+  ...worldOrder,
   ['loadSensor', async game => {
     game.thermal = createThermal(game.renderer, game.map.climate);
     game.shadows = createShadows(game.renderer, game.scene);
@@ -47,14 +22,6 @@ const loadOrder = [
   }],
   ['loadSound', async game => { game.sound = await createSound(state); }],
 ];
-
-const simulate = ({ camera, ground, battle, rules }, dt) => {
-  state.time += dt;
-  ground.clock.value = state.time;
-  updateFlight(state, camera, dt);
-  battle.update(dt);
-  rules.update(dt);
-};
 
 const createFrame = (game, hud) => {
   const updateHud = createHud(hud);
@@ -70,14 +37,8 @@ const createFrame = (game, hud) => {
 
 export const loadGame = async ({ canvas, hud, report, missionId }) => {
   const mission = await loadMission(missionId);
-  selectGun(startGun);
-  const game = {
-    state,
-    mission,
-    map: await loadMap(mission.map),
-    renderer: new WebGLRenderer({ canvas, powerPreference: 'high-performance' }),
-    camera: new PerspectiveCamera(state.fov, 1, 100, flight.radius * 5),
-  };
+  const game = createGame(mission, await loadMap(mission.map));
+  game.renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' });
   for (const [i, [label, load]] of loadOrder.entries()) {
     await report(label, (i + 1) / (loadOrder.length + 1));
     await load(game);

@@ -3,6 +3,7 @@ import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { defaultOrder, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
+import { conditionTypes } from '../core/triggers.js';
 import { loadMission, templateId } from '../missions/index.js';
 import { escortsOf } from '../missions/stages.js';
 import { columnOf } from '../missions/validate.js';
@@ -193,4 +194,4 @@ export const setKind = (group, kind) => {
   for (const key of ['road', 'arrival', 'ride']) delete group[key];
 };
 
-export const conditionNames = () => ['time', ...doc.data.mission.escort ? ['route'] : []];
+export const conditionNames = () => Object.keys(conditionTypes).filter(name => conditionTypes[name].editable && (name !== 'route' || doc.data.mission.escort));

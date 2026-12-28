@@ -350,7 +350,7 @@
     "surplus": "Nieznane pole.",
     "emptyTrigger": "Wyzwalacz nie ma warunku.",
     "outside": "Punkt leży poza mapą.",
-    "inSea": "Punkt leży w wodzie.",
+    "inSea": "Punkt leży w wodzie albo za blisko brzegu.",
     "areaTooBig": "Obszar misji nie mieści się na mapie, najwyżej {max} m.",
     "tooManyPlants": "Za dużo roślin, najwyżej {max}. Zmniejsz gęstość lub zasięg.",
     "roadsTooLong": "Drogi są za długie, razem najwyżej {max} m.",

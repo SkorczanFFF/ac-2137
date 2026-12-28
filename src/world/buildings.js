@@ -2,6 +2,7 @@ import { Box3, MathUtils, Matrix4, Quaternion, Ray, Vector3 } from 'three';
 import { blastDamage } from '../combat/blast.js';
 import { armor, buildings as kinds, falls, rooms, rubble as rules } from '../config/destruction.js';
 import { isVisible, moveInstance } from '../render/visibility.js';
+import { intoHull } from './hull.js';
 import { createRuins } from './ruins.js';
 import { footing, grounded, heightAt } from './terrain.js';
 
@@ -17,10 +18,9 @@ const yaw = new Quaternion();
 const matrix = new Matrix4();
 const chipped = new Vector3(3, 3, 3);
 
-const toLocal = ({ x, z, turn }, point, target) => {
-  const dx = point.x - x;
-  const dz = point.z - z;
-  return target.set(dx * Math.cos(turn) - dz * Math.sin(turn), point.y - heightAt(x, z), dx * Math.sin(turn) + dz * Math.cos(turn));
+const toLocal = (building, point, target) => {
+  const [across, along] = intoHull(building, point);
+  return target.set(across, point.y - heightAt(building.x, building.z), along);
 };
 
 const toWorld = ({ x, z, turn }, point) => point.applyAxisAngle(up, turn).add(grounded(x, z));

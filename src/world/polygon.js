@@ -1,6 +1,8 @@
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
 
-export const depthInside = (polygon, x, z) => {
+export const bank = 6;
+
+const depthInside = (polygon, x, z) => {
   let inside = false;
   let gap = Infinity;
   let last = polygon.at(-1);

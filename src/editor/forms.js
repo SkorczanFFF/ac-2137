@@ -4,13 +4,14 @@ import { people } from '../config/people.js';
 import { surfaces } from '../config/scene.js';
 import { arrivals, defaultOrder, startOrders } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
+import { conditionTypes } from '../core/triggers.js';
 import { escortsOf } from '../missions/stages.js';
 import { doc } from './document.js';
 import { button } from './dom.js';
 import { choiceField, fine, idField, named, note, numberField, row } from './fields.js';
 import { locate } from './items.js';
 import { routeOf } from './marks.js';
-import { partOf } from './names.js';
+import { partOf, valueText } from './names.js';
 import { radioKeys } from './problems.js';
 import { session } from './session.js';
 import { t } from './texts.js';
@@ -25,11 +26,11 @@ const place = (holder, x, z) => {
   return row(numberField('X', holder, x, [-far, far]), numberField('Z', holder, z, [-far, far]));
 };
 
-const whenNote = (key, when) => note(t(key, { list: Object.entries(when).map(([name, value]) => `${t(`condition.${name}`)} (${value})`).join(', ') }));
+const whenNote = (key, when) => note(t(key, { list: Object.entries(when).map(([name, value]) => `${t(`condition.${name}`)} (${valueText(name, value)})`).join(', ') }));
 
 const triggerFields = (item, optional) => {
   const given = Object.keys(item.when ?? {});
-  if (given.some(key => !['time', 'route'].includes(key))) return whenNote('fileTrigger', item.when);
+  if (given.some(key => !conditionTypes[key]?.editable)) return whenNote('fileTrigger', item.when);
   const [name] = given;
   const names = named('condition', conditionNames());
   return [

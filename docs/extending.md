@@ -29,7 +29,7 @@ Five things have to be added in the JSON file: the route of the evacuation truck
 | `vegetation` | layers of plants: the whole map, a strip along the roads (`near`) or a circle (`zone`); new layers and roads go to the end of their lists, because their place there decides where plants grow |
 | `objects` | buildings and other models: position and rotation, and optionally `scars` from earlier fighting |
 
-People and vehicles keep 6 m away from an outline and stand on the ground, not on a model. A bridge is therefore a strip of land between two outlines, hidden by its spans:
+People and vehicles keep 6 m (`bank` in `src/world/polygon.js`) away from an outline, and the check reports a group, vehicle or `gangway` placed closer. They stand on the ground, not on a model. A bridge is therefore a strip of land between two outlines, hidden by its spans:
 
 - An 8 m road needs a strip 22 m wide and a `bridge` every 10 m, as in Crossing.
 - A 26 m avenue needs a strip 44 m wide, a `depth` of 10 m, a `shore` of 2 m and a `wideBridge` every 12 m, from 5 m before the water to 5 m behind it. A narrower strip lets the ground show through the edges of the road. The `turn` of a span is the direction of the road, `atan2(dx, dz)`.
@@ -55,11 +55,11 @@ A city gate is a `gate` with a `gateTower` 7 m to each side. People walk through
 "squares": [{ "x": -60, "z": -150, "radius": 34, "island": 11, "lamps": true }]
 ```
 
-A road with `"surface": "asphalt"` gets lanes, kerbs and a pavement 3 m wide on each side. `tram` puts two pairs of rails in the middle, 7.4 m wide in all, and `lamps` puts up lamp posts, each over its pool of light. People and vehicles pass through the posts, but an explosion knocks over those as near as a tree it would fell, and their pools of light go out. Where streets meet, their kerbs join in a curve, the markings stop, tram tracks run on and zebra crossings appear, except across a street much wider than the one that joins it. Streets that meet in a square end in its middle, and any number of them can meet there.
+A road without `surface` is dirt with wheel ruts, and on high quality one wider than `widestDirt` in `src/config/scene.js`, such as a quay, is concrete slabs. A road with `"surface": "asphalt"` gets lanes, kerbs and a pavement 3 m wide on each side. `tram` puts two pairs of rails in the middle, 7.4 m wide in all, and `lamps` puts up lamp posts, each over its pool of light. People and vehicles pass through the posts, but an explosion knocks over those as near as a tree it would fell, and their pools of light go out. Where streets meet, their kerbs join in a curve, the markings stop, tram tracks run on and zebra crossings appear, except across a street much wider than the one that joins it. Streets that meet in a square end in its middle, and any number of them can meet there.
 
 Buildings have to stand further from the middle of a street than half its width and the pavement. The same goes for `clear` of the plants, which is also measured from the middle.
 
-Windows appear on models that people can shelter in (`shelter` in `src/config/destruction.js`) and that have no `skin` of their own, on every wall wide and high enough for one. Lamps and windows shine as brightly as `lights` in `src/core/state.js` says: 1 is full light, 0 a blackout. Fires do not depend on it.
+Windows appear on models that people can shelter in (`shelter` in `src/config/destruction.js`) and that have no `skin` of their own, on every wall wide and high enough for one. Their rows are `rooms.storey` apart and start at the bottom of the wall, so begin a wall at a multiple of it, or a hole in the wall shows floors across the windows. Lamps and windows shine as brightly as `lights` in `src/core/state.js` says: 1 is full light, 0 a blackout. Fires do not depend on it.
 
 ## Mission fields
 
@@ -318,7 +318,7 @@ The rooms are read from the shape of the model. A model can describe them itself
 
 | Field | Meaning |
 |---|---|
-| `storey` | height of a storey in metres, 3 when missing; make it match the windows |
+| `storey` | height of a storey in metres, `rooms.storey` when missing; the windows always follow `rooms.storey`, so give another height only to a model without them |
 | `rooms` | number of rooms along x and along z on one storey; about 6.5 m each when missing |
 | `core` | rooms with the stairs and lifts, as `[x, z]` counted from 0 at the corner with the lowest x and z; they carry more and take more shells, by the `core` of the frame |
 | `splits` | first rooms along x of the parts that stand and fall on their own, counted from 0: with 6 rooms, `[3]` makes two towers and `[]` one part; two halves when missing |
@@ -335,6 +335,14 @@ Conditions read two facts from every building, with a `frame` or without: `falle
 3. Add the name to `vehicle` in both editor files.
 
 Outside a convoy, a vehicle with a weapon finds targets and changes position by itself. A vehicle without one drives in the convoy (`offset`) or along its own road (`at` and `road`), carries civilians (`at` and `voyage`) or stands still. With `afloat: true` and its `draft` in metres it floats.
+
+## A new condition
+
+1. Add its function to `conditions` in `src/core/triggers.js`, and to `conditionTypes` below it what it `takes`: `seconds`, `metres`, a `mark` or a `stage`. The check and the editor read this table. `editable` marks the conditions that the form of a trigger can set, one at a time.
+2. Add its name to `condition` in both editor files.
+3. If it needs something else in the mission, such as an escort or a train, add that to `triggerSense` in `src/missions/validate.js`.
+
+A new place for a trigger goes to `triggersOf` in the same file, because the check and the editor find all triggers there.
 
 ## A new mission goal
 

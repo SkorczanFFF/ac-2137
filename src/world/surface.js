@@ -1,12 +1,13 @@
 import { hashShader } from '../render/hash.js';
 import { heat, sensorMaterial } from '../render/thermal.js';
 
-const noise = `${hashShader}
+const shared = `${hashShader}
   float grain(vec2 p) {
     vec2 i = floor(p);
     vec2 f = smoothstep(0.0, 1.0, fract(p));
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y) - 0.5;
   }
+  float cover(float x, float width, float pixel) { return clamp((width - abs(x)) / pixel + 0.5, 0.0, 1.0) * min(width * 2.0 / pixel, 1.0); }
 `;
 
 const overlay = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
@@ -21,7 +22,7 @@ export const surfaceMaterial = ({ celsius, albedo, alpha, slope, glow, prepare =
       .replace('#include <common>', `#include <common>\n${varyings}${declare((name, type) => `attribute ${type} vertex_${name};`)}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nat = position.xz;${declare(name => `${name} = vertex_${name};`)}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${varyings}${Object.entries(uniforms).map(([name, { value }]) => `uniform ${value.isTexture ? 'sampler2D' : 'float'} ${name};`).join('')}${noise}${helpers}`)
+      .replace('#include <common>', `#include <common>\n${varyings}${Object.entries(uniforms).map(([name, { value }]) => `uniform ${value.isTexture ? 'sampler2D' : 'float'} ${name};`).join('')}${shared}${helpers}`)
       .replace('#include <color_fragment>', `
         float fine = grain(at * 0.7) * 2.0 + grain(at * 2.3) * 1.5;
         ${prepare}

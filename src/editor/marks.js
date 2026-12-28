@@ -1,4 +1,5 @@
 import { escortsOf } from '../missions/stages.js';
+import { triggersOf } from '../missions/validate.js';
 import { createPath } from '../world/paths.js';
 
 const kept = 80;
@@ -21,22 +22,19 @@ export const routeOf = ({ map, mission }) => {
 export const isOnRoute = ({ when }) => when?.route !== undefined && !when.stage;
 
 export const marksOf = mission => {
-  const { escort, radio, groups, vehicles, trains = [], stages = [] } = mission;
-  const roads = {};
+  const { escort, stages = [] } = mission;
+  const [before, during] = [{}, {}];
   let last = escort?.road;
-  const starts = stages.flatMap(step => {
+  for (const step of stages) {
     const road = last;
-    return [step].flat().map(({ id, when, escort: next }) => {
-      last = roads[id] = next?.road ?? road;
-      return { road, when };
-    });
-  });
-  const triggers = [...radio, ...groups, ...vehicles, ...trains, ...[...vehicles, ...trains].map(({ voyage }) => ({ when: voyage?.departs }))];
+    for (const { id, escort: next } of [step].flat()) {
+      before[id] = road;
+      last = during[id] = next?.road ?? road;
+    }
+  }
   return [
     ...escortsOf(mission).flatMap(holder => ['from', 'to'].map(key => ({ road: holder.road, holder, key }))),
-    ...[...starts, ...triggers.map(({ when }) => ({ road: roads[when?.stage] ?? escort?.road, when }))]
-      .filter(({ when }) => when?.route !== undefined)
-      .map(({ road, when }) => ({ road, holder: when, key: 'route' })),
+    ...triggersOf(mission).filter(({ when }) => when.route !== undefined).map(({ when, begins }) => ({ road: begins ? before[begins] : during[when.stage] ?? escort?.road, holder: when, key: 'route' })),
   ];
 };
 

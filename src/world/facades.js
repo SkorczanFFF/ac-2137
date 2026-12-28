@@ -1,8 +1,10 @@
 import { BufferAttribute, Vector3 } from 'three';
+import { rooms } from '../config/destruction.js';
 import { windows as rules } from '../config/scene.js';
 
 const steepest = 0.3;
 const slack = 0.4;
+const { storey } = rooms;
 const leastFilled = 0.3;
 const corners = [0, 1, 2].map(() => new Vector3());
 const edge = new Vector3();
@@ -28,7 +30,7 @@ const bayOf = (wall, { x, y, z }) => {
   const { id, left, right, base, top } = wall;
   const columns = Math.max(Math.floor((right - left - slack) / rules.gap), 0);
   const across = (x * wall.x + z * wall.z - (left + right) / 2) / rules.gap + columns / 2;
-  return [across, (y - base) / rules.gap, id * rules.widest + columns, Math.floor((top - base + slack) / rules.gap)];
+  return [across, (y - base) / storey, id * rules.widest + columns, Math.floor((top - base + slack) / storey)];
 };
 
 export const withFacades = geometry => {

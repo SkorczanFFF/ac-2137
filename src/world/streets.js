@@ -131,7 +131,6 @@ const look = size => `
   float kerb = (street.r * 2.0 - 1.0) * ${decimal(rules.reach)};
 `;
 const glow = `${decimal(lamp.level * lamp.most)} * street.g * power`;
-const helpers = 'float cover(float x, float width, float pixel) { return clamp((width - abs(x)) / pixel + 0.5, 0.0, 1.0) * min(width * 2.0 / pixel, 1.0); }';
 
 const createPaint = (shape, others, { road, contrast, albedo }, size, streets) => {
   const { width, tram } = shape;
@@ -139,7 +138,6 @@ const createPaint = (shape, others, { road, contrast, albedo }, size, streets) =
   const { lane, dash, zebra } = rules;
   const { gauge, apart, bed } = rules.tram;
   const mesh = new Mesh(createStrip(shape, edge, Math.ceil(edge / (quality.detail ? 2 : 4)), markJunctions(shape, others)), surfaceMaterial({
-    helpers,
     uniforms: { streets, power, rim: { value: edge }, tram: { value: Number(Boolean(tram)) } },
     inputs: { side: 'float', along: 'float', gate: 'float', walk: 'float' },
     prepare: `
@@ -167,7 +165,7 @@ const createPaint = (shape, others, { road, contrast, albedo }, size, streets) =
   return Object.assign(mesh, { renderOrder: groundOrder.road });
 };
 
-const streetsOf = (terrain, roads) => Object.entries(roads).filter(([, { surface }]) => surface === 'asphalt').map(([id, road]) => alongStreet(terrain.roads[id], road));
+const streetsOf = (terrain, roads) => Object.entries(roads).filter(([, { surface }]) => surface).map(([id, road]) => alongStreet(terrain.roads[id], road));
 
 export const lampPosts = (terrain, { size, roads, squares = [] }) => lampsOf([...streetsOf(terrain, roads), ...squares.map(aroundSquare)], size)
   .map(([{ x, z }, pool]) => ({ x, z, turn: Math.atan2(pool.x - x, pool.z - z), scale: 1 }));
@@ -187,8 +185,8 @@ export const createStreets = (terrain, { size, roads, squares = [], climate }) =
     paint: streets.map(shape => createPaint(shape, shapes.filter(other => other !== shape), climate, size, uniform)),
     darken,
     dispose: () => texture.dispose(),
-    pave: ({ uniforms, helpers: tools = '', prepare = '', celsius, albedo: brightness, slope }) => ({
-      helpers: tools + helpers,
+    pave: ({ uniforms, helpers, prepare = '', celsius, albedo: brightness, slope }) => ({
+      helpers,
       uniforms: { ...uniforms, streets: uniform, power },
       prepare: `
         ${prepare}

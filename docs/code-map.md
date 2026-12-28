@@ -11,7 +11,7 @@
 
 1. `index.html` shows the loading screen at once, before the rest is downloaded.
 2. `src/main.js` checks whether the address has `?mission=`. Without a mission it opens the campaign menu. With one it shows the briefing and only then downloads the game.
-3. `src/game.js` loads everything in the order given by `loadOrder`: terrain, models, physics, units, camera, sound. One frame of each camera is drawn behind the loading screen so that the start does not stutter.
+3. `src/game.js` loads everything in the order given by `loadOrder`: terrain, models, physics, units, camera, sound. The first four steps and `simulate` come from `src/simulation.js`, which needs no screen, so `tools/simulate.mjs` starts and moves a battle exactly like the game. One frame of each camera is drawn behind the loading screen so that the start does not stutter.
 4. Pressing START fills the screen on a phone and starts the loop.
 
 ## One frame
@@ -45,7 +45,7 @@ updateHud          texts and buttons, only what has changed
 | `limits.js` | the smallest and largest numbers allowed in maps and missions |
 | `modes.js` | arcade and realistic mode: how much the sight sways (`sway`), spread, reloading, wind, ammunition |
 | `quality.js` | low and high quality: lines of the camera image, edge smoothing, shadows, limits of particles and rubble |
-| `scene.js` | temperature range, brightness of flashes and fire, street lamps and windows, size of lanes, kerbs and tram tracks, light of explosions, moon shadows, smoke and soot, water thrown up by shells, order of ground layers, flight, radar, zoom |
+| `scene.js` | temperature range, brightness of flashes and fire, street lamps and windows, size of lanes, kerbs and tram tracks, the width above which a plain road is concrete, light of explosions, moon shadows, smoke and soot, water thrown up by shells, order of ground layers, flight, radar, zoom |
 | `sound.js` | sound recipes and volume levels |
 
 ### `core`: shared basics
@@ -54,7 +54,7 @@ updateHud          texts and buttons, only what has changed
 |---|---|
 | `state.js` | state visible to the player: time, aircraft, sight, gun, ammunition, camera, city lights (`lights`, from 1 to 0), stages that have begun, result |
 | `events.js` | `on` and `emit`, the events between layers |
-| `triggers.js` | start conditions: mission time (it runs faster while no enemy is active), metre of the road or of the transport's route, stage and its time, what happened at a mark |
+| `triggers.js` | start conditions: mission time (it runs faster while no enemy is active), metre of the road or of the transport's route, stage and its time, what happened at a mark; `conditionTypes` says what each of them takes |
 | `radio.js` | messages, so that they do not talk over each other |
 | `input.js`, `zoom.js` | mouse, keyboard, touch, touchpad |
 | `device.js` | whether the player uses a touch screen |
@@ -68,7 +68,7 @@ updateHud          texts and buttons, only what has changed
 | File | Role |
 |---|---|
 | `terrain.js` | heights from map data, questions about height, water and road |
-| `paths.js`, `polygon.js` | roads and tracks as curves, distance from the outlines of the sea and ponds |
+| `paths.js`, `polygon.js` | roads and tracks as curves, distance from the outlines of the sea and ponds, and the `bank` that people and vehicles keep away from |
 | `hull.js` | the turned box of a long obstacle: who is near it and what line crosses it |
 | `rails.js`, `strip.js` | railway tracks on the ground, all in one mesh, and a strip along a curve |
 | `ground.js`, `surface.js` | meshes of the ground, roads and sea, and their material |

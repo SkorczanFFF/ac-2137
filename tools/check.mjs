@@ -5,7 +5,7 @@ import { people } from '../src/config/people.js';
 import { surfaces } from '../src/config/scene.js';
 import { arrivals, startOrders } from '../src/config/tactics.js';
 import { vehicles } from '../src/config/vehicles.js';
-import { conditions } from '../src/core/triggers.js';
+import { conditions, conditionTypes } from '../src/core/triggers.js';
 import { describe } from '../src/editor/describe.js';
 import { goals } from '../src/missions/goals.js';
 import { idPattern, radioKeysOf, validateMap, validateMission } from '../src/missions/validate.js';
@@ -62,6 +62,8 @@ for (const [name, mission] of Object.entries(missions)) {
 }
 
 for (const type of new Set(Object.keys(goals)).symmetricDifference(new Set(Object.keys(goalNumbers)))) report('config/goals.js', `cel ${type} musi być też w missions/goals.js`);
+
+for (const name of new Set(Object.keys(conditions)).symmetricDifference(new Set(Object.keys(conditionTypes)))) report('core/triggers.js', `warunek ${name} musi być w conditions i w conditionTypes`);
 
 for (const [id, model] of Object.entries(models)) validateModel(model, id).forEach(item => report('models/models.json', tell(item)));
 

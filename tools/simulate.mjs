@@ -5,41 +5,21 @@ const home = process.cwd();
 const root = process.env.SIM_ROOT ?? home;
 globalThis.matchMedia = query => ({ matches: query.includes('coarse') === (device === 'touch') });
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: key => key === 'settings' ? JSON.stringify({ mode: modeName, quality: 'low' }) : null, setItem() {} }, configurable: true });
-const mod = p => import(pathToFileURL(home + '/node_modules/' + p).href);
-const src = p => import(pathToFileURL(root + '/src/' + p).href);
+globalThis.ProgressEvent ??= Event;
+const src = p => import(pathToFileURL(root + '/' + p).href);
 const json = p => JSON.parse(readFileSync(root + '/src/' + p, 'utf8'));
-const THREE = await mod('three/build/three.module.js');
-const { NodeIO } = await mod('@gltf-transform/core/dist/index.js');
-const { models } = await src('config/assets.js');
-const { guns, startGun } = await src('config/guns.js');
-const { selectGun } = await src('core/input.js');
-const doc = await new NodeIO().read(root + '/public/models.glb');
-const meshes = Object.fromEntries(doc.getRoot().listNodes().map(n => [n.getName(), n.getMesh()]));
-const geo = key => { const p = meshes[key].listPrimitives()[0]; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.getAttribute('POSITION').getArray(), 3)); g.setIndex(new THREE.BufferAttribute(p.getIndices().getArray(), 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g; };
-const library = Object.fromEntries(Object.entries(models).map(([id, m]) => [id, { near: geo(id + '_near'), far: geo(id + '_far'), detail: m.detail, material: new THREE.MeshLambertMaterial() }]));
-const { state } = await src('core/state.js');
+const THREE = await src('node_modules/three/build/three.module.js');
+THREE.DefaultLoadingManager.setURLModifier(path => 'data:;base64,' + readFileSync(root + '/public' + path, 'base64'));
+const { guns } = await src('src/config/guns.js');
+const { selectGun } = await src('src/core/input.js');
+const { updateVisibility } = await src('src/render/visibility.js');
+const { createGame, simulate, worldOrder } = await src('src/simulation.js');
 const mission = json('missions/' + name + '.json');
-const map = json('maps/' + mission.map + '.json');
-const { buildTerrain } = await src('world/terrain.js');
-const { createGround } = await src('world/ground.js');
-const { createObjects } = await src('world/objects.js');
-const { createPhysics } = await src('physics/physics.js');
-const { createBattle } = await src('combat/battle.js');
-const { createScene } = await src('render/scene.js');
-const { updateFlight } = await src('render/flight.js');
-const { updateVisibility } = await src('render/visibility.js');
-const { createRules } = await src('missions/rules.js');
-const scene = createScene(map.climate);
-const terrain = buildTerrain(map);
-const ground = createGround(terrain, map);
-scene.add(ground.group);
-state.area = map.area; state.height = 720;
-selectGun(startGun);
-const objects = createObjects(scene, library, terrain, map);
-const physics = await createPhysics(terrain, library);
-const camera = new THREE.PerspectiveCamera(6, 1.8, 100, 6000);
-const battle = createBattle({ state, scene, camera, library, map, terrain, ground, ...objects, physics }, mission);
-const rules = createRules(mission, battle);
+const game = createGame(mission, json('maps/' + mission.map + '.json'));
+for (const [, load] of worldOrder) await load(game);
+const { state, camera, battle } = game;
+state.height = 720;
+camera.aspect = 1.8;
 const players = {
   none: null,
   novice: { delay: 12, gain: 1.6, learn: 0.5, think: 3.5, pan: 55, error: 9, lead: 0.2, sight: 130, recognise: 2.6 },
@@ -63,12 +43,14 @@ const choices = () => {
   const mark = mission.marks?.[open.includes(process.env.SIM_MARK) ? process.env.SIM_MARK : open[0]];
   return mark ? battle.obstacles.filter(o => o.alive && o.health < Infinity && flat(o, { x: mark.at[0], z: mark.at[1] }) < mark.radius) : [];
 };
+const isInside = ({ position }) => Math.hypot(position.x, position.z) < state.area + 5;
+const isEnemy = u => u.alive && u.side === 'hostile' && (!u.vehicle || u.arms || u.troops || goalType === 'intercept');
 const scared = new Map();
 const choose = () => {
   const friends = battle.units.filter(u => u.alive && u.side !== 'hostile' && !u.aboard);
   const own = friends.filter(u => u.side === 'friendly');
   const near = list => list.reduce((n, u) => Math.min(n, u), Infinity);
-  const foes = battle.units.filter(u => u.alive && u.side === 'hostile' && (process.env.HUNT ? u.squad?.order !== 'scattered' : u.squad?.awake !== false) && !u.sheltered && (!u.vehicle || u.arms || u.troops || goalType === 'intercept') && Math.hypot(u.position.x, u.position.z) < state.area + 5);
+  const foes = battle.units.filter(u => isEnemy(u) && (process.env.HUNT ? u.squad?.order !== 'scattered' : u.squad?.awake !== false) && !u.sheltered && isInside(u));
   const chosen = choices();
   const stores = goalType === 'demolition' ? battle.obstacles.filter(o => o.alive && o.charge) : [];
   let best = null, lowest = Infinity;
@@ -93,7 +75,7 @@ const choose = () => {
 };
 const step = 1 / 30;
 const bridgeAt = Number(process.env.SIM_BRIDGE ?? Infinity);
-const spans = objects.obstacles.filter(o => o.deck);
+const spans = game.obstacles.filter(o => o.deck);
 let plan = null;
 const gaps = [];
 const flow = { x: 0, z: 0 };
@@ -136,17 +118,13 @@ let nextLog = 0;
 const log = [];
 const M = { total: 0, empty: 0, streak: 0, longest: 0, longestAt: 0, cleared: null, half: null };
 while (!state.result && state.time < limit) {
-  state.time += step;
-  ground.clock.value = state.time;
   if (player) { state.track = null; play(); }
   if (state.time > bridgeAt && spans.length && spans.every(o => o.alive)) { const { x, z } = spans[Math.floor(spans.length / 2)]; state.aim.set(x, 0, z); selectGun('g105'); state.firing = state.ammo.g105.rounds > 0; }
-  updateFlight(state, camera, step);
-  battle.update(step);
-  rules.update(step);
+  simulate(game, step);
   goalType = goalOf();
-  { const live = battle.units.filter(u => u.alive && u.side === 'hostile' && !u.escaped && u.squad?.order !== 'scattered' && (!u.vehicle || u.arms || u.troops || goalType === 'intercept'));
+  { const live = battle.units.filter(u => isEnemy(u) && !u.escaped && u.squad?.order !== 'scattered');
     M.total ||= live.length;
-    const targets = live.filter(u => !u.sheltered && Math.hypot(u.position.x, u.position.z) < state.area + 5).length + (goalType === 'demolition' ? battle.obstacles.filter(o => o.alive && o.charge).length : 0);
+    const targets = live.filter(u => !u.sheltered && isInside(u)).length + (goalType === 'demolition' ? battle.obstacles.filter(o => o.alive && o.charge).length : 0);
     if (live.length <= M.total / 2) M.half ??= Math.round(state.time);
     if (!live.length) M.cleared ??= Math.round(state.time);
     if (targets) M.streak = 0; else { M.empty += step; M.streak += step; if (M.streak > M.longest) { M.longest = M.streak; M.longestAt = Math.round(state.time - M.streak); } }

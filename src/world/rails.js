@@ -8,7 +8,6 @@ const gauge = 1.52;
 const bed = 2.4;
 
 const track = ({ road, contrast, albedo }) => ({
-  helpers: 'float cover(float x, float width, float pixel) { return clamp((width - abs(x)) / pixel + 0.5, 0.0, 1.0) * min(width * 2.0 / pixel, 1.0); }',
   inputs: { side: 'float', along: 'float', iron: 'float' },
   prepare: `
     float rail = iron * cover(abs(side) - ${(gauge / 2).toFixed(2)}, 0.08, fwidth(side));

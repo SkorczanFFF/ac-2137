@@ -23,4 +23,19 @@ export const conditions = {
   short: (id, field) => hasHalted(id, 'before', field),
 };
 
+export const conditionTypes = {
+  time: { takes: 'seconds', editable: true },
+  route: { takes: 'metres', editable: true },
+  voyage: { takes: 'metres' },
+  stage: { takes: 'stage' },
+  after: { takes: 'seconds' },
+  fallen: { takes: 'mark' },
+  standing: { takes: 'mark' },
+  leaning: { takes: 'mark' },
+  blocked: { takes: 'mark' },
+  cleared: { takes: 'mark' },
+  halted: { takes: 'mark' },
+  short: { takes: 'mark' },
+};
+
 export const createTriggers = field => when => Object.entries(when).every(([name, value]) => conditions[name](value, field, when));

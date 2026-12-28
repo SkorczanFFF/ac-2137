@@ -1,8 +1,10 @@
+import { rooms } from '../config/destruction.js';
 import { cityLights, windows as rules } from '../config/scene.js';
 import { hashShader } from './hash.js';
 import { heat, power } from './thermal.js';
 
 const { gap, sill, size: [width, height], glass, warmth: [dark, bright], widest } = rules;
+const { storey } = rooms;
 const degree = heat(1) - heat(0);
 const decimal = value => value.toFixed(4);
 
@@ -33,7 +35,7 @@ export const glaze = (material, share) => {
         vec2 grid = floor(bays.zw + 0.5);
         float side = floor(grid.x / ${decimal(widest)});
         vec2 inside = step(0.0, cell) * step(cell + 0.5, vec2(grid.x - side * ${decimal(widest)}, grid.y));
-        vec2 frame = abs(bays.xy - cell - vec2(0.5, ${decimal((sill + height / 2) / gap)})) - vec2(${decimal(width / 2 / gap)}, ${decimal(height / 2 / gap)});
+        vec2 frame = abs(bays.xy - cell - vec2(0.5, ${decimal((sill + height / 2) / storey)})) - vec2(${decimal(width / 2 / gap)}, ${decimal(height / 2 / storey)});
         vec2 pane = inside * clamp(0.5 - frame / max(fwidth(bays.xy), 0.0001), 0.0, 1.0);
         vec2 room = cell + home.xy + side * 17.0;
         float lit = step(hash(room), share);

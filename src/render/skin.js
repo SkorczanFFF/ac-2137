@@ -1,5 +1,6 @@
 import { Data3DTexture, RepeatWrapping } from 'three';
 import { torn } from '../config/assets.js';
+import { rooms } from '../config/destruction.js';
 import { createRandom } from '../core/random.js';
 import { solid } from './blending.js';
 import { hashShader } from './hash.js';
@@ -56,7 +57,7 @@ export const dress = material => {
         vec4 broad = texture(speckle, place.zxy / 100.0) - 0.5;
         float wall = step(abs(face.y), 0.3);
         vec2 along = abs(face.y) > 0.98 ? vec2(1.0, 0.0) : normalize(vec2(-face.z, face.x) + 1e-5);
-        float seam = mix(lines(dot(spot.xz, along), 1.6, 0.07), lines(spot.y, 3.0, 0.1), wall);
+        float seam = mix(lines(dot(spot.xz, along), 1.6, 0.07), lines(spot.y, ${rooms.storey.toFixed(1)}, 0.1), wall);
         seam *= clamp(0.7 + broad.y * 2.0 + fine.z, 0.0, 1.0);
         vec4 marks = vec4(smoothstep(0.1, 0.8, dot(normal, viewMatrix[1].xyz)), broad.x * 1.4 + fine.y * 0.6 + own * 0.6, min(fine.x * 0.4 + tiny.x - 0.1, 0.1), seam);
         diffuseColor.r += dot(warmths, marks);

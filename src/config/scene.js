@@ -24,6 +24,8 @@ export const groundOrder = { road: -4, crater: -3, sea: -2, foam: -1 };
 
 export const surfaces = ['asphalt'];
 
+export const widestDirt = 14;
+
 export const street = { reach: 8, corner: 9, pavement: 3, edge: 0.35, lane: 3.5, dash: 3, zebra: [2.5, 3.5], crossing: 0.6, tram: { gauge: 1.52, apart: 3.5, bed: 3.7 } };
 
 export const flight = {

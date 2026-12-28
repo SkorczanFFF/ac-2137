@@ -1,3 +1,4 @@
+import { conditionTypes } from '../core/triggers.js';
 import { handlesOf, layers, lengthOf, locate } from './items.js';
 import { t } from './texts.js';
 
@@ -21,8 +22,9 @@ export const partOf = (data, id) => {
   return { group, key, item: locate(data, `${group}.${key}`).value };
 };
 
-const seconds = ['time', 'after'];
-const startOf = ({ when = {} }) => Object.entries(when).map(([name, value]) => typeof value === 'string' ? value : `${value} ${seconds.includes(name) ? 's' : 'm'}`);
+const units = { seconds: ' s', metres: ' m' };
+export const valueText = (name, value) => `${value}${units[conditionTypes[name]?.takes] ?? ''}`;
+const startOf = ({ when = {} }) => Object.entries(when).map(([name, value]) => valueText(name, value));
 const labelOf = (data, id) => {
   const { group, key, item } = partOf(data, id);
   return [names[group](item, key), ...group === 'groups' || group === 'vehicles' ? startOf(item) : []].join(', ');
