@@ -137,7 +137,7 @@
     { "model": "barrier", "x": -435.9, "z": -58.2, "turn": 1.3 },
     { "model": "barrier", "x": -454.4, "z": -83.5, "turn": 1.35 },
     { "model": "container", "x": -449.3, "z": -88.8, "turn": 1.65 },
-    { "model": "car", "x": -446, "z": -104.7, "turn": 2.45 },
+    { "model": "jeep", "x": -446, "z": -104.7, "turn": 2.45 },
     { "model": "car", "x": -436.9, "z": -107.5, "turn": 2.8 },
     { "model": "brazier", "x": -439.3, "z": -87.6, "turn": 1.55 },
     { "model": "warehouse", "x": -825.6, "z": -57.6, "turn": -3.12 },
@@ -147,7 +147,7 @@
     { "model": "depot", "x": -798.2, "z": -61.1, "turn": -3 },
     { "model": "workshop", "x": 791, "z": -90, "turn": 0.1 },
     { "model": "container", "x": 777, "z": -103, "turn": 1.35 },
-    { "model": "car", "x": 783, "z": -76, "turn": 1.2 },
+    { "model": "hatchback", "x": 783, "z": -76, "turn": 1.2 },
     { "model": "car", "x": 789, "z": -74, "turn": 1.4 },
     { "model": "depot", "x": -127.3, "z": -790.8, "turn": 0.14 },
     { "model": "workshop", "x": -129.7, "z": -807.7, "turn": 0.12 },
@@ -158,14 +158,14 @@
     { "model": "waterTower", "x": 101, "z": 791, "turn": 0.3 },
     { "model": "depot", "x": 86, "z": 777, "turn": 1.5 },
     { "model": "container", "x": 83, "z": 757, "turn": 0.15 },
-    { "model": "car", "x": 93, "z": 764, "turn": 1.1 },
+    { "model": "garbageTruck", "x": 93, "z": 764, "turn": 1.1 },
     { "model": "car", "x": -203, "z": -21.6, "turn": 0.04 },
-    { "model": "car", "x": -199.3, "z": -21.4, "turn": 3.1 },
-    { "model": "car", "x": -195.6, "z": -21.7, "turn": -0.05 },
-    { "model": "car", "x": -188.2, "z": -21.3, "turn": 0.03 },
+    { "model": "hatchback", "x": -199.3, "z": -21.4, "turn": 3.1 },
+    { "model": "jeep", "x": -195.6, "z": -21.7, "turn": -0.05 },
+    { "model": "hatchback", "x": -188.2, "z": -21.3, "turn": 0.03 },
     { "model": "car", "x": -184.6, "z": -21.6, "turn": 3.17 },
-    { "model": "car", "x": -17, "z": -189, "turn": 0.06 },
+    { "model": "hatchback", "x": -17, "z": -189, "turn": 0.06 },
     { "model": "car", "x": -13.3, "z": -188.6, "turn": 3.12 },
-    { "model": "car", "x": -5.9, "z": -189.1, "turn": -0.04 }
+    { "model": "jeep", "x": -5.9, "z": -189.1, "turn": -0.04 }
   ]
 }

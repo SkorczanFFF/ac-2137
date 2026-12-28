@@ -2,6 +2,7 @@ const car = name => `car-kit/files/Models/GLB format/${name}.glb`;
 const nature = name => `nature-kit/files/Models/GLTF format/${name}.glb`;
 const water = name => `watercraft-kit/files/Models/GLB format/${name}.glb`;
 const city = name => `city-kit-industrial/files/Models/GLB format/${name}.glb`;
+const parked = (name, albedo, length = 4.4) => ({ file: car(name), fit: { z: length }, triangles: [900, 160], detail: 3, warm: 'none', warmer: [-2, -2], albedo, skin: 'vehicle' });
 
 export const skins = {
   building: { sky: [-7, 0], patch: [4, 0.4], leaf: [1.5, 0.25], seam: [1.6, -0.2] },
@@ -48,10 +49,12 @@ export const models = {
   lorry: { file: car('delivery'), fit: { z: 7 }, triangles: [900, 160], detail: 3, warm: 'engine', warmer: [5, 86], albedo: 0.34, skin: 'vehicle' },
   prisonLorry: { file: car('delivery'), fit: { z: 7 }, triangles: [900, 160], detail: 3, warm: 'crowd', warmer: [5, 86], albedo: 0.34, skin: 'vehicle' },
   firetruck: { file: car('firetruck'), fit: { z: 8 }, triangles: [900, 160], detail: 3, warm: 'engine', warmer: [5, 86], albedo: 0.6, skin: 'vehicle' },
-  car: {
-    boxes: [[0, 0.35, 0, 1.8, 0.55, 4.4], [0, 0.9, -0.2, 1.6, 0.55, 2.2], ...[-0.78, 0.78].flatMap(x => [-1.35, 1.35].map(z => [x, 0, z, 0.25, 0.65, 0.65]))],
-    triangles: [80, 80], detail: 3, warm: 'none', warmer: [-2, -2], albedo: 0.55, skin: 'vehicle',
-  },
+  car: parked('sedan', 0.5),
+  hatchback: parked('hatchback-sports', 0.3),
+  jeep: parked('suv', 0.22),
+  taxi: parked('taxi', 0.65),
+  tractor: parked('tractor', 0.32),
+  garbageTruck: parked('garbage-truck', 0.4, 7),
   barrier: {
     boxes: [-2.05, 0, 2.05].flatMap(x => [[x, 0, 0, 1.9, 0.45, 0.9], [x, 0.45, 0, 1.9, 0.75, 0.4]]),
     triangles: [80, 80], detail: 2, warm: 'none', warmer: [5, 5], albedo: 0.55, skin: 'stone',

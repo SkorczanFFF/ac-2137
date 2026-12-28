@@ -68,7 +68,7 @@ Start trucks, pickups and later squads on foot at least 150 m outside `area`, so
 Give enemies who wait a place that explains them: a roadblock, a camp, a fuel station, or a yard next to a column on the road. An ambush is the exception. It stays between trees and rocks or in ruins that were there anyway, because a new camp gives it away. Three rules for such places:
 
 - Everything stands at least 7.5 m from the middle of the road, because trucks only follow the road and do not avoid objects. Pickups leave the road, so neighbouring barriers on their way need 10 m between their middles.
-- Of the car models only `car` is scenery, and it is cold in infrared. The others are units, so as objects they would mislead the player.
+- Of the vehicle models only `car`, `hatchback`, `jeep`, `taxi`, `tractor` and `garbageTruck` are scenery, and they are cold in infrared. The others are units, so as objects they would mislead the player.
 - `station` and `tank` explode. Civilians, friendlies and the roads they use have to lie a few metres outside their `blast`, unless that danger is the point of the mission, as in Industrial Zone. A `demolition` mission counts each of them as a target.
 
 Posts of friendly squads with their radius, friendly vehicles and the section walked by the whole escort have to lie at least 140 m (`contactRange` in `src/config/tactics.js`) inside `area`. Otherwise the enemy could attack them from a place where the player cannot aim, and the check reports it. It leaves out the evacuation transport.

@@ -156,6 +156,6 @@
     { "model": "container", "x": -843, "z": 281, "turn": -0.35 },
     { "model": "barrier", "x": -804, "z": 292, "turn": 1.28 },
     { "model": "barrier", "x": -806, "z": 283, "turn": 1.52 },
-    { "model": "car", "x": -822, "z": 288, "turn": 2.4 }
+    { "model": "jeep", "x": -822, "z": 288, "turn": 2.4 }
   ]
 }

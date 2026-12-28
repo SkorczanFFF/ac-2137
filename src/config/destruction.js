@@ -19,7 +19,7 @@ export const buildings = {
   bridge: { health: 420, walls: 1, deck: true, cover: 2 },
   tent: { health: 30, walls: 0.4, shelter: true },
   station: { health: 160, walls: 0.4, charge: { blast: 18, push: 10, damage: 300 } },
-  car: { health: 60, walls: 0.7, low: true },
+  ...Object.fromEntries(['car', 'hatchback', 'jeep', 'taxi', 'tractor', 'garbageTruck'].map(model => [model, { health: 60, walls: 0.7, low: true }])),
   barrier: { health: 320, walls: 1, low: true },
   brazier: { health: 20, walls: 1, low: true },
 };
