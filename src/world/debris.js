@@ -17,11 +17,11 @@ const cornersOf = ({ at, size: [width, height, depth], turn = 0, top: [wide, dee
 ))));
 
 const shapesOf = (id, box) => {
-  const { shapes } = models[id];
+  const { shapes, sunk = 0 } = models[id];
   if (!shapes) return [{ at: box.getCenter(new Vector3()).setY(box.min.y).toArray(), size: box.getSize(new Vector3()).toArray() }];
   const bounds = new Box3().setFromPoints(shapes.flatMap(cornersOf));
   const middle = bounds.getCenter(new Vector3());
-  return shapes.map(({ at: [x, y, z], ...shape }) => ({ ...shape, at: [x - middle.x, y - bounds.min.y, z - middle.z] }));
+  return shapes.map(({ at: [x, y, z], ...shape }) => ({ ...shape, at: [x - middle.x, y - bounds.min.y - sunk, z - middle.z] }));
 };
 
 const holds = ({ at: [x, y, z], size: [width, height, depth], turn = 0, top: [wide, deep] = [1, 1], sides }, point) => {
@@ -96,7 +96,7 @@ export const breakModel = (id, box, most) => {
       at.applyQuaternion(yaw).add(spot.set(...shape.at));
       const whole = yaw.clone().multiply(turn);
       const outside = south.clone().applyQuaternion(whole).multiplyScalar(part.kind === 'lid' ? 0 : 0.05).add(at);
-      if (shapes.some((other, k) => k !== i && holds(other, outside))) return [];
+      if (at.y < 0 || shapes.some((other, k) => k !== i && holds(other, outside))) return [];
       return [{ ...part, material, at, turn: whole, isLow: part.kind === 'plate' && at.y - part.size[1] / 2 < 1 && up.clone().applyQuaternion(whole).y > 0.7 }];
     });
   });

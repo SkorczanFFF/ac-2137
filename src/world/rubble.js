@@ -99,13 +99,13 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
 
   return {
     prepare: piecesOf,
-    collapse(building, origin, push, floor = 0, { pose, squash = buildings[building.model].walls, swing, apart } = {}) {
+    collapse(building, origin, push, floor = 0, { pose, squash = buildings[building.model].walls, swing, apart, within } = {}) {
       const { x, z, turn, box } = building;
       const charge = { push, blast: push * rules.reach };
       const upright = new Matrix4().compose(grounded(x, z), tilt.setFromAxisAngle(up, turn), one);
       const put = (piece, shape, from, at) => add(piece.material, shape, at.applyMatrix4(from), new Quaternion().setFromRotationMatrix(from).multiply(piece.turn));
       for (const piece of piecesOf(building)) {
-        if (piece.at.y < floor) continue;
+        if (within && !within.containsPoint(piece.at)) continue;
         const shape = shapeOf(piece);
         const at = piece.at.clone();
         if (!floor && piece.isLow && Math.random() < materials[piece.material].standing) {

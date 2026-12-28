@@ -13,6 +13,11 @@ const solidsOf = ({ index, attributes: { position } }, shapes, sunk) => {
   return solids;
 };
 
+const isPitched = ({ top = [1, 1], fine }) => !fine && Math.min(...top) < rules.attic.taper;
+
+const overlap = (low, high, start, length) => Math.max(Math.min(high, start + length) - Math.max(low, start), 0);
+const sideOf = (at, low, high) => Math.sign(Math.round(at - (low + high) / 2));
+
 const measureSpans = (solids, lowest, min, columns, rows) => {
   const spans = Array.from({ length: columns * rows }, () => []);
   for (const faces of solids) {
@@ -44,13 +49,15 @@ const measureSpans = (solids, lowest, min, columns, rows) => {
   return spans;
 };
 
-export const createPlan = (geometry, { shapes, sunk = 0, structure: { storey: rise = rules.storey, rooms: grid = [], core = [], splits = [], ...look } = {} } = {}) => {
+export const createPlan = (geometry, { shapes, sunk = 0, structure: { storey: rise = rules.storey, rooms: grid = [], core = [], splits, ...look } = {} } = {}) => {
   const { min, max } = geometry.boundingBox;
   const size = max.clone().sub(min);
   const [columns, rows] = [size.x, size.z].map(length => Math.ceil(length / step));
-  const spans = measureSpans(solidsOf(geometry, shapes, sunk), shapes ? Infinity : 0, min, columns, rows);
+  const solids = solidsOf(geometry, shapes, sunk);
+  const spans = measureSpans(solids, shapes ? Infinity : 0, min, columns, rows);
   const [across, deep] = [size.x, size.z].map((length, k) => grid[k] ?? Math.max(Math.round(length / rules.width), 2));
   const [width, depth] = [size.x / across, size.z / deep];
+  const halves = splits ?? (across > 1 ? [Math.round(across / 2)] : []);
   const spansAt = (x, z) => spans[Math.floor((z - min.z) / step) * columns + Math.floor((x - min.x) / step)] ?? [];
   const isSolid = (x, y, z) => spansAt(x, z).some(([low, high]) => y >= low && y < high);
   const topAt = (x, z) => Math.max(...spansAt(x, z).map(([, high]) => high));
@@ -58,7 +65,7 @@ export const createPlan = (geometry, { shapes, sunk = 0, structure: { storey: ri
   const createRoom = (column, storey, row, last) => {
     const floor = storey * rise;
     const isCore = core.some(([x, z]) => x === column && z === row);
-    const part = splits.filter(start => start <= column).length;
+    const part = halves.filter(start => start <= column).length;
     const places = [];
     let spots = 0;
     for (let x = min.x + column * width + step / 2; x < min.x + (column + 1) * width; x += step) {
@@ -80,7 +87,31 @@ export const createPlan = (geometry, { shapes, sunk = 0, structure: { storey: ri
   const storeys = levels.length;
   const rooms = [...levels.slice(0, -1), layStorey(storeys - 1, true)].flat();
   const indexOf = (column, storey, row) => column < 0 || row < 0 || storey < 0 || column >= across || row >= deep || storey >= storeys ? -1 : column + across * (row + deep * storey);
-  const starts = [0, ...splits, across];
+
+  const roofs = solids.filter((_, k) => shapes && isPitched(shapes[k])).map(faces => {
+    const { min: low, max: high } = new Box3().setFromPoints(faces.flat());
+    return { low, high, eave: Math.floor(low.y / rise + 0.1) };
+  }).sort((a, b) => a.eave - b.eave);
+  const quarters = new Map();
+  for (const { column, row } of levels[0]) {
+    const [x, z] = [min.x + column * width, min.z + row * depth];
+    const highest = levels.findLastIndex(level => level[column + across * row].weight);
+    const roof = roofs.find(({ low, high, eave }) => highest >= eave && highest < eave + rules.attic.storeys
+      && overlap(low.x, high.x, x, width) * overlap(low.z, high.z, z, depth) >= width * depth / 2);
+    if (!roof) continue;
+    const { low, high, eave } = roof;
+    const key = [roofs.indexOf(roof), sideOf(x + width / 2, low.x, high.x), sideOf(z + depth / 2, low.z, high.z)].join();
+    const quarter = quarters.get(key) ?? [];
+    quarters.set(key, quarter);
+    for (let storey = eave; storey < Math.min(eave + rules.attic.storeys, storeys); storey++) quarter.push(indexOf(column, storey, row));
+  }
+  rooms.forEach((room, i) => {
+    const above = indexOf(room.column, room.storey + 1, room.row);
+    Object.assign(room, { together: [i], isCore: Boolean(room.isCore && rooms[above]?.weight) });
+  });
+  quarters.forEach(quarter => quarter.sort((a, b) => a - b).forEach(i => Object.assign(rooms[i], { together: quarter, isAttic: true })));
+
+  const starts = [0, ...halves, across];
   const parts = starts.slice(1).map((last, index) => {
     const first = starts[index];
     const [low, high] = [min.clone().setX(min.x + first * width), max.clone().setX(min.x + last * width)];
@@ -92,14 +123,12 @@ export const createPlan = (geometry, { shapes, sunk = 0, structure: { storey: ri
     rooms, parts, storeys, across, deep, width, depth, rise, look, min, max,
     top: max.y,
     weight: rooms.reduce((sum, { weight }) => sum + weight, 0),
-    hasCore: core.length > 0,
     reach: size.length() / 2,
     beside: ({ column, storey, row }, x, y, z) => indexOf(column + x, storey + y, row + z),
-    underRoof(point) {
-      if (point.y < topAt(point.x, point.z) - step * 1.5) return -1;
-      let i = this.roomAt(point);
-      while (i >= 0 && !rooms[i].weight) i = this.beside(rooms[i], 0, -1, 0);
-      return i;
+    roomHit(point) {
+      const i = this.roomAt(point);
+      const under = i < 0 || rooms[i].weight ? i : this.beside(rooms[i], 0, -1, 0);
+      return rooms[under]?.weight ? under : i;
     },
     roomAt({ x, y, z }) {
       if (!isSolid(x, y, z)) return -1;

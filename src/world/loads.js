@@ -86,13 +86,16 @@ const judge = (supports, burden, [woundX, woundZ], isWeak) => {
 
 export const assess = ({ plan, strengths, gone, crushed, building: { frame, reserve = frames[frame].reserve }, tired }, { part, storeys }) => {
   const { rest, core } = frames[frame];
-  const most = reserve * (1 - tired * rules.fire.weakens);
   const isOwn = room => room.part === part.index;
-  const carried = burdens(plan, (room, i) => !isOwn(room) || room.storey >= storeys ? 0 : gone[i] ? rules.open : 1);
+  const walls = plan.rooms.flatMap((room, i) => isOwn(room) && !room.isAttic ? [{ weight: room.weight, isWhole: !gone[i] }] : []);
+  const whole = sum(walls, ({ weight, isWhole }) => weight * isWhole) / sum(walls, ({ weight }) => weight);
+  const most = reserve * whole * (1 - tired * rules.fire.weakens);
+  const isFallen = i => gone[i] && plan.rooms[i].isAttic;
+  const carried = burdens(plan, (room, i) => !isOwn(room) || room.storey >= storeys || isFallen(i) ? 0 : gone[i] ? rules.open : 1);
   for (let storey = 0; storey < storeys; storey++) {
     if (!carried[storey].load) return null;
-    const supports = supportsOf(plan, core, storey, i => !isOwn(plan.rooms[i]) || crushed[i] ? 0 : gone[i] ? rest : 1);
-    const verdict = judge(supports, carried[storey], woundOf(plan, part, gone, storey), (i, stress) => stress > strengths[i] * most);
+    const supports = supportsOf(plan, core, storey, i => !isOwn(plan.rooms[i]) || crushed[i] || isFallen(i) ? 0 : gone[i] ? rest : 1);
+    const verdict = judge(supports, carried[storey], woundOf(plan, part, gone, storey), (i, stress) => !plan.rooms[i].isAttic && stress > strengths[i] * most);
     if (verdict.falls || verdict.crushed.length) return { storey, ...verdict };
   }
   return null;

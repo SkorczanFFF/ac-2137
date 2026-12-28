@@ -15,7 +15,7 @@ const solid = shape({ at: tuple(place, place, place), size: tuple(length, length
 });
 const structure = shape({}, {
   storey: number(limits.model.storey), rooms: tuple(whole(limits.model.rooms), whole(limits.model.rooms)),
-  core: list(tuple(whole([0, limits.model.rooms[1]]), whole([0, limits.model.rooms[1]])), limits.model.cores), splits: list(whole(limits.model.rooms), limits.model.splits), walls: oneOf(['x', 'z']), posts: flag, albedo: number(limits.albedo),
+  core: list(tuple(whole([0, limits.model.rooms[1]]), whole([0, limits.model.rooms[1]])), limits.model.cores), splits: list(whole(limits.model.rooms), limits.model.splits), albedo: number(limits.albedo),
 });
 const required = { kind: oneOf(kinds), triangles: tuple(triangles, triangles), detail: number(limits.model.detail), warm: oneOf(Object.keys(warmth)), warmer: tuple(warmer, warmer), albedo: number(limits.albedo) };
 const optional = { skin: oneOf(Object.keys(skins)), material, cover: number(limits.model.cover), sunk: number(limits.model.sunk), afloat: flag, structure };

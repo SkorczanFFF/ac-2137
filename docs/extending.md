@@ -55,7 +55,7 @@ A city gate is a `gate` with a `gateTower` 7 m to each side. People walk through
 "squares": [{ "x": -60, "z": -150, "radius": 34, "island": 11, "lamps": true }]
 ```
 
-A road with `"surface": "asphalt"` gets lanes, kerbs and a pavement 3 m wide on each side. `tram` puts two pairs of rails in the middle, 7.4 m wide in all, and `lamps` puts up lamp posts, each over its pool of light. The posts are only drawn: nothing hits them or hides behind them. Where streets meet, their kerbs join in a curve, the markings stop, tram tracks run on and zebra crossings appear, except across a street much wider than the one that joins it. Streets that meet in a square end in its middle, and any number of them can meet there.
+A road with `"surface": "asphalt"` gets lanes, kerbs and a pavement 3 m wide on each side. `tram` puts two pairs of rails in the middle, 7.4 m wide in all, and `lamps` puts up lamp posts, each over its pool of light. People and vehicles pass through the posts, but an explosion knocks over those as near as a tree it would fell, and their pools of light go out. Where streets meet, their kerbs join in a curve, the markings stop, tram tracks run on and zebra crossings appear, except across a street much wider than the one that joins it. Streets that meet in a square end in its middle, and any number of them can meet there.
 
 Buildings have to stand further from the middle of a street than half its width and the pavement. The same goes for `clear` of the plants, which is also measured from the middle.
 
@@ -269,7 +269,7 @@ The rubble is worked out from the same shapes that draw the model, so a new mode
 | `roof` | another material for pitched roofs, for example wood on a brick house |
 | `lid` | `true` when a round roof comes off in one piece |
 
-What a building does when destroyed follows from its data: one with a `charge` bursts at once and throws its roof up, one more than `rubble.slender` times taller than wide topples away from the hit and breaks when it lands, any other sinks and falls apart. `walls` has no effect on the first two.
+What a building does when destroyed follows from its data: a `long` one, such as a wagon, tips over, one with a `charge` bursts at once and throws its roof up, one more than `rubble.slender` times taller than wide topples away from the hit and breaks when it lands, any other sinks and falls apart. `walls` has no effect on the first three.
 
 `quality.chunks` is the most pieces on the map, and the oldest disappear first. `quality.loose` is the most that move at once. Above it new pieces lie down at once, and old ones do not stir.
 
@@ -288,39 +288,43 @@ Everything an explosion moves asks `shove` in `src/combat/blast.js`: rubble in t
 
 ### Buildings that break room by room
 
-A building with a `frame` is a grid of rooms. A shell opens the rooms near it, and the open ones show their floors and walls, burn and throw rubble down. The cuts are made in the picture only, so this works with every model.
+A building with a `frame` is a grid of rooms. A shell opens the room it hits, and the open ones are empty, burn and throw rubble down. Only the rooms that still stand next to or below an open one get a wall or a floor, so nothing is left hanging. The cuts are made in the picture only, so this works with every model.
 
-Each storey carries the rooms above it. When a room is open, its load moves to the others of that storey, most of all to those next to the hole. A room gives way when its load is `reserve` times larger than in the whole building, a little sooner after a long fire. So hits low on one side count most, and hits near the roof only make holes. When the storey no longer holds:
+A direct hit takes at least the `rooms.direct` part of what a room can take, so any shell stronger than `rooms.armor` opens a wall or a roof in two hits; only the stairs of a `core` take more. A hit up to `rooms.cracked` metres from a room that is already cracked counts for that room. Until its first room opens, a building is drawn as the plain model with the marks of the hits.
 
-- a low building comes down on the spot, and the storeys below the broken one stay standing,
+A pitched roof comes off by whole quarters, down to the floor of the attic. It is any shape without `fine` whose `top` is narrower than `rooms.attic.taper`, that covers at least half of a room and is at most `rooms.attic.storeys` storeys high. A quarter takes as many shells as one room, and it carries nothing, so the building does not come down because its roof is gone.
+
+Each storey carries the rooms above it. When a room is open, its load moves to the others of that storey, most of all to those next to the hole. A room gives way when its load is `reserve` times larger than in the whole building, sooner the fewer rooms are left and a little sooner after a long fire. So hits low on one side count most, and hits near the roof only make holes.
+
+A building stands and falls by halves, or by the parts from `splits` in its model, and each part carries only itself. A house so loses one half first and the other after more hits. When a storey of a part no longer holds:
+
+- a low part comes down on the spot, and the storeys below the broken one stay standing,
 - a part higher than `falls.high` leans for a while, then topples towards the side with the most holes, or comes straight down when it is damaged evenly. It crushes people, vehicles and buildings where it lands. Its rubble blocks the road and gives cover, and the dust stops aimed fire for `falls.veil.lasts` seconds. When the player caused the fall, its victims count as theirs.
 
 Everything here is plain data in `src/config/destruction.js`:
 
 | Field | Meaning |
 |---|---|
-| `frames` | kinds of frame, `brick`, `panel` and `core`: `reserve`, `rest` as the share of the load an open room still carries, how many times stronger the rooms of a `core` are, and whether `posts` and a `shaft` show inside. A building can have its own `reserve` |
+| `frames` | kinds of frame, `brick`, `panel`, `hall` and `core`: `reserve`, `rest` as the share of the load an open room still carries and how many times stronger the rooms of a `core` are. A building can have its own `reserve` |
 | `loads` | how much stronger the lower storeys are, and how fire weakens them |
 | `falls` | when a building topples, how long it leans, how it breaks up, its rubble and dust |
-| `rooms` | size of a room, how shells damage it, what is seen inside, `scars` |
+| `rooms` | size of a room, how shells damage it (`armor`, `direct`, `cracked`), `attic`: what counts as a pitched roof, what is seen inside, `scars` |
 
 The rooms are read from the shape of the model. A model can describe them itself with an optional `structure` in its entry in `src/models/models.json`, and every field in it is optional:
 
 ```json
-"structure": { "storey": 2.8, "rooms": [3, 2], "core": [[1, 0]], "splits": [2], "walls": "x", "posts": false, "albedo": 0.3 }
+"structure": { "storey": 2.8, "rooms": [3, 2], "core": [[1, 0]], "splits": [2], "albedo": 0.3 }
 ```
 
 | Field | Meaning |
 |---|---|
 | `storey` | height of a storey in metres, 3 when missing; make it match the windows |
 | `rooms` | number of rooms along x and along z on one storey; about 6.5 m each when missing |
-| `core` | rooms with the stairs and lifts, as `[x, z]` counted from 0 at the corner with the lowest x and z; they carry more and take more shells, by the `core` of the frame, and their shaft is seen |
-| `splits` | first rooms along x of the parts that stand and fall on their own, counted from 0: with 6 rooms, `[3]` makes two towers |
-| `walls` | the sides of a room with bearing walls, `x` or `z`: they stay standing in an open room |
-| `posts` | whether corner posts are seen, instead of the setting of the frame |
+| `core` | rooms with the stairs and lifts, as `[x, z]` counted from 0 at the corner with the lowest x and z; they carry more and take more shells, by the `core` of the frame |
+| `splits` | first rooms along x of the parts that stand and fall on their own, counted from 0: with 6 rooms, `[3]` makes two towers and `[]` one part; two halves when missing |
 | `albedo` | brightness of the inside |
 
-Rules and conditions read three facts from every building, with a `frame` or without: `left` is the part that still stands, from 1 to 0, `fallen` is true when it counts as destroyed, and `leaning` while it is about to topple.
+Conditions read two facts from every building, with a `frame` or without: `fallen` is true when it counts as destroyed, and `leaning` while it is about to topple. It is `alive`, and people can hide in it, until its last part comes down.
 
 `src/world/plans.js`, `loads.js` and `scars.js` read this data and draw nothing, so another tool can ask them which rooms a building has and whether it would stand.
 

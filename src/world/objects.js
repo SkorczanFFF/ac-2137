@@ -1,9 +1,9 @@
-import { DynamicDrawUsage, InstancedMesh, Object3D, Sphere } from 'three';
+import { BufferAttribute, DynamicDrawUsage, InstancedMesh, Matrix4, Object3D, Sphere } from 'three';
 import { models } from '../config/assets.js';
 import { buildings } from '../config/destruction.js';
 import { groupBy } from '../core/group.js';
 import { createRandom } from '../core/random.js';
-import { addLod, addSectors } from '../render/visibility.js';
+import { addLod, addSectors, moveInstance } from '../render/visibility.js';
 import { createCover } from './cover.js';
 import { hullOf } from './hull.js';
 import { lampPosts } from './streets.js';
@@ -11,6 +11,7 @@ import { footing, forestAt, isWater, roadGap } from './terrain.js';
 
 const sectorSize = 140;
 const holder = new Object3D();
+const hidden = new Matrix4().makeScale(0, 0, 0);
 
 const toSectors = (placements, reach) => {
   const groups = groupBy(placements, ({ x, z }) => Math.floor(x / sectorSize) + ':' + Math.floor(z / sectorSize));
@@ -73,6 +74,22 @@ const scatter = (layer, terrain, obstacles, seed) => areas(layer, terrain).flatM
   return placements;
 });
 
+const unlit = geometry => {
+  const { color } = geometry.attributes;
+  if (!color) return geometry;
+  const coldest = color.array.reduce((least, value, i) => i % 3 ? least : Math.min(least, value), Infinity);
+  return geometry.clone().setAttribute('color', new BufferAttribute(color.array.map((value, i) => i % 3 ? value : coldest), 3));
+};
+
+const placePosts = (scene, model, lamps) => {
+  const posts = lamps.map((lamp, index) => ({ ...lamp, lamp, index, box: model.near.boundingBox, radius: model.near.boundingBox.max.x }));
+  if (!lamps.length) return posts;
+  place(scene, model, lamps);
+  place(scene, { ...model, near: unlit(model.near), far: unlit(model.far) }, posts);
+  posts.forEach(post => moveInstance(post, hidden));
+  return posts;
+};
+
 export const createObjects = (scene, library, terrain, map) => {
   const { seed, objects, vegetation } = map;
   const obstacles = objects.map(object => {
@@ -80,8 +97,7 @@ export const createObjects = (scene, library, terrain, map) => {
     return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, left: 1, solid: !buildings[object.model]?.deck, ...buildings[object.model]?.long && hullOf(box) };
   });
   for (const [model, placements] of groupBy(obstacles, object => object.model)) place(scene, library[model], placements);
-  const posts = lampPosts(terrain, map);
-  if (posts.length) place(scene, library.lamp, posts);
+  const posts = placePosts(scene, library.lamp, lampPosts(terrain, map));
   const covers = [...obstacles];
   for (const [i, layer] of vegetation.entries()) {
     const { model } = layer;
@@ -91,5 +107,5 @@ export const createObjects = (scene, library, terrain, map) => {
     place(scene, library[model], placements);
     if (cover) placements.forEach(placement => covers.push(placement));
   }
-  return { obstacles, cover: createCover(covers) };
+  return { obstacles, cover: createCover(covers), posts };
 };

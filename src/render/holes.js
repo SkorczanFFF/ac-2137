@@ -17,16 +17,17 @@ export const pierce = (source, holes, { min, width, depth, rise, across, deep, s
     source.onBeforeCompile(shader);
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
+      .replaceAll('instanceMatrix[3].xz', 'span.zw')
       .replace('#include <common>', `#include <common>
         attribute vec4 part;
-        attribute vec2 span;
+        attribute vec4 span;
         varying vec4 brickwork;
         flat varying vec3 slice;
         flat varying vec2 aisle;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         brickwork = vec4(position, (instanceMatrix * vec4(position, 1.0)).y - part.y);
         slice = part.xzw;
-        aisle = span;`);
+        aisle = span.xy;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `
         uniform sampler2D holes;

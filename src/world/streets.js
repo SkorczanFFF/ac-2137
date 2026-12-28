@@ -78,19 +78,25 @@ const createField = (shapes, size) => {
     visit(midX - radius * 2, midX + radius * 2, midZ - radius * 2, midZ + radius * 2, (i, x, z) => { kerbs[i] = Math.max(kerbs[i], radius - Math.hypot(x - midX, z - midZ)); });
   }
 
-  for (const [, pool] of lampsOf(shapes, size)) {
-    visit(pool.x - lamp.reach, pool.x + lamp.reach, pool.z - lamp.reach, pool.z + lamp.reach, (i, x, z) => {
-      const spread = ((x - pool.x) ** 2 + (z - pool.z) ** 2) / lamp.reach ** 2;
-      if (spread < 1) light[i] += (1 + spread * (lamp.reach / lamp.height) ** 2) ** -1.5 * (1 - spread);
-    });
-  }
-
   const levels = new Uint8Array(cells * cells * 2);
-  for (let i = 0; i < kerbs.length; i++) {
-    levels[i * 2] = Math.round((Math.min(Math.max(kerbs[i] / rules.reach, -1), 1) + 1) * 127.5);
-    levels[i * 2 + 1] = Math.round(Math.min(light[i] / lamp.most, 1) * 255);
-  }
-  return Object.assign(new DataTexture(levels, cells, cells, RGFormat), { magFilter: LinearFilter, minFilter: LinearFilter, needsUpdate: true });
+  const shine = ({ x: midX, z: midZ }, power) => visit(midX - lamp.reach, midX + lamp.reach, midZ - lamp.reach, midZ + lamp.reach, (i, x, z) => {
+    const spread = ((x - midX) ** 2 + (z - midZ) ** 2) / lamp.reach ** 2;
+    if (spread >= 1) return;
+    light[i] += power * (1 + spread * (lamp.reach / lamp.height) ** 2) ** -1.5 * (1 - spread);
+    levels[i * 2 + 1] = Math.round(Math.min(Math.max(light[i], 0) / lamp.most, 1) * 255);
+  });
+  const pools = lampsOf(shapes, size).map(([, pool]) => pool);
+  for (const pool of pools) shine(pool, 1);
+  for (let i = 0; i < kerbs.length; i++) levels[i * 2] = Math.round((Math.min(Math.max(kerbs[i] / rules.reach, -1), 1) + 1) * 127.5);
+
+  const texture = Object.assign(new DataTexture(levels, cells, cells, RGFormat), { magFilter: LinearFilter, minFilter: LinearFilter, needsUpdate: true });
+  return {
+    texture,
+    darken(index) {
+      shine(pools[index], -1);
+      texture.needsUpdate = true;
+    },
+  };
 };
 
 const markJunctions = (shape, others) => {
@@ -165,8 +171,8 @@ export const createStreets = (terrain, { size, roads, squares = [], climate }) =
   const streets = streetsOf(terrain, roads);
   const shapes = [...streets, ...squares.map(aroundSquare)];
   if (!shapes.length) return null;
-  const field = createField(shapes, size);
-  const uniform = { value: field };
+  const { texture, darken } = createField(shapes, size);
+  const uniform = { value: texture };
   const { road, ground, contrast, albedo } = climate;
   const { pavement, edge } = rules;
   const wear = quality.detail ? 'close.r * 0.5 + middle.a * 0.4' : 'fine';
@@ -174,7 +180,8 @@ export const createStreets = (terrain, { size, roads, squares = [], climate }) =
 
   return {
     paint: streets.map(shape => createPaint(shape, shapes.filter(other => other !== shape), climate, size, uniform)),
-    dispose: () => field.dispose(),
+    darken,
+    dispose: () => texture.dispose(),
     pave: ({ uniforms, helpers: tools = '', prepare = '', celsius, albedo: brightness, slope }) => ({
       helpers: tools + helpers,
       uniforms: { ...uniforms, streets: uniform, power },

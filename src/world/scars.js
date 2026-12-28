@@ -15,8 +15,10 @@ export const chooseScars = (state, { x, z, turn, scars: { side, rooms: count } }
   const broken = [];
   for (const i of worn) {
     if (broken.length === count) break;
-    gone[i] = 1;
-    if (state.bodies.some(body => assess({ ...state, gone }, body))) gone[i] = 0;
+    const { together } = plan.rooms[i];
+    if (together.some(j => gone[j])) continue;
+    for (const j of together) gone[j] = 1;
+    if (state.bodies.some(body => assess({ ...state, gone }, body))) for (const j of together) gone[j] = 0;
     else broken.push(i);
   }
   return { broken, worn };

@@ -20,12 +20,15 @@ import { createWeapons } from './weapons.js';
 
 const impactShake = 0.4;
 
-export const createBattle = ({ state, scene, camera, library, map, terrain, ground, obstacles, cover, physics }, mission) => {
+export const createBattle = ({ state, scene, camera, library, map, terrain, ground, obstacles, cover, posts, physics }, mission) => {
   const craters = createCraters(scene, map, ground.clock);
   const effects = createEffects(scene);
   const tracers = createTracers(scene);
   const buildings = createBuildings(scene, library, obstacles, { rubble: createRubble(scene, physics, map.climate), effects, climate: map.climate, cover, crush: event => crush(event) });
-  const trees = createTrees(cover);
+  const trees = createTrees(cover, posts, ({ x, z, index, box }) => {
+    ground.darken(index);
+    effects.strobe(grounded(x, z), box.max.y, 1);
+  });
   const { roads } = terrain;
   const route = roads[mission.escort?.road];
   const roster = createRoster(mission, route, roads, { obstacles, cover });

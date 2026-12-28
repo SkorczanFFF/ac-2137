@@ -88,5 +88,5 @@ export const createGround = (terrain, map) => {
   if (streets) Object.assign(group.add(...streets.paint), { dispose: streets.dispose });
   if (Object.keys(terrain.rails).length) group.add(createRails(terrain.rails, climate));
   if (sea) group.add(createSea(terrain, climate, clock));
-  return { group, clock };
+  return { group, clock, darken: streets?.darken };
 };

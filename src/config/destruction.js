@@ -1,16 +1,16 @@
 export const armor = 9;
 
 export const buildings = {
-  house: { health: 380, walls: 0.6, shelter: true },
-  depot: { health: 480, walls: 0.7, shelter: true },
-  workshop: { health: 640, walls: 0.9, shelter: true },
-  warehouse: { health: 700, walls: 0.6, shelter: true },
+  house: { health: 330, frame: 'brick', walls: 0.6, shelter: true },
+  depot: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
+  workshop: { health: 330, frame: 'brick', walls: 0.9, shelter: true },
+  warehouse: { health: 330, frame: 'hall', walls: 0.6, shelter: true },
   container: { health: 260, walls: 0.3 },
-  block: { health: 1100, walls: 0.7, shelter: true },
-  factory: { health: 900, walls: 0.5, shelter: true },
-  foundry: { health: 900, walls: 0.6, shelter: true },
-  plant: { health: 1000, walls: 0.5, shelter: true },
-  hangar: { health: 480, walls: 0.6, shelter: true },
+  block: { health: 330, frame: 'hall', walls: 0.7, shelter: true },
+  factory: { health: 330, frame: 'hall', reserve: 1.8, walls: 0.5, shelter: true },
+  foundry: { health: 330, frame: 'hall', reserve: 1.5, walls: 0.6, shelter: true },
+  plant: { health: 330, frame: 'hall', reserve: 1.8, walls: 0.5, shelter: true },
+  hangar: { health: 330, frame: 'hall', walls: 0.6, shelter: true },
   cooler: { health: 1200, walls: 0.5 },
   chimney: { health: 420, walls: 0.4 },
   wellhead: { health: Infinity, walls: 1, fire: Infinity, blaze: 5 },
@@ -23,19 +23,19 @@ export const buildings = {
   ...Object.fromEntries(Object.entries({ locomotive: 600, parkedLocomotive: 600, boxcar: 220, containerWagon: 260 }).map(([model, health]) => [model, { health, walls: 0.72, cover: 1, long: true }])),
   tankWagon: { health: 140, walls: 0.72, cover: 1, long: true, charge: { blast: 20, push: 10, damage: 300 } },
   flats: { health: 440, frame: 'panel', walls: 0.7, shelter: true },
-  tower: { health: 440, frame: 'core', reserve: 1.6, walls: 0.7, shelter: true },
+  tower: { health: 520, frame: 'core', reserve: 1.95, walls: 0.7, shelter: true },
   tenement: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
   townhouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
-  villa: { health: 340, walls: 0.6, shelter: true },
+  villa: { health: 330, frame: 'brick', walls: 0.6, shelter: true },
   shop: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
   hospital: { health: 440, frame: 'panel', walls: 0.7, shelter: true },
-  cathedral: { health: 330, frame: 'brick', walls: 0.6 },
-  highrise: { health: 520, frame: 'core', walls: 0.5 },
+  cathedral: { health: 330, frame: 'brick', reserve: 1.7, walls: 0.6 },
+  highrise: { health: 600, frame: 'core', walls: 0.5 },
   roundTower: { health: 330, frame: 'brick', walls: 0.8 },
   gate: { health: 500, walls: 0.4, deck: true, cover: 1 },
   gateTower: { health: 330, frame: 'brick', walls: 0.7 },
-  theatre: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
-  church: { health: 330, frame: 'brick', walls: 0.4 },
+  theatre: { health: 330, frame: 'brick', reserve: 2.2, walls: 0.7, shelter: true },
+  church: { health: 330, frame: 'brick', reserve: 2.2, walls: 0.4 },
   monument: { health: 200, walls: 0.8, low: true },
   rowhouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
   gablehouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
@@ -44,12 +44,12 @@ export const buildings = {
   tram: { health: 160, walls: 0.7 },
   lamp: { health: 20, walls: 1, low: true },
   barricade: { health: 60, walls: 1, low: true },
-  stationHall: { health: 330, frame: 'brick', walls: 0.6, shelter: true },
+  stationHall: { health: 330, frame: 'brick', reserve: 2.2, walls: 0.6, shelter: true },
   stationWing: { health: 330, frame: 'brick', walls: 0.6, shelter: true },
   trainShed: { health: 420, walls: 0.4, shelter: true },
-  roundhouse: { health: 500, walls: 0.7, shelter: true },
+  roundhouse: { health: 330, frame: 'hall', walls: 0.7, shelter: true },
   turntable: { health: 300, walls: 1, low: true },
-  signalBox: { health: 260, walls: 0.6, shelter: true },
+  signalBox: { health: 330, frame: 'brick', walls: 0.6, shelter: true },
   viaduct: { health: 1100, walls: 0.4, deck: true, cover: 0.4 },
   wideBridge: { health: 1000, walls: 1, deck: true, cover: 1 },
   barrier: { health: 320, walls: 1, low: true },
@@ -84,9 +84,10 @@ export const rubble = {
 };
 
 export const frames = {
-  brick: { reserve: 1.9, rest: 0, core: 3 },
-  panel: { reserve: 2.1, rest: 0.35, core: 3, posts: true },
-  core: { reserve: 1.9, rest: 0.35, core: 7, posts: true, shaft: true },
+  brick: { reserve: 3, rest: 0.5, core: 3 },
+  panel: { reserve: 2.6, rest: 0.5, core: 3 },
+  hall: { reserve: 2.1, rest: 0.5, core: 3 },
+  core: { reserve: 2.15, rest: 0.35, core: 7 },
 };
 
 export const loads = { taper: 0.4, edge: 0.5, open: 0.6, near: 2, fire: { weakens: 0.12, time: 90 } };
@@ -98,11 +99,12 @@ export const falls = {
 };
 
 export const rooms = {
-  width: 6.5, storey: 3, solid: 0.25, luck: [0.85, 1.15], armor: 15, roof: 3.5, reach: 0.1, panes: 0.45, torn: 0.7, fires: 4, dust: 3, fallen: 0.5, heap: 0.15, parts: 5,
+  width: 6.5, storey: 3, solid: 0.25, luck: [0.85, 1.15], armor: 15, direct: 0.6, cracked: 1.5, reach: 0.1, panes: 0.45, torn: 0.7, fires: 4, dust: 3, fallen: 0.5, heap: 0.15, parts: 5,
+  attic: { taper: 0.75, storeys: 3 },
   scorch: 0.1, soot: [[0, 1, 0, 0.55], [1, 0, 0, 0.3], [-1, 0, 0, 0.3], [0, 0, 1, 0.3], [0, 0, -1, 0.3], [0, -1, 0, 0.15]],
   marks: { size: 0.11, glow: 60, albedo: 0.04 },
   scars: { from: 1, to: 3, health: 0.4, soot: 0.3 },
-  inside: { wall: 0.25, slab: 0.35, post: 0.4, shaft: 2, warmth: 8, glow: 40, albedo: 0.26, floor: 1.2, shade: 0.45, sag: 0.35 },
+  inside: { wall: 0.25, slab: 0.35, warmth: 8, glow: 40, albedo: 0.26, floor: 1.2, shade: 0.45 },
 };
 
 export const heavyBlast = 5;
