@@ -281,7 +281,6 @@
   },
   "order": {
     "guard": "Guards the place",
-    "assault": "Attacks",
     "ambush": "Waits in ambush",
     "advance": "Advances on signal"
   },
@@ -362,6 +361,7 @@
     "noObjective": "The mission needs an escort or an objective.",
     "noEscort": "This goal needs an escort on a road.",
     "pastRoad": "This place is past the end of the road, which is {max} m long.",
+    "pastSection": "The escort never gets there, its section ends at metre {max}.",
     "backwards": "The start must come before the end.",
     "goalTooHigh": "The goal needs more than the mission has.",
     "routeWithoutEscort": "A road trigger needs an escort.",

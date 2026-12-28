@@ -111,8 +111,8 @@ export const createPeople = (scene, { people: list, squads }, field) => {
       }
       return killed;
     },
-    disembark({ gangway }) {
-      for (const person of list) if (person.alive && person.aboard && person.boards) alight(person, gangway, tactics.arrival.spread, field);
+    disembark(ferry) {
+      for (const person of list) if (person.alive && person.aboard && (person.boards || person.house === ferry)) alight(person, ferry.gangway, tactics.arrival.spread, field);
     },
     update(dt) {
       for (const { owner, bodies } of physics.ragdolls) {

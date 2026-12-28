@@ -92,7 +92,7 @@ updateHud          texts and buttons, only what has changed
 | `squads.js` | command: orders for a whole squad |
 | `soldiers.js` | behaviour of a single soldier |
 | `civilians.js` | civilians: walking, fleeing, sheltering, boarding the transport |
-| `arrivals.js` | people hidden in a building or a truck, and how they get out |
+| `arrivals.js` | people hidden in a building or a truck, how they get out, and boarding the transport |
 | `movement.js` | walking, avoiding obstacles, stance |
 | `targets.js` | who is an enemy, who is visible, distances |
 | `people.js`, `pose.js` | hits, death, drawing, body position and steps |
@@ -109,7 +109,7 @@ updateHud          texts and buttons, only what has changed
 | `physics` | the Rapier world (`physics.js`): ragdolls, wrecks, rubble; `solids.js` makes the trunks, rocks and buildings around a fresh ragdoll solid until it comes to rest |
 | `render` | `thermal.js` draws both cameras, `scene.js` sets the sky and moon, `shadows.js` casts the moon shadows, `skin.js` adds surface detail to the models, `windows.js` lights the windows, `holes.js` cuts open rooms out of a model, `visibility.js` hides what cannot be seen, `flight.js` flies the aircraft and moves the sight, `blending.js` says how glowing and solid things mix with the smoke behind them, `hash.js` gives noise to the shaders and `noise.js` to the textures |
 | `models` | `models.json` holds every model as shapes and numbers, `geometry.js` draws them near and far without files or Node, so the build and a page can both use it, `validate.js` says what a correct model is |
-| `missions` | mission data, campaign order (`index.js`), goals (`goals.js`), common rules and the change of stages (`rules.js`), stages of a mission as one list (`stages.js`), player progress and the state of each mission (`progress.js`), what a correct map and mission is (`validate.js`, also for `npm run check` and saving) |
+| `missions` | mission data, campaign order (`index.js`), goals (`goals.js`), common rules, a bridge down on the way and the change of stages (`rules.js`), stages of a mission as one list (`stages.js`), player progress and the state of each mission (`progress.js`), what a correct map and mission is (`validate.js`, also for `npm run check` and saving) |
 | `maps` | map data |
 | `ui` | campaign menu with map thumbnails (`minimap.js`), briefing (`loader.js`), HUD, pause, result, settings, moving between missions, the menu and the editor (`navigation.js`), full screen and the notice to turn the phone (`fullscreen.js`), icons shared with the editor (`icons.js`); `screen.js` shows one screen at a time, and the screens share the dial with its legend (`dial.js`), the mission counters (`report.js`) and numbers as text (`format.js`) |
 | `audio` | sound synthesis, mixer, aircraft engines |
@@ -159,7 +159,7 @@ Fire suppresses: the closer the shells land, the worse a person shoots and the l
 
 A squad that waits for its trigger wakes sooner when a shell lands nearby or the escort fights close by.
 
-Waves do not have to stand on the map from the first second. A squad with `arrival` waits inside a truck or a building and cannot be seen or hit there, but it dies with its hiding place. Friendly squads can arrive too: they take up a guard at the end of their road, near the objective, or where they meet the enemy. While no enemy is active, the clock for `time` triggers runs faster (`rush`), so a player who clears the field early does not wait for the next wave.
+Waves do not have to stand on the map from the first second. A squad with `arrival` waits inside a truck or a building and cannot be seen or hit there, but it dies with its hiding place. Friendly squads can arrive too: they take up a guard where their road passes nearest to the objective, near it, or where they meet the enemy. While no enemy is active, the clock for `time` triggers runs faster (`rush`), so a player who clears the field early does not wait for the next wave.
 
 People avoid obstacles with `solid: true`, tree trunks and rocks, and only obstacles without `low` block fire and sight. A bridge span becomes an obstacle only once destroyed, and a collapsed house stops being one for people. Pickups avoid rubble too. The rubble of a toppled building stays solid and gives cover, and its dust blocks fire and sight like a house until it settles.
 
@@ -169,11 +169,11 @@ A heavy shell or an exploding vehicle close by can tear limbs off a soldier or c
 
 - **A convoy** stays with its escort, backs off on contact and drives around wrecks. The rubble of a toppled building with no way around stops the whole column, and its people go on by foot.
 - **An escaping truck** follows its road to the end. It waits behind a truck ahead of it on the same road. A fresh wreck stops it for `convoy.clearing` seconds, then it drives around. A destroyed bridge or a road buried in rubble stops it for good.
-- **A truck with a squad** follows its road, drives around wrecks and parked trucks, and lets the squad out near the enemy, near the objective or the end of the road, or when there is no way around, a bridge is destroyed or rubble lies across the road.
+- **A truck with a squad** follows its road, drives around wrecks and parked trucks, and lets the squad out near the enemy, near the objective or where its road passes nearest to it, or when there is no way around, a bridge is destroyed or rubble lies across the road.
 - **On a road** a vehicle turns like one with front wheels (`tactics.steering`): it moves where it points, turns more tightly when slow and picks a free side of the road before it reaches a wreck.
 - **An armed pickup** steers by the same rules off the road: it looks for an open course around buildings, parked vehicles and wrecks, and slows down for a sharp turn.
 - **The evacuation ferry or truck** waits at its `gangway` until `departs`, and with `wait` a little longer for those still on their way, who run for it at the last moment, then follows its own `course`. When its `detour` is due, it goes to the turning, backwards if it has passed it, and takes the other way.
-- **A pickup or motorboat** heads for the nearest target, even across the whole map, and changes position within firing range every few seconds. A pickup with a `road` field stays on that road until the target is in range. A badly damaged motorboat goes back to where it started and then counts as one that has fled.
+- **A pickup or motorboat** heads for the nearest target, even across the whole map, and changes position within firing range every few seconds. A pickup with a `road` field stays on that road until the target is in range or the road leads no nearer to it. A badly damaged motorboat goes back to where it started and then counts as one that has fled.
 
 ## The camera image
 

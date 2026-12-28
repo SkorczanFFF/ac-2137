@@ -1,4 +1,4 @@
-export const startOrders = { guard: false, assault: false, ambush: true, advance: true };
+export const startOrders = { guard: false, ambush: true, advance: true };
 export const arrivals = ['truck', 'building'];
 export const defaultOrder = when => when ? 'ambush' : 'guard';
 

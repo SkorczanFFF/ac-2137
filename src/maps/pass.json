@@ -146,6 +146,9 @@
     { "model": "car", "x": 94.4, "z": 98.2, "turn": -0.1 },
     { "model": "hatchback", "x": 192.9, "z": 763.4, "turn": 3.1 },
     { "model": "tractor", "x": 181.5, "z": 790.5, "turn": -1.4 },
-    { "model": "jeep", "x": 207.1, "z": 824.6, "turn": 0.05 }
+    { "model": "jeep", "x": 207.1, "z": 824.6, "turn": 0.05 },
+    { "model": "depot", "x": -286, "z": -334, "turn": 0.5 },
+    { "model": "depot", "x": 98, "z": -48, "turn": 0.72 },
+    { "model": "depot", "x": -94, "z": 67, "turn": 0.86 }
   ]
 }

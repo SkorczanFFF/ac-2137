@@ -46,8 +46,11 @@ const settle = ({ cars, path, front, pace }) => {
   }
 };
 
-export const haltOf = ({ path, front, length, pace, when, isLoose }, { at: [x, z], radius }) => {
-  if (pace || when && !isLoose) return null;
+export const hasStopped = ({ pace, when, isLoose }) => !pace && (!when || isLoose);
+
+export const haltOf = (train, { at: [x, z], radius }) => {
+  if (!hasStopped(train)) return null;
+  const { path, front, length } = train;
   const { along: place } = path.nearest({ x, z });
   if (front < place - radius) return 'before';
   return front - length > place + radius ? 'past' : 'at';

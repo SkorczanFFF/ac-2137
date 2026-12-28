@@ -1,24 +1,19 @@
 import { people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
-import { alight, stayInside } from './arrivals.js';
+import { alight, board, stayInside } from './arrivals.js';
 import { advance, headingTo, holdPosture } from './movement.js';
 import { between, flatDistance, isFoe, nearestShelter, openSpot } from './targets.js';
+import { hasStopped } from './trains.js';
 
 const inDanger = (person, units) => units.some(unit => unit.side === 'hostile' && isFoe(person.side, unit) && flatDistance(unit.position, person.position) < tactics.civilianAlarm);
 
 const isCalled = ({ called }, { ferry }) => called && Boolean(ferry?.alive && ferry.boarding);
 
-const board = (person, { ferry }) => {
-  person.goal.copy(ferry.gangway);
-  if (flatDistance(person.position, ferry.gangway) > tactics.ferry.gate) return;
-  Object.assign(person, { aboard: true, sheltered: true, house: null });
-};
-
 const takeShelter = (person, field) => {
   if (!person.house?.alive) person.house = nearestShelter(person.position, field.obstacles);
   const refuge = person.house ?? person.home;
   if (isCalled(person, field) && flatDistance(person.position, field.ferry.gangway) < flatDistance(person.position, refuge)) {
-    board(person, field);
+    board(person, field.ferry);
     return;
   }
   person.goal.copy(refuge).setY(0);
@@ -27,7 +22,7 @@ const takeShelter = (person, field) => {
 
 const ride = (person, field, dt) => {
   stayInside(person);
-  if (person.house.train.pace || !person.called) return;
+  if (!hasStopped(person.house.train) || !person.called) return;
   person.rest -= dt;
   if (person.rest > 0) return;
   alight(person, person.house.position, tactics.arrival.spread, field);
@@ -63,7 +58,7 @@ export const civilian = (person, field, dt) => {
   }
   if (isCalled(person, field)) {
     person.house = null;
-    board(person, field);
+    board(person, field.ferry);
     holdPosture(person, 0, 0, dt);
     advance(person, isCalledLast || person.freed ? run : brisk, headingTo(person.position, person.goal), field, dt);
     return;

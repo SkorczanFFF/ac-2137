@@ -48,7 +48,7 @@ export const nearestShelter = (position, obstacles) => {
 
 export const isAwake = unit => unit.squad?.awake !== false;
 
-export const isFoe = (side, unit) => unit.alive && !unit.down && unit.side !== side && unit.side !== 'neutral' && isAwake(unit);
+export const isFoe = (side, unit) => unit.alive && !unit.down && !unit.aboard && unit.side !== side && unit.side !== 'neutral' && isAwake(unit);
 
 export const isBlocked = (from, to, obstacles) => {
   const dx = to.x - from.x;

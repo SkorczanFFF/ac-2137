@@ -91,7 +91,7 @@ The enemy is beaten when only the share given by `beaten` in `src/config/tactics
 
 In an `intercept` mission the escaping vehicles are `hauler`. Each one starts at its `when` and follows its `road` to the end, so the roads have to end outside `area`. `prison` vehicles drive the same way but carry prisoners: they do not count towards the goal, and one destroyed by the player is a victim.
 
-In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck, or a train with one, described below. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian whose `when` has been met and a squad that `boards` is in. In the last `ferry.lastCall` seconds of that time (`src/config/tactics.js`) they all run for it, even under fire.
+In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck, or a train with one, described below. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. So is any mission when a destroyed span lies on the rest of the section the escort still has to walk, or on the rest of the transport's route and of its `detour`. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian whose `when` has been met and a squad that `boards` is in. In the last `ferry.lastCall` seconds of that time (`src/config/tactics.js`) they all run for it, even under fire.
 
 A `voyage` can have a `detour`, so that a closed road does not lose the mission:
 
@@ -105,7 +105,7 @@ A group that advances (`"order": "advance"`) can have an `arrival`:
 
 | `arrival` | How the squad arrives |
 |---|---|
-| `truck` | by a truck that starts at `at` and follows `road`, which has to run towards the target; `transports` in `src/config/vehicles.js` picks the truck by side |
+| `truck` | by a truck that starts at `at` and follows `road`, which has to run towards the target, at most to its metre nearest to the target; `transports` in `src/config/vehicles.js` picks the truck by side |
 | `building` | out of the shelter nearest to `at` |
 
 Start trucks, pickups and later squads on foot at least 150 m outside `area`, so that the player cannot shoot or wake them while they wait, and keep trucks on one road 45 m apart, the first to leave in front. The column of an `intercept` mission may start closer. Leave the first wave on the map, so that there is something to do at once.
@@ -126,7 +126,7 @@ A train is a locomotive with `wagons` behind it:
 
 `id` is a name for `ride`. `at` and `stop` are metres of the track for the front of the locomotive, and `speed` is in metres per second. The train starts at its `when`, or at once without one, and brakes in time for `stop`. Without `stop` it runs to the end of the track and counts as `escaped`, so that end has to lie out of sight. It also stops behind another train standing on the same track. A destroyed locomotive brings the whole train to a halt, and a destroyed wagon cuts off itself and everything behind it. A train in motion kills people in front of it, wrecks vehicles and light objects, and does not count as the player's fire. Trucks and pickups wait for it at the track. A truck also stops before a wagon that stands across its road, and one with troops unloads there, so keep crossings clear.
 
-A group rides in a wagon with `"ride": { "train": "assault", "wagon": 2 }`: the `id` of the train and the wagon counted from 1 behind the locomotive. People get out once the train stands and their `when` is met: soldiers with `"order": "advance"` attack, civilians are hostages who then run to the transport. Whoever is in a destroyed wagon dies with it, and hostages killed by the player are victims.
+A group rides in a wagon with `"ride": { "train": "assault", "wagon": 2 }`: the `id` of the train and the wagon counted from 1 behind the locomotive. People get out once the train has set off and stands again and their `when` is met: soldiers with `"order": "advance"` attack, civilians are hostages who then run to the transport. Whoever is in a destroyed wagon dies with it, and hostages killed by the player are victims.
 
 A friendly train evacuates people like a ferry when it has a `voyage` instead of `stop` and `when`:
 
@@ -143,7 +143,7 @@ The `when` trigger needs all its conditions at once. In an evacuation, `when` on
 | Condition | Met when |
 |---|---|
 | `"time": 45` | this second of the mission has come, sooner while no enemy is active |
-| `"route": 2392` | the escort has reached this metre of the road it is on |
+| `"route": 2392` | the escort has reached this metre of the road it is on; it stops at the `to` of its section, so the check reports a metre past it |
 | `"voyage": 150` | the evacuation transport has covered this many metres of its route, a detour included |
 | `"stage": "hospital"` | this stage has begun, also when a later one is on |
 | `"after": 20` | this many seconds have passed since the `stage` named next to it began, on the same clock as `time` |
@@ -178,7 +178,7 @@ A list inside the list is a branch: the first stage in it whose `when` is met is
 |---|---|
 | `id` | name for the `stage` condition |
 | `when` | when the stage begins; without it, once the goal before it is won. Here `after` alone counts from the stage that is on |
-| `goal` | the new goal, counted from the start of the stage; without it the old one goes on |
+| `goal` | the new goal, counted from the start of the stage; without it the old one goes on with its clock |
 | `objective` | the new point of the goal, only in a mission without an escort |
 | `escort` | another road for the squad: `road`, `from`, `to`. It walks straight to `from`, so start the stage close to it. At `to` it stops and guards the place, or with `boards` gets into the transport once no enemy is in sight. A squad with a convoy cannot change its road |
 | `transport` | `train` or `vehicle`: where people board from now on |

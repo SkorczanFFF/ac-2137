@@ -5,18 +5,25 @@ import { createPath } from '../world/paths.js';
 import { grounded } from '../world/terrain.js';
 import { turnTo } from './targets.js';
 
-export const moor = ({ at, voyage: { departs, wait = 0, gangway, course, detour } }) => ({
-  ...Number.isFinite(departs) ? { departs: departs + wait } : { departs: Infinity, signal: departs },
-  wait, gangway: grounded(...gangway), path: course && createPath([at, ...course]), joined: 0, along: 0, detour, diverted: false, boarding: true, sailed: false,
-});
+const bypass = (path, { course, ...detour }) => {
+  const { x, z } = path.at(detour.from);
+  return { ...detour, path: createPath([[x, z], ...course]) };
+};
+
+export const moor = ({ at, voyage: { departs, wait = 0, gangway, course, detour } }) => {
+  const path = course && createPath([at, ...course]);
+  return {
+    ...Number.isFinite(departs) ? { departs: departs + wait } : { departs: Infinity, signal: departs },
+    wait, gangway: grounded(...gangway), path, joined: 0, along: 0, detour: detour && bypass(path, detour), diverted: false, boarding: true, sailed: false,
+  };
+};
 
 const isAwaited = (person, { boards, members }) => person.alive && !person.aboard && Boolean(person.called || boards && members.includes(person));
 
 const turnOff = (ferry, before) => {
-  const { along, path, detour: { from, course } } = ferry;
+  const { along, detour: { from, path } } = ferry;
   if (Math.max(before, along) < from || Math.min(before, along) > from) return;
-  const { x, z } = path.at(from);
-  Object.assign(ferry, { path: createPath([[x, z], ...course]), joined: from, along: from, pace: Math.max(ferry.pace, 0), detour: null });
+  Object.assign(ferry, { path, joined: from, along: from, pace: Math.max(ferry.pace, 0), detour: null });
 };
 
 export const load = (ferry, { units, objective, isDue }) => {

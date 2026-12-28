@@ -71,7 +71,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   field.trains = vehicles.trains.list;
   const crowd = createPeople(scene, roster, field);
   field.units.push(...crowd.list, ...vehicles.list, ...vehicles.trains.cars);
-  const battle = { units: field.units, objective, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
+  const battle = { units: field.units, objective, route, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
   const weapons = createWeapons(state, camera, tracers, (from, to, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
     battle.playerKills.push(...detonate(buildings.intercept(from, to), gun, true));
@@ -86,7 +86,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
       if (place) objective.center.copy(grounded(...place));
       if (!escort) return;
       const { road, from, to, boards } = escort;
-      field.route = roads[road];
+      field.route = battle.route = roads[road];
       Object.assign(objective, { order: 'escort', anchor: from, to, boards });
     },
     update(dt) {

@@ -281,7 +281,6 @@
   },
   "order": {
     "guard": "Pilnuje miejsca",
-    "assault": "Atakuje",
     "ambush": "Czeka w zasadzce",
     "advance": "Naciera po sygnale"
   },
@@ -362,6 +361,7 @@
     "noObjective": "Misja potrzebuje eskorty albo punktu celu.",
     "noEscort": "Ten cel wymaga eskorty na drodze.",
     "pastRoad": "To miejsce leży za końcem drogi, która ma {max} m.",
+    "pastSection": "Eskorta tam nie dojdzie, jej odcinek kończy się na metrze {max}.",
     "backwards": "Start musi leżeć przed końcem.",
     "goalTooHigh": "Cel wymaga więcej, niż jest w misji.",
     "routeWithoutEscort": "Wyzwalacz z drogi wymaga eskorty.",

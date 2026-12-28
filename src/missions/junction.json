@@ -49,18 +49,18 @@
     { "kind": "civilian", "count": 10, "at": [278, -232], "radius": 9, "when": { "route": 170 } },
     { "kind": "civilian", "count": 9, "at": [286, -224], "radius": 9, "when": { "route": 240 } },
     { "kind": "civilian", "count": 9, "at": [274, -240], "radius": 9, "when": { "route": 310 } },
-    { "kind": "friendly", "count": 5, "at": [116, 158], "radius": 12, "sector": [-60, 260] },
-    { "kind": "friendly", "count": 4, "at": [370, 230], "radius": 12, "sector": [262, 372] },
+    { "kind": "friendly", "count": 7, "at": [116, 158], "radius": 12, "sector": [-60, 260] },
+    { "kind": "friendly", "count": 6, "at": [370, 230], "radius": 12, "sector": [262, 372] },
     { "kind": "hostile", "count": 7, "at": [-116, -108], "radius": 10, "when": { "route": 105 } },
     { "kind": "hostile", "count": 8, "at": [-330, 204], "radius": 9, "order": "advance", "when": { "route": 80 } },
     { "kind": "hostile", "count": 5, "at": [-299, 232], "radius": 7, "order": "advance", "when": { "route": 170 } },
     { "kind": "hostile", "count": 6, "at": [-472, -214], "radius": 8, "order": "advance", "when": { "route": 210 } },
-    { "kind": "hostile", "count": 7, "at": [-790, -128], "radius": 8, "order": "advance", "when": { "route": 170 }, "road": "west", "arrival": "truck" },
-    { "kind": "hostile", "count": 7, "at": [-880, -124], "radius": 8, "order": "advance", "when": { "route": 270 }, "road": "west", "arrival": "truck" },
-    { "kind": "hostile", "count": 8, "at": [-300, 60], "radius": 16, "order": "advance", "when": { "stage": "board", "after": 3 } },
+    { "kind": "hostile", "count": 5, "at": [-790, -128], "radius": 8, "order": "advance", "when": { "route": 170 }, "road": "west", "arrival": "truck" },
+    { "kind": "hostile", "count": 5, "at": [-880, -124], "radius": 8, "order": "advance", "when": { "route": 270 }, "road": "west", "arrival": "truck" },
+    { "kind": "hostile", "count": 6, "at": [-300, 60], "radius": 16, "order": "advance", "when": { "stage": "board", "after": 3 } },
     {
       "kind": "hostile",
-      "count": 8,
+      "count": 6,
       "at": [-150, 372],
       "radius": 8,
       "order": "advance",
@@ -70,7 +70,7 @@
     },
     {
       "kind": "hostile",
-      "count": 8,
+      "count": 6,
       "at": [-246, 306],
       "radius": 8,
       "order": "advance",
@@ -80,17 +80,7 @@
     },
     {
       "kind": "hostile",
-      "count": 8,
-      "at": [-160, 372],
-      "radius": 8,
-      "order": "advance",
-      "when": { "stage": "board", "after": 80 },
-      "arrival": "building",
-      "road": "sidings"
-    },
-    {
-      "kind": "hostile",
-      "count": 8,
+      "count": 5,
       "at": [-700, 340],
       "radius": 8,
       "order": "advance",
@@ -99,7 +89,7 @@
     },
     {
       "kind": "hostile",
-      "count": 8,
+      "count": 5,
       "at": [-700, 340],
       "radius": 8,
       "order": "advance",
@@ -108,7 +98,7 @@
     },
     {
       "kind": "hostile",
-      "count": 8,
+      "count": 5,
       "at": [-700, 340],
       "radius": 8,
       "order": "advance",
@@ -144,16 +134,6 @@
       "road": "station",
       "arrival": "truck"
     },
-    {
-      "kind": "hostile",
-      "count": 6,
-      "at": [336, -790],
-      "radius": 8,
-      "order": "advance",
-      "when": { "stage": "joint", "after": 190 },
-      "road": "station",
-      "arrival": "truck"
-    },
     { "kind": "hostile", "count": 8, "at": [712, -52], "radius": 8, "order": "advance", "when": { "stage": "before", "after": 2 } }
   ],
   "vehicles": [
@@ -163,7 +143,7 @@
       "turn": 1.24,
       "voyage": {
         "departs": { "stage": "joint" },
-        "wait": 230,
+        "wait": 250,
         "gangway": [379, 221],
         "course": [[440, 196], [500, 150], [560, 78], [600, -20], [520, -160], [440, -262], [386, -344]]
       }
@@ -176,8 +156,10 @@
     { "kind": "technical", "at": [332, -838], "when": { "stage": "joint", "after": 42 }, "road": "station" },
     { "kind": "technical", "at": [332, -838], "when": { "stage": "joint", "after": 112 }, "road": "station" },
     { "kind": "technical", "at": [330, -882], "when": { "stage": "joint", "after": 114 }, "road": "station" },
-    { "kind": "technical", "at": [332, -838], "when": { "stage": "joint", "after": 192 }, "road": "station" },
-    { "kind": "technical", "at": [330, -882], "when": { "stage": "joint", "after": 194 }, "road": "station" },
+    { "kind": "technical", "at": [331, -800], "when": { "voyage": 200 }, "road": "station" },
+    { "kind": "technical", "at": [330, -825], "when": { "voyage": 200 }, "road": "station" },
+    { "kind": "technical", "at": [329, -850], "when": { "voyage": 200 }, "road": "station" },
+    { "kind": "technical", "at": [328, -875], "when": { "voyage": 200 }, "road": "station" },
     { "kind": "technical", "at": [820, 440], "when": { "stage": "before", "after": 14 } },
     { "kind": "technical", "at": [860, 420], "when": { "stage": "before", "after": 18 } },
     { "kind": "technical", "at": [840, 480], "when": { "stage": "before", "after": 70 } },

@@ -3,9 +3,10 @@ import { tactics } from '../config/tactics.js';
 import { groupBy } from '../core/group.js';
 import { say } from '../core/radio.js';
 import { grounded, isWater } from '../world/terrain.js';
-import { stepOut } from './arrivals.js';
+import { board, stepOut } from './arrivals.js';
 import { headingTo } from './movement.js';
 import { between, flatDistance, isBlocked, isFoe, nearestTo, openSpot, spot } from './targets.js';
+import { hasStopped } from './trains.js';
 
 const sectors = { point: 0, rear: Math.PI };
 const toward = new Vector3();
@@ -190,12 +191,11 @@ const loiter = (squad, { obstacles, cover }) => {
 
 const stay = squad => Object.assign(squad, { order: 'guard', home: squad.center.clone(), placed: true, speed: 0 });
 
-const board = (members, ferry) => {
+const boardAll = (members, ferry) => {
   for (const member of members) {
     if (member.task === 'aid') continue;
     Object.assign(member, { task: 'march', cover: null });
-    member.goal.copy(ferry.gangway);
-    if (flatDistance(member.position, ferry.gangway) < tactics.ferry.gate) Object.assign(member, { aboard: true, sheltered: true, house: ferry, squad: { awake: false } });
+    board(member, ferry);
   }
 };
 
@@ -230,7 +230,7 @@ const orders = {
     if (!members.length) return;
     const { ferry } = field;
     if (squad.boards && ferry.alive && ferry.lastCall) {
-      board(members, ferry);
+      boardAll(members, ferry);
       return;
     }
     if (squad.contact) {
@@ -241,7 +241,7 @@ const orders = {
       return;
     }
     if (squad.anchor >= squad.to) {
-      if (squad.boards && ferry.alive && ferry.boarding) board(members, ferry);
+      if (squad.boards && ferry.alive && ferry.boarding) boardAll(members, ferry);
       else stay(squad);
       return;
     }
@@ -285,19 +285,19 @@ const orders = {
   },
 
   advance(squad, field) {
-    if (squad.refuge?.troops || squad.refuge?.train?.pace) return;
+    const { refuge, road } = squad;
+    if (refuge?.troops || refuge?.train && !hasStopped(refuge.train)) return;
     if (!squad.awake && !isSprung(squad, field)) {
-      if (!squad.refuge) loiter(squad, field);
+      if (!refuge) loiter(squad, field);
       return;
     }
     squad.awake = true;
-    if (squad.refuge) {
+    if (refuge) {
       stepOut(squad, field);
       return;
     }
-    const { road } = squad;
     const along = road ? road.nearest(squad.center).along + tactics.roadAhead : Infinity;
-    const isOnRoad = along < road?.length;
+    const isOnRoad = along < road?.nearest(field.objective.center).along;
     const foe = nearestTo(squad.center, foesOf(squad, field));
     const isClose = foe && gapTo(squad, foe.position) < tactics.contactRange;
     const isThere = road && !isOnRoad || flatDistance(squad.center, field.objective.center) < tactics.arrival.objective;

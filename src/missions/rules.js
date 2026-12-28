@@ -19,6 +19,7 @@ export const createRules = (mission, battle) => {
   const victims = { key: 'victims', value: 0, total: mission.victims, lost: mission.victims };
   const messages = [...mission.radio];
   const ahead = [...mission.stages ?? []];
+  const spans = obstacles.filter(({ deck }) => deck);
   let stage = mission;
   let goal;
   let survey = 0;
@@ -28,12 +29,17 @@ export const createRules = (mission, battle) => {
     state.status = [...goal.status, victims];
   };
 
+  const renewsGoal = ({ goal: fresh, escort, transport }) => {
+    const { type } = stage.goal;
+    return fresh || escort && type === 'escort' || transport && type === 'evacuation';
+  };
+
   const enter = next => {
     ahead.shift();
     stage = { ...stage, ...next };
     state.stages.push({ id: next.id, since: clock() });
     battle.redirect(next);
-    if (!next.goal && !next.escort && !next.transport) return;
+    if (!renewsGoal(next)) return;
     setGoal();
     goal.update();
   };
@@ -82,8 +88,27 @@ export const createRules = (mission, battle) => {
     state.threats = [...new Map(hostiles.map(unit => [unit.squad, unit.position])).values()].sort(nearest);
   };
 
+  const isCut = (path, start, end = path.length) => spans.some(span => {
+    if (span.alive) return false;
+    const { along, gap } = path.nearest(span);
+    return gap < span.radius && along > start && along - span.radius < end;
+  });
+
+  const isWayCut = () => {
+    const { route, ferry } = battle;
+    const { anchor, to, members } = objective;
+    const walking = anchor < to ? members.filter(({ alive, aboard }) => alive && !aboard) : [];
+    if (walking.length && isCut(route, Math.min(...walking.map(({ position }) => route.nearest(position).along)), to)) return true;
+    return Boolean(ferry?.path) && isCut(ferry.path, ferry.along - ferry.joined) && (!ferry.detour || isCut(ferry.detour.path, 0));
+  };
+
+  const outcome = () => {
+    if (victims.value >= victims.total) return { won: false, reason: 'lostVictims' };
+    return isWayCut() ? { won: false, reason: 'lostBridge' } : goal.outcome();
+  };
+
   const judge = () => {
-    const result = victims.value >= victims.total ? { won: false, reason: 'lostVictims' } : goal.outcome();
+    const result = outcome();
     if (ahead.length && (!result || result.won)) {
       const next = [ahead[0]].flat().find(({ when }) => when ? isDue(when) : result);
       if (next) enter(next);

@@ -127,7 +127,7 @@ export const createVehicles = (scene, library, mission, field) => {
     follow(vehicle, route, vehicle.isStuck ? 0 : MathUtils.clamp(gap * 0.6, ...tactics.convoy.speed), lane ?? vehicle.lane, dt);
   };
 
-  const isDelivered = ({ position, side, along }, road) => Math.min(road.length - along, flatDistance(position, objective.center)) < tactics.arrival.objective
+  const isDelivered = ({ position, side, along }, road) => Math.min(road.nearest(objective.center).along - along, flatDistance(position, objective.center)) < tactics.arrival.objective
     || units.some(unit => !unit.vehicle && isFoe(side, unit) && flatDistance(unit.position, position) < tactics.arrival.foe);
 
   const retire = vehicle => { vehicle.squad = { awake: false, order: 'scattered' }; };
@@ -164,7 +164,7 @@ export const createVehicles = (scene, library, mission, field) => {
   const destination = ({ road: name, foe, arms, goal, position }) => {
     const road = roads[name];
     const along = road ? road.nearest(position).along + tactics.roadAhead : Infinity;
-    return along < road?.length && flatDistance(position, foe.position) > arms.range ? road.at(along) : goal;
+    return along < road?.nearest(foe.position).along && flatDistance(position, foe.position) > arms.range ? road.at(along) : goal;
   };
 
   const findCourse = (vehicle, course, distance, near, { clearance, lookAhead, margin, fire, detours }) => {

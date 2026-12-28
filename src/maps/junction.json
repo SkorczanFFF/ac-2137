@@ -2044,6 +2044,11 @@
     { "model": "car", "x": 366, "z": -300, "turn": 0.7 },
     { "model": "taxi", "x": 372, "z": -306, "turn": 0.8 },
     { "model": "hatchback", "x": 380, "z": -372, "turn": 1 },
-    { "model": "tram", "x": 470.6, "z": -226.1, "turn": 0.7 }
+    { "model": "tram", "x": 470.6, "z": -226.1, "turn": 0.7 },
+    { "model": "tent", "x": -311, "z": 57, "turn": 0.4 },
+    { "model": "tent", "x": -300, "z": 52, "turn": 0.1 },
+    { "model": "tent", "x": -289, "z": 56, "turn": -0.3 },
+    { "model": "brazier", "x": -300, "z": 61, "turn": 0 },
+    { "model": "jeep", "x": -287, "z": 66, "turn": 1.3 }
   ]
 }

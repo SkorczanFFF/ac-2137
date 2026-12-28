@@ -306,15 +306,14 @@ const triggersOf = mission => {
 
 const triggerSense = (mission, map) => {
   const { escort, marks = {}, trains = [] } = mission;
-  const [sailing] = mission.vehicles.filter(({ voyage }) => voyage).map(({ at, voyage }) => createPath([at, ...voyage.course]).length);
-  const lengths = Object.fromEntries(escortsOf(mission).map(({ road }) => [road, routeOf(map, { road })?.length ?? Infinity]));
-  const roadAt = name => placesOf(mission).find(({ stage }) => stage.id === name)?.stage.escort?.road;
+  const [sailing] = mission.vehicles.filter(({ at, voyage }) => at && voyage).map(({ at, voyage }) => createPath([at, ...voyage.course]).length);
+  const sectionOf = name => placesOf(mission).find(({ stage }) => stage.id === name)?.stage.escort;
   return triggersOf(mission).flatMap(({ when, path, known, inStage }) => {
-    const length = lengths[roadAt(when.stage)] ?? Math.max(...Object.values(lengths));
+    const end = sectionOf(when.stage)?.to ?? Math.max(...[escort, ...known.map(sectionOf)].flatMap(section => section?.to ?? []));
     return [
       ...when.route === undefined || escort ? [] : problem('routeWithoutEscort', path),
-      ...escort && when.route > length ? problem('pastRoad', path, { max: Math.floor(length) }) : [],
-      ...when.voyage === undefined || hasTransport(mission) ? [] : problem('voyageWithoutFerry', path),
+      ...escort && when.route > end ? problem('pastSection', path, { max: end }) : [],
+      ...when.voyage === undefined || sailing ? [] : problem('voyageWithoutFerry', path),
       ...when.voyage > sailing ? problem('pastRoad', path, { max: Math.floor(sailing) }) : [],
       ...when.stage === undefined ? [] : oneOf(known)(when.stage, `${path}.stage`),
       ...when.after === undefined || when.stage || inStage ? [] : problem('afterWithoutStage', path),
