@@ -16,7 +16,7 @@ export const createFirefight = (tracers, effects, hit) => (shooter, foe, arms, d
   shooter.wait -= dt;
   if (shooter.wait > 0) return;
   shooter.left = (shooter.left || arms.burst) - 1;
-  shooter.wait = shooter.left ? arms.interval : arms.pause * (0.6 + Math.random() * 0.8);
+  shooter.wait += shooter.left ? arms.interval : arms.pause * (0.6 + Math.random() * 0.8);
   const lands = Math.random() < arms.accuracy[foe.vehicle ? 'vehicle' : 'person'] * (1 - (shooter.suppression ?? 0) * tactics.suppression.accuracyLoss) * (inCover(foe) ? tactics.coverBonus : 1);
   const from = shooter.position.clone();
   const to = aimPoint(foe);

@@ -21,6 +21,7 @@ import { createObjects } from './world/objects.js';
 import { buildTerrain } from './world/terrain.js';
 
 const sharpest = 1440;
+const shortest = 9;
 
 const loadOrder = [
   ['loadTerrain', game => {
@@ -93,6 +94,7 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
   resize();
   if (import.meta.env.DEV) window.game = Object.assign(game, { simulate: dt => simulate(game, dt) });
 
+  let last = 0;
   const timer = new Timer();
   const frame = createFrame(game, hud);
   for (const sensor of ['television', 'infrared']) {
@@ -114,6 +116,8 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
     resume() {
       lockPointer(canvas);
       game.renderer.setAnimationLoop(now => {
+        if (now - last < shortest) return;
+        last = now;
         timer.update(now);
         frame(Math.min(timer.getDelta(), 0.05));
       });

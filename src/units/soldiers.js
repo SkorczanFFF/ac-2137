@@ -8,7 +8,7 @@ import { findFoe, flatDistance, isAwake } from './targets.js';
 
 const lookForFoe = (person, arms, field, dt) => {
   person.decide -= dt;
-  if (person.decide > 0 && person.foe?.alive && !person.foe.down) return;
+  if (person.decide > 0 && (!person.foe || person.foe.alive && !person.foe.down)) return;
   person.decide = 0.6 + Math.random() * 0.8;
   person.foe = findFoe(person, field.units, arms.range, field.obstacles);
 };

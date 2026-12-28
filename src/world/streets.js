@@ -34,18 +34,18 @@ const aroundSquare = ({ x, z, radius, island = 0, lamps }) => ({
 const lampsOf = (shapes, size) => shapes.filter(({ lamps }) => lamps).flatMap(shape => shape.poles(shape.width > lamp.narrow ? lamp.step : lamp.step * 2)
   .filter(([{ x, z }]) => Math.max(Math.abs(x), Math.abs(z)) < size / 2 && shapes.every(other => other === shape || other.gap({ x, z }) > lamp.apart)));
 
-const createField = (shapes, size) => {
+const visitCells = size => (left, right, top, bottom, draw) => {
   const cell = size / cells;
-  const kerbs = new Float32Array(cells * cells).fill(rules.reach);
-  const [outX, outZ, own, ownX, ownZ, light] = Array.from({ length: 6 }, () => new Float32Array(cells * cells));
-  own.fill(Infinity);
+  const [from, to, first, last] = [left, right, top, bottom].map(edge => Math.min(Math.max(Math.floor((edge + size / 2) / cell), 0), cells - 1));
+  for (let row = first; row <= last; row++) {
+    for (let column = from; column <= to; column++) draw(row * cells + column, (column + 0.5) * cell - size / 2, (row + 0.5) * cell - size / 2);
+  }
+};
 
-  const visit = (left, right, top, bottom, draw) => {
-    const [from, to, first, last] = [left, right, top, bottom].map(edge => Math.min(Math.max(Math.floor((edge + size / 2) / cell), 0), cells - 1));
-    for (let row = first; row <= last; row++) {
-      for (let column = from; column <= to; column++) draw(row * cells + column, (column + 0.5) * cell - size / 2, (row + 0.5) * cell - size / 2);
-    }
-  };
+const measureKerbs = (shapes, visit) => {
+  const kerbs = new Float32Array(cells * cells).fill(rules.reach);
+  const [outX, outZ, own, ownX, ownZ] = Array.from({ length: 5 }, () => new Float32Array(cells * cells));
+  own.fill(Infinity);
 
   for (const { width, parts } of shapes) {
     const touched = [];
@@ -77,8 +77,14 @@ const createField = (shapes, size) => {
     const { x: midX, z: midZ, radius } = island;
     visit(midX - radius * 2, midX + radius * 2, midZ - radius * 2, midZ + radius * 2, (i, x, z) => { kerbs[i] = Math.max(kerbs[i], radius - Math.hypot(x - midX, z - midZ)); });
   }
+  return kerbs;
+};
 
+const createField = (shapes, size) => {
+  const visit = visitCells(size);
+  const light = new Float32Array(cells * cells);
   const levels = new Uint8Array(cells * cells * 2);
+  measureKerbs(shapes, visit).forEach((gap, i) => { levels[i * 2] = Math.round((Math.min(Math.max(gap / rules.reach, -1), 1) + 1) * 127.5); });
   const shine = ({ x: midX, z: midZ }, power) => visit(midX - lamp.reach, midX + lamp.reach, midZ - lamp.reach, midZ + lamp.reach, (i, x, z) => {
     const spread = ((x - midX) ** 2 + (z - midZ) ** 2) / lamp.reach ** 2;
     if (spread >= 1) return;
@@ -87,7 +93,6 @@ const createField = (shapes, size) => {
   });
   const pools = lampsOf(shapes, size).map(([, pool]) => pool);
   for (const pool of pools) shine(pool, 1);
-  for (let i = 0; i < kerbs.length; i++) levels[i * 2] = Math.round((Math.min(Math.max(kerbs[i] / rules.reach, -1), 1) + 1) * 127.5);
 
   const texture = Object.assign(new DataTexture(levels, cells, cells, RGFormat), { magFilter: LinearFilter, minFilter: LinearFilter, needsUpdate: true });
   return {

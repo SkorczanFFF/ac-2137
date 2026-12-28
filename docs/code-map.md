@@ -124,6 +124,7 @@ Outside `src`: `public/logo.svg` is the logo of the loading screen, menu and edi
 |---|---|---|
 | `fired`, `reloaded` | the player fires or a gun is reloaded | sound |
 | `shot`, `exploded`, `destroyed` | fire on the ground, an explosion, a destroyed vehicle | sound |
+| `cracked`, `collapsed` | a tall building leans and cracks, then breaks off | sound |
 | `radio` | a message | sound |
 | `finished` | the mission ends | result screen, then the game stops behind it; sound |
 | `pause` | the pause button | pause screen |
@@ -186,6 +187,8 @@ High quality first shrinks the image into a second one, `lens`, whose ever small
 - Craters are computed by the shader from the moment of impact, so they cool without any work for the processor. Small and large ones have separate pools, so that a 25 mm burst does not erase 105 mm craters.
 - The terrain is split into tiles, plants and buildings into sectors, and only those in the frame are drawn.
 - Every model has two levels of detail, chosen for all its copies at once by their size under the sight.
+- The game draws one frame in 9 ms at most, so a 120 Hz screen gets every second one, 60 evenly spaced. Screens up to 100 Hz get them all. More would only heat a phone.
+- The time since the last frame is the step of the simulation, and rubble and bodies always move in steps of 1/60 s. So a fight goes the same way at 20 frames a second as at 144. With fewer than 20 the game slows down instead of skipping.
 - Quality only changes the looks. The map layout, the rules of combat and the number of people are the same on both levels. Low is meant for phones and slower computers. High adds lines, smooth edges, shadows, surface detail, tyre tracks and richer fire and smoke.
 
 ## Looking inside from the console

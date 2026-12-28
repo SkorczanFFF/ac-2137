@@ -167,12 +167,12 @@ export const createVehicles = (scene, library, mission, field) => {
     return along < road?.length && flatDistance(position, foe.position) > arms.range ? road.at(along) : goal;
   };
 
-  const findCourse = (vehicle, course, distance, { clearance, lookAhead, margin, fire, detours }) => {
+  const findCourse = (vehicle, course, distance, near, { clearance, lookAhead, margin, fire, detours }) => {
     const { x, z } = vehicle.position;
     const [toX, toZ] = [Math.sin(course) * distance, Math.cos(course) * distance];
     const sight = Math.min(lookAhead, distance);
     const hurdles = [
-      ...field.obstacles.filter(({ solid, alive }) => solid || !alive).flatMap(roundsOf).map(thing => ({ dx: thing.x - x, dz: thing.z - z, radius: thing.radius })),
+      ...near.flatMap(roundsOf).map(thing => ({ dx: thing.x - x, dz: thing.z - z, radius: thing.radius })),
       ...list.filter(other => other !== vehicle && !other.afloat && !other.escaped && (!other.alive || !other.arms)).map(({ position, size, alive }) => ({ dx: position.x - x, dz: position.z - z, radius: size.z / 2 + (alive ? 0 : fire) })),
     ].map(({ dx, dz, radius }) => ({ dx, dz, ring: Math.min(radius + clearance + margin, Math.hypot(dx, dz), Math.hypot(dx - toX, dz - toZ)) })).filter(({ dx, dz, ring }) => Math.hypot(dx, dz) < sight + ring);
     const isOpen = heading => {
@@ -187,16 +187,17 @@ export const createVehicles = (scene, library, mission, field) => {
   };
 
   const drive = (vehicle, course, rules, dt) => {
-    const { clearance, sharp, slow } = rules;
+    const { clearance, sharp, slow, lookAhead, margin } = rules;
     const { radius, sideways } = tactics.steering;
     const { x: fromX, z: fromZ } = vehicle.position;
-    const turn = angleTo(vehicle, findCourse(vehicle, course, path.length(), rules));
+    const near = field.obstacles.filter(thing => (thing.solid || !thing.alive) && flatDistance(thing, vehicle.position) < thing.radius + lookAhead + clearance + margin);
+    const turn = angleTo(vehicle, findCourse(vehicle, course, path.length(), near, rules));
     if (Math.abs(turn) > sharp) vehicle.pace = MathUtils.damp(vehicle.pace, vehicle.speed * slow, 3, dt);
     const bend = vehicle.pace * dt / Math.max(radius, vehicle.pace ** 2 / sideways);
     vehicle.heading += MathUtils.clamp(turn, -bend, bend);
     vehicle.position.x += Math.sin(vehicle.heading) * vehicle.pace * dt;
     vehicle.position.z += Math.cos(vehicle.heading) * vehicle.pace * dt;
-    for (const obstacle of field.obstacles) if (obstacle.solid || !obstacle.alive) avoid(vehicle.position, obstacle, clearance, vehicle.heading, { x: fromX, z: fromZ }, vehicle.goal, vehicle.pace * dt);
+    for (const obstacle of near) avoid(vehicle.position, obstacle, clearance, vehicle.heading, { x: fromX, z: fromZ }, vehicle.goal, vehicle.pace * dt);
     for (const other of list) if (other.alive && !other.arms) skirt(vehicle.position, other.position, other.size.z / 2 + clearance, vehicle.heading, vehicle.pace * dt);
     keepAshore(vehicle.position, fromX, fromZ);
   };
