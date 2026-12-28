@@ -78,7 +78,7 @@ The `when` trigger is `{ "time": 45 }`, a second of the mission that comes soone
 ## A new model
 
 1. Unpack the pack into `assets-src`. The licence must allow use in a game. A simple shape needs no pack: list its boxes in `boxes` instead of `file` and `fit`, each as the middle `x`, the bottom `y`, the middle `z`, width, height and depth in metres, with the front towards +z.
-2. Add an entry to `src/config/assets.js`: the file, size in metres (`fit`), triangle count up close and far away (`triangles`), how far the full model is used (`detail`, larger is further), the warm spot (`warm`, one of `warmth` in `tools/assets.mjs`), its range (`warmer`) and brightness (`albedo`). Optionally `cover` is the radius of cover for people, `sunk` how deep the model sits in the ground, `afloat` marks a model that stands only on water, and `skin` its kind of surface on high quality, one of `skins` in the same file (`building` when missing).
+2. Add an entry to `src/config/assets.js`: the file, size in metres (`fit`), triangle count up close and far away (`triangles`), how far the full model is used (`detail`, larger is further), the warm spot (`warm`, one of `warmth` in `tools/assets.mjs`), its range (`warmer`) and brightness (`albedo`). Optionally `cover` is the radius of the trunk or rock, which gives cover and which people walk around, `sunk` how deep the model sits in the ground, `afloat` marks a model that stands only on water, and `skin` its kind of surface on high quality, one of `skins` in the same file (`building` when missing).
 3. Run `npm run assets`. Models whose pack is not in `assets-src` stay as they are in `public/models.glb`.
 4. Add the name to `model` in `src/locales/editor.pl.json` and `editor.en.json`.
 

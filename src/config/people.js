@@ -1,15 +1,15 @@
 export const body = [
   { name: 'pelvis', at: [0, 0.95, 0], offset: [0, 0, 0], size: [0.34, 0.24, 0.24], warmth: 0.55 },
-  { name: 'chest', parent: 'pelvis', at: [0, 0.08, 0], offset: [0, 0.26, 0], size: [0.44, 0.56, 0.28], warmth: 0.62 },
+  { name: 'chest', parent: 'pelvis', at: [0, 0.08, 0], offset: [0, 0.26, 0], size: [0.44, 0.56, 0.28], warmth: 0.62, tears: 0.4 },
   { name: 'head', parent: 'chest', at: [0, 0.54, 0], offset: [0, 0.14, 0.01], size: [0.21, 0.28, 0.23], warmth: 0.95, albedo: 0.5 },
-  { name: 'upperArmL', parent: 'chest', at: [0.27, 0.46, 0], offset: [0, -0.15, 0], size: [0.13, 0.34, 0.13], warmth: 0.57 },
-  { name: 'lowerArmL', parent: 'upperArmL', at: [0, -0.3, 0], offset: [0, -0.15, 0], size: [0.11, 0.34, 0.11], warmth: 0.76, hinge: [-2.4, 0] },
-  { name: 'upperArmR', parent: 'chest', at: [-0.27, 0.46, 0], offset: [0, -0.15, 0], size: [0.13, 0.34, 0.13], warmth: 0.57 },
-  { name: 'lowerArmR', parent: 'upperArmR', at: [0, -0.3, 0], offset: [0, -0.15, 0], size: [0.11, 0.34, 0.11], warmth: 0.76, hinge: [-2.4, 0] },
-  { name: 'thighL', parent: 'pelvis', at: [0.1, -0.08, 0], offset: [0, -0.21, 0], size: [0.17, 0.46, 0.18], warmth: 0.55 },
-  { name: 'shinL', parent: 'thighL', at: [0, -0.43, 0], offset: [0, -0.21, 0], size: [0.14, 0.44, 0.15], warmth: 0.48, hinge: [0, 2.4] },
-  { name: 'thighR', parent: 'pelvis', at: [-0.1, -0.08, 0], offset: [0, -0.21, 0], size: [0.17, 0.46, 0.18], warmth: 0.55 },
-  { name: 'shinR', parent: 'thighR', at: [0, -0.43, 0], offset: [0, -0.21, 0], size: [0.14, 0.44, 0.15], warmth: 0.48, hinge: [0, 2.4] },
+  { name: 'upperArmL', parent: 'chest', at: [0.27, 0.46, 0], offset: [0, -0.15, 0], size: [0.13, 0.34, 0.13], warmth: 0.57, tears: 0.2 },
+  { name: 'lowerArmL', parent: 'upperArmL', at: [0, -0.3, 0], offset: [0, -0.15, 0], size: [0.11, 0.34, 0.11], warmth: 0.76, hinge: [-2.4, 0], tears: 0.2 },
+  { name: 'upperArmR', parent: 'chest', at: [-0.27, 0.46, 0], offset: [0, -0.15, 0], size: [0.13, 0.34, 0.13], warmth: 0.57, tears: 0.2 },
+  { name: 'lowerArmR', parent: 'upperArmR', at: [0, -0.3, 0], offset: [0, -0.15, 0], size: [0.11, 0.34, 0.11], warmth: 0.76, hinge: [-2.4, 0], tears: 0.2 },
+  { name: 'thighL', parent: 'pelvis', at: [0.1, -0.08, 0], offset: [0, -0.21, 0], size: [0.17, 0.46, 0.18], warmth: 0.55, tears: 0.25 },
+  { name: 'shinL', parent: 'thighL', at: [0, -0.43, 0], offset: [0, -0.21, 0], size: [0.14, 0.44, 0.15], warmth: 0.48, hinge: [0, 2.4], tears: 0.3 },
+  { name: 'thighR', parent: 'pelvis', at: [-0.1, -0.08, 0], offset: [0, -0.21, 0], size: [0.17, 0.46, 0.18], warmth: 0.55, tears: 0.25 },
+  { name: 'shinR', parent: 'thighR', at: [0, -0.43, 0], offset: [0, -0.21, 0], size: [0.14, 0.44, 0.15], warmth: 0.48, hinge: [0, 2.4], tears: 0.3 },
   { name: 'rifle', parent: 'chest', at: [0, 0.26, 0.3], offset: [0, 0, 0.12], size: [0.07, 0.12, 0.85], warmth: 0.24, albedo: 0.08, loose: true, proneAt: [0.1, 0.72, 0.06] },
 ];
 
@@ -41,3 +41,5 @@ export const corpseCooling = 90;
 export const mostRagdolls = 24;
 
 export const ragdollReach = 20;
+
+export const tearing = 0.7;

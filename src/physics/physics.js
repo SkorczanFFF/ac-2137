@@ -69,7 +69,7 @@ export const createPhysics = async (terrain, library) => {
         half,
       });
     },
-    drop(owner, parts, origin, push, near) {
+    drop(owner, parts, origin, push, near, violence) {
       if (ragdolls.length >= mostRagdolls) {
         if (ragdolls[0].age < settleTime) return false;
         freeze(ragdolls[0]);
@@ -96,8 +96,8 @@ export const createPhysics = async (terrain, library) => {
         return item;
       });
       parts.forEach((_, i) => {
-        const { parent, at, offset, hinge, loose } = body[i];
-        if (!parent || loose) return;
+        const { parent, at, offset, hinge, loose, tears = 0 } = body[i];
+        if (!parent || loose || Math.random() < tears * violence) return;
         const socket = vector(at.map((v, k) => v - body[indexOf[parent]].offset[k]));
         const pivot = vector(offset.map(v => -v));
         const data = hinge ? RAPIER.JointData.revolute(socket, pivot, { x: 1, y: 0, z: 0 }) : RAPIER.JointData.spherical(socket, pivot);

@@ -1,6 +1,7 @@
 import { BoxGeometry, CapsuleGeometry, Color, InstancedMesh, Matrix4, Vector3 } from 'three';
+import { heavyBlast } from '../config/destruction.js';
 import { guns } from '../config/guns.js';
-import { body, bodyHeat, bullet, corpseCooling, fright, panicRadius, people as kinds, ragdollReach } from '../config/people.js';
+import { body, bodyHeat, bullet, corpseCooling, fright, panicRadius, people as kinds, ragdollReach, tearing } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { readBody } from '../physics/physics.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
@@ -49,11 +50,11 @@ export const createPeople = (scene, { people: list, squads }, field) => {
     effects.strobe(person.position, 1.9 - Math.abs(person.prone) * 1.4, 0.5);
   };
 
-  const kill = (person, origin, push) => {
+  const kill = (person, origin, push, violence = 0) => {
     person.alive = false;
     poseFrames(person);
     const near = [...cover.nearby(person.position, ragdollReach)].filter(thing => flatDistance(thing, person.position) < ragdollReach);
-    if (physics.drop(person, partPlacements(person.kind), origin, push, near)) return;
+    if (physics.drop(person, partPlacements(person.kind), origin, push, near, violence)) return;
     Object.assign(person, { prone: Math.random() < 0.5 ? 1 : -1, crouch: 0, pace: 0 });
     poseFrames(person);
     record(person);
@@ -89,7 +90,8 @@ export const createPeople = (scene, { people: list, squads }, field) => {
         if (!person.alive || person.sheltered) continue;
         const distance = person.position.distanceTo(origin);
         if (distance < blast) {
-          kill(person, origin, push * (1.2 - distance / blast * 0.6));
+          const violence = kinds[person.kind].arms && blast > heavyBlast ? Math.max(0, 1 - distance / (blast * tearing)) : 0;
+          kill(person, origin, push * (1.2 - distance / blast * 0.6), violence);
           killed.push(person);
         } else if (distance < panicRadius) scare(person, origin, distance, power);
       }
@@ -122,7 +124,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
     draw() {
       let count = 0;
       for (const person of list) {
-        if (person.sheltered || !isVisible(person.position, 2)) continue;
+        if (person.sheltered || !isVisible(person.position, 6)) continue;
         if (person.alive) {
           poseFrames(person);
           record(person);

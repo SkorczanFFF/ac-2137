@@ -153,6 +153,8 @@ Waves do not have to stand on the map from the first second. A squad with `arriv
 
 People avoid obstacles with `solid: true`, tree trunks and rocks, and only obstacles without `low` block fire and sight. A bridge span becomes an obstacle only once destroyed, and a collapsed house stops being one for people. Pickups avoid rubble too.
 
+A heavy shell or an exploding vehicle close by can tear limbs off a soldier or cut them in half: each joint of the body has its own chance (`tears` in `src/config/people.js`) that fades to zero at the share `tearing` of the blast radius. It never happens to civilians or from small shells and bullets.
+
 ## How vehicles drive
 
 - **A convoy** stays with its escort, backs off on contact and drives around wrecks.
