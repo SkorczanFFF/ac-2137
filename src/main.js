@@ -9,6 +9,7 @@ import { missionId } from './ui/navigation.js';
 import { bindPause } from './ui/pause.js';
 import { showResult } from './ui/result.js';
 
+const outro = 4000;
 const find = selector => document.querySelector(selector);
 const loader = createLoader(find('#loader'));
 
@@ -20,7 +21,10 @@ const play = async () => {
   await loader.show('loadEngine', 0.05);
   const { loadGame } = await import('./game.js');
   const game = await loadGame({ canvas: find('#view'), hud: find('#hud'), report: loader.show, missionId });
-  on('finished', () => showResult(game.state));
+  on('finished', () => {
+    showResult(game.state);
+    setTimeout(game.pause, outro);
+  });
   await loader.ready();
   fillScreen();
   game.start();

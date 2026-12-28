@@ -116,7 +116,7 @@ Outside `src`: `public/logo.svg` is the logo of the loading screen, menu and edi
 | `fired`, `reloaded` | the player fires or a gun is reloaded | sound |
 | `shot`, `exploded`, `destroyed` | fire on the ground, an explosion, a destroyed vehicle | sound |
 | `radio` | a message | sound |
-| `finished` | the mission ends | result screen, sound |
+| `finished` | the mission ends | result screen, then the game stops behind it; sound |
 | `pause` | the pause button | pause screen |
 | `settings` | settings change | language, volume, editor |
 | `document`, `opened`, `session` | changes in the editor | editor |
