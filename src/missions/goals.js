@@ -57,6 +57,7 @@ export const goals = {
     const squad = { ...counter('squad', riders.length), lost: goal.squad - 1 };
     const departure = countdown(ferry.departs);
     let boarding = true;
+    let diverted = false;
     return {
       status: [aboard, hull, ...guards.length ? [defenders] : [], ...riders.length ? [squad] : [], departure],
       update() {
@@ -64,6 +65,10 @@ export const goals = {
         if (hull.value > 50 && health <= 50) say('radioFerry', true);
         if (boarding && !ferry.boarding) say('radioCastOff', true);
         boarding = ferry.boarding;
+        if (!diverted && !boarding && ferry.diverted) {
+          diverted = true;
+          say('radioDetour', true);
+        }
         hull.value = health;
         aboard.value = passengers.filter(person => person.aboard).length;
         muster(defenders, guards);

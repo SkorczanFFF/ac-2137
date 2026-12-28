@@ -54,7 +54,7 @@ updateHud          texts and buttons, only what has changed
 |---|---|
 | `state.js` | state visible to the player: time, aircraft, sight, gun, ammunition, camera, city lights (`lights`, from 1 to 0), stages that have begun, result |
 | `events.js` | `on` and `emit`, the events between layers |
-| `triggers.js` | start conditions: mission time (it runs faster while no enemy is active), metre of the road, stage and its time, what happened at a mark |
+| `triggers.js` | start conditions: mission time (it runs faster while no enemy is active), metre of the road or of the transport's route, stage and its time, what happened at a mark |
 | `radio.js` | messages, so that they do not talk over each other |
 | `input.js`, `zoom.js` | mouse, keyboard, touch, touchpad |
 | `device.js` | whether the player uses a touch screen |
@@ -168,7 +168,7 @@ A heavy shell or an exploding vehicle close by can tear limbs off a soldier or c
 - **A truck with a squad** follows its road, drives around wrecks and parked trucks, and lets the squad out near the enemy, near the objective or the end of the road, or when there is no way around, a bridge is destroyed or rubble lies across the road.
 - **On a road** a vehicle turns like one with front wheels (`tactics.steering`): it moves where it points, turns more tightly when slow and picks a free side of the road before it reaches a wreck.
 - **An armed pickup** steers by the same rules off the road: it looks for an open course around buildings, parked vehicles and wrecks, and slows down for a sharp turn.
-- **The evacuation ferry or truck** waits at its `gangway` until `departs`, and with `wait` a little longer for those still on their way, then follows its own `course`.
+- **The evacuation ferry or truck** waits at its `gangway` until `departs`, and with `wait` a little longer for those still on their way, who run for it at the last moment, then follows its own `course`. When its `detour` is due, it goes to the turning, backwards if it has passed it, and takes the other way.
 - **A pickup or motorboat** heads for the nearest target, even across the whole map, and changes position within firing range every few seconds. A pickup with a `road` field stays on that road until the target is in range. A badly damaged motorboat goes back to where it started and then counts as one that has fled.
 
 ## The camera image

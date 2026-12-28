@@ -12,6 +12,7 @@ A browser game built with three.js. You fly a circling aircraft above a battlefi
 | Industrial Zone | Destroy the fuel tanks without killing the workers. |
 | Station White | Hold two distant outposts on the ice. |
 | The Crossing | Get the residents over the bridge and destroy it at the right moment. |
+| City Centre | Get a squad through an occupied city to the hospital and drive its people out. |
 
 Missions unlock one after another. The briefing lists the conditions of each one. Killing too many civilians or friendlies yourself always means defeat.
 

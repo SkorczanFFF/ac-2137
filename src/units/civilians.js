@@ -35,11 +35,12 @@ export const civilian = (person, field, dt) => {
     if (inDanger(person, field.units)) person.panic = between(tactics.shelterTime);
   }
 
+  const isCalledLast = field.ferry?.lastCall && isCalled(person, field);
   if (person.sheltered) {
-    person.sheltered = person.panic > 0;
+    person.sheltered = person.panic > 0 && !isCalledLast;
     return;
   }
-  if (person.panic > 0) {
+  if (person.panic > 0 && !isCalledLast) {
     takeShelter(person, field);
     holdPosture(person, 0.2, 0, dt);
     advance(person, flatDistance(person.position, person.goal) > 1.5 ? run : 0, headingTo(person.position, person.goal), field, dt);
@@ -49,7 +50,7 @@ export const civilian = (person, field, dt) => {
     person.house = null;
     board(person, field);
     holdPosture(person, 0, 0, dt);
-    advance(person, brisk, headingTo(person.position, person.goal), field, dt);
+    advance(person, isCalledLast ? run : brisk, headingTo(person.position, person.goal), field, dt);
     return;
   }
 

@@ -12,7 +12,7 @@ Run `npm run check` after every change to the data. It lists, in Polish, what is
 6. Add the name, place and briefing to `mission.<name>` in `src/locales/pl.json` and `en.json`. A new radio message needs a key that starts with `radio` in both files.
 7. The `campaign` list in `src/missions/index.js` sets the place in the campaign. A mission that is not on that list stands below the editor in the menu, in the place that the `order` list gives it or else at the end, and unlocks after the one before it. It never delays the editor.
 
-Five things have to be added in the JSON file: the route of the evacuation truck (`voyage`), the direction of defence and the second line (`sector`, `inner`), the angle of the light (`climate.light.from`), the place (`at`) of a friendly vehicle that stands on the map of an escort mission, and stages with everything that depends on them (`stages`, `marks` and their conditions). The editor keeps them, and the points of the route and the defence can then be moved on the map. A ferry gets its route as soon as it is placed.
+Five things have to be added in the JSON file: the route of the evacuation truck (`voyage`), the direction of defence and the second line (`sector`, `inner`), the angle of the light (`climate.light.from`), the place (`at`) of a friendly vehicle that stands on the map of an escort mission, and stages with everything that depends on them (`stages`, `marks` and their conditions). The editor keeps them, its mission step names the stages, and the points of the route and the defence can then be moved on the map. A ferry gets its route as soon as it is placed.
 
 ## Map fields
 
@@ -72,7 +72,7 @@ Windows appear on models that people can shelter in (`shelter` in `src/config/de
 | `groups` | groups of people: kind, count, place, order, trigger; `road` is the road of an attack, `sector` and `inner` are the direction of defence and the second line |
 | `vehicles` | vehicles in the convoy (`offset`) or on the map (`at`), there with a road (`road`) or a transport route (`voyage`) |
 | `radio` | messages and their triggers |
-| `marks` | named circles for the `fallen` and `cleared` conditions: `{ "north-gate": { "at": [-84, -32], "radius": 8 } }` |
+| `marks` | named circles for the conditions that ask about a place: `{ "north-gate": { "at": [-84, -32], "radius": 8 } }` |
 | `stages` | what comes after the first goal, see "Stages" |
 
 Goal types (`goal.type`):
@@ -89,7 +89,15 @@ The enemy is beaten when only the share given by `beaten` in `src/config/tactics
 
 In an `intercept` mission the escaping vehicles are `hauler`. Each one starts at its `when` and follows its `road` to the end, so the roads have to end outside `area`. `prison` vehicles drive the same way but carry prisoners: they do not count towards the goal, and one destroyed by the player is a victim.
 
-In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian with a `when` and a squad that `boards` is in.
+In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian with a `when` and a squad that `boards` is in. In the last `ferry.lastCall` seconds of that time (`src/config/tactics.js`) they all run for it, even under fire.
+
+A `voyage` can have a `detour`, so that a closed road does not lose the mission:
+
+```json
+"detour": { "when": { "leaning": "tower" }, "from": 459, "until": 543, "course": [[-103, 125], [-84, 45], [-72, -27]] }
+```
+
+When `when` is met before the transport has passed metre `until` of its route, it goes to metre `from`, backwards if it has to, and takes this `course` to its end instead. Put `until` so far before the danger that a transport already past it gets away in time.
 
 A group that advances (`"order": "advance"`) can have an `arrival`:
 
@@ -114,9 +122,11 @@ The `when` trigger needs all its conditions at once. In an evacuation, `when` on
 |---|---|
 | `"time": 45` | this second of the mission has come, sooner while no enemy is active |
 | `"route": 2392` | the escort has reached this metre of the road it is on |
+| `"voyage": 150` | the evacuation transport has covered this many metres of its route, a detour included |
 | `"stage": "hospital"` | this stage has begun, also when a later one is on |
 | `"after": 20` | this many seconds have passed since the `stage` named next to it began, on the same clock as `time` |
 | `"fallen": "north-gate"` | an object at this mark has been destroyed; a building with a `frame` counts once no part of it is higher than half of its storeys |
+| `"standing": "tower"` | nothing at this mark has been destroyed or leans yet |
 | `"leaning": "highrise"` | a high building at this mark is about to fall: it leans for 6 to 10 seconds first |
 | `"blocked": "avenue"` | the rubble of a toppled building lies in this mark; give a road a mark as wide as the road |
 | `"cleared": "square"` | no active enemy is at this mark; one who still waits for a trigger does not count, so name a `stage` or `route` too |

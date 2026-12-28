@@ -228,6 +228,11 @@ const orders = {
     squad.speed = 0;
     const members = able(squad);
     if (!members.length) return;
+    const { ferry } = field;
+    if (squad.boards && ferry.alive && ferry.lastCall) {
+      board(members, ferry);
+      return;
+    }
     if (squad.contact) {
       if (!foes.length) return;
       const bold = members.length >= foes.length * tactics.superiority;
@@ -236,7 +241,6 @@ const orders = {
       return;
     }
     if (squad.anchor >= squad.to) {
-      const { ferry } = field;
       if (squad.boards && ferry.alive && ferry.boarding) board(members, ferry);
       else stay(squad);
       return;

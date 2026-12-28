@@ -1,0 +1,327 @@
+{
+  "map": "city",
+  "victims": 5,
+  "goal": { "type": "escort", "squad": 3, "vehicles": 0 },
+  "escort": {
+    "road": "walk",
+    "from": 28,
+    "to": 345,
+    "pace": 3.6,
+    "kind": "friendly",
+    "teams": [
+      { "name": "point", "count": 3, "ahead": 16, "lateral": 3 },
+      { "name": "main", "count": 3, "ahead": -2, "lateral": 4 },
+      { "name": "rear", "count": 2, "ahead": -20, "lateral": 3 }
+    ]
+  },
+  "marks": {
+    "avenue": { "at": [-14, -81], "radius": 12 },
+    "yards": { "at": [38, 41], "radius": 10 },
+    "tower": { "at": [-4, 90], "radius": 12 },
+    "embankment": { "at": [0, 137], "radius": 14 }
+  },
+  "stages": [
+    { "id": "wreck", "when": { "route": 340 } },
+    [
+      { "id": "avenue", "when": { "fallen": "avenue" }, "escort": { "road": "square", "from": 26, "to": 580 } },
+      { "id": "yards", "when": { "fallen": "yards" }, "escort": { "road": "yards", "from": 26, "to": 480 } },
+      { "id": "late", "when": { "after": 120 }, "escort": { "road": "yards", "from": 26, "to": 480 } }
+    ],
+    { "id": "hospital", "goal": { "type": "defense", "seconds": 130, "defenders": 7, "vehicles": 1 }, "blackout": true },
+    {
+      "id": "leave",
+      "goal": { "type": "evacuation", "civilians": 20, "defenders": 0, "squad": 3 },
+      "escort": { "road": "square", "from": 578, "to": 584, "boards": true }
+    }
+  ],
+  "radio": [
+    { "when": { "time": 0 }, "say": "radioCity" },
+    { "when": { "time": 14 }, "say": "radioCityHomes" },
+    { "when": { "route": 130 }, "say": "radioCityChoice" },
+    { "when": { "route": 260 }, "say": "radioCityWreck" },
+    { "when": { "stage": "wreck" }, "say": "radioCityEmpty" },
+    { "when": { "stage": "avenue" }, "say": "radioCityAvenue" },
+    { "when": { "stage": "avenue", "route": 110 }, "say": "radioCityNorth" },
+    { "when": { "stage": "yards" }, "say": "radioCityYards" },
+    { "when": { "stage": "late" }, "say": "radioCityLate" },
+    { "when": { "stage": "hospital" }, "say": "radioCityDark" },
+    { "when": { "stage": "hospital", "after": 34 }, "say": "radioCityHouses" },
+    { "when": { "stage": "hospital", "after": 48 }, "say": "radioCityPlace" },
+    { "when": { "stage": "hospital", "after": 70 }, "say": "radioCityBoarding" },
+    { "when": { "stage": "leave" }, "say": "radioCityLeave" },
+    { "when": { "stage": "leave", "after": 14, "standing": "tower" }, "say": "radioCityTower" },
+    { "when": { "voyage": 150 }, "say": "radioCityChase" },
+    { "when": { "voyage": 240 }, "say": "radioCityEast" },
+    { "when": { "voyage": 607, "standing": "tower" }, "say": "radioCityPast" },
+    { "when": { "leaning": "tower" }, "say": "radioCityLeans" },
+    { "when": { "blocked": "embankment" }, "say": "radioCityBlocked" }
+  ],
+  "groups": [
+    { "kind": "civilian", "count": 14, "at": [-264, -104], "radius": 12, "when": { "stage": "hospital", "after": 70 } },
+    { "kind": "civilian", "count": 12, "at": [-246, -96], "radius": 10, "when": { "stage": "hospital", "after": 95 } },
+    { "kind": "civilian", "count": 3, "at": [-58, 100], "radius": 7 },
+    { "kind": "civilian", "count": 3, "at": [44, -262], "radius": 7 },
+    { "kind": "civilian", "count": 3, "at": [172, -112], "radius": 7 },
+    { "kind": "friendly", "count": 5, "at": [-296, -66], "radius": 12, "sector": [-350, -60], "inner": [-270, -100] },
+    { "kind": "friendly", "count": 5, "at": [-242, -140], "radius": 12, "sector": [-250, -190], "inner": [-256, -104] },
+    { "kind": "hostile", "count": 4, "at": [4, 131], "radius": 8 },
+    { "kind": "hostile", "count": 4, "at": [164, -16], "radius": 9 },
+    {
+      "kind": "hostile",
+      "count": 5,
+      "at": [626, 133],
+      "radius": 8,
+      "order": "advance",
+      "when": { "route": 120 },
+      "road": "embankment",
+      "arrival": "truck"
+    },
+    { "kind": "hostile", "count": 8, "at": [-126, -166], "radius": 13 },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-243, -588],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "avenue", "route": 80 },
+      "road": "north",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-259, -677],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "avenue", "route": 80 },
+      "road": "north",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 5,
+      "at": [-36, 30],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "yards", "route": 170 },
+      "road": "yards",
+      "arrival": "building"
+    },
+    {
+      "kind": "hostile",
+      "count": 5,
+      "at": [-122, 34],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "yards", "route": 270 },
+      "road": "yards",
+      "arrival": "building"
+    },
+    {
+      "kind": "hostile",
+      "count": 5,
+      "at": [-190, -30],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "yards", "route": 350 },
+      "road": "yards",
+      "arrival": "building"
+    },
+    { "kind": "hostile", "count": 4, "at": [-216, -26], "radius": 7, "when": { "stage": "yards", "route": 395 }, "road": "yards" },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-603, -212],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "hospital" },
+      "road": "west",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-648, -207],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "hospital" },
+      "road": "west",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-737, -195],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "hospital", "after": 23 },
+      "road": "west",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-782, -191],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "hospital", "after": 23 },
+      "road": "west",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-872, -192],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "hospital", "after": 46 },
+      "road": "west",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-961, -200],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "leave" },
+      "road": "west",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-257, -586],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "hospital", "after": 25 },
+      "road": "north",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-273, -674],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "hospital", "after": 49 },
+      "road": "north",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-322, 40],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "hospital", "after": 35 },
+      "arrival": "building"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-226, 30],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "hospital", "after": 62 },
+      "arrival": "building"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-655, 131],
+      "radius": 8,
+      "order": "advance",
+      "when": { "voyage": 130 },
+      "road": "riverside",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [715, 141],
+      "radius": 8,
+      "order": "advance",
+      "when": { "voyage": 135 },
+      "road": "embankment",
+      "arrival": "truck"
+    }
+  ],
+  "vehicles": [
+    {
+      "kind": "truck",
+      "at": [-284, -98],
+      "turn": -1.18,
+      "voyage": {
+        "departs": { "stage": "leave" },
+        "wait": 70,
+        "gangway": [-278, -100],
+        "course": [
+          [-290, -95.5],
+          [-296, -92],
+          [-297.5, -83],
+          [-298, -72],
+          [-304, -66.5],
+          [-317, -67],
+          [-325, -71.5],
+          [-336, -76.5],
+          [-344, -73],
+          [-347, -64],
+          [-344, -40],
+          [-342, -20],
+          [-332, 18],
+          [-318, 57],
+          [-303, 95],
+          [-284, 126],
+          [-208, 129],
+          [-112, 128],
+          [-16, 136],
+          [31, 142],
+          [55, 169],
+          [40, 257],
+          [4, 387],
+          [-24, 472]
+        ],
+        "detour": {
+          "when": { "leaning": "tower" },
+          "from": 459,
+          "until": 543,
+          "course": [
+            [-103, 125],
+            [-92, 112],
+            [-87, 85],
+            [-84, 45],
+            [-85, 8],
+            [-86, -16],
+            [-77, -28],
+            [-60, -31],
+            [-35, -35],
+            [0, -36],
+            [18, -18],
+            [34, 8],
+            [50, 35],
+            [59, 62],
+            [61, 100],
+            [58, 145],
+            [51, 185],
+            [40, 257],
+            [4, 387],
+            [-24, 472]
+          ]
+        }
+      }
+    },
+    { "kind": "technical", "at": [671, 137], "when": { "route": 120 }, "road": "embankment" },
+    { "kind": "technical", "at": [-251, -632], "when": { "stage": "avenue", "route": 80 }, "road": "north" },
+    { "kind": "technical", "at": [-267, -721], "when": { "stage": "avenue", "route": 150 }, "road": "north" },
+    { "kind": "technical", "at": [-692, -200], "when": { "stage": "hospital" }, "road": "west" },
+    { "kind": "technical", "at": [-827, -190], "when": { "stage": "hospital", "after": 25 }, "road": "west" },
+    { "kind": "technical", "at": [-916, -195], "when": { "stage": "hospital", "after": 50 }, "road": "west" },
+    { "kind": "technical", "at": [-265, -630], "when": { "stage": "hospital", "after": 25 }, "road": "north" },
+    { "kind": "technical", "at": [-625, 137], "when": { "voyage": 130 }, "road": "riverside" },
+    { "kind": "technical", "at": [-699, 121], "when": { "voyage": 130 }, "road": "riverside" },
+    { "kind": "technical", "at": [760, 145], "when": { "voyage": 135 }, "road": "embankment" },
+    { "kind": "technical", "at": [805, 149], "when": { "voyage": 135 }, "road": "embankment" },
+    { "kind": "technical", "at": [467, 437], "when": { "voyage": 330 }, "road": "south" }
+  ]
+}

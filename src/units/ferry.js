@@ -5,21 +5,34 @@ import { createPath } from '../world/paths.js';
 import { grounded } from '../world/terrain.js';
 import { turnTo } from './targets.js';
 
-export const moor = ({ at, voyage: { departs, wait = 0, gangway, course } }) => ({
+export const moor = ({ at, voyage: { departs, wait = 0, gangway, course, detour } }) => ({
   ...Number.isFinite(departs) ? { departs: departs + wait } : { departs: Infinity, signal: departs },
-  wait, gangway: grounded(...gangway), path: createPath([at, ...course]), along: 0, boarding: true, sailed: false,
+  wait, gangway: grounded(...gangway), path: createPath([at, ...course]), joined: 0, along: 0, detour, diverted: false, boarding: true, sailed: false,
 });
 
 const isAwaited = (person, { boards, members }) => person.alive && !person.aboard && Boolean(person.boards || boards && members.includes(person));
 
+const turnOff = (ferry, before) => {
+  const { along, path, detour: { from, course } } = ferry;
+  if (Math.max(before, along) < from || Math.min(before, along) > from) return;
+  const { x, z } = path.at(from);
+  Object.assign(ferry, { path: createPath([[x, z], ...course]), joined: from, along: from, pace: Math.max(ferry.pace, 0), detour: null });
+};
+
 export const sail = (ferry, { units, objective, isDue }, dt) => {
   if (ferry.signal && isDue(ferry.signal)) Object.assign(ferry, { departs: state.time + ferry.wait, signal: null });
   ferry.boarding = state.time < ferry.departs && (state.time < ferry.departs - ferry.wait || units.some(unit => isAwaited(unit, objective)));
+  ferry.lastCall = ferry.wait > 0 && ferry.boarding && state.time > ferry.departs - tactics.ferry.lastCall;
+  const { detour, along: before } = ferry;
+  ferry.diverted ||= Boolean(detour) && before < detour.until && isDue(detour.when);
   if (ferry.boarding) return;
-  ferry.pace = MathUtils.damp(ferry.pace, ferry.speed, tactics.ferry.ease, dt);
-  ferry.along = Math.min(ferry.along + ferry.pace * dt, ferry.path.length);
-  ferry.sailed = ferry.along === ferry.path.length;
-  const { x, z, heading } = ferry.path.at(ferry.along);
+  const isPast = ferry.diverted && before > detour?.from;
+  ferry.pace = MathUtils.damp(ferry.pace, ferry.speed * (isPast ? -tactics.ferry.reverse : 1), tactics.ferry.ease, dt);
+  ferry.along = Math.min(before + ferry.pace * dt, ferry.joined + ferry.path.length);
+  if (ferry.diverted && detour) turnOff(ferry, before);
+  const { path, joined, along } = ferry;
+  ferry.sailed = along === joined + path.length;
+  const { x, z, heading } = path.at(along - joined);
   ferry.position.set(x, 0, z);
-  turnTo(ferry, heading, dt * tactics.ferry.helm);
+  turnTo(ferry, heading, dt * (ferry.afloat ? tactics.ferry.helm : tactics.ferry.wheel));
 };

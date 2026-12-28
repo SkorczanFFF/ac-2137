@@ -27,6 +27,8 @@ const palette = (group, tool, keys, start) => make('div', { className: 'palette'
 const list = ids => ids.length ? make('ol', {}, ids.map(id => make('li', {}, button(nameOf(doc.data, id), () => select(id), { chosen: session.selected === id })))) : null;
 const modelsOf = kind => Object.keys(models).filter(key => models[key].kind === kind);
 const idsOf = (group, items) => items.map((_, i) => `${group}.${i}`);
+const stageName = ({ id, goal }) => `${id} (${t(goal ? `goal.${goal.type}` : 'sameGoal')})`;
+const stagesNote = steps => note(t('fileStages', { count: steps.length, list: steps.map(step => Array.isArray(step) ? t('branch', { list: step.map(stageName).join(', ') }) : stageName(step)).join('; ') }));
 const fold = (name, ...items) => make('details', { open: unfolded.has(name), ontoggle: ({ target }) => unfolded[target.open ? 'add' : 'delete'](name) }, make('summary', { className: 'plate' }, t(name)), ...items);
 
 const sections = {
@@ -93,12 +95,13 @@ const sections = {
   ],
 
   mission({ map, mission }) {
-    const { goal, escort, radio, objective } = mission;
+    const { goal, escort, radio, objective, stages } = mission;
     const roads = Object.keys(map.roads);
     return [
       choiceField(t('goalName'), goal.type, named('goal', Object.keys(goalNumbers)), setGoal),
       ...Object.keys(goalNumbers[goal.type]).map(name => numberField(t(`goalNumber.${name}`), goal, name, limits.goal[name])),
       numberField(t('victims'), mission, 'victims', limits.victims),
+      stages?.length && stagesNote(stages),
       button(t(objective ? 'moveObjective' : 'addObjective'), () => {
         updateSession({ layer: 'units' });
         placeObjective();

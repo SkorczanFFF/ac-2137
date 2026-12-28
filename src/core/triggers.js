@@ -9,9 +9,11 @@ const isActive = ({ side, alive, squad }) => side === 'hostile' && alive && squa
 export const conditions = {
   time: seconds => clock() >= seconds,
   route: (meters, { objective }) => objective.anchor >= meters,
+  voyage: (meters, { ferry }) => ferry.along >= meters,
   stage: id => Boolean(begun(id)),
   after: (seconds, _, { stage }) => clock() >= begun(stage)?.since + seconds,
   fallen: (id, { marks, obstacles }) => obstacles.some(thing => thing.fallen && isAt(marks[id], thing)),
+  standing: (id, { marks, obstacles }) => !obstacles.some(thing => (thing.fallen || thing.leaning) && isAt(marks[id], thing)),
   leaning: (id, { marks, obstacles }) => obstacles.some(thing => thing.leaning && isAt(marks[id], thing)),
   blocked: (id, { marks, obstacles }) => obstacles.some(thing => thing.heap && isAt(marks[id], thing)),
   cleared: (id, { marks, units }) => !units.some(unit => isActive(unit) && isAt(marks[id], unit.position)),

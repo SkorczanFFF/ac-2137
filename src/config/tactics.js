@@ -57,7 +57,7 @@ export const tactics = {
   steering: { radius: 7, sideways: 5, angle: 0.55, reach: 6, axles: 3 },
   technical: { standoff: 0.62, bearing: 1.6, reposition: [7, 13], arrival: 8, idle: 0, retreat: 0, clearance: 1.6, lookAhead: 22, margin: 1.5, fire: 3, sharp: 0.5, slow: 0.35, detours: [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.8, -1.8] },
   boat: { standoff: 0.68, bearing: 2.2, reposition: [6, 11], arrival: 18, idle: 6, retreat: 0.35, helm: 0.8, trim: 0.07, offing: 9, shallows: 5, lookAhead: 34, berth: 9, detours: [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9, 2.6, -2.6] },
-  ferry: { gate: 2.5, ease: 0.25, helm: 0.25 },
+  ferry: { gate: 2.5, ease: 0.25, helm: 0.25, wheel: 2, reverse: 0.5, lastCall: 30 },
   arrival: { foe: 200, objective: 60, spread: 5 },
   rush: 4,
   beaten: 0.05,
