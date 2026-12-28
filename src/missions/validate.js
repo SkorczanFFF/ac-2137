@@ -1,4 +1,4 @@
-import { models } from '../config/assets.js';
+import { hasWindows, models } from '../config/assets.js';
 import { buildings } from '../config/destruction.js';
 import { goalNumbers, goalOptions } from '../config/goals.js';
 import { crops } from '../config/ground.js';
@@ -14,6 +14,7 @@ import { escortsOf } from './stages.js';
 
 export const idPattern = /^(?!(?:con|prn|aux|nul|com\d|lpt\d|local)$)[a-z][a-z0-9-]{0,23}$/;
 export const radioKeysOf = texts => Object.keys(texts).filter(key => key.startsWith('radio'));
+const lossKeysOf = texts => Object.keys(texts).filter(key => /^lost[A-Z]/.test(key));
 const escorts = Object.keys(people).filter(kind => people[kind].arms && people[kind].side === 'friendly');
 
 const problem = (code, path, values) => [{ code, path, ...values }];
@@ -63,7 +64,7 @@ const coordinate = number([-limits.size[1], limits.size[1]]);
 const point = tuple(coordinate, coordinate);
 const shoreline = list(point, limits.seaPoints);
 const model = oneOf(Object.keys(models));
-const wagon = oneOf(Object.keys(buildings).filter(key => buildings[key].long));
+const wagon = oneOf(Object.keys(buildings).filter(key => buildings[key].long && models[key].kind === 'rail'));
 
 const mapShape = shape({
   size: number(limits.size), seed: whole(limits.seed), area: number(limits.area), relief: number(limits.relief), climate,
@@ -71,7 +72,7 @@ const mapShape = shape({
   stamps: list(shape({ x: coordinate, z: coordinate, radius: number(limits.stampRadius), height: number(limits.stampHeight) }), limits.stamps),
   sea: nullable(shape({ depth: number(limits.seaDepth), shore: number(limits.shore), points: shoreline }, { ponds: list(shoreline, limits.ponds) })),
   vegetation: list(shape({ model, density: number(limits.density), clear: number(limits.clear) }, { near: number(limits.near), zone: tuple(coordinate, coordinate, number(limits.zoneRadius)) }), limits.layers),
-  objects: list(shape({ model, x: coordinate, z: coordinate, turn: number(limits.turn) }, { scars: shape({ side: number(limits.turn), rooms: whole(limits.scars) }) }), limits.objects),
+  objects: list(shape({ model, x: coordinate, z: coordinate, turn: number(limits.turn) }, { scars: shape({ side: number(limits.turn), rooms: whole(limits.scars) }), lit: number(limits.lit) }), limits.objects),
 }, {
   rails: record(list(point, limits.roadPoints), limits.rails),
   squares: list(shape({ x: coordinate, z: coordinate, radius: number(limits.squareRadius) }, { island: number(limits.island), lamps: flag }), limits.squares),
@@ -95,15 +96,15 @@ const goal = (value, path) => {
 const on = oneOf([true]);
 const departure = (value, path) => (isObject(value) ? trigger : number(limits.trigger))(value, path);
 const section = { road: id, from: number(limits.trigger), to: number(limits.trigger) };
-const stage = shape({ id }, { when: trigger, goal, objective: point, escort: shape(section, { boards: on }), transport: oneOf(['train', 'vehicle']), blackout: on });
+const stage = shape({ id }, { when: trigger, goal, objective: point, escort: shape(section, { boards: on }), transport: oneOf(['train', 'vehicle']), blackout: on, waits: on });
 const step = (value, path) => (Array.isArray(value) ? list(stage, limits.branches) : stage)(value, path);
 
-const missionShape = radioKeys => shape({
+const missionShape = texts => shape({
   map: id, victims: whole(limits.victims), goal,
-  radio: list(shape({ when: trigger, say: oneOf(radioKeys) }), limits.radio),
+  radio: list(shape({ when: trigger, say: oneOf(radioKeysOf(texts)) }), limits.radio),
   groups: list(shape(
     { kind: oneOf(Object.keys(people)), count: whole(limits.count), at: point, radius: number(limits.radius) },
-    { order: oneOf(Object.keys(startOrders)), when: trigger, road: id, arrival: oneOf(arrivals), ride: shape({ train: id, wagon: whole(limits.wagon) }), sector: point, inner: point },
+    { order: oneOf(Object.keys(startOrders)), when: trigger, road: id, until: number(limits.trigger), arrival: oneOf(arrivals), ride: shape({ train: id, wagon: whole(limits.wagon) }), sector: point, inner: point },
   ), limits.groups),
   vehicles: list(shape(
     { kind: oneOf(Object.keys(vehicles)) },
@@ -119,6 +120,7 @@ const missionShape = radioKeys => shape({
     { id, side: oneOf(['friendly', 'hostile']), rail: id, at: number(limits.trigger), speed: number(limits.trainSpeed), wagons: list(wagon, limits.wagons) },
     { stop: number(limits.trigger), when: trigger, voyage: shape({ departs: departure, gangway: point }, { wait: number(limits.trigger), to: number(limits.trigger) }) },
   ), limits.trains),
+  losses: list(shape({ when: trigger, say: oneOf(lossKeysOf(texts)) }, { until: trigger }), limits.losses),
   marks: record(shape({ at: point, radius: number(limits.radius) }), limits.marks),
   stages: list(step, limits.stages),
 });
@@ -215,6 +217,7 @@ const mapSense = map => [
   ...(map.fields ?? []).flatMap(({ points }, i) => points.flatMap((at, n) => placed(map, at, `fields[${i}].points[${n}]`))),
   ...map.objects.flatMap((item, i) => placed(map, [item.x, item.z], `objects[${i}]`, models[item.model])),
   ...map.objects.flatMap(({ model: kind, scars }, i) => scars && !buildings[kind]?.frame ? problem('noFrame', `objects[${i}].scars`) : []),
+  ...map.objects.flatMap(({ model: kind, lit }, i) => lit !== undefined && !(map.climate.light.lit && hasWindows(kind)) ? problem('noWindows', `objects[${i}].lit`) : []),
 ];
 
 const arrivalSense = ({ kind, order, road, arrival }, { objects }, path) => {
@@ -222,6 +225,13 @@ const arrivalSense = ({ kind, order, road, arrival }, { objects }, path) => {
   if (!people[kind].arms || order !== 'advance') return problem('arrivalOrder', path);
   if (arrival === 'truck') return road ? [] : problem('arrivalRoad', path);
   return objects.some(({ model }) => buildings[model]?.shelter) ? [] : problem('noShelter', path);
+};
+
+const untilSense = ({ order, road, until }, { roads }, path) => {
+  if (until === undefined) return [];
+  if (order !== 'advance' || !Object.hasOwn(roads, road)) return problem('untilRoad', path);
+  const { length } = createPath(roads[road].points);
+  return until > length ? problem('pastRoad', path, { max: Math.floor(length) }) : [];
 };
 
 const marched = (mission, { length, samples }) => {
@@ -295,12 +305,13 @@ const stageSense = (mission, map) => placesOf(mission).flatMap(({ stage: { id: n
 ]);
 
 export const triggersOf = mission => {
-  const { radio, groups, vehicles: cars, trains = [] } = mission;
+  const { radio, losses = [], groups, vehicles: cars, trains = [] } = mission;
   const stages = placesOf(mission);
   const before = last => stages.filter(({ turn }) => turn < last).map(({ stage }) => stage.id);
   const every = before(Infinity);
   return [
     ...radio.map(({ when }, i) => ({ when, path: `radio[${i}].when`, known: every })),
+    ...losses.flatMap(({ when, until }, i) => [[when, 'when'], [until, 'until']].map(([when, field]) => ({ when, path: `losses[${i}].${field}`, known: every }))),
     ...groups.map(({ when }, i) => ({ when, path: `groups[${i}].when`, known: every })),
     ...cars.map(({ when }, i) => ({ when, path: `vehicles[${i}].when`, known: every })),
     ...cars.flatMap(({ voyage }, i) => [[voyage?.departs, 'departs'], [voyage?.detour?.when, 'detour.when']].map(([when, field]) => ({ when, path: `vehicles[${i}].voyage.${field}`, known: every }))),
@@ -367,6 +378,7 @@ const missionSense = (mission, map) => {
       ...inner ? manned(map, inner, `groups[${i}].inner`) : [],
       ...knownRoad(map, along, `groups[${i}].road`),
       ...people[kind].arms && order && startOrders[order] !== Boolean(when) ? problem(when ? 'needlessTrigger' : 'missingTrigger', `groups[${i}]`, { order }) : [],
+      ...untilSense(groups[i], map, `groups[${i}].until`),
       ...arrivalSense(groups[i], map, `groups[${i}].arrival`),
       ...rideSense(groups[i], trains, `groups[${i}]`),
     ]),
@@ -392,9 +404,9 @@ const under = (prefix, problems) => problems.map(item => ({ ...item, path: item.
 const orElse = (problems, next) => problems.length ? problems : next();
 
 const mapStructure = map => orElse(mapShape(map, ''), () => mapBudget(map));
-const missionStructure = (mission, radioKeys) => orElse(missionShape(radioKeys)(mission, ''), () => sum(mission.groups, group => group.count) > limits.people ? problem('tooManyPeople', 'groups', { max: limits.people }) : []);
+const missionStructure = (mission, texts) => orElse(missionShape(texts)(mission, ''), () => sum(mission.groups, group => group.count) > limits.people ? problem('tooManyPeople', 'groups', { max: limits.people }) : []);
 
-export const checkStructure = ({ name, map, mission }, radioKeys) => [...id(name, 'name'), ...under('map', mapStructure(map)), ...under('mission', missionStructure(mission, radioKeys))].slice(0, limits.problems);
+export const checkStructure = ({ name, map, mission }, texts) => [...id(name, 'name'), ...under('map', mapStructure(map)), ...under('mission', missionStructure(mission, texts))].slice(0, limits.problems);
 const checkSense = ({ map, mission }) => [...under('map', mapSense(map)), ...under('mission', missionSense(mission, map))].slice(0, limits.problems);
 export const validateMap = map => orElse(mapStructure(map), () => mapSense(map));
-export const validateMission = (data, radioKeys) => orElse(checkStructure(data, radioKeys), () => checkSense(data));
+export const validateMission = (data, texts) => orElse(checkStructure(data, texts), () => checkSense(data));

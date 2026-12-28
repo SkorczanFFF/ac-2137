@@ -19,6 +19,7 @@ export const createRules = (mission, battle) => {
   const victims = { key: 'victims', value: 0, total: mission.victims, lost: mission.victims };
   const messages = [...mission.radio];
   const ahead = [...mission.stages ?? []];
+  const { losses = [] } = mission;
   const spans = obstacles.filter(({ deck }) => deck);
   let stage = mission;
   let goal;
@@ -36,7 +37,7 @@ export const createRules = (mission, battle) => {
 
   const enter = next => {
     ahead.shift();
-    stage = { ...stage, ...next };
+    stage = { ...stage, waits: false, ...next };
     state.stages.push({ id: next.id, since: clock() });
     battle.redirect(next);
     if (!renewsGoal(next)) return;
@@ -99,11 +100,15 @@ export const createRules = (mission, battle) => {
     const { anchor, to, members } = objective;
     const walking = anchor < to ? members.filter(({ alive, aboard }) => alive && !aboard) : [];
     if (walking.length && isCut(route, Math.min(...walking.map(({ position }) => route.nearest(position).along)), to)) return true;
-    return Boolean(ferry?.path) && isCut(ferry.path, ferry.along - ferry.joined) && (!ferry.detour || isCut(ferry.detour.path, 0));
+    if (!ferry?.path || !isCut(ferry.path, ferry.along - ferry.joined)) return false;
+    const { detour, diverted, along } = ferry;
+    return !detour || !diverted && along >= detour.until || isCut(detour.path, 0);
   };
 
   const outcome = () => {
     if (victims.value >= victims.total) return { won: false, reason: 'lostVictims' };
+    const loss = losses.find(({ when, until }) => isDue(when) && !(until && isDue(until)));
+    if (loss) return { won: false, reason: loss.say };
     return isWayCut() ? { won: false, reason: 'lostBridge' } : goal.outcome();
   };
 
@@ -130,7 +135,7 @@ export const createRules = (mission, battle) => {
       const due = messages.find(({ when }) => isDue(when));
       if (due && say(due.say)) messages.splice(messages.indexOf(due), 1);
       spotThreats();
-      if (!state.threats.length) state.rush += surveyStep * tactics.rush;
+      if (!state.threats.length && !stage.waits) state.rush += surveyStep * tactics.rush;
       const blasts = expectedBlasts();
       state.danger = units.some(unit => unit.alive && unit.side !== 'hostile' && !unit.aboard && blasts.some(({ at, reach }) => gapTo(unit, at) < reach));
       goal.update();

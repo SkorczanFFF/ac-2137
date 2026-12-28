@@ -189,6 +189,15 @@ const loiter = (squad, { obstacles, cover }) => {
   }
 };
 
+const walkInFile = (squad, along) => {
+  const { gap, side } = tactics.file;
+  able(squad).forEach((member, i) => {
+    const { x, z, heading } = squad.road.at(along + tactics.leap - Math.floor(i / 2) * gap, i % 2 ? side : -side);
+    Object.assign(member, { task: 'advance', cover: null, watch: heading });
+    member.goal.set(x, 0, z);
+  });
+};
+
 const stay = squad => Object.assign(squad, { order: 'guard', home: squad.center.clone(), placed: true, speed: 0 });
 
 const boardAll = (members, ferry) => {
@@ -296,7 +305,12 @@ const orders = {
       stepOut(squad, field);
       return;
     }
-    const along = road ? road.nearest(squad.center).along + tactics.roadAhead : Infinity;
+    const reached = road ? road.nearest(squad.center).along : Infinity;
+    if (reached < squad.until) {
+      walkInFile(squad, reached);
+      return;
+    }
+    const along = reached + tactics.roadAhead;
     const isOnRoad = along < road?.nearest(field.objective.center).along;
     const foe = nearestTo(squad.center, foesOf(squad, field));
     const isClose = foe && gapTo(squad, foe.position) < tactics.contactRange;

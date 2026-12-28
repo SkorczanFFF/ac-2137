@@ -14,5 +14,5 @@ export const limits = {
   trains: [0, 4], trainSpeed: [1, 30], wagons: [0, 20], wagon: [1, 20],
   stages: [0, 12], branches: [1, 4], marks: [0, 24],
   model: { shapes: [1, 120], place: [-60, 60], length: [0.05, 80], taper: [0, 5], sides: [3, 24], seed: [0, 9999], heat: [-2, 2], triangles: [4, 1200], detail: [1, 10], warmer: [-10, 100], cover: [0.1, 5], sunk: [0, 10], storey: [2, 8], rooms: [1, 12], cores: [0, 12], splits: [0, 3] },
-  radio: [0, 30], trigger: [0, 20000], problems: 40, bytes: 2000000,
+  radio: [0, 30], losses: [0, 10], trigger: [0, 20000], problems: 40, bytes: 2000000,
 };

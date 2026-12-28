@@ -4,6 +4,7 @@ import { buildings } from '../config/destruction.js';
 import { groupBy } from '../core/group.js';
 import { createRandom } from '../core/random.js';
 import { addLod, addSectors, moveInstance } from '../render/visibility.js';
+import { stretchOf } from '../render/windows.js';
 import { createCover } from './cover.js';
 import { hullOf } from './hull.js';
 import { depthInside } from './polygon.js';
@@ -20,10 +21,10 @@ const toSectors = (placements, reach) => {
   return [...groups.values()].map(group => {
     const sector = { matrices: new Float32Array(group.length * 16), visible: false, moved: false };
     const points = group.map((placement, i) => {
-      const { x, z, turn, scale } = placement;
+      const { x, z, turn, scale, lit } = placement;
       holder.position.set(x, footing(x, z), z);
       holder.rotation.y = turn;
-      holder.scale.setScalar(scale);
+      holder.scale.setScalar(scale).y *= stretchOf(lit);
       holder.updateMatrix();
       holder.matrix.toArray(sector.matrices, i * 16);
       Object.assign(placement, { sector, slot: i });

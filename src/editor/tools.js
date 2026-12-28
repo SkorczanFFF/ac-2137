@@ -78,7 +78,7 @@ export const renameRoad = (name, next) => {
 export const removeRoad = name => {
   const { map, mission } = doc.data;
   delete map.roads[name];
-  for (const item of [...mission.groups, ...mission.vehicles]) if (item.road === name) delete item.road;
+  for (const item of [...mission.groups, ...mission.vehicles]) if (item.road === name) for (const key of ['road', 'until']) delete item[key];
   updateSession({ selected: null });
   commit();
 };
@@ -179,20 +179,20 @@ export const removeEscort = () => {
 export const setGoal = type => { doc.data.mission.goal = { type, ...goalNumbers[type] }; };
 
 export const setOrder = (group, order) => {
-  const { when, road, arrival, ride } = group;
-  const known = { ...past.get(group), ...when && { when }, [group.order ?? defaultOrder(when)]: { road, arrival, ride } };
+  const { when, road, until, arrival, ride } = group;
+  const known = { ...past.get(group), ...when && { when }, [group.order ?? defaultOrder(when)]: { road, until, arrival, ride } };
   past.set(group, known);
   const trigger = startOrders[order] ? known.when ?? startTrigger(...group.at) : undefined;
   const march = known[order] ?? (order === 'advance' ? { road, ride } : {});
-  Object.assign(group, { order: order === defaultOrder(trigger) ? undefined : order, when: trigger, road: undefined, arrival: undefined, ride: undefined, ...march });
-  for (const key of ['order', 'when', 'road', 'arrival', 'ride']) if (group[key] === undefined) delete group[key];
+  Object.assign(group, { order: order === defaultOrder(trigger) ? undefined : order, when: trigger, road: undefined, until: undefined, arrival: undefined, ride: undefined, ...march });
+  for (const key of ['order', 'when', 'road', 'until', 'arrival', 'ride']) if (group[key] === undefined) delete group[key];
 };
 
 export const setKind = (group, kind) => {
   group.kind = kind;
   if (people[kind].arms) return;
   setOrder(group, defaultOrder(group.when));
-  for (const key of ['road', 'arrival', 'ride']) delete group[key];
+  for (const key of ['road', 'until', 'arrival', 'ride']) delete group[key];
 };
 
 export const conditionNames = () => Object.keys(conditionTypes).filter(name => conditionTypes[name].editable && (name !== 'route' || doc.data.mission.escort));

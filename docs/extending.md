@@ -28,7 +28,7 @@ Five things have to be added in the JSON file: the route of the evacuation truck
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
 | `fields` | optional farmland: the `crop`, the direction of the rows and the outline of each field, see [below](#fields) |
 | `vegetation` | layers of plants: the whole map, a strip along the roads (`near`) or a circle (`zone`); new layers and roads go to the end of their lists, because their place there decides where plants grow |
-| `objects` | buildings and other models: position and rotation, and optionally `scars` from earlier fighting |
+| `objects` | buildings and other models: position and rotation, and optionally `scars` from earlier fighting and `lit`, the share of its windows that shine, from 0 to 1, in place of the `lit` of the climate |
 
 People and vehicles keep 6 m (`bank` in `src/world/polygon.js`) away from an outline, and the check reports a group, vehicle or `gangway` placed closer. They stand on the ground, not on a model. A bridge is therefore a strip of land between two outlines, hidden by its spans:
 
@@ -48,6 +48,12 @@ A building with a `frame` in `src/config/destruction.js` can start the mission d
 A closed quarter of prewar tenements is a ring of `rowhouse` and `gablehouse`, 13 m apart, with a `cornerhouse` in each corner, 12.5 m from the next section. The front of a section looks towards +z at `turn` 0, the two fronts of a corner towards +z and +x. With `n` sections along x and `m` along z, the rows and corners lie `6.5 * n + 6` and `6.5 * m + 6` from the middle of the yard.
 
 A city gate is a `gate` with a `gateTower` 7 m to each side. People walk through the passage, 5.4 m wide, so only a path of up to 5 m fits under it. A destroyed `gate` blocks the way like a bridge span, and an `evacuation` mission counts it as one.
+
+A fort is rows of `casemate` 13 m apart with their front to the yard. Where two rows meet and the direction changes by the angle `a`, the last segment of each row lies `6.5 - 6 * tan(a / 2)` from the point where their middle lines cross, so that the outer wall closes. The moat is two ponds 26 m wide with a strip of land 16 m wide between them. A `caponier` in the middle of the strip, its front away from the fort, hides the strip and closes it. Once it is down people walk over its rubble, but no vehicles. The way in for vehicles is a `fortGate` in a row of casemates, its middle 12.4 m from the middle of the next segment on each side. Its passage is 5.8 m wide, and once destroyed it blocks the way like a bridge span.
+
+A `roadViaduct` carries a road up to 14 m wide over another one. Vehicles use only the lower road, because they stand on the ground. The `turn` of the viaduct is the direction of the upper road, and an `abutment` stands 36 m from its middle on each side, turned away from it: a solid embankment with a ramp that nothing destroys. The lower road passes between them through a gap of 20 m. The fallen viaduct closes this gap, and the way around leads past the ends of the ramps, 62 m from the middle, so put water, a wood or buildings there. All this needs flat ground.
+
+Garages are rows of `garage` 13 m apart, with doors on both sides.
 
 ### Fields
 
@@ -79,7 +85,7 @@ A road without `surface` is dirt with wheel ruts, and on high quality one wider 
 
 Buildings have to stand further from the middle of a street than half its width and the pavement. The same goes for `clear` of the plants, which is also measured from the middle. Nothing grows on a road that is wider than that.
 
-Windows appear on models that people can shelter in (`shelter` in `src/config/destruction.js`) and that have no `skin` of their own, on every wall wide and high enough for one. Their rows are `rooms.storey` apart and start at the bottom of the wall, so begin a wall at a multiple of it, or a hole in the wall shows floors across the windows. Lamps and windows shine as brightly as `lights` in `src/core/state.js` says: 1 is full light, 0 a blackout. Fires do not depend on it.
+Windows appear on models that people can shelter in (`shelter` in `src/config/destruction.js`) and that have no `skin` of their own, on every wall wide and high enough for one. Their rows are `rooms.storey` apart and start at the bottom of the wall, so begin a wall at a multiple of it, or a hole in the wall shows floors across the windows. A house that people live in can stand out with its own `lit`, for example `1` on a map whose `light.lit` is 0.01. A building opened by a shell goes back to the share of the map. Lamps and windows shine as brightly as `lights` in `src/core/state.js` says: 1 is full light, 0 a blackout. Fires do not depend on it.
 
 ## Mission fields
 
@@ -90,10 +96,11 @@ Windows appear on models that people can shelter in (`shelter` in `src/config/de
 | `victims` | number of civilians and friendlies killed by the player that ends the mission |
 | `escort` | road, section, pace and teams of the escort |
 | `objective` | the point of the goal when there is no escort |
-| `groups` | groups of people: kind, count, place, order, trigger; `road` is the road of an attack, `sector` and `inner` are the direction of defence and the second line, `ride` puts the group in a wagon of a train |
+| `groups` | groups of people: kind, count, place, order, trigger; `road` is the road of an attack, `until` the metre to which it keeps to that road, `sector` and `inner` are the direction of defence and the second line, `ride` puts the group in a wagon of a train |
 | `vehicles` | vehicles in the convoy (`offset`) or on the map (`at`), there with a road (`road`) or a transport route (`voyage`) |
 | `radio` | messages and their triggers |
 | `trains` | optional trains on the tracks, described below |
+| `losses` | optional: what loses the mission at once, described below |
 | `marks` | named circles for the conditions that ask about a place: `{ "north-gate": { "at": [-84, -32], "radius": 8 } }` |
 | `stages` | what comes after the first goal, see "Stages" |
 
@@ -111,7 +118,17 @@ The enemy is beaten when only the share given by `beaten` in `src/config/tactics
 
 In an `intercept` mission the escaping vehicles are `hauler`. Each one starts at its `when` and follows its `road` to the end, so the roads have to end outside `area`. `prison` vehicles drive the same way but carry prisoners: they do not count towards the goal, and one destroyed by the player is a victim.
 
-In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck, or a train with one, described below. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. So is any mission when a destroyed span lies on the rest of the section the escort still has to walk, or on the rest of the transport's route and of its `detour`. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian whose `when` has been met and a squad that `boards` is in. In the last `ferry.lastCall` seconds of that time (`src/config/tactics.js`) they all run for it, even under fire.
+In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck, or a train with one, described below. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. So is any mission when a destroyed span lies on the rest of the section the escort still has to walk, or on the rest of the transport's route and of its `detour`; past the metre `until` the `detour` no longer counts. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian whose `when` has been met and a squad that `boards` is in. In the last `ferry.lastCall` seconds of that time (`src/config/tactics.js`) they all run for it, even under fire.
+
+Whatever else must not happen goes to `losses`. A gate on the only way out must not fall even when the transport has a `detour` further on:
+
+```json
+"losses": [{ "when": { "fallen": "gate" }, "until": { "voyage": 85 }, "say": "lostGate" }]
+```
+
+`until` is optional: a trigger after which the loss no longer counts, here once the truck is through the gate.
+
+`when` is a trigger like any other, and `say` the text of the result, a key that starts with `lost` in both `src/locales/pl.json` and `en.json`. A loss counts in every stage; add a `stage` to its `when` to start later.
 
 A `voyage` can have a `detour`, so that a closed road does not lose the mission:
 
@@ -127,6 +144,8 @@ A group that advances (`"order": "advance"`) can have an `arrival`:
 |---|---|
 | `truck` | by a truck that starts at `at` and follows `road`, which has to run towards the target, at most to its metre nearest to the target; `transports` in `src/config/vehicles.js` picks the truck by side |
 | `building` | out of the shelter nearest to `at` |
+
+A squad that advances leaves its road once a foe is near and attacks straight ahead, so water or a wall can stop it. Where the only way leads over a causeway or through a gate, give it `"until"`: up to that metre of its `road` it walks in file and does not turn aside, and only then attacks.
 
 Start trucks, pickups and later squads on foot at least 150 m outside `area`, so that the player cannot shoot or wake them while they wait, and keep trucks on one road 45 m apart, the first to leave in front. The column of an `intercept` mission may start closer. Leave the first wave on the map, so that there is something to do at once.
 
@@ -203,6 +222,7 @@ A list inside the list is a branch: the first stage in it whose `when` is met is
 | `escort` | another road for the squad: `road`, `from`, `to`. It walks straight to `from`, so start the stage close to it. At `to` it stops and guards the place, or with `boards` gets into the transport once no enemy is in sight. A squad with a convoy cannot change its road |
 | `transport` | `train` or `vehicle`: where people board from now on |
 | `blackout` | `true` turns the city lights off for good |
+| `waits` | `true` keeps the clock from hurrying in this stage while no enemy is active: for a squad that waits for the player's choice, so that its `after` means real seconds |
 
 An ambush by a road the escort does not start on needs that `road`, so that it lies facing it. Enemies of a branch that was not taken stay on the map asleep and still count as not beaten.
 
@@ -266,11 +286,12 @@ Add a tree that should sway and fall over in an explosion to `trees.models` in `
 |---|---|
 | `health`, `walls` | strength, and the part of the height left standing as walls at the moment of collapse |
 | `frame`, `reserve` | the building breaks room by room, see below; `health` is then the strength of one room |
+| `roof` | the armor of a roof stronger than the walls, in points of damage, for a building with a `frame`: a shell of up to this `damage` does nothing to it, and a stronger one loses that much |
 | `shelter` | civilians hide inside, and squads with `arrival` can step out |
 | `charge` | explodes when destroyed and sets off nearby charges |
 | `fire`, `blaze` | for how many seconds it burns from the start, and how big the fire is |
 | `low` | people see and shoot over it, but still walk around it |
-| `long` | people, vehicles and sight treat it as a turned box instead of a circle, so they pass between neighbours; destroyed it tips over and stays, so give it `cover: 1`; it can also be a wagon of a train |
+| `long` | people, vehicles and sight treat it as a turned box instead of a circle, so they pass between neighbours; destroyed it tips over and stays, so give it `cover: 1`; one of the `rail` kind can also be a wagon of a train |
 | `deck`, `cover` | a bridge span or a gate: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |
 
 ### What is left of a destroyed model
@@ -310,7 +331,7 @@ Everything an explosion moves asks `shove` in `src/combat/blast.js`: rubble in t
 
 A building with a `frame` is a grid of rooms. A shell opens the room it hits, and the open ones are empty, burn and throw rubble down. Only the rooms that still stand next to or below an open one get a wall or a floor, so nothing is left hanging. The cuts are made in the picture only, so this works with every model.
 
-A direct hit takes at least the `rooms.direct` part of what a room can take, so any shell stronger than `rooms.armor` opens a wall or a roof in two hits; only the stairs of a `core` take more. A hit up to `rooms.cracked` metres from a room that is already cracked counts for that room. Until its first room opens, a building is drawn as the plain model with the marks of the hits.
+A direct hit takes at least the `rooms.direct` part of what a room can take, so any shell stronger than `rooms.armor` opens a wall or a roof in two hits; only the stairs of a `core` take more. A hit up to `rooms.cracked` metres from a room that is already cracked counts for that room. A building with a `roof` is different from above: a hit up to `rooms.roof` metres below its top never counts as direct and has to beat that armor, so the 40 mm does not open a `casemate` with `"roof": 250` and the 105 mm opens a room in two or three hits. Its walls break like any other. Until its first room opens, a building is drawn as the plain model with the marks of the hits.
 
 A pitched roof comes off by whole quarters, down to the floor of the attic. It is any shape without `fine` whose `top` is narrower than `rooms.attic.taper`, that covers at least half of a room and is at most `rooms.attic.storeys` storeys high. A quarter takes as many shells as one room, and it carries nothing, so the building does not come down because its roof is gone.
 
@@ -328,7 +349,7 @@ Everything here is plain data in `src/config/destruction.js`:
 | `frames` | kinds of frame, `brick`, `panel`, `hall` and `core`: `reserve`, `rest` as the share of the load an open room still carries and how many times stronger the rooms of a `core` are. A building can have its own `reserve` |
 | `loads` | how much stronger the lower storeys are, and how fire weakens them |
 | `falls` | when a building topples, how long it leans, how it breaks up, its rubble and dust |
-| `rooms` | size of a room, how shells damage it (`armor`, `direct`, `cracked`), `attic`: what counts as a pitched roof, what is seen inside, `scars` |
+| `rooms` | size of a room, how shells damage it (`armor`, `direct`, `cracked`, `roof`), `attic`: what counts as a pitched roof, what is seen inside, `scars` |
 
 The rooms are read from the shape of the model. A model can describe them itself with an optional `structure` in its entry in `src/models/models.json`, and every field in it is optional:
 

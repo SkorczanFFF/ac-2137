@@ -9,7 +9,7 @@ import { vehicles } from '../src/config/vehicles.js';
 import { conditions, conditionTypes } from '../src/core/triggers.js';
 import { describe } from '../src/editor/describe.js';
 import { goals } from '../src/missions/goals.js';
-import { idPattern, radioKeysOf, validateMap, validateMission } from '../src/missions/validate.js';
+import { idPattern, validateMap, validateMission } from '../src/missions/validate.js';
 import { validateModel } from '../src/models/validate.js';
 import { fingerprint } from './fingerprint.mjs';
 
@@ -41,7 +41,6 @@ const texts = loadAll('locales');
 const languages = new Set(Object.keys(texts).map(name => name.replace('editor.', '')));
 const maps = loadAll('maps');
 const missions = loadAll('missions');
-const known = radioKeysOf(texts.pl ?? {});
 const tell = item => describe(item, texts['editor.pl'].problem);
 
 for (const language of languages) for (const part of ['', 'editor.']) compareTexts(`${part}pl`, part + language);
@@ -62,7 +61,7 @@ for (const [name, mission] of Object.entries(missions)) {
   const place = `missions/${name}.json`;
   if (!mission) continue;
   if (!Object.hasOwn(maps, mission.map)) report(place, `nie ma mapy ${mission.map}`);
-  else validateMission({ name, map: maps[mission.map], mission }, known).filter(item => !item.path.startsWith('map.')).forEach(item => report(place, tell(item)));
+  else validateMission({ name, map: maps[mission.map], mission }, texts.pl ?? {}).filter(item => !item.path.startsWith('map.')).forEach(item => report(place, tell(item)));
   for (const language of languages) {
     for (const key of ['name', 'place', 'briefing']) if (!texts[language]?.mission?.[name]?.[key]) report(`locales/${language}.json`, `brak tekstu mission.${name}.${key}`);
   }

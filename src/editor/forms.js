@@ -1,4 +1,4 @@
-import { models } from '../config/assets.js';
+import { hasWindows, models } from '../config/assets.js';
 import { buildings } from '../config/destruction.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
@@ -49,7 +49,10 @@ const optionField = (label, item, key, none, options) => choiceField(label, item
   if (value) item[key] = value;
   else delete item[key];
 });
-const roadField = item => optionField(t('road'), item, 'road', t('straight'), Object.keys(doc.data.map.roads).map(name => [name, name]));
+const roadField = item => choiceField(t('road'), item.road ?? '', [['', t('straight')], ...Object.keys(doc.data.map.roads).map(name => [name, name])], value => {
+  if (value) item.road = value;
+  else for (const key of ['road', 'until']) delete item[key];
+});
 const switchField = (label, item, key) => choiceField(label, item[key] ? 'yes' : '', [['', t('no')], ['yes', t('yes')]], value => {
   if (value) item[key] = true;
   else delete item[key];
@@ -57,6 +60,7 @@ const switchField = (label, item, key) => choiceField(label, item[key] ? 'yes' :
 const modelField = item => choiceField(t('modelName'), item.model, named('model', Object.keys(models)), value => {
   item.model = value;
   if (!buildings[value]?.frame) delete item.scars;
+  if (!hasWindows(value)) delete item.lit;
 });
 
 const forms = {

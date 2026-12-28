@@ -6,8 +6,8 @@ import { nameOf, placeOf } from './names.js';
 import { t } from './texts.js';
 
 export const radioKeys = radioKeysOf(pl);
-export const structureOf = data => checkStructure(data, radioKeys);
-export const problemsOf = data => validateMission(data, radioKeys);
+export const structureOf = data => checkStructure(data, pl);
+export const problemsOf = data => validateMission(data, pl);
 
 const placeName = (data, path) => {
   const { layer, selected, name } = placeOf(data, path);

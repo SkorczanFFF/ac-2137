@@ -34,6 +34,7 @@ export const tactics = {
   wedge: 7,
   leap: 26,
   roadAhead: 50,
+  file: { gap: 4, side: 1.5 },
   sectorArc: 1.4,
   holdLosses: 0.5,
   overrun: 40,

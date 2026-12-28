@@ -254,6 +254,13 @@
     "rowhouse": "Terraced tenement",
     "gablehouse": "Tenement with a gable",
     "cornerhouse": "Corner tenement",
+    "casemate": "Fort: casemate",
+    "fortGate": "Fort: gate",
+    "caponier": "Fort: caponier",
+    "garage": "Row of garages",
+    "gardenHut": "Garden hut",
+    "roadViaduct": "Road viaduct",
+    "abutment": "Embankment with a ramp",
     "helicopter": "Helicopter wreck",
     "tram": "Tram",
     "lamp": "Street lamp",
@@ -402,6 +409,8 @@
     "foreignVoyage": "Only a friendly train can take people away.",
     "noTrain": "This condition needs an enemy train.",
     "emptyLeaning": "There is no building that could lean here.",
-    "noFrame": "Only a building with a frame can start damaged."
+    "noFrame": "Only a building with a frame can start damaged.",
+    "untilRoad": "Only soldiers who advance along a road can keep to it up to a chosen metre.",
+    "noWindows": "Only a building people can shelter in has lit windows, and only on a map with windows (light.lit)."
   }
 }

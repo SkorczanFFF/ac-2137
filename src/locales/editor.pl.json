@@ -254,6 +254,13 @@
     "rowhouse": "Kamienica w pierzei",
     "gablehouse": "Kamienica ze szczytem",
     "cornerhouse": "Kamienica narożna",
+    "casemate": "Fort: kazamata",
+    "fortGate": "Fort: brama",
+    "caponier": "Fort: kaponiera",
+    "garage": "Segment garaży",
+    "gardenHut": "Domek na działce",
+    "roadViaduct": "Wiadukt drogowy",
+    "abutment": "Nasyp z wjazdem na wiadukt",
     "helicopter": "Wrak śmigłowca",
     "tram": "Tramwaj",
     "lamp": "Latarnia",
@@ -402,6 +409,8 @@
     "foreignVoyage": "Tylko pociąg swoich może zabierać ludzi.",
     "noTrain": "Ten warunek wymaga pociągu wroga.",
     "emptyLeaning": "W tym miejscu nie ma budynku, który mógłby się chylić.",
-    "noFrame": "Tylko budynek ze szkieletem może być uszkodzony od początku."
+    "noFrame": "Tylko budynek ze szkieletem może być uszkodzony od początku.",
+    "untilRoad": "Tylko żołnierze, którzy nacierają drogą, mogą trzymać się jej do wybranego metra.",
+    "noWindows": "Świecące okna ma tylko budynek, w którym można się schronić, i tylko na mapie z oknami (light.lit)."
   }
 }

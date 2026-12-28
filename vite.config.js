@@ -35,11 +35,11 @@ const saveMaps = {
       };
       try {
         if (!isTrusted(request)) return answer(403, {});
-        const [{ limits }, { radioKeysOf, validateMission }, { pretty }, { default: texts }] = await Promise.all(
+        const [{ limits }, { validateMission }, { pretty }, { default: texts }] = await Promise.all(
           ['/src/config/limits.js', '/src/missions/validate.js', '/src/editor/format.js', '/src/locales/pl.json'].map(path => server.ssrLoadModule(path)),
         );
         const { name, map, mission } = await readBody(request, limits.bytes);
-        const problems = validateMission({ name, map, mission }, radioKeysOf(texts));
+        const problems = validateMission({ name, map, mission }, texts);
         if (problems.length) return answer(422, { problems });
         const files = { [`src/maps/${mission.map}.json`]: map, [`src/missions/${name}.json`]: mission };
         for (const [path, data] of Object.entries(files)) {

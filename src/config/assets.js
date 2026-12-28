@@ -1,6 +1,9 @@
 import models from '../models/models.json' with { type: 'json' };
+import { buildings } from './destruction.js';
 
 export { models };
+
+export const hasWindows = id => Boolean(buildings[id]?.shelter && !models[id].skin);
 
 export const kinds = ['house', 'landmark', 'industry', 'vehicle', 'rail', 'boat', 'nature', 'other'];
 

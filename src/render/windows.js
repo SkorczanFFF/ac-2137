@@ -7,10 +7,14 @@ const { gap, sill, size: [width, height], glass, warmth: [dark, bright], widest 
 const { storey } = rooms;
 const degree = heat(1) - heat(0);
 const decimal = value => value.toFixed(4);
+const ownShare = 0.001;
+
+export const stretchOf = lit => lit === undefined ? 1 : 1 + ownShare * (1 + lit);
 
 const varyings = `
   varying vec4 bays;
   flat varying vec3 home;
+  flat varying float litShare;
 `;
 
 export const glaze = (material, share) => {
@@ -24,7 +28,8 @@ export const glaze = (material, share) => {
         ${varyings}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         bays = bay;
-        home = vec3(instanceMatrix[3].xz, step(0.9999, instanceMatrix[1].y));`);
+        home = vec3(instanceMatrix[3].xz, step(0.9999, instanceMatrix[1].y));
+        litShare = (instanceMatrix[1].y - 1.0) / ${decimal(ownShare)} - 1.0;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float power;
@@ -38,7 +43,7 @@ export const glaze = (material, share) => {
         vec2 frame = abs(bays.xy - cell - vec2(0.5, ${decimal((sill + height / 2) / storey)})) - vec2(${decimal(width / 2 / gap)}, ${decimal(height / 2 / storey)});
         vec2 pane = inside * clamp(0.5 - frame / max(fwidth(bays.xy), 0.0001), 0.0, 1.0);
         vec2 room = cell + home.xy + side * 17.0;
-        float lit = step(hash(room), share);
+        float lit = step(hash(room), litShare < -0.5 ? share : litShare);
         float bulb = hash(room.yx + 5.0);
         diffuseColor.r += pane.x * pane.y * mix(${decimal(dark * degree)}, ${decimal(bright * degree)}, lit);
         diffuseColor.g *= 1.0 - ${decimal(1 - glass)} * pane.x * pane.y;

@@ -41,12 +41,12 @@ export const createRoster = (mission, route, roads, { obstacles, cover }) => {
   const people = squads.flatMap(squad => squad.members);
   const carriers = [];
   const riders = [];
-  for (const { at, when, order = defaultOrder(when), sector, inner, road, arrival, ride, ...group } of mission.groups) {
+  for (const { at, when, order = defaultOrder(when), sector, inner, road, until, arrival, ride, ...group } of mission.groups) {
     const home = grounded(...at);
     const members = groupMembers(group, home, cover);
     people.push(...members);
     if (kinds[group.kind].arms) {
-      const posts = { sector: sector && grounded(...sector), inner: inner && grounded(...inner), road: roads[road] };
+      const posts = { sector: sector && grounded(...sector), inner: inner && grounded(...inner), road: roads[road], until };
       const { side } = kinds[group.kind];
       const squad = enlist(createSquad({ side, order, awake: !when, when, home, radius: group.radius, members, ...posts }));
       squads.push(squad);

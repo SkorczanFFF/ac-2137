@@ -1,7 +1,6 @@
 import { BufferAttribute, Color, MathUtils } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { models, skins } from '../config/assets.js';
-import { buildings } from '../config/destruction.js';
+import { hasWindows, models, skins } from '../config/assets.js';
 import { quality } from '../core/profile.js';
 import { dress } from '../render/skin.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
@@ -38,7 +37,7 @@ export const loadLibrary = async climate => {
   const { lit } = climate.light;
   const glazed = lit && glaze(createModelMaterial({}), lit);
   return Object.fromEntries(Object.entries(models).map(([id, model]) => {
-    const lived = lit && !model.skin && buildings[id]?.shelter;
+    const lived = lit && hasWindows(id);
     const [near, far] = ['near', 'far'].map(level => {
       const { geometry } = scene.getObjectByName(`${id}_${level}`);
       return withSignals(lived ? withFacades(geometry) : geometry, model, climate);

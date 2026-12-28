@@ -41,6 +41,11 @@ export const buildings = {
   rowhouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
   gablehouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
   cornerhouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
+  casemate: { health: 330, frame: 'brick', reserve: 2.6, roof: 250, walls: 0.6, shelter: true },
+  fortGate: { health: 500, walls: 0.4, deck: true, cover: 1 },
+  caponier: { health: 330, frame: 'brick', reserve: 1.5, roof: 150, walls: 0.6 },
+  garage: { health: 330, frame: 'brick', walls: 0.6, shelter: true },
+  gardenHut: { health: 200, frame: 'brick', walls: 0.4, shelter: true },
   helicopter: { health: 90, walls: 1, low: true },
   tram: { health: 160, walls: 0.7 },
   lamp: { health: 20, walls: 1, low: true },
@@ -53,6 +58,8 @@ export const buildings = {
   signalBox: { health: 330, frame: 'brick', walls: 0.6, shelter: true },
   viaduct: { health: 1100, walls: 0.4, deck: true, cover: 0.4 },
   wideBridge: { health: 1000, walls: 1, deck: true, cover: 1 },
+  roadViaduct: { health: 2100, walls: 0.4, deck: true, cover: 0.8 },
+  abutment: { health: Infinity, walls: 1, long: true },
   barrier: { health: 320, walls: 1, low: true },
   brazier: { health: 20, walls: 1, low: true },
 };
@@ -100,7 +107,7 @@ export const falls = {
 };
 
 export const rooms = {
-  width: 6.5, storey: 3, solid: 0.25, luck: [0.85, 1.15], armor: 15, direct: 0.6, cracked: 1.5, reach: 0.1, panes: 0.45, torn: 0.7, fires: 4, dust: 3, fallen: 0.5, heap: 0.15, parts: 5,
+  width: 6.5, storey: 3, solid: 0.25, luck: [0.85, 1.15], armor: 15, roof: 1.5, direct: 0.6, cracked: 1.5, reach: 0.1, panes: 0.45, torn: 0.7, fires: 4, dust: 3, fallen: 0.5, heap: 0.15, parts: 5,
   attic: { taper: 0.75, storeys: 3 },
   scorch: 0.1, soot: [[0, 1, 0, 0.55], [1, 0, 0, 0.3], [-1, 0, 0, 0.3], [0, 0, 1, 0.3], [0, 0, -1, 0.3], [0, -1, 0, 0.15]],
   marks: { size: 0.11, glow: 60, albedo: 0.04 },

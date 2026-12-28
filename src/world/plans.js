@@ -125,6 +125,7 @@ export const createPlan = (geometry, { shapes, sunk = 0, structure: { storey: ri
     weight: rooms.reduce((sum, { weight }) => sum + weight, 0),
     reach: size.length() / 2,
     beside: ({ column, storey, row }, x, y, z) => indexOf(column + x, storey + y, row + z),
+    isRoof: ({ x, y, z }) => y > topAt(x, z) - rules.roof,
     roomHit(point) {
       const i = this.roomAt(point);
       const under = i < 0 || rooms[i].weight ? i : this.beside(rooms[i], 0, -1, 0);
