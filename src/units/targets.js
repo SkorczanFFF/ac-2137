@@ -9,10 +9,10 @@ export const spot = radius => {
   return new Vector3(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
 };
 
-export const openSpot = (center, radius, obstacles) => {
+export const openSpot = (center, radius, cover) => {
   for (let tries = 0; tries < 12; tries++) {
     const point = spot(radius).add(center);
-    if (!isWater(point.x, point.z) && !obstacles.some(({ x, z, radius: size }) => Math.hypot(point.x - x, point.z - z) < size + 1)) return point;
+    if (!isWater(point.x, point.z) && [...cover.nearby(point)].every(thing => flatDistance(thing, point) >= thing.radius + 1)) return point;
   }
   return center.clone();
 };

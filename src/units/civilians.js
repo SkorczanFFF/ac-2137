@@ -56,7 +56,7 @@ export const civilian = (person, field, dt) => {
   const settled = person.rest <= 0 && flatDistance(person.position, person.goal) < 1.5;
   if (settled || person.house) {
     person.house = null;
-    person.goal.copy(openSpot(person.home, person.radius, field.obstacles));
+    person.goal.copy(openSpot(person.home, person.radius, field.cover));
     person.rest = 2 + Math.random() * 9;
   }
   holdPosture(person, 0, 0, dt);

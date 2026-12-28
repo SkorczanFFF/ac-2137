@@ -30,19 +30,19 @@ const escortSquad = ({ kind, teams, from, pace }, route) => {
   return enlist(createSquad({ side: kinds[kind].side, order: 'escort', voice: true, members, anchor: from, pace }));
 };
 
-const groupMembers = ({ kind, count, radius }, home, obstacles) => Array.from({ length: count }, (_, i) => {
+const groupMembers = ({ kind, count, radius }, home, cover) => Array.from({ length: count }, (_, i) => {
   const team = i >= count * (1 - tactics.flankShare) ? 'flank' : i % 2 ? 'base' : 'support';
-  return createPerson(kind, openSpot(home, radius, obstacles), { home, radius, team });
+  return createPerson(kind, openSpot(home, radius, cover), { home, radius, team });
 });
 
-export const createRoster = (mission, route, roads, obstacles) => {
+export const createRoster = (mission, route, roads, { obstacles, cover }) => {
   const escort = mission.escort && escortSquad(mission.escort, route);
   const squads = escort ? [escort] : [];
   const people = squads.flatMap(squad => squad.members);
   const carriers = [];
   for (const { at, when, order = defaultOrder(when), sector, inner, road, arrival, ...group } of mission.groups) {
     const home = grounded(...at);
-    const members = groupMembers(group, home, obstacles);
+    const members = groupMembers(group, home, cover);
     people.push(...members);
     if (kinds[group.kind].arms) {
       const posts = { sector: sector && grounded(...sector), inner: inner && grounded(...inner), road: roads[road] };

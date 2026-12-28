@@ -151,7 +151,7 @@ A squad that waits for its trigger wakes sooner when a shell lands nearby or the
 
 Waves do not have to stand on the map from the first second. A squad with `arrival` waits inside a truck or a building and cannot be seen or hit there, but it dies with its hiding place. Friendly squads can arrive too: they take up a guard at the end of their road, near the objective, or where they meet the enemy. While no enemy is active, the clock for `time` triggers runs faster (`rush`), so a player who clears the field early does not wait for the next wave.
 
-People avoid obstacles with `solid: true`, and only those without `low` block fire and sight. A bridge span becomes an obstacle only once destroyed, and a collapsed house stops being one for people. Pickups avoid rubble too.
+People avoid obstacles with `solid: true`, tree trunks and rocks, and only obstacles without `low` block fire and sight. A bridge span becomes an obstacle only once destroyed, and a collapsed house stops being one for people. Pickups avoid rubble too.
 
 ## How vehicles drive
 

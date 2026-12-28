@@ -82,7 +82,7 @@ export const createObjects = (scene, library, terrain, { seed, objects, vegetati
     const { model } = layer;
     const { cover = 0 } = models[model];
     const box = library[model].near.boundingBox;
-    const placements = scatter(layer, terrain, obstacles, random).map(spot => ({ ...spot, model, box, radius: cover * spot.scale }));
+    const placements = scatter(layer, terrain, obstacles, random).map(spot => ({ ...spot, model, box, radius: cover * spot.scale, solid: true }));
     place(scene, library[model], placements);
     if (cover) placements.forEach(placement => covers.push(placement));
   }

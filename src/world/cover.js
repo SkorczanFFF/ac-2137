@@ -17,16 +17,16 @@ const standBehind = ({ x, z, radius, low }, dx, dz, position) => {
 
 export const createCover = covers => {
   const grid = groupBy(covers, ({ x, z }) => cellKey(cellOf(x), cellOf(z)));
-  const widest = covers.reduce((most, { radius }) => Math.max(most, radius), 0);
+  const widest = covers.reduce((most, { radius, cover = 1 }) => Math.max(most, radius * Math.max(cover, 1)), 0);
 
-  const nearby = function* ({ x, z }, reach) {
+  const nearby = function* ({ x, z }, reach = widest) {
     for (let column = cellOf(x - reach); column <= cellOf(x + reach); column++) {
       for (let row = cellOf(z - reach); row <= cellOf(z + reach); row++) yield* grid.get(cellKey(column, row)) ?? [];
     }
   };
 
   const isFree = (x, z, cover) => {
-    for (const other of nearby({ x, z }, widest)) {
+    for (const other of nearby({ x, z })) {
       if (other === cover) continue;
       if (other.solid && Math.hypot(other.x - x, other.z - z) < other.radius) return false;
       const { user } = other;

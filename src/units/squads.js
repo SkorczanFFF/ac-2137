@@ -155,7 +155,7 @@ const fallBack = (squad, field, members) => {
     if (refuge) {
       toward.subVectors(member.position, refuge).setY(0).setLength(tactics.withdrawDistance);
       member.goal.copy(member.position).add(toward).add(spot(40));
-    } else member.goal.copy(openSpot(squad.home, 40, field.obstacles));
+    } else member.goal.copy(openSpot(squad.home, 40, field.cover));
   }
 };
 
@@ -164,7 +164,7 @@ const holdPosts = (squad, field) => {
   members.forEach((member, i) => {
     if (member.task === 'aid') return;
     if (!member.post) {
-      takeCover(member, field, squad.sector, openSpot(squad.home, squad.radius, field.obstacles));
+      takeCover(member, field, squad.sector, openSpot(squad.home, squad.radius, field.cover));
       member.post = { position: member.goal.clone(), cover: member.cover };
       if (!squad.placed) member.position.copy(grounded(member.goal.x, member.goal.z));
     }
@@ -176,14 +176,14 @@ const holdPosts = (squad, field) => {
   squad.placed = true;
 };
 
-const loiter = (squad, { obstacles }) => {
+const loiter = (squad, { obstacles, cover }) => {
   for (const member of able(squad)) {
     if (member.task === 'aid') continue;
     if (member.task === 'guard' && (Math.random() > tactics.guardShift || flatDistance(member.position, member.goal) > 2)) continue;
     member.task = 'guard';
     member.cover = null;
     member.watch = Math.random() * Math.PI * 2;
-    const next = openSpot(squad.home, squad.radius, obstacles);
+    const next = openSpot(squad.home, squad.radius, cover);
     if (!isBlocked(member.position, next, obstacles)) member.goal.copy(next);
   }
 };
@@ -199,7 +199,7 @@ const pullBack = (squad, field, threat) => {
   squad.inner = null;
   say('radioFallback');
   for (const member of squad.members) {
-    member.post = { position: openSpot(squad.home, squad.radius, field.obstacles), cover: null };
+    member.post = { position: openSpot(squad.home, squad.radius, field.cover), cover: null };
     if (member.down) continue;
     member.task = 'fight';
     takeCover(member, field, threat, member.post.position);
