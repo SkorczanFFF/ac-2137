@@ -20,5 +20,7 @@ export const transports = { hostile: 'hauler', friendly: 'truck' };
 
 export const tracks = { count: 1600, step: 2.5, heat: 5, cooling: 30, paved: 0.45, verge: 5, margin: 0.4, inset: 0.35 };
 
+export const trains = { gap: 1.3, bogie: 0.32, drive: 0.4, brake: 1, emergency: 2.5, margin: 10, crossing: 4, warning: 6, ram: { blast: 2.2, damage: 200, margin: 0.5 }, strobe: 1.1 };
+
 export const vehicleCharge = { blast: 8, push: 6, damage: 45 };
 export const wreck = { glow: 2.4, cooling: 35, burning: 40, albedo: 0.3, sinking: { delay: 7, speed: 0.3, lean: 0.8 } };

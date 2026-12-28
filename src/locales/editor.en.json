@@ -177,6 +177,7 @@
     "landmark": "Landmarks",
     "industry": "Industry",
     "vehicle": "Vehicles",
+    "rail": "Railway",
     "boat": "Boats and ships",
     "nature": "Plants and rocks",
     "other": "Bridges, barriers and more"
@@ -219,6 +220,11 @@
     "taxi": "Taxi",
     "tractor": "Tractor",
     "garbageTruck": "Garbage truck",
+    "locomotive": "Running locomotive",
+    "parkedLocomotive": "Cold locomotive",
+    "boxcar": "Boxcar",
+    "tankWagon": "Tank wagon",
+    "containerWagon": "Container wagon",
     "barrier": "Concrete barrier",
     "brazier": "Brazier",
     "cactus": "Cactus",
@@ -248,7 +254,14 @@
     "tram": "Tram",
     "lamp": "Street lamp",
     "barricade": "Barricade",
-    "wideBridge": "Wide bridge span"
+    "wideBridge": "Wide bridge span",
+    "stationHall": "Station: clock tower building",
+    "stationWing": "Station: wing",
+    "trainShed": "Station: train shed",
+    "roundhouse": "Roundhouse stall",
+    "turntable": "Turntable",
+    "signalBox": "Signal box",
+    "viaduct": "Railway viaduct"
   },
   "kind": {
     "hostile": "Hostile",
@@ -289,7 +302,9 @@
     "standing": "Target still stands",
     "leaning": "Building leans",
     "blocked": "Way blocked by rubble",
-    "cleared": "Clear of enemies"
+    "cleared": "Clear of enemies",
+    "halted": "Enemy train stopped here",
+    "short": "Enemy train stopped before"
   },
   "conditionValue": {
     "time": "Mission second",
@@ -340,6 +355,7 @@
     "areaTooBig": "The mission area does not fit on the map, {max} m at most.",
     "tooManyPlants": "Too many plants, {max} at most. Lower the density or the range.",
     "roadsTooLong": "Roads are too long, {max} m in total at most.",
+    "railsTooLong": "Tracks are too long, {max} m in total at most.",
     "pointRoad": "All points of this road lie in one place.",
     "needAsphalt": "Only an asphalt street can have tracks and lamps.",
     "looseEnd": "The road stops just short of {road}. End it in the middle of that road or farther away.",
@@ -374,6 +390,12 @@
     "convoyRoad": "A squad with a convoy cannot change its road.",
     "afterWithoutStage": "The stage second needs the name of a stage.",
     "emptyMark": "There is nothing to destroy here.",
+    "noWagon": "This train has only {max} wagons.",
+    "twoArrivals": "People arrive either by train or in another way, not both.",
+    "sameTrain": "Two trains share this name.",
+    "voyageStop": "A train that takes people away has no stop and no trigger of its own.",
+    "foreignVoyage": "Only a friendly train can take people away.",
+    "noTrain": "This condition needs an enemy train.",
     "emptyLeaning": "There is no building that could lean here.",
     "noFrame": "Only a building with a frame can start damaged."
   }

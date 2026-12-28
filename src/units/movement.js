@@ -1,5 +1,6 @@
 import { MathUtils } from 'three';
 import { tactics } from '../config/tactics.js';
+import { intoHull, outOfHull } from '../world/hull.js';
 import { heightAt, isWater } from '../world/terrain.js';
 import { strideAt } from './pose.js';
 import { between, flatDistance, turnTo } from './targets.js';
@@ -14,6 +15,27 @@ export const skirt = (position, { x, z }, radius, heading, stride) => {
   const slip = Math.abs(aside) < 0.5 ? (aside < 0 ? -stride : stride) * 0.7 : 0;
   position.x = x + (dx * radius - dz * slip) / distance;
   position.z = z + (dz * radius + dx * slip) / distance;
+};
+
+const slide = (position, obstacle, clearance, from, goal, stride) => {
+  const { hull } = obstacle;
+  const reach = [hull.x + clearance, hull.z + clearance];
+  const place = intoHull(obstacle, position);
+  if (place.some((part, k) => Math.abs(part) >= reach[k])) return;
+  const [before, aim] = [from, goal].map(point => intoHull(obstacle, point));
+  const [across, along] = obstacle.isRolling || Math.abs(before[0]) - reach[0] > Math.abs(before[1]) - reach[1] ? [0, 1] : [1, 0];
+  const side = Math.sign(before[across]) || 1;
+  place[across] = side * reach[across];
+  if (aim[across] * side < 0) {
+    const [back, ahead] = [-1, 1].map(end => Math.abs(end * reach[along] - before[along]) + Math.hypot(end * reach[along] - aim[along], place[across] - aim[across]));
+    place[along] = before[along] + (back < ahead ? -stride : stride);
+  }
+  Object.assign(position, outOfHull(obstacle, place));
+};
+
+export const avoid = (position, obstacle, clearance, heading, from, goal, stride) => {
+  if (obstacle.hull) slide(position, obstacle, clearance || tactics.wallGap, from, goal, stride);
+  else skirt(position, obstacle, obstacle.radius + clearance, heading, stride);
 };
 
 export const keepAshore = (position, x, z) => {
@@ -44,7 +66,7 @@ export const advance = (person, pace, facing, field, dt) => {
   const { x: fromX, z: fromZ } = person.position;
   person.position.x += Math.sin(person.heading) * person.pace * dt;
   person.position.z += Math.cos(person.heading) * person.pace * dt;
-  for (const obstacle of field.cover.nearby(person.position)) if (obstacle.solid) skirt(person.position, obstacle, obstacle.radius, person.heading, person.pace * dt);
+  for (const obstacle of field.cover.nearby(person.position)) if (obstacle.solid) avoid(person.position, obstacle, 0, person.heading, { x: fromX, z: fromZ }, person.goal, person.pace * dt);
   const space = person.squad ? tactics.personalSpace : tactics.crowdSpace;
   for (const mate of person.mates) {
     if (mate !== person && mate.alive && !mate.down && !mate.sheltered) skirt(person.position, mate.position, space, person.heading, 0);

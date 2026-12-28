@@ -2,6 +2,7 @@ import { Box3, BufferAttribute, BufferGeometry, DataTexture, Group, LinearFilter
 import { groundOrder } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { landDetail, roadDetail, seaDetail, shallows } from './detail.js';
+import { createRails } from './rails.js';
 import { createStreets } from './streets.js';
 import { createStrip } from './strip.js';
 import { surfaceMaterial } from './surface.js';
@@ -85,6 +86,7 @@ export const createGround = (terrain, map) => {
   const group = new Group().add(...createLand(terrain, climate, streets));
   for (const [id, { width, surface }] of Object.entries(roads)) if (!surface) group.add(createRoad(terrain.roads[id], width, climate, streets));
   if (streets) Object.assign(group.add(...streets.paint), { dispose: streets.dispose });
+  if (Object.keys(terrain.rails).length) group.add(createRails(terrain.rails, climate));
   if (sea) group.add(createSea(terrain, climate, clock));
   return { group, clock };
 };

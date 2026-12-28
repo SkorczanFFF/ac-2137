@@ -160,7 +160,7 @@ export const setEscort = async road => {
   commit();
 };
 
-const triggered = ({ groups, vehicles: cars, radio }) => [...groups, ...cars, ...radio].filter(isOnRoute);
+const triggered = ({ groups, vehicles: cars, radio, trains = [] }) => [...groups, ...cars, ...radio, ...trains].filter(isOnRoute);
 
 export const removeEscort = () => {
   const { mission } = doc.data;
@@ -183,13 +183,14 @@ export const setOrder = (group, order) => {
   const march = known[order] ?? { road: order === 'advance' ? road : undefined, arrival: undefined };
   Object.assign(group, { order: order === defaultOrder(trigger) ? undefined : order, when: trigger, ...march });
   for (const key of ['order', 'when', 'road', 'arrival']) if (group[key] === undefined) delete group[key];
+  if (order !== 'advance') delete group.ride;
 };
 
 export const setKind = (group, kind) => {
   group.kind = kind;
   if (people[kind].arms) return;
   setOrder(group, defaultOrder(group.when));
-  for (const key of ['road', 'arrival']) delete group[key];
+  for (const key of ['road', 'arrival', 'ride']) delete group[key];
 };
 
 export const conditionNames = () => ['time', ...doc.data.mission.escort ? ['route'] : []];

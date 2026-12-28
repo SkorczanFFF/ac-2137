@@ -285,7 +285,7 @@ const orders = {
   },
 
   advance(squad, field) {
-    if (squad.refuge?.troops) return;
+    if (squad.refuge?.troops || squad.refuge?.train?.pace) return;
     if (!squad.awake && !isSprung(squad, field)) {
       if (!squad.refuge) loiter(squad, field);
       return;

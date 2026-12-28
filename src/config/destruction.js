@@ -20,6 +20,8 @@ export const buildings = {
   tent: { health: 30, walls: 0.4, shelter: true },
   station: { health: 160, walls: 0.4, charge: { blast: 18, push: 10, damage: 300 } },
   ...Object.fromEntries(['car', 'hatchback', 'jeep', 'taxi', 'tractor', 'garbageTruck'].map(model => [model, { health: 60, walls: 0.7, low: true }])),
+  ...Object.fromEntries(Object.entries({ locomotive: 600, parkedLocomotive: 600, boxcar: 220, containerWagon: 260 }).map(([model, health]) => [model, { health, walls: 0.72, cover: 1, long: true }])),
+  tankWagon: { health: 140, walls: 0.72, cover: 1, long: true, charge: { blast: 20, push: 10, damage: 300 } },
   flats: { health: 440, frame: 'panel', walls: 0.7, shelter: true },
   tower: { health: 440, frame: 'core', reserve: 1.6, walls: 0.7, shelter: true },
   tenement: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
@@ -42,6 +44,13 @@ export const buildings = {
   tram: { health: 160, walls: 0.7 },
   lamp: { health: 20, walls: 1, low: true },
   barricade: { health: 60, walls: 1, low: true },
+  stationHall: { health: 330, frame: 'brick', walls: 0.6, shelter: true },
+  stationWing: { health: 330, frame: 'brick', walls: 0.6, shelter: true },
+  trainShed: { health: 420, walls: 0.4, shelter: true },
+  roundhouse: { health: 500, walls: 0.7, shelter: true },
+  turntable: { health: 300, walls: 1, low: true },
+  signalBox: { health: 260, walls: 0.6, shelter: true },
+  viaduct: { health: 1100, walls: 0.4, deck: true, cover: 0.4 },
   wideBridge: { health: 1000, walls: 1, deck: true, cover: 1 },
   barrier: { health: 320, walls: 1, low: true },
   brazier: { health: 20, walls: 1, low: true },
@@ -71,7 +80,7 @@ export const rubble = {
     beam: { form: 'block', size: [1.6, 0.16, 1.3] },
   },
   air: 12, tumble: 1.5, slender: 2.4, topple: { gravity: 14, kick: 0.25, spread: 0.2 },
-  cover: 0.6, burst: 0.07, fall: 1.6, lean: 0.22, albedo: 0.4, warmth: [0, 9], glow: 45, cooling: 14, fire: 50, smoke: 0.16,
+  cover: 0.6, burst: 0.07, fall: 1.6, lean: 0.22, tip: 0.42, albedo: 0.4, warmth: [0, 9], glow: 45, cooling: 14, fire: 50, smoke: 0.16,
 };
 
 export const frames = {

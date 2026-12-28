@@ -1,11 +1,12 @@
 import { people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
+import { alight, stayInside } from './arrivals.js';
 import { advance, headingTo, holdPosture } from './movement.js';
 import { between, flatDistance, isFoe, nearestShelter, openSpot } from './targets.js';
 
 const inDanger = (person, units) => units.some(unit => unit.side === 'hostile' && isFoe(person.side, unit) && flatDistance(unit.position, person.position) < tactics.civilianAlarm);
 
-const isCalled = (person, { ferry, isDue }) => Boolean(person.boards && ferry?.alive && ferry.boarding) && isDue(person.boards);
+const isCalled = ({ called }, { ferry }) => called && Boolean(ferry?.alive && ferry.boarding);
 
 const board = (person, { ferry }) => {
   person.goal.copy(ferry.gangway);
@@ -24,8 +25,22 @@ const takeShelter = (person, field) => {
   person.sheltered = Boolean(person.house) && flatDistance(person.position, person.house) < person.house.radius + 0.4;
 };
 
+const ride = (person, field, dt) => {
+  stayInside(person);
+  if (person.house.train.pace || !person.called) return;
+  person.rest -= dt;
+  if (person.rest > 0) return;
+  alight(person, person.house.position, tactics.arrival.spread, field);
+  Object.assign(person, { home: person.position.clone(), freed: true });
+};
+
 export const civilian = (person, field, dt) => {
   if (person.aboard) return;
+  person.called ||= Boolean(person.boards) && field.isDue(person.boards);
+  if (person.house?.train) {
+    ride(person, field, dt);
+    return;
+  }
   const { walk, brisk, run } = kinds[person.kind];
   person.rest -= dt;
   person.panic -= dt;
@@ -50,7 +65,7 @@ export const civilian = (person, field, dt) => {
     person.house = null;
     board(person, field);
     holdPosture(person, 0, 0, dt);
-    advance(person, isCalledLast ? run : brisk, headingTo(person.position, person.goal), field, dt);
+    advance(person, isCalledLast || person.freed ? run : brisk, headingTo(person.position, person.goal), field, dt);
     return;
   }
 

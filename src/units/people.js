@@ -6,6 +6,7 @@ import { tactics } from '../config/tactics.js';
 import { readBody } from '../physics/physics.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
+import { alight } from './arrivals.js';
 import { civilian } from './civilians.js';
 import { partCount, partMatrix, partPlacements, poseFrames } from './pose.js';
 import { soldier } from './soldiers.js';
@@ -109,6 +110,9 @@ export const createPeople = (scene, { people: list, squads }, field) => {
         kill(person, person.goal, push);
       }
       return killed;
+    },
+    disembark({ gangway }) {
+      for (const person of list) if (person.alive && person.aboard && person.boards) alight(person, gangway, tactics.arrival.spread, field);
     },
     update(dt) {
       for (const { owner, bodies } of physics.ragdolls) {

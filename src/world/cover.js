@@ -1,34 +1,47 @@
 import { Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
 import { groupBy } from '../core/group.js';
+import { intoHull, isNear, outOfHull } from './hull.js';
 import { heightAt, isWater } from './terrain.js';
 
 const cellSize = 16;
 const cornerRadius = 3;
+const standoff = 0.6;
+const farSide = 0.2;
 const cellKey = (column, row) => column + ':' + row;
 const cellOf = value => Math.floor(value / cellSize);
 
-const standBehind = ({ x, z, radius, low }, dx, dz, position) => {
-  const reach = radius + 0.6;
-  if (low || radius < cornerRadius) return { x: x + dx * reach, z: z + dz * reach };
+const behindHull = (cover, dx, dz, side) => {
+  const { x, z, hull } = cover;
+  const [away, aside] = [[dx, dz], [-dz * side, dx * side]].map(([u, v]) => intoHull(cover, { x: x + u, z: z + v }));
+  return outOfHull(cover, [hull.x, hull.z].map((edge, k) => Math.sign(aside[k] + away[k] * farSide / edge) * edge + aside[k] * standoff));
+};
+
+const standBehind = (cover, dx, dz, position) => {
+  const { x, z, radius, hull, low } = cover;
   const side = Math.sign((position.x - x) * -dz + (position.z - z) * dx) || 1;
+  if (hull) return behindHull(cover, dx, dz, side);
+  const reach = radius + standoff;
+  if (low || radius < cornerRadius) return { x: x + dx * reach, z: z + dz * reach };
   return { x: x - dz * side * reach, z: z + dx * side * reach };
 };
 
 export const createCover = covers => {
   const grid = groupBy(covers, ({ x, z }) => cellKey(cellOf(x), cellOf(z)));
+  const movers = [];
   let widest = covers.reduce((most, { radius, cover = 1 }) => Math.max(most, radius * Math.max(cover, 1)), 0);
 
   const nearby = function* ({ x, z }, reach = widest) {
     for (let column = cellOf(x - reach); column <= cellOf(x + reach); column++) {
       for (let row = cellOf(z - reach); row <= cellOf(z + reach); row++) yield* grid.get(cellKey(column, row)) ?? [];
     }
+    for (const mover of movers) if (Math.hypot(mover.x - x, mover.z - z) < reach + mover.radius) yield mover;
   };
 
   const isFree = (x, z, cover) => {
     for (const other of nearby({ x, z })) {
       if (other === cover) continue;
-      if (other.solid && Math.hypot(other.x - x, other.z - z) < other.radius) return false;
+      if (other.solid && isNear(other, { x, z })) return false;
       const { user } = other;
       if (user?.alive && user.cover === other && Math.hypot(user.goal.x - x, user.goal.z - z) < tactics.personalSpace) return false;
     }
@@ -37,6 +50,7 @@ export const createCover = covers => {
 
   return {
     nearby,
+    join(things) { movers.push(...things); },
     add(cover) {
       const key = cellKey(cellOf(cover.x), cellOf(cover.z));
       grid.set(key, [...grid.get(key) ?? [], cover]);
@@ -46,7 +60,7 @@ export const createCover = covers => {
       let best = null;
       let lowest = Infinity;
       for (const cover of nearby(around, tactics.coverSearch)) {
-        if (!cover.radius) continue;
+        if (!cover.radius || cover.isRolling) continue;
         if (cover.user && cover.user !== seeker && cover.user.alive && cover.user.cover === cover) continue;
         const gap = Math.hypot(cover.x - around.x, cover.z - around.z);
         if (gap > tactics.coverSearch) continue;

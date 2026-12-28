@@ -94,6 +94,8 @@ export const createOverlay = canvas => {
     circle([0, 0], map.area);
     style(ink, strength('roads'));
     for (const { points } of Object.values(map.roads)) trace(pathOf(points).samples.map(({ x, z }) => [x, z]));
+    style(ink, strength('roads'), [2, 4]);
+    for (const points of Object.values(map.rails ?? {})) trace(pathOf(points).samples.map(({ x, z }) => [x, z]));
     style(tints.water, strength('terrain'));
     if (map.sea) outlinesOf(map.sea).forEach(points => trace(points, true));
     style(ink, strength('terrain'), [4, 5]);

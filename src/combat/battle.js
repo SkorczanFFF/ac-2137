@@ -1,5 +1,6 @@
+import { Vector3 } from 'three';
 import { falls } from '../config/destruction.js';
-import { vehicleCharge } from '../config/vehicles.js';
+import { trains as rails, vehicleCharge } from '../config/vehicles.js';
 import { emit } from '../core/events.js';
 import { createTriggers } from '../core/triggers.js';
 import { createPeople } from '../units/people.js';
@@ -8,6 +9,7 @@ import { hullGap } from '../units/targets.js';
 import { createVehicles } from '../units/vehicles.js';
 import { createBuildings } from '../world/buildings.js';
 import { createCraters } from '../world/craters.js';
+import { isNear } from '../world/hull.js';
 import { createRubble } from '../world/rubble.js';
 import { grounded } from '../world/terrain.js';
 import { createTrees } from '../world/trees.js';
@@ -28,7 +30,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const route = roads[mission.escort?.road];
   const roster = createRoster(mission, route, roads, { obstacles, cover });
   const objective = roster.escort ?? { center: grounded(...mission.objective) };
-  const field = { units: [], obstacles, cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, objective, marks: mission.marks };
+  const field = { units: [], obstacles, cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, rails: terrain.rails, objective, marks: mission.marks };
   field.isDue = createTriggers(field);
 
   const detonate = (at, charge, guilty) => {
@@ -44,22 +46,28 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
     return [...people, ...destroyed, ...wreck(destroyed, guilty), ...ignite(losses, guilty)];
   };
   const ignite = (losses, guilty) => losses.filter(({ house }) => house.charge).flatMap(({ house: { x, z, charge } }) => detonate(grounded(x, z), charge, guilty));
-  const wreck = (destroyed, guilty) => [...crowd.bury(destroyed.map(house => ({ house, share: 1 })), vehicleCharge.push), ...destroyed.flatMap(({ position }) => detonate(position, vehicleCharge, guilty))];
+  const wreck = (destroyed, guilty) => [...crowd.bury(destroyed.map(house => ({ house, share: 1 })), vehicleCharge.push), ...destroyed.flatMap(({ position, charge = vehicleCharge }) => detonate(position, charge, guilty))];
   const crush = ({ losses, isUnder = () => false, at, heaps = [], guilty }) => {
     const destroyed = vehicles.crush(isUnder);
     heaps.forEach(({ x, z }) => trees.blast(grounded(x, z), falls.wind));
     const killed = [...crowd.crush(isUnder, at, falls.push), ...crowd.bury(losses, falls.push), ...destroyed, ...wreck(destroyed, guilty), ...ignite(losses, guilty)];
     if (guilty) battle.playerKills.push(...killed);
   };
+  const collide = car => {
+    const nose = new Vector3(Math.sin(car.heading), 0, Math.cos(car.heading)).multiplyScalar(car.size.z / 2).add(car.position);
+    crush({ losses: buildings.ram(nose, rails.ram), isUnder: place => place !== car.position && isNear(car.block, place, rails.ram.margin), at: car.position });
+  };
   field.fire = createFirefight(tracers, effects, (foe, damage, origin) => {
     if (!foe.vehicle) crowd.shoot(foe, origin);
     else if (vehicles.hurt(foe, damage)) wreck([foe]);
   });
 
-  const vehicles = createVehicles(scene, library, { ...mission, vehicles: [...mission.vehicles, ...roster.carriers] }, field);
-  field.ferry = vehicles.list.find(vehicle => vehicle.path);
+  const vehicles = createVehicles(scene, library, { ...mission, vehicles: [...mission.vehicles, ...roster.carriers], riders: roster.riders }, field);
+  const transports = { train: vehicles.trains.cars.find(car => car.gangway), vehicle: vehicles.list.find(vehicle => vehicle.path) };
+  field.ferry = transports.train ?? transports.vehicle;
+  field.trains = vehicles.trains.list;
   const crowd = createPeople(scene, roster, field);
-  field.units.push(...crowd.list, ...vehicles.list);
+  field.units.push(...crowd.list, ...vehicles.list, ...vehicles.trains.cars);
   const battle = { units: field.units, objective, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
   const weapons = createWeapons(state, camera, tracers, (from, to, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
@@ -67,7 +75,11 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   });
 
   return Object.assign(battle, {
-    redirect({ objective: place, escort }) {
+    redirect({ objective: place, escort, transport }) {
+      if (transport) {
+        crowd.disembark(field.ferry);
+        field.ferry = battle.ferry = transports[transport];
+      }
       if (place) objective.center.copy(grounded(...place));
       if (!escort) return;
       const { road, from, to, boards } = escort;
@@ -75,7 +87,9 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
       Object.assign(objective, { order: 'escort', anchor: from, to, boards });
     },
     update(dt) {
-      for (const layer of [weapons, tracers, physics, buildings, trees, vehicles, crowd, effects]) layer.update(dt);
+      for (const layer of [weapons, tracers, physics, buildings, trees, vehicles]) layer.update(dt);
+      vehicles.trains.leads().forEach(collide);
+      for (const layer of [crowd, effects]) layer.update(dt);
     },
     draw() {
       for (const layer of [buildings, tracers, vehicles, crowd, effects]) layer.draw();

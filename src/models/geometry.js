@@ -71,18 +71,18 @@ const cornersOf = faces => faces.flatMap(({ points, heat }) => points.map(point 
 
 export const createMesh = (corners, { fit, warm, sunk = 0 }, { outline = corners, direction = 1 } = {}) => {
   const [min, max] = [Math.min, Math.max].map(pick => [0, 1, 2].map(k => outline.reduce((edge, { at }) => pick(edge, at[k]), outline[0].at[k])));
-  const [[axis, meters] = []] = Object.entries(fit ?? {});
-  const scale = axis ? meters / (max['xyz'.indexOf(axis)] - min['xyz'.indexOf(axis)]) : 1;
+  const ratios = ['x', 'y', 'z'].map((axis, k) => fit?.[axis] && fit[axis] / (max[k] - min[k]));
+  const scale = ratios.map(ratio => ratio ?? ratios.find(Boolean) ?? 1);
   const positions = [];
   const heats = [];
   const known = new Map();
   const all = corners.map(({ node, at, heat = 0 }) => {
-    const point = [(at[0] - (min[0] + max[0]) / 2) * scale * direction, (at[1] - min[1]) * scale - sunk, (at[2] - (min[2] + max[2]) / 2) * scale * direction];
+    const point = [(at[0] - (min[0] + max[0]) / 2) * scale[0] * direction, (at[1] - min[1]) * scale[1] - sunk, (at[2] - (min[2] + max[2]) / 2) * scale[2] * direction];
     const key = [...point, heat].map(value => value.toFixed(3)).join();
     if (!known.has(key)) {
       known.set(key, heats.length);
       positions.push(...point);
-      heats.push(warmth[warm]({ node, y: (at[1] - min[1]) / (max[1] - min[1]), front: point[2] / ((max[2] - min[2]) * scale) }) + heat);
+      heats.push(warmth[warm]({ node, y: (at[1] - min[1]) / (max[1] - min[1]), front: point[2] / ((max[2] - min[2]) * scale[2]) }) + heat);
     }
     return known.get(key);
   });

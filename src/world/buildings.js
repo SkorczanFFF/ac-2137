@@ -44,18 +44,18 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
   const dust = ({ x, z, box }) => effects.dust(grounded(x, z), box.max.x + box.max.z);
 
   const lose = building => {
-    Object.assign(building, { alive: false, fallen: true, left: 0, solid: Boolean(building.deck), radius: building.radius * (building.cover ?? rules.cover), fire: rules.fire });
+    Object.assign(building, { alive: false, fallen: true, left: 0, solid: Boolean(building.deck || building.long), radius: building.radius * (building.cover ?? rules.cover), fire: rules.fire });
   };
 
   const collapse = (building, at, push) => {
-    const { x, z, box, charge, deck } = building;
+    const { x, z, turn, box, charge, deck, long } = building;
     const isSlender = !deck && box.max.y > rules.slender * 2 * Math.max(box.max.x, box.max.z);
     const away = new Vector3(x - at.x, 0, z - at.z);
     if (away.length() < 1) away.setFromCylindricalCoords(1, Math.random() * Math.PI * 2, 0);
     away.normalize();
     lose(building);
     dust(building);
-    falling.add({ building, at: at.clone(), push, away, axis: new Vector3().crossVectors(up, away), age: 0, angle: 0, speed: rules.topple.kick, move: charge ? burst : isSlender ? topple : settle });
+    falling.add({ building, at: at.clone(), push, away, axis: long ? new Vector3(Math.sin(turn), 0, Math.cos(turn)) : new Vector3().crossVectors(up, away), age: 0, angle: 0, speed: rules.topple.kick, move: long ? settle : charge ? burst : isSlender ? topple : settle });
     if (charge) return;
     const struck = box.clampPoint(toLocal(building, at, local), spot);
     rubble.spill(building, new Box3().setFromCenterAndSize(struck, chipped).intersect(box), at, push);
@@ -149,17 +149,19 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
 
   const settle = (fall, dt) => {
     const { building, at, push, axis } = fall;
-    const { x, z, turn, box, walls } = building;
+    const { x, z, turn, box, walls, long } = building;
     fall.age += dt;
-    const share = (fall.age / rules.fall) ** 2;
-    if (share < 1) {
-      tilt.setFromAxisAngle(axis, rules.lean * share).multiply(yaw.setFromAxisAngle(up, turn));
+    const share = Math.min((fall.age / rules.fall) ** 2, 1);
+    if (share < 1 || long) {
+      tilt.setFromAxisAngle(axis, (long ? rules.tip : rules.lean) * share).multiply(yaw.setFromAxisAngle(up, turn));
       moveInstance(building, matrix.compose(spot.set(x, footing(x, z) - box.max.y * (1 - walls) * share, z), tilt, one));
-      return;
     }
+    if (share < 1) return;
     falling.delete(fall);
-    moveInstance(building, hidden);
-    rubble.collapse(building, at, push);
+    if (!long) {
+      moveInstance(building, hidden);
+      rubble.collapse(building, at, push);
+    }
     dust(building);
   };
 
@@ -199,6 +201,9 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
       });
       rubble.blast(at, charge);
       return losses;
+    },
+    ram(at, { blast, damage }) {
+      return list.filter(building => building.alive && !building.frame && building.health <= damage && building.box.distanceToPoint(toLocal(building, at, local)) < blast).map(building => flatten(building, at));
     },
     update(dt) {
       rubble.update(dt);

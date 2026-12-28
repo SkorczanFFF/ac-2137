@@ -2,7 +2,7 @@ import models from '../models/models.json' with { type: 'json' };
 
 export { models };
 
-export const kinds = ['house', 'landmark', 'industry', 'vehicle', 'boat', 'nature', 'other'];
+export const kinds = ['house', 'landmark', 'industry', 'vehicle', 'rail', 'boat', 'nature', 'other'];
 
 export const skins = {
   building: { sky: [-7, 0], patch: [4, 0.4], leaf: [1.5, 0.25], seam: [1.6, -0.2], material: 'brick' },

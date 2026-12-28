@@ -177,6 +177,7 @@
     "landmark": "Gmachy i zabytki",
     "industry": "Przemysł",
     "vehicle": "Pojazdy",
+    "rail": "Kolej",
     "boat": "Łodzie i statki",
     "nature": "Rośliny i skały",
     "other": "Mosty, przeszkody i inne"
@@ -219,6 +220,11 @@
     "taxi": "Taksówka",
     "tractor": "Traktor",
     "garbageTruck": "Śmieciarka",
+    "locomotive": "Lokomotywa w ruchu",
+    "parkedLocomotive": "Zimna lokomotywa",
+    "boxcar": "Wagon kryty",
+    "tankWagon": "Cysterna",
+    "containerWagon": "Wagon z kontenerem",
     "barrier": "Zapora betonowa",
     "brazier": "Koksownik",
     "cactus": "Kaktus",
@@ -248,7 +254,14 @@
     "tram": "Tramwaj",
     "lamp": "Latarnia",
     "barricade": "Barykada",
-    "wideBridge": "Przęsło szerokiego mostu"
+    "wideBridge": "Przęsło szerokiego mostu",
+    "stationHall": "Dworzec: gmach z zegarem",
+    "stationWing": "Dworzec: skrzydło",
+    "trainShed": "Dworzec: hala peronowa",
+    "roundhouse": "Parowozownia: stanowisko",
+    "turntable": "Obrotnica",
+    "signalBox": "Nastawnia",
+    "viaduct": "Wiadukt kolejowy"
   },
   "kind": {
     "hostile": "Wróg",
@@ -289,7 +302,9 @@
     "standing": "Cel jeszcze stoi",
     "leaning": "Budynek się chyli",
     "blocked": "Droga zasypana gruzem",
-    "cleared": "Bez wroga"
+    "cleared": "Bez wroga",
+    "halted": "Pociąg wroga stanął tutaj",
+    "short": "Pociąg wroga stanął wcześniej"
   },
   "conditionValue": {
     "time": "Sekunda misji",
@@ -340,6 +355,7 @@
     "areaTooBig": "Obszar misji nie mieści się na mapie, najwyżej {max} m.",
     "tooManyPlants": "Za dużo roślin, najwyżej {max}. Zmniejsz gęstość lub zasięg.",
     "roadsTooLong": "Drogi są za długie, razem najwyżej {max} m.",
+    "railsTooLong": "Tory są za długie, razem najwyżej {max} m.",
     "pointRoad": "Wszystkie punkty tej drogi leżą w jednym miejscu.",
     "needAsphalt": "Tory i latarnie może mieć tylko ulica z asfaltu.",
     "looseEnd": "Droga kończy się tuż przed drogą {road}. Doprowadź ją do środka tamtej drogi albo skończ ją dalej.",
@@ -374,6 +390,12 @@
     "convoyRoad": "Oddział z kolumną pojazdów nie może zmienić drogi.",
     "afterWithoutStage": "Sekunda etapu wymaga nazwy etapu.",
     "emptyMark": "W tym miejscu nie ma nic, co można zniszczyć.",
+    "noWagon": "Ten pociąg ma tylko tyle wagonów: {max}.",
+    "twoArrivals": "Ludzie przyjeżdżają pociągiem albo inaczej, nie oboma sposobami.",
+    "sameTrain": "Dwa pociągi mają tę samą nazwę.",
+    "voyageStop": "Pociąg, który zabiera ludzi, nie ma postoju ani własnego wyzwalacza.",
+    "foreignVoyage": "Tylko pociąg swoich może zabierać ludzi.",
+    "noTrain": "Ten warunek wymaga pociągu wroga.",
     "emptyLeaning": "W tym miejscu nie ma budynku, który mógłby się chylić.",
     "noFrame": "Tylko budynek ze szkieletem może być uszkodzony od początku."
   }

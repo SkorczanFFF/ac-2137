@@ -1,7 +1,7 @@
 import { escortsOf } from '../missions/stages.js';
 import { createPath } from '../world/paths.js';
 
-const kept = 40;
+const kept = 80;
 const paths = new Map();
 
 export const pathOf = points => {
@@ -21,7 +21,7 @@ export const routeOf = ({ map, mission }) => {
 export const isOnRoute = ({ when }) => when?.route !== undefined && !when.stage;
 
 export const marksOf = mission => {
-  const { escort, radio, groups, vehicles, stages = [] } = mission;
+  const { escort, radio, groups, vehicles, trains = [], stages = [] } = mission;
   const roads = {};
   let last = escort?.road;
   const starts = stages.flatMap(step => {
@@ -31,7 +31,7 @@ export const marksOf = mission => {
       return { road, when };
     });
   });
-  const triggers = [...radio, ...groups, ...vehicles, ...vehicles.map(({ voyage }) => ({ when: voyage?.departs }))];
+  const triggers = [...radio, ...groups, ...vehicles, ...trains, ...[...vehicles, ...trains].map(({ voyage }) => ({ when: voyage?.departs }))];
   return [
     ...escortsOf(mission).flatMap(holder => ['from', 'to'].map(key => ({ road: holder.road, holder, key }))),
     ...[...starts, ...triggers.map(({ when }) => ({ road: roads[when?.stage] ?? escort?.road, when }))]

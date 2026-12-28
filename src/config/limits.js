@@ -2,14 +2,15 @@ import { heatRange } from './scene.js';
 
 export const limits = {
   size: [1000, 8000], seed: [0, 9999], area: [200, 4000], relief: [0, 3], celsius: [-60, 120], ground: [heatRange.min + 1, heatRange.max], contrast: [0, 3], shade: [0, 10], albedo: [0, 1], light: [0, 5], lit: [0, 1], direction: [-1, 1], moonHeight: [0.1, 1],
-  roads: [0, 20], roadPoints: [2, 200], roadWidth: [3, 60], roadMargin: 300, looseEnd: [1, 25],
+  roads: [0, 20], roadPoints: [2, 200], roadWidth: [3, 60], roadMargin: 300, looseEnd: [1, 25], rails: [0, 40],
   squares: [0, 12], squareRadius: [8, 80], island: [0, 60],
   stamps: [0, 64], stampRadius: [10, 3000], stampHeight: [-100, 400], seaPoints: [3, 64], ponds: [0, 8], seaDepth: [1, 60], shore: [0, 30],
-  roadsLength: 60000, layers: [0, 24], density: [0, 60], clear: [0, 300], near: [5, 500], zoneRadius: [5, 3000], plants: 150000,
+  roadsLength: 60000, railsLength: 40000, layers: [0, 24], density: [0, 60], clear: [0, 300], near: [5, 500], zoneRadius: [5, 3000], plants: 150000,
   objects: [0, 800], turn: [-7, 7], scars: [1, 40],
   victims: [1, 50], groups: [0, 40], count: [1, 60], people: 400, radius: [1, 300],
   goal: { squad: [0, 72], vehicles: [0, 30], civilians: [0, 400], defenders: [0, 400], seconds: [1, 1200], escaped: [1, 30] },
   vehicles: [0, 30], course: [1, 24], offset: [-300, 300], teams: [1, 6], teamCount: [1, 12], ahead: [-200, 200], lateral: [0, 60], pace: [0.5, 6],
+  trains: [0, 4], trainSpeed: [1, 30], wagons: [0, 20], wagon: [1, 20],
   stages: [0, 12], branches: [1, 4], marks: [0, 24],
   model: { shapes: [1, 120], place: [-60, 60], length: [0.05, 80], taper: [0, 5], sides: [3, 24], seed: [0, 9999], heat: [-2, 2], triangles: [4, 1200], detail: [1, 10], warmer: [-10, 100], cover: [0.1, 5], sunk: [0, 10], storey: [2, 8], rooms: [1, 12], cores: [0, 12], splits: [0, 3] },
   radio: [0, 30], trigger: [0, 20000], problems: 40, bytes: 2000000,

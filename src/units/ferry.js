@@ -7,10 +7,10 @@ import { turnTo } from './targets.js';
 
 export const moor = ({ at, voyage: { departs, wait = 0, gangway, course, detour } }) => ({
   ...Number.isFinite(departs) ? { departs: departs + wait } : { departs: Infinity, signal: departs },
-  wait, gangway: grounded(...gangway), path: createPath([at, ...course]), joined: 0, along: 0, detour, diverted: false, boarding: true, sailed: false,
+  wait, gangway: grounded(...gangway), path: course && createPath([at, ...course]), joined: 0, along: 0, detour, diverted: false, boarding: true, sailed: false,
 });
 
-const isAwaited = (person, { boards, members }) => person.alive && !person.aboard && Boolean(person.boards || boards && members.includes(person));
+const isAwaited = (person, { boards, members }) => person.alive && !person.aboard && Boolean(person.called || boards && members.includes(person));
 
 const turnOff = (ferry, before) => {
   const { along, path, detour: { from, course } } = ferry;
@@ -19,10 +19,15 @@ const turnOff = (ferry, before) => {
   Object.assign(ferry, { path: createPath([[x, z], ...course]), joined: from, along: from, pace: Math.max(ferry.pace, 0), detour: null });
 };
 
-export const sail = (ferry, { units, objective, isDue }, dt) => {
+export const load = (ferry, { units, objective, isDue }) => {
   if (ferry.signal && isDue(ferry.signal)) Object.assign(ferry, { departs: state.time + ferry.wait, signal: null });
   ferry.boarding = state.time < ferry.departs && (state.time < ferry.departs - ferry.wait || units.some(unit => isAwaited(unit, objective)));
   ferry.lastCall = ferry.wait > 0 && ferry.boarding && state.time > ferry.departs - tactics.ferry.lastCall;
+};
+
+export const sail = (ferry, field, dt) => {
+  load(ferry, field);
+  const { isDue } = field;
   const { detour, along: before } = ferry;
   ferry.diverted ||= Boolean(detour) && before < detour.until && isDue(detour.when);
   if (ferry.boarding) return;

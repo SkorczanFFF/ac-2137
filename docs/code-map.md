@@ -36,7 +36,7 @@ updateHud          texts and buttons, only what has changed
 |---|---|
 | `guns.js` | guns: rate of fire, velocity, spread in milliradians, recoil (`kick`), blast, damage |
 | `people.js` | body, walking and running (`gait`), kinds of people, their weapons and pace |
-| `vehicles.js` | vehicles, boats, the ferry, tyre tracks, vehicle explosions and wrecks |
+| `vehicles.js` | vehicles, boats, the ferry, trains, tyre tracks, vehicle explosions and wrecks |
 | `tactics.js` | all tactics: distances, times, retreat thresholds, treating the wounded, convoy, pickups, boats |
 | `destruction.js` | strength and traits of buildings, frames, rooms, loads and falls, tank explosions, the push of a blast, materials and rubble, craters and how they cool, falling and swaying trees |
 | `assets.js` | gives the game the models from `src/models`, their groups in the editor (`kinds`) and the kinds of surface on high quality (`skins`) |
@@ -68,7 +68,9 @@ updateHud          texts and buttons, only what has changed
 | File | Role |
 |---|---|
 | `terrain.js` | heights from map data, questions about height, water and road |
-| `paths.js`, `polygon.js` | roads as curves, distance from the outlines of the sea and ponds |
+| `paths.js`, `polygon.js` | roads and tracks as curves, distance from the outlines of the sea and ponds |
+| `hull.js` | the turned box of a long obstacle: who is near it and what line crosses it |
+| `rails.js`, `strip.js` | railway tracks on the ground, all in one mesh, and a strip along a curve |
 | `ground.js`, `surface.js` | meshes of the ground, roads and sea, and their material |
 | `streets.js`, `strip.js` | city streets: a texture with the distance to the nearest kerb and the light of the lamps, which the material of the land turns into asphalt and pavements, and strips laid over it with markings and tram tracks; a road as a strip of triangles |
 | `facades.js` | divides the walls of buildings into floors and windows |
@@ -97,6 +99,7 @@ updateHud          texts and buttons, only what has changed
 | `vehicles.js` | convoy, pickups, escaping trucks, vehicle hits |
 | `tracks.js` | warm tyre tracks, high quality only |
 | `boats.js`, `ferry.js` | floating, boat courses, departure of the ferry and the evacuation truck |
+| `trains.js` | trains on their tracks: start, braking, cut off wagons, where a train stopped |
 
 ### The rest
 

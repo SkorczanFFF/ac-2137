@@ -5,6 +5,7 @@ import { groupBy } from '../core/group.js';
 import { createRandom } from '../core/random.js';
 import { addLod, addSectors } from '../render/visibility.js';
 import { createCover } from './cover.js';
+import { hullOf } from './hull.js';
 import { lampPosts } from './streets.js';
 import { footing, forestAt, isWater, roadGap } from './terrain.js';
 
@@ -76,7 +77,7 @@ export const createObjects = (scene, library, terrain, map) => {
   const { seed, objects, vegetation } = map;
   const obstacles = objects.map(object => {
     const box = library[object.model].near.boundingBox;
-    return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, left: 1, solid: !buildings[object.model]?.deck };
+    return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, left: 1, solid: !buildings[object.model]?.deck, ...buildings[object.model]?.long && hullOf(box) };
   });
   for (const [model, placements] of groupBy(obstacles, object => object.model)) place(scene, library[model], placements);
   const posts = lampPosts(terrain, map);

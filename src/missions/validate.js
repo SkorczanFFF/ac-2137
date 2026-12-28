@@ -62,6 +62,7 @@ const coordinate = number([-limits.size[1], limits.size[1]]);
 const point = tuple(coordinate, coordinate);
 const shoreline = list(point, limits.seaPoints);
 const model = oneOf(Object.keys(models));
+const wagon = oneOf(Object.keys(buildings).filter(key => buildings[key].long));
 
 const mapShape = shape({
   size: number(limits.size), seed: whole(limits.seed), area: number(limits.area), relief: number(limits.relief), climate,
@@ -71,10 +72,11 @@ const mapShape = shape({
   vegetation: list(shape({ model, density: number(limits.density), clear: number(limits.clear) }, { near: number(limits.near), zone: tuple(coordinate, coordinate, number(limits.zoneRadius)) }), limits.layers),
   objects: list(shape({ model, x: coordinate, z: coordinate, turn: number(limits.turn) }, { scars: shape({ side: number(limits.turn), rooms: whole(limits.scars) }) }), limits.objects),
 }, {
+  rails: record(list(point, limits.roadPoints), limits.rails),
   squares: list(shape({ x: coordinate, z: coordinate, radius: number(limits.squareRadius) }, { island: number(limits.island), lamps: flag }), limits.squares),
 });
 
-const markConditions = ['fallen', 'standing', 'leaning', 'blocked', 'cleared'];
+const markConditions = ['fallen', 'standing', 'leaning', 'blocked', 'cleared', 'halted', 'short'];
 const namedConditions = ['stage', ...markConditions];
 const trigger = (value, path) => [
   ...shape({}, Object.fromEntries(Object.keys(conditions).map(name => [name, namedConditions.includes(name) ? id : number(limits.trigger)])))(value, path),
@@ -91,7 +93,7 @@ const goal = (value, path) => {
 const on = oneOf([true]);
 const departure = (value, path) => (isObject(value) ? trigger : number(limits.trigger))(value, path);
 const section = { road: id, from: number(limits.trigger), to: number(limits.trigger) };
-const stage = shape({ id }, { when: trigger, goal, objective: point, escort: shape(section, { boards: on }), blackout: on });
+const stage = shape({ id }, { when: trigger, goal, objective: point, escort: shape(section, { boards: on }), transport: oneOf(['train', 'vehicle']), blackout: on });
 const step = (value, path) => (Array.isArray(value) ? list(stage, limits.branches) : stage)(value, path);
 
 const missionShape = radioKeys => shape({
@@ -99,7 +101,7 @@ const missionShape = radioKeys => shape({
   radio: list(shape({ when: trigger, say: oneOf(radioKeys) }), limits.radio),
   groups: list(shape(
     { kind: oneOf(Object.keys(people)), count: whole(limits.count), at: point, radius: number(limits.radius) },
-    { order: oneOf(Object.keys(startOrders)), when: trigger, road: id, arrival: oneOf(arrivals), sector: point, inner: point },
+    { order: oneOf(Object.keys(startOrders)), when: trigger, road: id, arrival: oneOf(arrivals), ride: shape({ train: id, wagon: whole(limits.wagon) }), sector: point, inner: point },
   ), limits.groups),
   vehicles: list(shape(
     { kind: oneOf(Object.keys(vehicles)) },
@@ -111,18 +113,23 @@ const missionShape = radioKeys => shape({
     teams: list(shape({ name: id, count: whole(limits.teamCount), ahead: number(limits.ahead), lateral: number(limits.lateral) }), limits.teams),
   }),
   objective: point,
+  trains: list(shape(
+    { id, side: oneOf(['friendly', 'hostile']), rail: id, at: number(limits.trigger), speed: number(limits.trainSpeed), wagons: list(wagon, limits.wagons) },
+    { stop: number(limits.trigger), when: trigger, voyage: shape({ departs: departure, gangway: point }, { wait: number(limits.trigger), to: number(limits.trigger) }) },
+  ), limits.trains),
   marks: record(shape({ at: point, radius: number(limits.radius) }), limits.marks),
   stages: list(step, limits.stages),
 });
 
 const sum = (items, value) => items.reduce((total, item, i) => total + value(item, i), 0);
 
-const roadLength = ({ points }) => sum(points.slice(1), ([x, z], i) => Math.hypot(x - points[i][0], z - points[i][1]));
-const roadsLength = ({ roads }) => sum(Object.values(roads), roadLength);
+const lineLength = points => sum(points.slice(1), ([x, z], i) => Math.hypot(x - points[i][0], z - points[i][1]));
+const roadsLength = ({ roads }) => sum(Object.values(roads), ({ points }) => lineLength(points));
 const plantCount = map => sum(map.vegetation, ({ density, near, zone }) => density / 10000 * (zone ? Math.PI * zone[2] ** 2 : near ? roadsLength(map) * near * 2 : map.size ** 2));
 
 const mapBudget = map => [
   ...roadsLength(map) > limits.roadsLength ? problem('roadsTooLong', 'roads', { max: limits.roadsLength }) : [],
+  ...sum(Object.values(map.rails ?? {}), lineLength) > limits.railsLength ? problem('railsTooLong', 'rails', { max: limits.railsLength }) : [],
   ...plantCount(map) > limits.plants ? problem('tooManyPlants', 'vegetation', { max: limits.plants }) : [],
 ];
 
@@ -156,7 +163,10 @@ const available = mission => {
   };
 };
 
-const hasTransport = ({ vehicles: cars }) => cars.filter(car => car.voyage).length === 1;
+const hasTransport = ({ vehicles: cars, trains = [] }) => {
+  const counts = [cars, trains].map(list => list.filter(({ voyage }) => voyage).length);
+  return Math.max(...counts) === 1;
+};
 
 const goalSense = (mission, { objects }) => {
   const { goal, escort } = mission;
@@ -183,12 +193,17 @@ const looseEnds = ({ size, roads }) => {
   }));
 };
 
+const lineSense = (map, points, path) => [
+  ...lineLength(points) ? [] : problem('pointRoad', `${path}[0]`),
+  ...points.flatMap((at, i) => placed(map, at, `${path}[${i}]`, { margin: limits.roadMargin })),
+];
+
 const mapSense = map => [
   ...narrow(map.climate.window, 'climate.window'),
   ...narrow(map.climate.light.window, 'climate.light.window'),
   ...map.area > map.size / 2 ? problem('areaTooBig', 'area', { max: map.size / 2 }) : [],
-  ...Object.entries(map.roads).filter(([, road]) => !roadLength(road)).flatMap(([name]) => problem('pointRoad', `roads.${name}.points[0]`)),
-  ...Object.entries(map.roads).flatMap(([name, { points }]) => points.flatMap((at, i) => placed(map, at, `roads.${name}.points[${i}]`, { margin: limits.roadMargin }))),
+  ...Object.entries(map.roads).flatMap(([name, { points }]) => lineSense(map, points, `roads.${name}.points`)),
+  ...Object.entries(map.rails ?? {}).flatMap(([name, points]) => lineSense(map, points, `rails.${name}`)),
   ...looseEnds(map),
   ...Object.entries(map.roads).flatMap(([name, { surface, tram, lamps }]) => !surface && (tram || lamps) ? problem('needAsphalt', `roads.${name}.points[0]`) : []),
   ...(map.squares ?? []).flatMap(({ x, z }, i) => placed(map, [x, z], `squares[${i}]`)),
@@ -212,6 +227,33 @@ const marched = (mission, { length, samples }) => {
 const inReach = ({ area }, spots, path, margin = 0) => {
   const min = Math.ceil(Math.max(...spots.map(([x, z]) => Math.hypot(x, z))) + margin + tactics.contactRange);
   return min > area ? problem('outOfReach', path, { min }) : [];
+};
+
+const rideSense = ({ kind, order, when, arrival, ride }, trains, path) => {
+  if (!ride) return [];
+  const train = trains.find(({ id: name }) => name === ride.train);
+  return [
+    ...train ? [] : problem('unknown', `${path}.ride.train`, { value: ride.train, options: trains.map(({ id: name }) => name).join(', ') }),
+    ...train && ride.wagon > train.wagons.length ? problem('noWagon', `${path}.ride.wagon`, { max: train.wagons.length }) : [],
+    ...people[kind].arms && order !== 'advance' ? problem('arrivalOrder', `${path}.ride`) : [],
+    ...people[kind].arms || when ? [] : problem('missingTrigger', path),
+    ...arrival ? problem('twoArrivals', `${path}.ride`) : [],
+  ];
+};
+
+const trainSense = ({ id: name, side, rail, at, stop = Infinity, when, voyage }, i, { trains }, map) => {
+  const path = `trains[${i}]`;
+  const { rails = {} } = map;
+  if (!Object.hasOwn(rails, rail)) return problem('unknown', `${path}.rail`, { value: rail, options: Object.keys(rails).join(', ') });
+  const { length } = createPath(rails[rail]);
+  return [
+    ...trains.findIndex(train => train.id === name) < i ? problem('sameTrain', `${path}.id`) : [],
+    ...at >= Math.min(stop, voyage?.to ?? length, length) ? problem('backwards', `${path}.at`) : [],
+    ...[['stop', stop], ['voyage.to', voyage?.to]].flatMap(([key, place]) => place < Infinity && place > length ? problem('pastRoad', `${path}.${key}`, { max: Math.floor(length) }) : []),
+    ...voyage && (stop < Infinity || when) ? problem('voyageStop', `${path}.voyage`) : [],
+    ...voyage && side !== 'friendly' ? problem('foreignVoyage', `${path}.voyage`) : [],
+    ...voyage ? placed(map, voyage.gangway, `${path}.voyage.gangway`) : [],
+  ];
 };
 
 const routeOf = ({ roads }, { road }) => Object.hasOwn(roads, road) ? createPath(roads[road].points) : null;
@@ -238,15 +280,16 @@ const redirectSense = (mission, escort, map) => {
 
 const placesOf = ({ stages = [] }) => stages.flatMap((step, turn) => [step].flat().map((stage, i) => ({ stage, turn, path: `stages[${turn}]${Array.isArray(step) ? `[${i}]` : ''}` })));
 
-const stageSense = (mission, map) => placesOf(mission).flatMap(({ stage: { id: name, goal, objective, escort }, path }, i, all) => [
+const stageSense = (mission, map) => placesOf(mission).flatMap(({ stage: { id: name, goal, objective, escort, transport }, path }, i, all) => [
   ...all.findIndex(({ stage }) => stage.id === name) < i ? problem('sameStage', `${path}.id`) : [],
   ...goal ? under(path, goalSense({ ...mission, goal }, map)) : [],
   ...objective ? mission.escort ? problem('squadObjective', `${path}.objective`) : placed(map, objective, `${path}.objective`) : [],
   ...escort ? under(path, redirectSense(mission, escort, map)) : [],
+  ...transport && !mission[`${transport}s`]?.some(({ voyage }) => voyage) ? problem('noFerry', `${path}.transport`) : [],
 ]);
 
 const triggersOf = mission => {
-  const { radio, groups, vehicles: cars } = mission;
+  const { radio, groups, vehicles: cars, trains = [] } = mission;
   const stages = placesOf(mission);
   const before = last => stages.filter(({ turn }) => turn < last).map(({ stage }) => stage.id);
   const every = before(Infinity);
@@ -255,12 +298,14 @@ const triggersOf = mission => {
     ...groups.map(({ when }, i) => ({ when, path: `groups[${i}].when`, known: every })),
     ...cars.map(({ when }, i) => ({ when, path: `vehicles[${i}].when`, known: every })),
     ...cars.flatMap(({ voyage }, i) => [[voyage?.departs, 'departs'], [voyage?.detour?.when, 'detour.when']].map(([when, field]) => ({ when, path: `vehicles[${i}].voyage.${field}`, known: every }))),
+    ...trains.map(({ when }, i) => ({ when, path: `trains[${i}].when`, known: every })),
+    ...trains.map(({ voyage }, i) => ({ when: voyage?.departs, path: `trains[${i}].voyage.departs`, known: every })),
     ...stages.map(({ stage: { when }, turn, path }) => ({ when, path: `${path}.when`, known: before(turn), inStage: true })),
   ].filter(({ when }) => isObject(when));
 };
 
 const triggerSense = (mission, map) => {
-  const { escort, marks = {} } = mission;
+  const { escort, marks = {}, trains = [] } = mission;
   const [sailing] = mission.vehicles.filter(({ voyage }) => voyage).map(({ at, voyage }) => createPath([at, ...voyage.course]).length);
   const lengths = Object.fromEntries(escortsOf(mission).map(({ road }) => [road, routeOf(map, { road })?.length ?? Infinity]));
   const roadAt = name => placesOf(mission).find(({ stage }) => stage.id === name)?.stage.escort?.road;
@@ -274,6 +319,7 @@ const triggerSense = (mission, map) => {
       ...when.stage === undefined ? [] : oneOf(known)(when.stage, `${path}.stage`),
       ...when.after === undefined || when.stage || inStage ? [] : problem('afterWithoutStage', path),
       ...markConditions.filter(name => when[name] !== undefined).flatMap(name => oneOf(Object.keys(marks))(when[name], `${path}.${name}`)),
+      ...(when.halted || when.short) && !trains.some(({ side }) => side === 'hostile') ? problem('noTrain', path) : [],
     ];
   });
 };
@@ -299,7 +345,7 @@ const detourSense = ({ kind, at, voyage: { course, detour } }, map, path) => {
 };
 
 const missionSense = (mission, map) => {
-  const { escort, objective, groups } = mission;
+  const { escort, objective, groups, trains = [] } = mission;
   const cars = mission.vehicles;
   return [
     ...!escort && !objective ? problem('noObjective', 'objective') : [],
@@ -307,6 +353,7 @@ const missionSense = (mission, map) => {
     ...triggerSense(mission, map),
     ...objective ? placed(map, objective, 'objective') : [],
     ...goalSense(mission, map),
+    ...trains.flatMap((train, i) => trainSense(train, i, mission, map)),
     ...stageSense(mission, map),
     ...markSense(mission, map),
     ...groups.flatMap(({ kind, at, radius, order, when, road: along, inner }, i) => [
@@ -316,6 +363,7 @@ const missionSense = (mission, map) => {
       ...knownRoad(map, along, `groups[${i}].road`),
       ...people[kind].arms && order && startOrders[order] !== Boolean(when) ? problem(when ? 'needlessTrigger' : 'missingTrigger', `groups[${i}]`, { order }) : [],
       ...arrivalSense(groups[i], map, `groups[${i}].arrival`),
+      ...rideSense(groups[i], trains, `groups[${i}]`),
     ]),
     ...cars.flatMap(({ kind, at, offset, road: along, voyage }, i) => {
       const path = `vehicles[${i}]`;

@@ -6,7 +6,7 @@ const up = new Vector3(0, 1, 0);
 
 const pointsOf = ({ attributes: { position } }, scale) => Float32Array.from({ length: position.count * 3 }, (_, i) => position.getComponent(Math.floor(i / 3), i % 3) * scale);
 
-const stands = ({ solid, radius, alive = true }) => solid && radius > 0 && alive;
+const stands = ({ solid, radius, alive = true, isRolling }) => solid && radius > 0 && alive && !isRolling;
 
 export const createSolids = (RAPIER, world, library, group) => {
   const colliders = new Map();

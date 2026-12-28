@@ -1,4 +1,5 @@
 import { MathUtils, Vector3 } from 'three';
+import { crossesHull, isNear } from '../world/hull.js';
 import { isWater } from '../world/terrain.js';
 
 export const between = ([low, high]) => low + Math.random() * (high - low);
@@ -12,19 +13,20 @@ export const spot = radius => {
 export const openSpot = (center, radius, cover) => {
   for (let tries = 0; tries < 12; tries++) {
     const point = spot(radius).add(center);
-    if (!isWater(point.x, point.z) && [...cover.nearby(point)].every(thing => flatDistance(thing, point) >= thing.radius + 1)) return point;
+    if (!isWater(point.x, point.z) && ![...cover.nearby(point)].some(thing => isNear(thing, point, 1))) return point;
   }
   return center.clone();
 };
 
 export const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export const hullGap = ({ position, heading, size, afloat }, point) => {
-  const keel = afloat ? (size.z - size.x) / 2 : 0;
+export const hullGap = ({ position, heading, size, afloat, train }, point) => {
+  const isLong = afloat || train;
+  const keel = isLong ? (size.z - size.x) / 2 : 0;
   const x = point.x - position.x;
   const z = point.z - position.z;
   const along = MathUtils.clamp(x * Math.sin(heading) + z * Math.cos(heading), -keel, keel);
-  return Math.max(Math.hypot(x - Math.sin(heading) * along, point.y - position.y, z - Math.cos(heading) * along) - (afloat ? size.x : size.z) / 2, 0);
+  return Math.max(Math.hypot(x - Math.sin(heading) * along, point.y - position.y, z - Math.cos(heading) * along) - (isLong ? size.x : size.z) / 2, 0);
 };
 
 export const nearestTo = (position, units) => {
@@ -52,10 +54,12 @@ export const isBlocked = (from, to, obstacles) => {
   const dx = to.x - from.x;
   const dz = to.z - from.z;
   const length = dx * dx + dz * dz || 1;
-  return obstacles.some(({ x, z, radius, solid, low, veil }) => {
+  return obstacles.some(thing => {
+    const { x, z, radius, solid, low, veil, hull } = thing;
     if (!veil && (!solid || low)) return false;
     const k = MathUtils.clamp(((x - from.x) * dx + (z - from.z) * dz) / length, 0, 1);
-    return Math.hypot(from.x + dx * k - x, from.z + dz * k - z) < radius * 0.8;
+    const gap = Math.hypot(from.x + dx * k - x, from.z + dz * k - z);
+    return hull ? gap < radius && crossesHull(thing, from, to) : gap < radius * 0.8;
   });
 };
 

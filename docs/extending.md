@@ -23,6 +23,7 @@ Five things have to be added in the JSON file: the route of the evacuation truck
 | `climate` | temperatures, the infrared window, and the brightness and light of night TV; the optional `light.lit` is the share of lit windows, from 0 to 1 |
 | `roads` | roads: width and points, for city streets also `surface`, `tram` and `lamps` (below); a road that joins another ends on its axis, because the menu thumbnail shows every gap, and the check reports one that stops just short; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
 | `squares` | optional round squares: the middle, `radius`, and optionally the radius of the `island` in the middle and `lamps` |
+| `rails` | optional railway tracks: a name and points each, with their own limit; where tracks cross or meet, each keeps its own line, and a track that leaves another begins on it and in its direction, so that the rails part as at a turnout |
 | `stamps` | hills and flat areas of fixed height |
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
 | `vegetation` | layers of plants: the whole map, a strip along the roads (`near`) or a circle (`zone`); new layers and roads go to the end of their lists, because their place there decides where plants grow |
@@ -69,9 +70,10 @@ Windows appear on models that people can shelter in (`shelter` in `src/config/de
 | `victims` | number of civilians and friendlies killed by the player that ends the mission |
 | `escort` | road, section, pace and teams of the escort |
 | `objective` | the point of the goal when there is no escort |
-| `groups` | groups of people: kind, count, place, order, trigger; `road` is the road of an attack, `sector` and `inner` are the direction of defence and the second line |
+| `groups` | groups of people: kind, count, place, order, trigger; `road` is the road of an attack, `sector` and `inner` are the direction of defence and the second line, `ride` puts the group in a wagon of a train |
 | `vehicles` | vehicles in the convoy (`offset`) or on the map (`at`), there with a road (`road`) or a transport route (`voyage`) |
 | `radio` | messages and their triggers |
+| `trains` | optional trains on the tracks, described below |
 | `marks` | named circles for the conditions that ask about a place: `{ "north-gate": { "at": [-84, -32], "radius": 8 } }` |
 | `stages` | what comes after the first goal, see "Stages" |
 
@@ -89,7 +91,7 @@ The enemy is beaten when only the share given by `beaten` in `src/config/tactics
 
 In an `intercept` mission the escaping vehicles are `hauler`. Each one starts at its `when` and follows its `road` to the end, so the roads have to end outside `area`. `prison` vehicles drive the same way but carry prisoners: they do not count towards the goal, and one destroyed by the player is a victim.
 
-In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian with a `when` and a squad that `boards` is in. In the last `ferry.lastCall` seconds of that time (`src/config/tactics.js`) they all run for it, even under fire.
+In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck, or a train with one, described below. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian whose `when` has been met and a squad that `boards` is in. In the last `ferry.lastCall` seconds of that time (`src/config/tactics.js`) they all run for it, even under fire.
 
 A `voyage` can have a `detour`, so that a closed road does not lose the mission:
 
@@ -111,10 +113,30 @@ Start trucks, pickups and later squads on foot at least 150 m outside `area`, so
 Give enemies who wait a place that explains them: a roadblock, a camp, a fuel station, or a yard next to a column on the road. An ambush is the exception. It stays between trees and rocks or in ruins that were there anyway, because a new camp gives it away. Three rules for such places:
 
 - Everything stands at least 7.5 m from the middle of the road, because trucks only follow the road and do not avoid objects. Pickups leave the road, so neighbouring barriers on their way need 10 m between their middles.
-- Of the vehicle models only `car`, `hatchback`, `jeep`, `taxi`, `tractor`, `garbageTruck`, `tram` and `helicopter` are scenery, and they are cold in infrared except for the engine of the `helicopter` wreck. The others are units, so as objects they would mislead the player.
-- `station` and `tank` explode. Civilians, friendlies and the roads they use have to lie a few metres outside their `blast`, unless that danger is the point of the mission, as in Industrial Zone. A `demolition` mission counts each of them as a target.
+- Of the vehicle models only `car`, `hatchback`, `jeep`, `taxi`, `tractor`, `garbageTruck`, `parkedLocomotive`, `tram` and `helicopter` are scenery, and they are cold in infrared except for the engine of the `helicopter` wreck. The others are units, so as objects they would mislead the player.
+- `station`, `tank` and `tankWagon` explode. Civilians, friendlies and the roads they use have to lie a few metres outside their `blast`, unless that danger is the point of the mission, as in Industrial Zone. A `demolition` mission counts each of them as a target.
 
 Posts of friendly squads with their radius, friendly vehicles and the section walked by the whole escort have to lie at least 140 m (`contactRange` in `src/config/tactics.js`) inside `area`. Otherwise the enemy could attack them from a place where the player cannot aim, and the check reports it. It leaves out the evacuation transport.
+
+A train is a locomotive with `wagons` behind it:
+
+```json
+{ "id": "assault", "side": "hostile", "rail": "european", "at": 420, "stop": 1190, "speed": 12, "when": { "time": 6 }, "wagons": ["boxcar", "tankWagon"] }
+```
+
+`id` is a name for `ride`. `at` and `stop` are metres of the track for the front of the locomotive, and `speed` is in metres per second. The train starts at its `when`, or at once without one, and brakes in time for `stop`. Without `stop` it runs to the end of the track and counts as `escaped`, so that end has to lie out of sight. It also stops behind another train standing on the same track. A destroyed locomotive brings the whole train to a halt, and a destroyed wagon cuts off itself and everything behind it. A train in motion kills people in front of it, wrecks vehicles and light objects, and does not count as the player's fire. Trucks and pickups wait for it at the track. A truck also stops before a wagon that stands across its road, and one with troops unloads there, so keep crossings clear.
+
+A group rides in a wagon with `"ride": { "train": "assault", "wagon": 2 }`: the `id` of the train and the wagon counted from 1 behind the locomotive. People get out once the train stands and their `when` is met: soldiers with `"order": "advance"` attack, civilians are hostages who then run to the transport. Whoever is in a destroyed wagon dies with it, and hostages killed by the player are victims.
+
+A friendly train evacuates people like a ferry when it has a `voyage` instead of `stop` and `when`:
+
+```json
+{ "id": "evacuation", "side": "friendly", "rail": "exit", "at": 520, "speed": 12, "wagons": ["boxcar", "boxcar"], "voyage": { "departs": { "stage": "leave" }, "wait": 30, "gangway": [118, 185] } }
+```
+
+The people are safe once it reaches the end of the track, or the metre `to` of its `voyage`. Either place has to lie outside `area`.
+
+The mission can have one such train and one such vehicle. People go to the train first. A stage with `"transport": "vehicle"` sends them to the vehicle instead, and those aboard get off.
 
 The `when` trigger needs all its conditions at once. In an evacuation, `when` on civilians says when they set off for the transport.
 
@@ -130,6 +152,8 @@ The `when` trigger needs all its conditions at once. In an evacuation, `when` on
 | `"leaning": "highrise"` | a high building at this mark is about to fall: it leans for 6 to 10 seconds first |
 | `"blocked": "avenue"` | the rubble of a toppled building lies in this mark; give a road a mark as wide as the road |
 | `"cleared": "square"` | no active enemy is at this mark; one who still waits for a trigger does not count, so name a `stage` or `route` too |
+| `"halted": "joint"` | an enemy train that has set off stands on this mark |
+| `"short": "joint"` | an enemy train that has set off stands before this mark |
 
 ## Stages
 
@@ -157,6 +181,7 @@ A list inside the list is a branch: the first stage in it whose `when` is met is
 | `goal` | the new goal, counted from the start of the stage; without it the old one goes on |
 | `objective` | the new point of the goal, only in a mission without an escort |
 | `escort` | another road for the squad: `road`, `from`, `to`. It walks straight to `from`, so start the stage close to it. At `to` it stops and guards the place, or with `boards` gets into the transport once no enemy is in sight. A squad with a convoy cannot change its road |
+| `transport` | `train` or `vehicle`: where people board from now on |
 | `blackout` | `true` turns the city lights off for good |
 
 An ambush by a road the escort does not start on needs that `road`, so that it lies facing it. Enemies of a branch that was not taken stay on the map asleep and still count as not beaten.
@@ -213,7 +238,7 @@ The front looks towards +z. Keep the order walls, floors, roof, small parts.
 | `afloat` | `true` for a model that stands only on water |
 | `structure` | how the building is divided into rooms, see [below](#buildings-that-break-room-by-room) |
 
-The cars come from a pack: instead of `shapes` they have `file`, the path in `assets-src`, and `fit`, one size in metres. The licence of a pack must allow use in a game. Models whose pack is not in `assets-src` stay as they are in `public/models.glb`.
+The cars and trains come from packs: instead of `shapes` they have `file`, the path in `assets-src`, and `fit`, the size in metres; one axis keeps the proportions, more axes stretch the model. The licence of a pack must allow use in a game. Models whose pack is not in `assets-src` stay as they are in `public/models.glb`.
 
 Add a tree that should sway and fall over in an explosion to `trees.models` in `src/config/destruction.js`, and give it a `cover`. A building that should collapse needs an entry in `buildings` in the same file:
 
@@ -225,6 +250,7 @@ Add a tree that should sway and fall over in an explosion to `trees.models` in `
 | `charge` | explodes when destroyed and sets off nearby charges |
 | `fire`, `blaze` | for how many seconds it burns from the start, and how big the fire is |
 | `low` | people see and shoot over it, but still walk around it |
+| `long` | people, vehicles and sight treat it as a turned box instead of a circle, so they pass between neighbours; destroyed it tips over and stays, so give it `cover: 1`; it can also be a wagon of a train |
 | `deck`, `cover` | a bridge span or a gate: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |
 
 ### What is left of a destroyed model
@@ -338,5 +364,5 @@ node tools/simulate.mjs pass good arcade desktop verbose
 - With `HUNT=1` the player also shoots enemies who are still waiting. In PowerShell set it with `$env:HUNT = '1'`.
 - `SIM_ROOT` points at another copy of the project with its own `node_modules`, for comparing versions. `SIM_UNTIL` ends a game after that many seconds.
 - In `study.mjs` the bridge on The Crossing is shot down from second 250 (`SIM_BRIDGE` changes it), even with people on it, so weak players always lose there. In `simulate.mjs` that happens only when `SIM_BRIDGE` is set.
-- In a mission with stages the player shoots at the first open mark with a `fallen` condition, or at the one named in `SIM_MARK`.
+- In a mission with stages the player shoots at the first open mark with a `fallen` condition, or at the one named in `SIM_MARK`. With `SIM_STOP=1` the player stops a moving enemy train inside the area while a stage with a `short` condition can still begin.
 - It runs the game code without graphics, so it says nothing about looks, frame rate or how aiming feels.

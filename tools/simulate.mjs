@@ -57,7 +57,9 @@ const stages = (mission.stages ?? []).flat();
 const goalOf = () => (state.stages ?? []).map(({ id }) => stages.find(stage => stage.id === id)?.goal).findLast(Boolean)?.type ?? mission.goal.type;
 let goalType = goalOf();
 const choices = () => {
-  const open = [mission.stages?.[state.stages.length - 1] ?? []].flat().flatMap(({ when }) => when?.fallen ?? []);
+  const next = [mission.stages?.[state.stages.length - 1] ?? []].flat();
+  if (process.env.SIM_STOP && next.some(({ when }) => when?.short)) return battle.vehicles.trains.leads().filter(({ side, position }) => side === 'hostile' && Math.hypot(position.x, position.z) < state.area);
+  const open = next.flatMap(({ when }) => when?.fallen ?? []);
   const mark = mission.marks?.[open.includes(process.env.SIM_MARK) ? process.env.SIM_MARK : open[0]];
   return mark ? battle.obstacles.filter(o => o.alive && o.health < Infinity && flat(o, { x: mark.at[0], z: mark.at[1] }) < mark.radius) : [];
 };

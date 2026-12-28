@@ -17,15 +17,19 @@ export const hide = (squad, refuge) => {
   }
 };
 
-export const stepOut = (squad, { cover }) => {
+export const alight = (person, place, reach, { cover }) => {
+  const { x, z } = openSpot(place, reach, cover);
+  person.position.copy(grounded(x, z));
+  person.goal.copy(person.position);
+  Object.assign(person, { sheltered: false, aboard: false, house: null });
+};
+
+export const stepOut = (squad, field) => {
   const { refuge } = squad;
   const person = squad.members.find(({ sheltered }) => sheltered);
   if (!person) {
     squad.refuge = null;
     return;
   }
-  const { x, z } = openSpot(placeOf(refuge), (refuge.radius ?? 0) + tactics.arrival.spread, cover);
-  person.position.copy(grounded(x, z));
-  person.goal.copy(person.position);
-  Object.assign(person, { sheltered: false, aboard: false, house: null });
+  alight(person, placeOf(refuge), (refuge.radius ?? 0) + tactics.arrival.spread, field);
 };

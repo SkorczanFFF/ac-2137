@@ -14,10 +14,10 @@ const layer = (x, z, scale, seed) => noise.noise(x / scale, seed, z / scale);
 
 export const forestAt = (x, z) => layer(x, z, 420, terrain.seed + 31) * 0.7 + layer(x, z, 110, terrain.seed + 21) * 0.8 + layer(x, z, 36, terrain.seed + 13) * 0.4;
 
-const measureRoads = (roads, line, cell, half) => {
+const measureWays = (ways, line, cell, half) => {
   const gaps = new Float32Array(line * line).fill(valley[1] ** 2);
   const reach = Math.ceil(valley[1] / cell);
-  for (const { samples } of Object.values(roads)) {
+  for (const { samples } of ways) {
     for (let i = 0; i < samples.length; i += 3) {
       const { x, z } = samples[i];
       const [column, row] = [Math.round((x + half) / cell), Math.round((z + half) / cell)];
@@ -44,9 +44,11 @@ export const buildTerrain = map => {
   const cell = map.size / cells;
   const half = map.size / 2;
   const roads = Object.fromEntries(Object.entries(map.roads).map(([id, { points }]) => [id, createPath(points)]));
-  const gaps = measureRoads(roads, line, cell, half);
+  const rails = Object.fromEntries(Object.entries(map.rails ?? {}).map(([id, points]) => [id, createPath(points)]));
+  const ways = [...Object.values(roads), ...Object.values(rails)];
+  const gaps = measureWays(ways, line, cell, half);
   const heights = gaps.map((gap, i) => sculpt(map, i % line * cell - half, Math.floor(i / line) * cell - half, gap));
-  terrain = { heights, gaps, cells, cell, half, size: map.size, seed: map.seed, sea: map.sea, roads };
+  terrain = { heights, gaps, cells, cell, half, size: map.size, seed: map.seed, sea: map.sea, roads, rails, ways };
   return terrain;
 };
 
@@ -70,9 +72,9 @@ export const grounded = (x, z) => new Vector3(x, heightAt(x, z), z);
 export const footing = (x, z) => heightAt(x, z) - 0.15;
 
 export const roadGap = (x, z) => {
-  const { gaps, cells, cell, half, roads } = terrain;
+  const { gaps, cells, cell, half, ways } = terrain;
   const rough = gaps[clamp(Math.round((z + half) / cell), 0, cells) * (cells + 1) + clamp(Math.round((x + half) / cell), 0, cells)];
-  return rough > cell * 3 ? rough : Object.values(roads).reduce((least, road) => Math.min(least, road.nearest({ x, z }).gap), Infinity);
+  return rough > cell * 3 ? rough : ways.reduce((least, way) => Math.min(least, way.nearest({ x, z }).gap), Infinity);
 };
 
 export const surfaceAt = (x, z) => terrain.sea ? Math.max(heightAt(x, z), 0) : heightAt(x, z);

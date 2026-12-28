@@ -33,7 +33,7 @@ export const createRules = (mission, battle) => {
     stage = { ...stage, ...next };
     state.stages.push({ id: next.id, since: clock() });
     battle.redirect(next);
-    if (!next.goal && !next.escort) return;
+    if (!next.goal && !next.escort && !next.transport) return;
     setGoal();
     goal.update();
   };
@@ -72,6 +72,7 @@ export const createRules = (mission, battle) => {
 
   const gapTo = (unit, at) => {
     if (unit.vehicle) return hullGap(unit, at);
+    if (unit.house?.train) return hullGap(unit.house, at);
     return unit.sheltered ? flatDistance(unit.house, at) - unit.house.radius : unit.position.distanceTo(at);
   };
 

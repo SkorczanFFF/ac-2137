@@ -1,0 +1,207 @@
+{
+  "map": "junction",
+  "victims": 5,
+  "goal": { "type": "escort", "squad": 3, "vehicles": 0 },
+  "escort": {
+    "road": "crew",
+    "from": 24,
+    "to": 385,
+    "pace": 3.6,
+    "kind": "friendly",
+    "teams": [
+      { "name": "point", "count": 3, "ahead": 16, "lateral": 3 },
+      { "name": "main", "count": 3, "ahead": -2, "lateral": 4 },
+      { "name": "rear", "count": 2, "ahead": -20, "lateral": 3 }
+    ]
+  },
+  "marks": { "joint": { "at": [262, 372], "radius": 24 }, "captives": { "at": [205, 366], "radius": 40 } },
+  "stages": [
+    {
+      "id": "board",
+      "goal": { "type": "evacuation", "civilians": 20, "defenders": 0, "squad": 3 },
+      "escort": { "road": "back", "from": 14, "to": 555, "boards": true }
+    },
+    [
+      { "id": "joint", "when": { "halted": "joint" }, "escort": { "road": "transfer", "from": 10, "to": 255, "boards": true }, "transport": "vehicle" },
+      { "id": "before", "when": { "short": "joint" } }
+    ]
+  ],
+  "radio": [
+    { "when": { "time": 0 }, "say": "radioJunction" },
+    { "when": { "route": 60 }, "say": "radioJunctionWagons" },
+    { "when": { "route": 82 }, "say": "radioJunctionCamp" },
+    { "when": { "route": 150 }, "say": "radioJunctionHall" },
+    { "when": { "route": 212 }, "say": "radioJunctionRoadblock" },
+    { "when": { "stage": "board" }, "say": "radioJunctionPower" },
+    { "when": { "stage": "board", "after": 22 }, "say": "radioJunctionGoods" },
+    { "when": { "stage": "board", "after": 48 }, "say": "radioJunctionTrain" },
+    { "when": { "stage": "board", "after": 56 }, "say": "radioJunctionChoice" },
+    { "when": { "stage": "board", "after": 64 }, "say": "radioJunctionJoint" },
+    { "when": { "stage": "joint" }, "say": "radioJunctionBlocked" },
+    { "when": { "stage": "joint", "after": 10 }, "say": "radioJunctionCaptives" },
+    { "when": { "stage": "joint", "after": 12, "cleared": "captives" }, "say": "radioJunctionFree" },
+    { "when": { "stage": "joint", "after": 46 }, "say": "radioJunctionNorth" },
+    { "when": { "voyage": 200 }, "say": "radioJunctionPickups" },
+    { "when": { "stage": "before" }, "say": "radioJunctionClear" },
+    { "when": { "stage": "before", "after": 24 }, "say": "radioJunctionChase" }
+  ],
+  "groups": [
+    { "kind": "civilian", "count": 10, "at": [278, -232], "radius": 9, "when": { "route": 170 } },
+    { "kind": "civilian", "count": 9, "at": [286, -224], "radius": 9, "when": { "route": 240 } },
+    { "kind": "civilian", "count": 9, "at": [274, -240], "radius": 9, "when": { "route": 310 } },
+    { "kind": "friendly", "count": 5, "at": [116, 158], "radius": 12, "sector": [-60, 260] },
+    { "kind": "friendly", "count": 4, "at": [370, 230], "radius": 12, "sector": [262, 372] },
+    { "kind": "hostile", "count": 7, "at": [-116, -108], "radius": 10, "when": { "route": 105 } },
+    { "kind": "hostile", "count": 8, "at": [-330, 204], "radius": 9, "order": "advance", "when": { "route": 80 } },
+    { "kind": "hostile", "count": 5, "at": [-299, 232], "radius": 7, "order": "advance", "when": { "route": 170 } },
+    { "kind": "hostile", "count": 6, "at": [-472, -214], "radius": 8, "order": "advance", "when": { "route": 210 } },
+    { "kind": "hostile", "count": 7, "at": [-790, -128], "radius": 8, "order": "advance", "when": { "route": 170 }, "road": "west", "arrival": "truck" },
+    { "kind": "hostile", "count": 7, "at": [-880, -124], "radius": 8, "order": "advance", "when": { "route": 270 }, "road": "west", "arrival": "truck" },
+    { "kind": "hostile", "count": 8, "at": [-300, 60], "radius": 16, "order": "advance", "when": { "stage": "board", "after": 3 } },
+    {
+      "kind": "hostile",
+      "count": 8,
+      "at": [-150, 372],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "board", "after": 14 },
+      "arrival": "building",
+      "road": "sidings"
+    },
+    {
+      "kind": "hostile",
+      "count": 8,
+      "at": [-246, 306],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "board", "after": 40 },
+      "arrival": "building",
+      "road": "sidings"
+    },
+    {
+      "kind": "hostile",
+      "count": 8,
+      "at": [-160, 372],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "board", "after": 80 },
+      "arrival": "building",
+      "road": "sidings"
+    },
+    {
+      "kind": "hostile",
+      "count": 8,
+      "at": [-700, 340],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "board" },
+      "ride": { "train": "assault", "wagon": 2 }
+    },
+    {
+      "kind": "hostile",
+      "count": 8,
+      "at": [-700, 340],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "board" },
+      "ride": { "train": "assault", "wagon": 3 }
+    },
+    {
+      "kind": "hostile",
+      "count": 8,
+      "at": [-700, 340],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "board" },
+      "ride": { "train": "assault", "wagon": 4 }
+    },
+    {
+      "kind": "civilian",
+      "count": 10,
+      "at": [-700, 360],
+      "radius": 8,
+      "when": { "stage": "joint", "after": 12, "cleared": "captives" },
+      "ride": { "train": "assault", "wagon": 5 }
+    },
+    { "kind": "hostile", "count": 8, "at": [702, -40], "radius": 8, "order": "advance", "when": { "stage": "joint", "after": 5 }, "road": "goods" },
+    {
+      "kind": "hostile",
+      "count": 8,
+      "at": [336, -790],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "joint", "after": 40 },
+      "road": "station",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 8,
+      "at": [336, -790],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "joint", "after": 110 },
+      "road": "station",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [336, -790],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "joint", "after": 190 },
+      "road": "station",
+      "arrival": "truck"
+    },
+    { "kind": "hostile", "count": 8, "at": [712, -52], "radius": 8, "order": "advance", "when": { "stage": "before", "after": 2 } }
+  ],
+  "vehicles": [
+    {
+      "kind": "truck",
+      "at": [385, 215],
+      "turn": 1.24,
+      "voyage": {
+        "departs": { "stage": "joint" },
+        "wait": 230,
+        "gangway": [379, 221],
+        "course": [[440, 196], [500, 150], [560, 78], [600, -20], [520, -160], [440, -262], [386, -344]]
+      }
+    },
+    { "kind": "technical", "at": [-835, -126], "when": { "route": 200 }, "road": "west" },
+    { "kind": "technical", "at": [-930, -124], "when": { "route": 290 }, "road": "west" },
+    { "kind": "technical", "at": [-764, 618], "when": { "stage": "board", "after": 45 }, "road": "south" },
+    { "kind": "technical", "at": [-806, 636], "when": { "stage": "board", "after": 49 }, "road": "south" },
+    { "kind": "technical", "at": [-848, 654], "when": { "stage": "board", "after": 53 }, "road": "south" },
+    { "kind": "technical", "at": [332, -838], "when": { "stage": "joint", "after": 42 }, "road": "station" },
+    { "kind": "technical", "at": [332, -838], "when": { "stage": "joint", "after": 112 }, "road": "station" },
+    { "kind": "technical", "at": [330, -882], "when": { "stage": "joint", "after": 114 }, "road": "station" },
+    { "kind": "technical", "at": [332, -838], "when": { "stage": "joint", "after": 192 }, "road": "station" },
+    { "kind": "technical", "at": [330, -882], "when": { "stage": "joint", "after": 194 }, "road": "station" },
+    { "kind": "technical", "at": [820, 440], "when": { "stage": "before", "after": 14 } },
+    { "kind": "technical", "at": [860, 420], "when": { "stage": "before", "after": 18 } },
+    { "kind": "technical", "at": [840, 480], "when": { "stage": "before", "after": 70 } },
+    { "kind": "technical", "at": [880, 460], "when": { "stage": "before", "after": 74 } }
+  ],
+  "trains": [
+    {
+      "id": "last",
+      "side": "friendly",
+      "rail": "exit",
+      "at": 715,
+      "speed": 18,
+      "wagons": ["boxcar", "boxcar", "boxcar", "boxcar", "boxcar"],
+      "voyage": { "departs": { "stage": "before" }, "wait": 250, "gangway": [126, 182], "to": 1400 }
+    },
+    {
+      "id": "assault",
+      "side": "hostile",
+      "rail": "european",
+      "at": 900,
+      "stop": 2130,
+      "speed": 13,
+      "when": { "stage": "board", "after": 48 },
+      "wagons": ["containerWagon", "boxcar", "boxcar", "boxcar", "boxcar"]
+    }
+  ]
+}

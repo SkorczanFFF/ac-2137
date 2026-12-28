@@ -13,6 +13,7 @@ A browser game built with three.js. You fly a circling aircraft above a battlefi
 | Station White | Hold two distant outposts on the ice. |
 | The Crossing | Get the residents over the bridge and destroy it at the right moment. |
 | City Centre | Get a squad through an occupied city to the hospital and drive its people out. |
+| The Last Train | Cover the people on their way to the last train and choose where to stop the enemy one. |
 
 Missions unlock one after another. The briefing lists the conditions of each one. Killing too many civilians or friendlies yourself always means defeat.
 
@@ -115,4 +116,4 @@ The editor works on Vercel too, but it cannot save to the project. You can still
 
 ## Assets
 
-The cars come from the [Kenney](https://kenney.nl) Car Kit under the CC0 licence. Everything else is our own: buildings, trees, rocks, boats and industry, drawn from the shapes listed in `src/models/models.json`. The source pack is not in the repository. To change the cars, unpack it into `assets-src` as the paths in `src/models/models.json` show.
+The cars and trains come from the [Kenney](https://kenney.nl) Car Kit and Train Kit under the CC0 licence. Everything else is our own: buildings, trees, rocks, boats and industry, drawn from the shapes listed in `src/models/models.json`. The source packs are not in the repository. To change the cars or trains, unpack them into `assets-src` as the paths in `src/models/models.json` show.
