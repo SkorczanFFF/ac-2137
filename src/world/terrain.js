@@ -1,12 +1,12 @@
 import { MathUtils, Vector3 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
-import { quality } from '../core/profile.js';
 import { createPath } from './paths.js';
 import { depthInside } from './polygon.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const valley = [30, 480];
 const bank = 6;
+const cells = 512;
 const noise = new ImprovedNoise();
 let terrain;
 
@@ -40,7 +40,6 @@ const sculpt = ({ seed, relief, stamps, sea }, x, z, gap) => {
 };
 
 export const buildTerrain = map => {
-  const cells = quality.terrain;
   const line = cells + 1;
   const cell = map.size / cells;
   const half = map.size / 2;

@@ -4,9 +4,17 @@ export const lights = { strobe: 7, flash: 6, fire: 1.6, spark: 3, tracer: 4 };
 
 export const smokeAlbedo = 0.5;
 
+export const shadows = { strength: 0.75, depth: 200, bias: 1.5, steps: 4 };
+
 export const plume = { drift: [9, 5, 5], spread: 8, density: 2, life: 12 };
 
-export const groundOrder = { road: -2, crater: -1 };
+export const glare = { lamps: 3, reach: 8, blast: 15, fire: 25 };
+
+export const fuelFire = { radius: 17, linger: 4 };
+
+export const soot = { density: 0.11, albedo: 0.06 };
+
+export const groundOrder = { road: -3, crater: -2, sea: -1 };
 
 export const flight = {
   radius: 1200,

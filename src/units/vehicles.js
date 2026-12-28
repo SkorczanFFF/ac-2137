@@ -4,18 +4,20 @@ import { tactics } from '../config/tactics.js';
 import { vehicles as kinds, wreck } from '../config/vehicles.js';
 import { emit } from '../core/events.js';
 import { groupBy } from '../core/group.js';
+import { quality } from '../core/profile.js';
 import { say } from '../core/radio.js';
 import { signal } from '../render/thermal.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
-import { modelMaterial } from '../world/library.js';
+import { createModelMaterial } from '../world/library.js';
 import { grounded, heightAt, isWater, normalAt } from '../world/terrain.js';
 import { hide } from './arrivals.js';
 import { drift, float, isOpenSea, isShallow, isSunk, openCourse, sink } from './boats.js';
 import { moor, sail } from './ferry.js';
 import { keepAshore, skirt } from './movement.js';
 import { between, findFoe, flatDistance, hullGap, isAwake, isBlocked, isFoe, turnTo } from './targets.js';
+import { createTracks } from './tracks.js';
 
-const paint = modelMaterial.clone();
+const paint = createModelMaterial({ MOVING: '' });
 const up = new Vector3(0, 1, 0);
 const one = new Vector3(1, 1, 1);
 const path = new Vector3();
@@ -63,6 +65,8 @@ export const createVehicles = (scene, library, mission, field) => {
     addLod(mesh, near, far, detail);
     return { mesh, members };
   });
+  const tracks = quality.detail && createTracks(scene, field);
+
   const follow = (vehicle, road, pace, wrecked, dt) => {
     vehicle.pace = MathUtils.damp(vehicle.pace, pace, 2, dt);
     vehicle.lane = MathUtils.damp(vehicle.lane, wrecked ? tactics.convoy.detour : tactics.convoy.lane, Math.abs(vehicle.pace) * 0.25, dt);
@@ -236,6 +240,7 @@ export const createVehicles = (scene, library, mission, field) => {
         blink(vehicle, dt);
         if (vehicle.afloat) (vehicle.health < vehicle.strength / 2 ? smoulder : trail)(vehicle, dt);
       }
+      if (tracks) tracks.update(list);
     },
     draw() {
       for (const { mesh, members } of fleets) {

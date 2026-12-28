@@ -185,9 +185,9 @@
     "realistic": "Realistic",
     "realisticAbout": "The sight sways more, wind pushes the shells, and ammunition can run out.",
     "low": "Low",
-    "lowAbout": "Fewer trees, for phones and slower computers.",
+    "lowAbout": "For phones and slower computers.",
     "high": "High",
-    "highAbout": "Dense forest and a sharper image.",
+    "highAbout": "A sharper image, moon shadows, richer explosions.",
     "later": "Mode and quality will change the next time a mission starts."
   },
   "mission": {

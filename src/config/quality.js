@@ -1,6 +1,4 @@
-export const lodPixels = 14;
-
 export const qualities = {
-  low: { lines: 480, terrain: 384, vegetation: 0.5, ragdolls: 14, puffs: 240, chunks: 200, craters: 120 },
-  high: { lines: 720, terrain: 512, vegetation: 1, ragdolls: 24, puffs: 640, chunks: 600, craters: 300 },
+  low: { lines: 720, samples: 0, lodPixels: 14, shadows: 0, puffs: 640, chunks: 600, detail: false },
+  high: { lines: 1080, samples: 4, lodPixels: 8, shadows: 2048, puffs: 1600, chunks: 1000, detail: true },
 };

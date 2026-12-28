@@ -2,7 +2,6 @@ import { DynamicDrawUsage, InstancedMesh, Object3D, Sphere } from 'three';
 import { models } from '../config/assets.js';
 import { buildings } from '../config/destruction.js';
 import { groupBy } from '../core/group.js';
-import { quality } from '../core/profile.js';
 import { createRandom } from '../core/random.js';
 import { addLod, addSectors } from '../render/visibility.js';
 import { createCover } from './cover.js';
@@ -60,7 +59,7 @@ const areas = ({ near, zone }, { size, roads }, random) => {
 const scatter = (layer, terrain, obstacles, random) => areas(layer, terrain, random).flatMap(([area, pick]) => {
   const placements = [];
   const wild = !layer.near && !layer.zone;
-  const count = Math.round(layer.density * area / 10000 * (wild && !models[layer.model].cover ? quality.vegetation : 1));
+  const count = Math.round(layer.density * area / 10000);
   for (let tries = count * 12; tries > 0 && placements.length < count; tries--) {
     const { x, z } = pick();
     if (wild && forestAt(x, z) < random() * 0.9 - 0.15) continue;

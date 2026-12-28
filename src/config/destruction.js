@@ -28,6 +28,6 @@ export const rubble = { thickness: [0.3, 0.7], smallest: 1.5, share: 12, stubs: 
 
 export const heavyBlast = 5;
 
-export const craters = { size: 0.5, reach: 0.15, heat: 90, cooling: 6 };
+export const craters = { count: 300, size: 0.5, reach: 0.15, heat: 90, cooling: 6 };
 
 export const trees = { models: ['pine', 'pineRound', 'palm', 'oak'], reach: 0.05, gravity: 14, bounce: 0.25, shock: 40 };

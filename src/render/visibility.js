@@ -1,5 +1,4 @@
 import { Frustum, MathUtils, Matrix4, Sphere } from 'three';
-import { lodPixels } from '../config/quality.js';
 import { quality } from '../core/profile.js';
 
 const frustum = new Frustum();
@@ -55,6 +54,6 @@ export const updateVisibility = (camera, range) => {
   camera.updateMatrixWorld();
   frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   metersPerLine = 2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * range / quality.lines;
-  for (const { mesh, near, far, detail } of levels) mesh.geometry = detail / metersPerLine > lodPixels ? near : far;
+  for (const { mesh, near, far, detail } of levels) mesh.geometry = detail / metersPerLine > quality.lodPixels ? near : far;
   sectored.forEach(refresh);
 };

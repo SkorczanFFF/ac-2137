@@ -11,6 +11,7 @@ import { createRules } from './missions/rules.js';
 import { createPhysics } from './physics/physics.js';
 import { updateFlight } from './render/flight.js';
 import { createScene } from './render/scene.js';
+import { createShadows } from './render/shadows.js';
 import { createThermal } from './render/thermal.js';
 import { updateVisibility } from './render/visibility.js';
 import { createHud } from './ui/hud.js';
@@ -40,6 +41,7 @@ const loadOrder = [
   }],
   ['loadSensor', async game => {
     game.thermal = createThermal(game.renderer, game.map.climate);
+    game.shadows = createShadows(game.renderer, game.scene);
     await game.thermal.compile(game.scene, game.camera);
   }],
   ['loadSound', async game => { game.sound = await createSound(state); }],
@@ -59,6 +61,7 @@ const createFrame = (game, hud) => {
     simulate(game, dt);
     updateVisibility(game.camera, state.plane.distanceTo(state.aim));
     game.battle.draw();
+    game.shadows.follow(game.camera, state);
     game.thermal.render(game.scene, game.camera, state);
     updateHud(state);
   };
@@ -92,7 +95,10 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
 
   const timer = new Timer();
   const frame = createFrame(game, hud);
-  frame(0);
+  for (const sensor of ['television', 'infrared']) {
+    state.sensor = sensor;
+    frame(0);
+  }
 
   return {
     state,

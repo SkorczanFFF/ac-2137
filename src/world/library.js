@@ -1,16 +1,30 @@
 import { BufferAttribute, Color, MathUtils } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { models } from '../config/assets.js';
+import { models, skins } from '../config/assets.js';
+import { quality } from '../core/profile.js';
+import { dress } from '../render/skin.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
 
-export const modelMaterial = sensorMaterial({ vertexColors: true, flatShading: true });
+export const createModelMaterial = defines => {
+  const material = sensorMaterial({ vertexColors: true, flatShading: true });
+  return quality.detail ? dress(Object.assign(material, { defines })) : material;
+};
+export const modelMaterial = createModelMaterial({});
 
 const color = new Color();
 
-const withSignals = (geometry, { warmer: [cold, hot], albedo }, { ground, contrast }) => {
+const withSkin = (geometry, name, contrast) => {
+  const marks = ['sky', 'patch', 'leaf', 'seam'].map(mark => skins[name][mark]);
+  const skin = [marks.map(([celsius]) => celsius * contrast * (heat(1) - heat(0))), marks.map(([, shade]) => shade)];
+  const { count } = geometry.attributes.position;
+  ['skinWarmth', 'skinShade'].forEach((id, k) => geometry.setAttribute(id, new BufferAttribute(new Float32Array(count * 4).map((_, i) => skin[k][i % 4]), 4)));
+};
+
+const withSignals = (geometry, { warmer: [cold, hot], albedo, skin = 'building' }, { ground, contrast }) => {
   const weights = geometry.attributes._heat;
   const colors = new Float32Array(weights.count * 3);
   for (let i = 0; i < weights.count; i++) signal(heat(ground + contrast * MathUtils.lerp(cold, hot, weights.getX(i))), albedo, color).toArray(colors, i * 3);
+  if (quality.detail) withSkin(geometry, skin, contrast);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry.setAttribute('color', new BufferAttribute(colors, 3));

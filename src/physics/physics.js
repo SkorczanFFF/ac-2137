@@ -1,6 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
-import { body } from '../config/people.js';
-import { quality } from '../core/profile.js';
+import { body, mostRagdolls } from '../config/people.js';
 
 const loading = import('@dimforge/rapier3d-compat');
 const step = 1 / 60;
@@ -67,7 +66,7 @@ export const createPhysics = async terrain => {
       });
     },
     drop(owner, parts, origin, push) {
-      if (ragdolls.length >= quality.ragdolls) {
+      if (ragdolls.length >= mostRagdolls) {
         if (ragdolls[0].age < settleTime) return false;
         freeze(ragdolls[0]);
       }

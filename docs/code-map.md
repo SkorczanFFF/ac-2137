@@ -11,7 +11,7 @@
 
 1. `index.html` shows the loading screen at once, before the rest is downloaded.
 2. `src/main.js` checks whether the address has `?mission=`. Without a mission it opens the campaign menu. With one it shows the briefing and only then downloads the game.
-3. `src/game.js` loads everything in the order given by `loadOrder`: terrain, models, physics, units, camera, sound. The first frame is drawn behind the loading screen so that the start does not stutter.
+3. `src/game.js` loads everything in the order given by `loadOrder`: terrain, models, physics, units, camera, sound. One frame of each camera is drawn behind the loading screen so that the start does not stutter.
 4. Pressing START starts the loop.
 
 ## One frame

@@ -11,7 +11,7 @@ const noise = `${hashShader}
 
 const overlay = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
 
-export const surfaceMaterial = ({ celsius, albedo, alpha, slope, prepare = '', inputs = {}, uniforms = {} }) => {
+export const surfaceMaterial = ({ celsius, albedo, alpha, slope, prepare = '', helpers = '', inputs = {}, uniforms = {} }) => {
   const material = sensorMaterial(alpha ? overlay : {});
   const declare = write => Object.entries(inputs).map(([name, type]) => write(name, type)).join('');
   const varyings = `varying vec2 at;${declare((name, type) => `varying ${type} ${name};`)}`;
@@ -21,7 +21,7 @@ export const surfaceMaterial = ({ celsius, albedo, alpha, slope, prepare = '', i
       .replace('#include <common>', `#include <common>\n${varyings}${declare((name, type) => `attribute ${type} vertex_${name};`)}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nat = position.xz;${declare(name => `${name} = vertex_${name};`)}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${varyings}${Object.keys(uniforms).map(name => `uniform float ${name};`).join('')}${noise}`)
+      .replace('#include <common>', `#include <common>\n${varyings}${Object.entries(uniforms).map(([name, { value }]) => `uniform ${value.isTexture ? 'sampler2D' : 'float'} ${name};`).join('')}${noise}${helpers}`)
       .replace('#include <color_fragment>', `
         float fine = grain(at * 0.7) * 2.0 + grain(at * 2.3) * 1.5;
         ${prepare}

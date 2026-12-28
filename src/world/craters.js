@@ -8,7 +8,14 @@ import { heightAt, normalAt } from './terrain.js';
 const lift = 0.08;
 const layout = { position: 3, normal: 3, vertex_spot: 2, vertex_born: 1, vertex_cooling: 1, vertex_seed: 1 };
 
-const craterMaterial = ({ water, contrast, albedo }, clock) => surfaceMaterial({
+const plainEdge = ({ water }) => ({ buried: water.toFixed(1), spread: '1.0 - smoothstep(0.5, 1.0, gap + spray * 0.5)' });
+
+const crumbledEdge = ({ water, ground }) => ({
+  buried: `mix(${water.toFixed(1)}, ${ground.toFixed(1)}, smoothstep(0.35, 0.95, gap))`,
+  spread: '1.0 - smoothstep(0.5, 1.0, gap + spray * 0.4 + (grain(at * 2.6) + grain(at * 6.1) * 0.8) * smoothstep(0.4, 0.6, gap))',
+});
+
+const craterMaterial = ({ contrast, albedo }, { buried, spread }, clock) => surfaceMaterial({
   uniforms: { time: clock },
   inputs: { spot: 'vec2', born: 'float', cooling: 'float', seed: 'float' },
   prepare: `
@@ -22,17 +29,17 @@ const craterMaterial = ({ water, contrast, albedo }, clock) => surfaceMaterial({
     float inside = smoothstep(0.02, 0.3, gap) * (1.0 - smoothstep(0.38, 0.48, gap));
     float outside = smoothstep(0.44, 0.52, gap) * (1.0 - smoothstep(0.55, 0.7, gap));
   `,
-  celsius: `${water.toFixed(1)} + ${contrast.toFixed(2)} * fine + ${rules.heat.toFixed(1)} * warmth`,
+  celsius: `${buried} + ${contrast.toFixed(2)} * fine + ${rules.heat.toFixed(1)} * warmth`,
   albedo: `${albedo.land.toFixed(3)} * (0.7 + 0.9 * rim - 0.4 * pit + fine * 0.12)`,
-  alpha: '1.0 - smoothstep(0.5, 1.0, gap + spray * 0.5)',
+  alpha: spread,
   slope: 'outward * (1.2 * inside - 0.7 * outside)',
 });
 
 const createLayer = (scene, material, segments) => {
   const patch = new PlaneGeometry(2, 2, segments, segments).rotateX(-Math.PI / 2);
   const { count } = patch.attributes.position;
-  const geometry = new BufferGeometry().setIndex(Array.from({ length: quality.craters }, (_, slot) => Array.from(patch.index.array, i => i + slot * count)).flat());
-  for (const [name, size] of Object.entries(layout)) geometry.setAttribute(name, new BufferAttribute(new Float32Array(quality.craters * count * size), size));
+  const geometry = new BufferGeometry().setIndex(Array.from({ length: rules.count }, (_, slot) => Array.from(patch.index.array, i => i + slot * count)).flat());
+  for (const [name, size] of Object.entries(layout)) geometry.setAttribute(name, new BufferAttribute(new Float32Array(rules.count * count * size), size));
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.renderOrder = groundOrder.crater;
@@ -41,7 +48,7 @@ const createLayer = (scene, material, segments) => {
 
   return (at, radius, { born, cooling, seed }) => {
     const start = next * count;
-    next = (next + 1) % quality.craters;
+    next = (next + 1) % rules.count;
     for (let i = 0; i < count; i++) {
       const [u, , v] = patch.attributes.position.array.subarray(i * 3);
       const [x, z] = [at.x + u * radius, at.z + v * radius];
@@ -56,7 +63,7 @@ const createLayer = (scene, material, segments) => {
 };
 
 export const createCraters = (scene, climate, clock) => {
-  const material = craterMaterial(climate, clock);
+  const material = craterMaterial(climate, (quality.detail ? crumbledEdge : plainEdge)(climate), clock);
   const [light, heavy] = [1, 4].map(segments => createLayer(scene, material, segments));
 
   return {

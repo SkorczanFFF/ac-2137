@@ -37,3 +37,5 @@ export const panicRadius = 70;
 export const fright = { reach: 35, chance: 0.3, time: [1, 3], run: 22, spread: 10 };
 
 export const corpseCooling = 90;
+
+export const mostRagdolls = 24;

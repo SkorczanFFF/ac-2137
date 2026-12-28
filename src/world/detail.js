@@ -1,0 +1,101 @@
+import { groundOf, grounds } from '../config/ground.js';
+import { soilTexture } from './soil.js';
+
+const helpers = `
+  const mat2 aside = mat2(0.8, 0.6, -0.6, 0.8);
+
+  vec4 grit(sampler2D soil, vec2 p) { return (texture2D(soil, p) - 0.502) * 6.375; }
+  vec4 wave(sampler2D soil, vec2 p) { return (texture2D(soil, p, 1.5) - 0.502) * 6.375; }
+
+  vec4 stone(vec2 p, float cell, float share, vec2 lean, float pixel) {
+    vec2 spot = floor(p / cell);
+    float luck = hash(spot + 3.7);
+    if (luck > share) return vec4(0.0);
+    float radius = cell * mix(0.07, 0.17, hash(spot + 9.1));
+    vec2 from = p - (spot + 0.5 + 0.5 * (vec2(hash(spot + 1.3), hash(spot + 5.9)) - 0.5)) * cell;
+    from.x *= mix(0.75, 1.2, hash(spot + 2.2));
+    from += 0.3 * radius * vec2(sin(from.y / radius * 2.6 + luck * 40.0), cos(from.x / radius * 2.3 + luck * 70.0));
+    float seen = 1.0 - smoothstep(0.4, 1.0, pixel / radius);
+    float body = seen * (1.0 - smoothstep(0.75, 1.0, length(from) / radius));
+    float shade = seen * (1.0 - smoothstep(0.6, 1.2, length(from + lean * radius * 0.7) / radius)) * (1.0 - body);
+    return vec4(from / radius * body, body, shade);
+  }
+`;
+
+const decimal = value => value.toFixed(3);
+
+export const shallows = 4;
+
+const leanOf = ({ from: [x, y, z] }) => `vec2(${decimal(x / y)}, ${decimal(z / y)})`;
+
+export const landDetail = (climate, sea) => {
+  const { ground, contrast, albedo, light, water } = climate;
+  const kind = groundOf(climate);
+  const { tile, bumps, swells, patches, warmth, stones, plants } = grounds[kind];
+  return {
+    helpers,
+    uniforms: { soil: { value: soilTexture(kind) } },
+    prepare: `
+      float pixel = length(fwidth(at)) * 0.7;
+      vec2 turned = aside * at;
+      vec4 close = grit(soil, at / ${decimal(tile)});
+      vec4 middle = grit(soil, turned / ${decimal(tile * 4.7)});
+      vec4 broad = grit(soil, turned.yx / ${decimal(tile * 26)});
+      float bare = smoothstep(-1.0, 1.0, broad.a + grit(soil, at.yx / ${decimal(tile * 10.3)}).a * 0.7 + middle.a * 0.25 + close.a * 0.2) - 0.5;
+      float rocky = ${decimal(stones)} * smoothstep(0.2, 1.4, middle.a + broad.r * 0.5);
+      vec4 pebble = stone(at, 1.1, rocky, ${leanOf(light)}, pixel);
+      vec4 boulder = stone(turned, 3.7, rocky * 0.5, aside * ${leanOf(light)}, pixel);
+      vec4 plant = stone(turned.yx + close.gb * 0.08, 2.3, ${decimal(plants)} * smoothstep(0.1, -0.35, bare), (aside * ${leanOf(light)}).yx, pixel);
+      float body = max(pebble.z, boulder.z);
+      float shade = max(max(pebble.w, boulder.w), plant.w * 0.7);
+      float wet = ${sea ? 'smoothstep(1.5, 0.3, cameraPosition.y - (vViewPosition * mat3(viewMatrix)).y + middle.a * 0.3 + close.r * 0.15)' : '0.0'};
+    `,
+    celsius: `mix(${decimal(ground)}, ${decimal((ground + water) / 2)}, wet) + ${decimal(contrast * warmth)} * (broad.r + bare * 2.4 + middle.r * 0.35 + close.r * 0.4 + (body + plant.z) * 2.5 - shade * 0.5)`,
+    albedo: `${decimal(albedo.land)} * (1.0 + bare * ${decimal(patches)} + broad.r * 0.05 + middle.r * 0.03 + close.r * 0.04 + body * 0.25 - plant.z * 0.22) * (1.0 - 0.55 * shade) * (1.0 - 0.5 * wet)`,
+    slope: `close.gb * ${decimal(bumps)} + middle.gb * aside * ${decimal(swells)} + pebble.xy + boulder.xy * aside`,
+  };
+};
+
+export const roadDetail = (climate, width, edge) => {
+  const { road, contrast, albedo } = climate;
+  const paved = width > 14;
+  return {
+    helpers,
+    uniforms: { soil: { value: soilTexture(groundOf(climate)) }, edge: { value: edge } },
+    inputs: { side: 'float', along: 'float' },
+    prepare: `
+      vec4 close = grit(soil, at / 9.0);
+      vec4 middle = grit(soil, at.yx / 37.0);
+      vec4 worn = grit(soil, vec2(side / 14.0, along / 110.0));
+      float lane = abs(side + worn.a * 0.12 + middle.a * 0.1);
+      float rut = ${paved ? '0.0' : 'smoothstep(0.65, 0.15, abs(lane - 1.35) + close.r * 0.07) * (0.8 + 0.2 * worn.r)'};
+      float crown = ${paved ? '0.0' : 'smoothstep(0.9, 0.2, lane) * smoothstep(-0.6, 0.8, middle.a + close.a * 0.5)'};
+      vec2 slab = abs(fract(vec2(side, along) / 5.0) - 0.5) * 5.0;
+      float joint = ${paved ? 'smoothstep(0.12, 0.02, 2.5 - max(slab.x, slab.y)) * (1.0 - smoothstep(0.1, 0.25, fwidth(along) + fwidth(side)))' : '0.0'};
+    `,
+    celsius: `${decimal(road)} + ${decimal(contrast)} * (close.r * 0.4 + worn.r * 0.4 + 1.6 * rut - 1.2 * crown - joint)`,
+    albedo: `${decimal(albedo.road)} * (1.0 + close.r * 0.06 + worn.r * 0.05 + middle.r * 0.04 - 0.28 * rut - 0.15 * crown - 0.3 * joint)`,
+    slope: `close.gb * ${paved ? 0.03 : 0.12}`,
+    alpha: 'smoothstep(edge, edge - 0.9, abs(side) + 0.7 + middle.a * 0.18 + close.r * 0.12 + close.a * 0.1)',
+  };
+};
+
+export const seaDetail = ({ water, contrast, albedo, light }, sea, clock, depths, scale) => ({
+  helpers,
+  uniforms: { time: clock, soil: { value: soilTexture('soil') }, depths: { value: depths } },
+  prepare: `
+    float depth = ${decimal(shallows)} - ${decimal(shallows * 2)} * texture2D(depths, at * ${scale.toFixed(8)} + 0.5).r;
+    vec4 swell = wave(soil, at / 41.0 + time * vec2(0.012, 0.02));
+    vec4 chop = wave(soil, aside * at / 13.0 + time * vec2(-0.05, 0.035));
+    vec4 calm = grit(soil, aside * at.yx / 170.0 + time * 0.002);
+    vec2 waves = swell.gb * 0.08 + chop.gb * aside * 0.1;
+    float reach = depth / ${decimal(sea.depth)} - 0.16 - 0.09 * grit(soil, at / 53.0).a - 0.05 * chop.a;
+    vec3 look = normalize(vViewPosition * mat3(viewMatrix));
+    vec3 gleam = normalize(look + normalize(vec3(${light.from.map(decimal)})));
+    float glint = pow(max(dot(normalize(vec3(-waves.x, 1.0, -waves.y)), gleam), 0.0), 700.0);
+  `,
+  celsius: `${decimal(water)} + ${decimal(contrast)} * (calm.a * 0.4 + swell.a * 0.1 + chop.r * 0.12)`,
+  albedo: `${decimal(albedo.water)} * max(1.0 + calm.a * 0.2 + 5.0 * dot(waves, look.xz), 0.4) + 0.25 * glint * smoothstep(-1.0, 2.0, calm.a + swell.a * 0.5)`,
+  slope: 'waves',
+  alpha: 'smoothstep(-0.05, 0.05, reach)',
+});

@@ -1,14 +1,16 @@
-import { AdditiveBlending, BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
+import { BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { heavyBlast } from '../config/destruction.js';
 import { lights, plume } from '../config/scene.js';
 import { quality } from '../core/profile.js';
+import { glowing } from '../render/blending.js';
 import { showInstances } from '../render/visibility.js';
 import { heightAt, normalAt } from '../world/terrain.js';
+import { createBlaze } from './blaze.js';
 
 const up = new Vector3(0, 1, 0);
 const holder = new Object3D();
 const color = new Color();
-const glow = options => new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, ...options });
+const glow = options => new MeshBasicMaterial({ ...glowing, ...options });
 
 const softMaterial = () => {
   const material = glow();
@@ -80,17 +82,35 @@ const shockGeometry = () => {
 
 export const createEffects = scene => {
   const puffs = createPool(scene, new IcosahedronGeometry(1, 1), glow(), quality.puffs);
-  const smoke = createPool(scene, new PlaneGeometry(2, 2), softMaterial(), quality.puffs);
-  const shocks = createPool(scene, shockGeometry(), glow({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 12);
-  const random = () => Math.random() - 0.5;
-
-  return {
+  const beacons = {
     flash(at, height, size, life) {
       puffs.add({ position: new Vector3(at.x, at.y + height, at.z), from: size, to: size, heat: 1, light: lights.flash, life });
     },
     strobe(at, height, size) {
       puffs.add({ position: new Vector3(at.x, at.y + height, at.z), from: size, to: size, heat: 0.45, light: lights.strobe, life: 0.28 });
     },
+  };
+  if (quality.detail) {
+    const blaze = createBlaze(scene);
+    return {
+      ...blaze,
+      ...beacons,
+      update(dt) {
+        puffs.update(dt);
+        blaze.update(dt);
+      },
+      draw() {
+        puffs.draw();
+        blaze.draw();
+      },
+    };
+  }
+  const smoke = createPool(scene, new PlaneGeometry(2, 2), softMaterial(), quality.puffs);
+  const shocks = createPool(scene, shockGeometry(), glow({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 12);
+  const random = () => Math.random() - 0.5;
+
+  return {
+    ...beacons,
     explode(at, radius) {
       const position = at.clone().setY(at.y + radius * 0.1);
       puffs.add({ position, from: radius * 0.3, to: radius * 0.75, heat: 1.4, light: lights.flash, life: 0.16 + radius * 0.012 });

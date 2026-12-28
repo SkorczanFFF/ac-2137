@@ -27,7 +27,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const roster = createRoster(mission, route, roads, obstacles);
   const objective = roster.escort ?? { center: grounded(...mission.objective) };
   const isDue = createTriggers(objective);
-  const field = { units: [], obstacles, cover, physics, effects, climate: map.climate, route, roads, objective, isDue };
+  const field = { units: [], obstacles, cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, objective, isDue };
 
   const detonate = (at, charge) => {
     craters.dig(at, charge.blast);

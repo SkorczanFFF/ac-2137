@@ -185,9 +185,9 @@
     "realistic": "Realistyczny",
     "realisticAbout": "Celownik mocniej buja, wiatr znosi pociski, a amunicja może się skończyć.",
     "low": "Niska",
-    "lowAbout": "Mniej drzew, dla telefonów i słabszych komputerów.",
+    "lowAbout": "Dla telefonów i słabszych komputerów.",
     "high": "Wysoka",
-    "highAbout": "Gęsty las i ostrzejszy obraz.",
+    "highAbout": "Ostrzejszy obraz, cienie w nocy, bogatsze wybuchy.",
     "later": "Tryb i jakość zmienią się przy następnym uruchomieniu misji."
   },
   "mission": {
