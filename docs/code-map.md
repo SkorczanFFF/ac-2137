@@ -134,7 +134,7 @@ A squad thinks every fraction of a second and gives an order, and each soldier c
 | `escort` | marches in formation split into point, middle and rear; after contact takes cover and bounds by teams |
 | `guard` | holds a place, and with `sector` and `inner` defends a direction and falls back to a second line |
 | `ambush` | lies hidden by the road and opens fire together |
-| `advance` | approaches in a wedge or along the road, then assaults |
+| `advance` | walks around its place until its trigger, then approaches in a wedge or along the road, then assaults |
 | `assault` | bounds under covering fire and moves around the flank |
 | `withdraw` | retreats by teams after heavy losses, sometimes regroups and returns |
 | `scattered` | a broken squad runs away |

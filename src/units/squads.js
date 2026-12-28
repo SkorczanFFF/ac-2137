@@ -176,6 +176,18 @@ const holdPosts = (squad, field) => {
   squad.placed = true;
 };
 
+const loiter = (squad, { obstacles }) => {
+  for (const member of able(squad)) {
+    if (member.task === 'aid') continue;
+    if (member.task === 'guard' && (Math.random() > tactics.guardShift || flatDistance(member.position, member.goal) > 2)) continue;
+    member.task = 'guard';
+    member.cover = null;
+    member.watch = Math.random() * Math.PI * 2;
+    const next = openSpot(squad.home, squad.radius, obstacles);
+    if (!isBlocked(member.position, next, obstacles)) member.goal.copy(next);
+  }
+};
+
 const isOverrun = (squad, foes) => {
   const alive = squad.members.filter(member => member.alive).length;
   return alive <= squad.strength * tactics.holdLosses || foes.filter(foe => !foe.vehicle && gapTo(squad, foe.position) < tactics.overrun).length > alive;
@@ -231,19 +243,7 @@ const orders = {
     helpWounded(squad, field, foes[0]?.position, dt);
     if (squad.inner && foes.length && isOverrun(squad, foes)) pullBack(squad, field, foes[0].position);
     if (squad.contact) return;
-    if (squad.sector) {
-      holdPosts(squad, field);
-      return;
-    }
-    for (const member of able(squad)) {
-      if (member.task === 'aid') continue;
-      if (member.task === 'guard' && (Math.random() > tactics.guardShift || flatDistance(member.position, member.goal) > 2)) continue;
-      member.task = 'guard';
-      member.cover = null;
-      member.watch = Math.random() * Math.PI * 2;
-      const next = openSpot(squad.home, squad.radius, field.obstacles);
-      if (!isBlocked(member.position, next, field.obstacles)) member.goal.copy(next);
-    }
+    (squad.sector ? holdPosts : loiter)(squad, field);
   },
 
   ambush(squad, field) {
@@ -263,7 +263,11 @@ const orders = {
   },
 
   advance(squad, field) {
-    if (squad.refuge?.troops || !squad.awake && !isSprung(squad, field)) return;
+    if (squad.refuge?.troops) return;
+    if (!squad.awake && !isSprung(squad, field)) {
+      if (!squad.refuge) loiter(squad, field);
+      return;
+    }
     squad.awake = true;
     if (squad.refuge) {
       stepOut(squad, field);
