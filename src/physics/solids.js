@@ -11,9 +11,9 @@ const stands = ({ solid, radius, alive = true }) => solid && radius > 0 && alive
 export const createSolids = (RAPIER, world, library, group) => {
   const colliders = new Map();
 
-  const shapeOf = ({ model, radius, scale, box }) => {
+  const shapeOf = ({ model, radius, scale, box, heap }) => {
     const half = box.max.y * scale / 2;
-    if (trees.models.includes(model)) return { shape: RAPIER.ColliderDesc.cylinder(half, radius), lift: half };
+    if (heap || trees.models.includes(model)) return { shape: RAPIER.ColliderDesc.cylinder(half, radius), lift: half };
     return { shape: RAPIER.ColliderDesc.convexHull(pointsOf(library[model].far, scale)), lift: 0 };
   };
 

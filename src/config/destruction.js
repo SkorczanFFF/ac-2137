@@ -20,24 +20,24 @@ export const buildings = {
   tent: { health: 30, walls: 0.4, shelter: true },
   station: { health: 160, walls: 0.4, charge: { blast: 18, push: 10, damage: 300 } },
   ...Object.fromEntries(['car', 'hatchback', 'jeep', 'taxi', 'tractor', 'garbageTruck'].map(model => [model, { health: 60, walls: 0.7, low: true }])),
-  flats: { health: 700, walls: 0.7, shelter: true },
-  tower: { health: 1100, walls: 0.7, shelter: true },
-  tenement: { health: 420, walls: 0.7, shelter: true },
-  townhouse: { health: 480, walls: 0.7, shelter: true },
+  flats: { health: 440, frame: 'panel', walls: 0.7, shelter: true },
+  tower: { health: 440, frame: 'core', reserve: 1.6, walls: 0.7, shelter: true },
+  tenement: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
+  townhouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
   villa: { health: 340, walls: 0.6, shelter: true },
-  shop: { health: 520, walls: 0.7, shelter: true },
-  hospital: { health: 1400, walls: 0.7, shelter: true },
-  cathedral: { health: 900, walls: 0.6 },
-  highrise: { health: 3000, walls: 0.5 },
-  roundTower: { health: 1600, walls: 0.8 },
+  shop: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
+  hospital: { health: 440, frame: 'panel', walls: 0.7, shelter: true },
+  cathedral: { health: 330, frame: 'brick', walls: 0.6 },
+  highrise: { health: 520, frame: 'core', walls: 0.5 },
+  roundTower: { health: 330, frame: 'brick', walls: 0.8 },
   gate: { health: 500, walls: 0.4, deck: true, cover: 1 },
-  gateTower: { health: 700, walls: 0.7 },
-  theatre: { health: 1500, walls: 0.7, shelter: true },
-  church: { health: 1200, walls: 0.4 },
+  gateTower: { health: 330, frame: 'brick', walls: 0.7 },
+  theatre: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
+  church: { health: 330, frame: 'brick', walls: 0.4 },
   monument: { health: 200, walls: 0.8, low: true },
-  rowhouse: { health: 500, walls: 0.7, shelter: true },
-  gablehouse: { health: 500, walls: 0.7, shelter: true },
-  cornerhouse: { health: 500, walls: 0.7, shelter: true },
+  rowhouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
+  gablehouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
+  cornerhouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
   helicopter: { health: 90, walls: 1, low: true },
   tram: { health: 160, walls: 0.7 },
   lamp: { health: 20, walls: 1, low: true },
@@ -47,7 +47,54 @@ export const buildings = {
   brazier: { health: 20, walls: 1, low: true },
 };
 
-export const rubble = { thickness: [0.3, 0.7], smallest: 1.5, share: 12, stubs: 6, bricks: 10, cover: 0.6, fall: 1.6, lean: 0.22, albedo: 0.4, warmth: [0, 9], glow: 45, cooling: 14, fire: 50, smoke: 0.16 };
+export const blasts = {
+  speed: 5, reach: 1.5, lift: 0.6, stray: 0.25, luck: [0.6, 1.3], weight: 90, smoke: 250, body: 110, still: 0.7,
+  fragments: { count: 0.5, most: 70, load: [5, 300], size: [0.2, 0.55], gravity: 9.8, drag: 0.35, bounce: 0.4, grip: 0.6, bounces: 2, life: [1.5, 4], trails: 0.12, puff: { every: 0.12, size: [0.5, 1.8], life: 1.6 } },
+};
+
+export const materials = {
+  brick: { density: 1700, friction: 0.7, bounce: 0.05, albedo: 0.38, thickness: 0.5, standing: 0.3, pieces: { lump: 5, slab: 2, beam: 1 }, roof: 'wood' },
+  concrete: { density: 2300, friction: 0.7, bounce: 0.02, albedo: 0.42, thickness: 0.4, standing: 0.25, pieces: { slab: 5, lump: 1 } },
+  stone: { density: 2400, friction: 0.7, bounce: 0.05, albedo: 0.36, thickness: 0.7, standing: 0.3, pieces: { lump: 5, slab: 1 }, roof: 'wood' },
+  steel: { density: 250, friction: 0.35, bounce: 0.25, albedo: 0.5, thickness: 0.3, standing: 0.35, pieces: { sheet: 4, beam: 1 }, lid: true },
+  wood: { density: 500, friction: 0.5, bounce: 0.15, albedo: 0.32, thickness: 0.15, standing: 0.15, pieces: { board: 3, beam: 1 } },
+  cloth: { density: 40, friction: 0.6, bounce: 0, albedo: 0.45, thickness: 0.2, standing: 0, pieces: { sheet: 3, beam: 1 } },
+};
+
+export const rubble = {
+  smallest: 1.5, largest: 6, share: 12, thin: 1.5, around: 1.6, fewest: 5, bent: 0.12, broken: [0.55, 1], thicker: [0.7, 1.3], standing: [0.8, 3.4], askew: 0.3, reach: 2, crumb: [1.8, 1.5],
+  pieces: {
+    slab: { form: 'block', size: [1, 1, 1], bends: true },
+    sheet: { form: 'sheet', size: [1, 1, 1], bends: true },
+    lump: { form: 'lump', size: [0.8, 0.7, 2] },
+    board: { form: 'block', size: [1.3, 0.25, 1] },
+    beam: { form: 'block', size: [1.6, 0.16, 1.3] },
+  },
+  air: 12, tumble: 1.5, slender: 2.4, topple: { gravity: 14, kick: 0.25, spread: 0.2 },
+  cover: 0.6, burst: 0.07, fall: 1.6, lean: 0.22, albedo: 0.4, warmth: [0, 9], glow: 45, cooling: 14, fire: 50, smoke: 0.16,
+};
+
+export const frames = {
+  brick: { reserve: 1.9, rest: 0, core: 3 },
+  panel: { reserve: 2.1, rest: 0.35, core: 3, posts: true },
+  core: { reserve: 1.9, rest: 0.35, core: 7, posts: true, shaft: true },
+};
+
+export const loads = { taper: 0.4, edge: 0.5, open: 0.6, near: 2, fire: { weakens: 0.12, time: 90 } };
+
+export const falls = {
+  high: 25, piece: 16, warning: [6, 10], cracks: [0.35, 0.9], lean: 0.07, settling: 0.6, gravity: 9.8, haste: 1.6, lag: 0.16, bends: [0.3, 1], slips: 0.8, slides: 4, furthest: 1.9,
+  lying: 4.5, flattens: 0.35, breaks: 0.35, stride: 5, sweep: 0.1, push: 8, spray: 4, margin: 2, wind: { blast: 12, push: 8 }, dust: 0.7, lingers: 3,
+  heap: { spacing: 8, radius: 5 }, veil: { size: 0.7, lasts: 15 },
+};
+
+export const rooms = {
+  width: 6.5, storey: 3, solid: 0.25, luck: [0.85, 1.15], armor: 15, roof: 3.5, reach: 0.1, panes: 0.45, torn: 0.7, fires: 4, dust: 3, fallen: 0.5, heap: 0.15, parts: 5,
+  scorch: 0.1, soot: [[0, 1, 0, 0.55], [1, 0, 0, 0.3], [-1, 0, 0, 0.3], [0, 0, 1, 0.3], [0, 0, -1, 0.3], [0, -1, 0, 0.15]],
+  marks: { size: 0.11, glow: 60, albedo: 0.04 },
+  scars: { from: 1, to: 3, health: 0.4, soot: 0.3 },
+  inside: { wall: 0.25, slab: 0.35, post: 0.4, shaft: 2, warmth: 8, glow: 40, albedo: 0.26, floor: 1.2, shade: 0.45, sag: 0.35 },
+};
 
 export const heavyBlast = 5;
 

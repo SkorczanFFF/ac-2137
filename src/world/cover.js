@@ -17,7 +17,7 @@ const standBehind = ({ x, z, radius, low }, dx, dz, position) => {
 
 export const createCover = covers => {
   const grid = groupBy(covers, ({ x, z }) => cellKey(cellOf(x), cellOf(z)));
-  const widest = covers.reduce((most, { radius, cover = 1 }) => Math.max(most, radius * Math.max(cover, 1)), 0);
+  let widest = covers.reduce((most, { radius, cover = 1 }) => Math.max(most, radius * Math.max(cover, 1)), 0);
 
   const nearby = function* ({ x, z }, reach = widest) {
     for (let column = cellOf(x - reach); column <= cellOf(x + reach); column++) {
@@ -37,6 +37,11 @@ export const createCover = covers => {
 
   return {
     nearby,
+    add(cover) {
+      const key = cellKey(cellOf(cover.x), cellOf(cover.z));
+      grid.set(key, [...grid.get(key) ?? [], cover]);
+      widest = Math.max(widest, cover.radius);
+    },
     find(seeker, threat, around) {
       let best = null;
       let lowest = Infinity;

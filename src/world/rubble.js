@@ -1,108 +1,152 @@
-import { BoxGeometry, Color, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
-import { buildings, rubble as rules } from '../config/destruction.js';
+import { BoxGeometry, Color, CylinderGeometry, IcosahedronGeometry, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { shove, speedAt } from '../combat/blast.js';
+import { blasts, buildings, materials, rubble as rules } from '../config/destruction.js';
 import { quality } from '../core/profile.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
 import { isVisible, showInstances } from '../render/visibility.js';
-import { grounded } from './terrain.js';
+import { breakModel, materialOf } from './debris.js';
+import { grounded, heightAt } from './terrain.js';
 
 const up = new Vector3(0, 1, 0);
+const one = new Vector3(1, 1, 1);
 const local = new Vector3();
 const away = new Vector3();
 const tilt = new Quaternion();
 const matrix = new Matrix4();
 const color = new Color();
 const jitter = amount => (Math.random() - 0.5) * amount;
-const part = share => share * (0.45 + Math.random() * 0.5);
-const thickness = () => MathUtils.lerp(...rules.thickness, Math.random());
+const between = ([low, high]) => MathUtils.lerp(low, high, Math.random());
+const part = share => share * between(rules.broken);
 
-const wallPanels = (size, height, piece) => [[size.x, size.z, 0], [size.z, size.x, 1]].flatMap(([length, depth, turned]) => {
-  const columns = Math.max(1, Math.round(length / piece));
-  const rows = Math.max(1, Math.round(height / piece));
-  return Array.from({ length: columns * rows * 2 }, (_, i) => {
-    const along = ((i % columns) + 0.5) / columns * length - length / 2;
-    const row = Math.floor(i / columns) % rows;
-    const across = (i < columns * rows ? 1 : -1) * depth * 0.48;
-    const extent = [part(length / columns), part(height / rows), thickness()];
-    return {
-      at: turned ? [across, (row + 0.5) / rows * height, along] : [along, (row + 0.5) / rows * height, across],
-      extent: turned ? extent.toReversed() : extent,
-    };
-  });
-});
+const bend = (geometry, depth, profile) => {
+  const { position } = geometry.attributes;
+  for (let i = 0; i < position.count; i++) position.setZ(i, position.getZ(i) * depth + profile(position.getX(i)));
+  return geometry;
+};
+const arc = parts => bend(new BoxGeometry(1, 1, 1, parts), 0.3, x => 0.35 - 2.8 * x * x);
+const lid = bend(new CylinderGeometry(0.06, 0.5, 1, 10).rotateX(Math.PI / 2), 0.5, x => Math.abs(x) - 0.25);
 
-const roofSlabs = (size, height, piece) => {
-  const columns = Math.max(1, Math.round(size.x / piece));
-  const rows = Math.max(1, Math.round(size.z / piece));
-  return Array.from({ length: columns * rows }, (_, i) => ({
-    at: [((i % columns) + 0.5) / columns * size.x - size.x / 2, height + 0.6, (Math.floor(i / columns) + 0.5) / rows * size.z - size.z / 2],
-    extent: [part(size.x / columns), thickness(), part(size.z / rows)],
-  }));
+const forms = {
+  block: { drawn: new BoxGeometry() },
+  sheet: { drawn: bend(new BoxGeometry(1, 1, 1, 4), 0.3, x => Math.round(x * 4) % 2 ? 0.35 : -0.35) },
+  curve: { drawn: arc(4), solid: arc(2), hollow: true },
+  lid: { drawn: lid, solid: lid, hollow: true },
+  lump: { drawn: new IcosahedronGeometry(0.55, 0), isBall: true },
 };
 
-const stubs = size => Array.from({ length: rules.stubs }, (_, i) => {
-  const [length, depth] = i % 2 ? [size.z, size.x] : [size.x, size.z];
-  const width = length * (0.12 + Math.random() * 0.25);
-  const height = Math.min(0.6 + Math.random() * 1.8, size.y);
-  const along = jitter(length - width);
-  const across = (i % 4 < 2 ? 1 : -1) * depth * 0.48;
-  return i % 2 ? { at: [across, height / 2, along], extent: [0.4, height, width] } : { at: [along, height / 2, across], extent: [width, height, 0.4] };
-});
+const pick = shares => {
+  let left = Math.random() * Object.values(shares).reduce((sum, share) => sum + share, 0);
+  return Object.keys(shares).find(name => (left -= shares[name]) < 0);
+};
 
-const bricks = size => Array.from({ length: rules.bricks }, () => ({
-  at: [jitter(size.x), 0.2, jitter(size.z)],
-  extent: [part(Math.min(2.4, size.x)), part(Math.min(1.4, size.y)), part(Math.min(1.8, size.z))],
-  lean: 3,
-}));
+const shapeOf = ({ kind, size: [width, height, bulge], material }) => {
+  const { pieces, thickness } = materials[material];
+  if (kind === 'lid') return { form: 'lid', extent: [width, height, bulge] };
+  if (kind === 'bar') return { form: 'block', extent: [part(width), height, bulge] };
+  const { form, bends, size: [across, along, thick] } = rules.pieces[kind === 'lump' ? 'lump' : pick(pieces)];
+  const isCurved = bends && bulge > thickness / 2;
+  const [long, wide] = [width * across, height * along].map(length => part(Math.min(length, rules.largest)));
+  return { form: isCurved ? 'curve' : form, extent: [long, wide, isCurved ? Math.max(bulge / 0.7, thickness) : thickness * thick * between(rules.thicker)] };
+};
 
 export const createRubble = (scene, physics, { ground, contrast }) => {
   const chunks = [];
-  const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), sensorMaterial(), quality.chunks);
-  mesh.setColorAt(0, color);
-  mesh.frustumCulled = false;
-  scene.add(mesh);
+  const plans = new Map();
+  const meshes = Object.fromEntries(Object.entries(forms).map(([form, { drawn }]) => {
+    const mesh = new InstancedMesh(drawn, sensorMaterial({ flatShading: true }), quality.chunks);
+    mesh.setColorAt(0, color);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return [form, mesh];
+  }));
 
-  const place = ({ x, z, turn }, { at, extent, lean = 0 }) => {
-    const quaternion = new Quaternion().setFromAxisAngle(up, turn);
-    const chunk = {
-      position: local.set(...at).applyQuaternion(quaternion).add(grounded(x, z)).clone(),
-      quaternion: quaternion.multiply(tilt.setFromAxisAngle(away.randomDirection(), lean * Math.random())),
-      size: new Vector3(...extent),
-      celsius: ground + contrast * MathUtils.lerp(...rules.warmth, Math.random()),
-      glow: rules.glow * Math.random() ** 3,
-      age: 0,
-    };
-    if (chunks.length === quality.chunks) chunks.shift();
+  const piecesOf = ({ model, box }) => {
+    if (!plans.has(model)) plans.set(model, breakModel(model, box, quality.chunks / rules.share));
+    return plans.get(model);
+  };
+
+  const add = (material, { form, extent }, position, quaternion) => {
+    const { density, thickness } = materials[material];
+    const size = new Vector3(...extent);
+    const least = Math.min(...extent);
+    position.y = Math.max(position.y, heightAt(position.x, position.z) + least / 2);
+    if (chunks.length === quality.chunks) physics.forget(chunks.shift());
+    const chunk = { material, form, position, quaternion, size, load: density * (forms[form].hollow ? thickness : least), celsius: ground + contrast * between(rules.warmth), glow: rules.glow * Math.random() ** 3, age: 0 };
     chunks.push(chunk);
     return chunk;
   };
 
+  const release = (chunk, velocity, apart) => {
+    const { density, friction, bounce } = materials[chunk.material];
+    const { solid, isBall } = forms[chunk.form];
+    return physics.launch(chunk, { velocity, apart, density, friction, bounce, isBall, points: solid?.attributes.position });
+  };
+
+  const drop = (chunk, velocity, apart) => {
+    if (release(chunk, velocity, apart)) return;
+    const { position, quaternion, size } = chunk;
+    quaternion.setFromAxisAngle(up, Math.random() * 6).multiply(tilt.setFromAxisAngle(local.set(1, 0, 0), -Math.PI / 2));
+    position.y = heightAt(position.x, position.z) + size.z / 2;
+  };
+
+  const loosen = (at, charge) => {
+    const reached = chunks.flatMap(chunk => {
+      const gap = chunk.position.distanceTo(at);
+      return !physics.moves(chunk) && speedAt(gap, charge, chunk.load) > blasts.still ? [{ chunk, gap }] : [];
+    });
+    for (const { chunk } of reached.sort((a, b) => a.gap - b.gap)) if (!release(chunk, away.setScalar(0))) return;
+  };
+
   return {
-    collapse(building, origin, push) {
-      const size = building.box.getSize(new Vector3());
-      const height = size.y * buildings[building.model].walls;
-      const surface = 2 * (size.x + size.z) * height + size.x * size.z;
-      const piece = Math.max(rules.smallest, Math.sqrt(surface / (quality.chunks / rules.share)));
-      for (const still of [...stubs(size), ...bricks(size)]) place(building, still);
-      for (const loose of [...wallPanels(size, height, piece), ...roofSlabs(size, height, piece)]) {
-        const chunk = place(building, { ...loose, lean: 0.3 });
-        away.subVectors(chunk.position, origin);
-        const force = push * (0.2 + Math.random() * 0.8) / (1 + away.length() / 5);
-        away.normalize().multiplyScalar(force).add(local.set(jitter(3), Math.random() * force * 0.6, jitter(3)));
-        physics.launch(chunk, chunk.size, away);
+    prepare: piecesOf,
+    collapse(building, origin, push, floor = 0, { pose, squash = buildings[building.model].walls, swing, apart } = {}) {
+      const { x, z, turn, box } = building;
+      const charge = { push, blast: push * rules.reach };
+      const upright = new Matrix4().compose(grounded(x, z), tilt.setFromAxisAngle(up, turn), one);
+      const put = (piece, shape, from, at) => add(piece.material, shape, at.applyMatrix4(from), new Quaternion().setFromRotationMatrix(from).multiply(piece.turn));
+      for (const piece of piecesOf(building)) {
+        if (piece.at.y < floor) continue;
+        const shape = shapeOf(piece);
+        const at = piece.at.clone();
+        if (!floor && piece.isLow && Math.random() < materials[piece.material].standing) {
+          shape.extent[1] = Math.min(between(rules.standing), piece.tall);
+          put(piece, shape, upright, at.add(local.set(0, (shape.extent[1] - piece.size[1]) / 2, 0).applyQuaternion(piece.turn)));
+          continue;
+        }
+        const chunk = put(piece, shape, pose ?? upright, at.setY(floor + (at.y - floor) * squash));
+        chunk.quaternion.multiply(tilt.setFromAxisAngle(away.randomDirection(), rules.askew * Math.random()));
+        shove(origin, chunk.position, charge, chunk.load, away);
+        if (swing) swing(chunk.position, local);
+        else local.set(0, -2 * piece.at.y * (1 - squash) / rules.fall, 0);
+        drop(chunk, away.add(local), apart);
       }
+    },
+    spill({ x, z, turn, model }, { min, max }, origin, push, times = 1) {
+      const material = materialOf(model);
+      const charge = { push, blast: push * rules.reach };
+      const yaw = tilt.setFromAxisAngle(up, turn).clone();
+      for (let i = 0; i < quality.spill * times; i++) {
+        const at = new Vector3(...[min.x, min.y, min.z].map((from, axis) => MathUtils.lerp(from, max.getComponent(axis), Math.random()))).applyQuaternion(yaw).add(grounded(x, z));
+        const chunk = add(material, shapeOf({ kind: 'plate', size: [...rules.crumb, 0], material }), at, new Quaternion().random());
+        drop(chunk, shove(origin, at, charge, chunk.load, away).add(local.set(jitter(3), 0, jitter(3))));
+      }
+    },
+    blast(at, charge) {
+      loosen(at, charge);
+      physics.blast(at, charge);
     },
     update(dt) {
       for (const chunk of chunks) chunk.age += dt;
     },
     draw() {
-      let count = 0;
-      for (const { position, quaternion, size, celsius, glow, age } of chunks) {
-        if (!isVisible(position, 6)) continue;
-        mesh.setMatrixAt(count, matrix.compose(position, quaternion, size));
-        mesh.setColorAt(count, signal(heat(celsius + glow * Math.exp(-age / rules.cooling)), rules.albedo, color));
-        count += 1;
+      const counts = Object.fromEntries(Object.keys(forms).map(form => [form, 0]));
+      for (const { form, material, position, quaternion, size, celsius, glow, age } of chunks) {
+        if (!isVisible(position, 8)) continue;
+        meshes[form].setMatrixAt(counts[form], matrix.compose(position, quaternion, size));
+        meshes[form].setColorAt(counts[form], signal(heat(celsius + glow * Math.exp(-age / rules.cooling)), materials[material].albedo, color));
+        counts[form] += 1;
       }
-      showInstances(mesh, count);
+      for (const [form, mesh] of Object.entries(meshes)) showInstances(mesh, counts[form]);
     },
   };
 };

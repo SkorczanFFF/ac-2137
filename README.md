@@ -33,7 +33,7 @@ The game runs at http://localhost:5173 and the map and mission editor at http://
 | `npm run check` | checks maps, missions, texts and models |
 | `npm run build` | builds the production version into `dist` |
 | `npm run preview` | serves the built version from `dist` |
-| `npm run assets` | builds `public/models.glb` from `src/config/assets.js` and the packs in `assets-src` |
+| `npm run assets` | builds `public/models.glb` from `src/models/models.json` and the packs in `assets-src` |
 
 Useful addresses:
 
@@ -114,4 +114,4 @@ The editor works on Vercel too, but it cannot save to the project. You can still
 
 ## Assets
 
-The cars come from the [Kenney](https://kenney.nl) Car Kit under the CC0 licence. Everything else is our own: buildings, trees, rocks, boats and industry, drawn from the shapes listed in `src/config/assets.js`. The source pack is not in the repository. To change the cars, unpack it into `assets-src` as the paths in `src/config/assets.js` show.
+The cars come from the [Kenney](https://kenney.nl) Car Kit under the CC0 licence. Everything else is our own: buildings, trees, rocks, boats and industry, drawn from the shapes listed in `src/models/models.json`. The source pack is not in the repository. To change the cars, unpack it into `assets-src` as the paths in `src/models/models.json` show.

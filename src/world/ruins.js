@@ -1,0 +1,388 @@
+import { Box3, BoxGeometry, BufferGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshDepthMaterial, Quaternion, Vector3 } from 'three';
+import { models } from '../config/assets.js';
+import { falls, frames, heavyBlast, loads, rooms as rules, rubble as debris } from '../config/destruction.js';
+import { emit } from '../core/events.js';
+import { groupBy } from '../core/group.js';
+import { quality } from '../core/profile.js';
+import { createHoles, pierce } from '../render/holes.js';
+import { heat, sensorMaterial, signal } from '../render/thermal.js';
+import { addLod, isVisible, moveInstance, showInstances } from '../render/visibility.js';
+import { createFall, isLeaning, moveFall, samplePoints } from './falls.js';
+import { assess, measureStrengths } from './loads.js';
+import { bare, cap, lay, pile } from './masonry.js';
+import { createPlan } from './plans.js';
+import { chooseScars } from './scars.js';
+import { footing, heightAt } from './terrain.js';
+
+const between = ([low, high]) => MathUtils.lerp(low, high, Math.random());
+
+const hidden = new Matrix4().makeScale(0, 0, 0);
+const up = new Vector3(0, 1, 0);
+const one = new Vector3(1, 1, 1);
+const stride = 0.25;
+const nowhere = -10000;
+const facings = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].map(facing => new Vector3(...facing));
+const spot = new Vector3();
+const matrix = new Matrix4();
+const carrier = new Matrix4();
+const color = new Color();
+const tilt = new Quaternion();
+
+const createShell = (scene, { near, far, detail, material }, plan, holes, most) => {
+  const [parts, spans] = [4, 2].map(size => new InstancedBufferAttribute(new Float32Array(most * size), size).setUsage(DynamicDrawUsage));
+  const [close, distant] = [near, far].map(({ index, attributes, boundingSphere }) => {
+    const geometry = Object.assign(new BufferGeometry().setIndex(index), { boundingSphere });
+    for (const [name, values] of Object.entries({ ...attributes, part: parts, span: spans })) geometry.setAttribute(name, values);
+    return geometry;
+  });
+  const mesh = new InstancedMesh(distant, pierce(material, holes, plan), most);
+  if (quality.shadows) mesh.customDepthMaterial = pierce(new MeshDepthMaterial(), holes, plan);
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  scene.add(mesh);
+  addLod(mesh, close, distant, detail);
+  let count = 0;
+  return {
+    clear() { count = 0; },
+    add(placement, start, floor, { first, last }, from, to) {
+      if (count === most) return;
+      mesh.setMatrixAt(count, placement);
+      parts.setXYZW(count, start, floor, from, to);
+      spans.setXY(count, first, last);
+      count += 1;
+    },
+    show() {
+      showInstances(mesh, count);
+      parts.needsUpdate = spans.needsUpdate = true;
+    },
+  };
+};
+
+export const createRuins = (scene, library, list, { rubble, effects, climate: { ground, contrast }, events }) => {
+  const kinds = groupBy(list.filter(({ frame }) => frame), ({ model }) => model);
+  const plans = new Map([...kinds].map(([model, [{ frame }]]) => {
+    const plan = createPlan(library[model].near, models[model]);
+    return [model, { ...plan, strengths: measureStrengths(plan, frame) }];
+  }));
+  const holes = createHoles([...kinds].reduce((sum, [model, group]) => sum + group.length * plans.get(model).rooms.length, 0));
+  const shells = new Map([...kinds].map(([model, group]) => [model, createShell(scene, library[model], plans.get(model), holes, group.length * plans.get(model).parts.length * rules.parts)]));
+  const blocks = new InstancedMesh(new BoxGeometry(1, 1, 1), sensorMaterial(), quality.blocks);
+  blocks.setColorAt(0, color);
+  blocks.frustumCulled = false;
+  scene.add(blocks);
+  const ruins = [];
+  let used = 0;
+  let time = 0;
+
+  const enter = building => {
+    if (building.ruin) return building.ruin;
+    const { x, z, turn, model, health, frame } = building;
+    const plan = plans.get(model);
+    const { length } = plan.rooms;
+    building.ruin = {
+      building, plan, strengths: plan.strengths, first: used, base: new Matrix4().compose(spot.set(x, footing(x, z), z), tilt.setFromAxisAngle(up, turn), one),
+      health: Float32Array.from(plan.rooms, ({ isCore }) => health * between(rules.luck) * (isCore ? frames[frame].core : 1)), gone: new Uint8Array(length), crushed: new Uint8Array(length), dark: new Uint8Array(length), soot: new Float32Array(length), born: new Float32Array(length).fill(-Infinity),
+      bodies: plan.parts.map(part => ({ part, storeys: part.storeys, fall: null, heap: [] })), marks: [], slabs: [], burning: [], lying: [], blocks: null, told: 1, tired: 0, look: 0, guilty: false,
+    };
+    used += length;
+    ruins.push(building.ruin);
+    moveInstance(building, hidden);
+    return building.ruin;
+  };
+
+  const paint = ({ plan, bodies, gone, dark, soot, first }) => {
+    plan.rooms.forEach(({ storey, part }, i) => {
+      if (storey < bodies[part].storeys) holes.image.data.set([gone[i] ? 255 : dark[i] * 128, Math.min(soot[i], 1) * 255], (first + i) * 2);
+    });
+    holes.needsUpdate = true;
+  };
+
+  const toWorld = ({ base }, point) => point.applyMatrix4(base);
+
+  const lose = ({ building, plan, gone }, i) => {
+    gone[i] = 1;
+    building.left = plan.rooms.reduce((sum, { weight }, j) => sum + (gone[j] ? 0 : weight), 0) / plan.weight;
+  };
+
+  const tell = ruin => {
+    const share = ruin.told && 1 - ruin.building.left / ruin.told;
+    ruin.told = ruin.building.left;
+    return share;
+  };
+
+  const mark = (ruin, at, damage) => {
+    const { plan, gone, marks } = ruin;
+    const own = plan.roomAt(at);
+    if (own < 0 || gone[own]) return;
+    const facing = facings.find(direction => {
+      const room = plan.roomAt(spot.copy(at).addScaledVector(direction, stride * 2));
+      return room < 0 || gone[room];
+    });
+    if (!facing) return;
+    const size = Math.sqrt(damage) * rules.marks.size * (0.7 + Math.random() * 0.6);
+    const turn = tilt.setFromUnitVectors(up, facing).multiply(new Quaternion().setFromAxisAngle(up, Math.random() * 3));
+    const extent = new Vector3(size, 0.1 + stride * 2, size * (0.6 + Math.random() * 0.4));
+    const { storey, part } = plan.rooms[own];
+    marks.push({ room: own, storey, part, matrix: new Matrix4().compose(at, turn, extent), born: time, warmth: 0, glow: rules.marks.glow, albedo: rules.marks.albedo });
+    if (marks.length > quality.marks) marks.shift();
+  };
+
+  const crumble = (ruin, box, origin = toWorld(ruin, box.getCenter(new Vector3())), push = 1) => {
+    rubble.spill(ruin.building, box, origin, push);
+    effects.dust(toWorld(ruin, box.getCenter(new Vector3())), rules.dust);
+  };
+
+  const open = (ruin, i) => {
+    const { plan, soot } = ruin;
+    const room = plan.rooms[i];
+    lose(ruin, i);
+    ruin.marks = ruin.marks.filter(({ room: own }) => own !== i);
+    for (const [x, y, z, share] of rules.soot) {
+      const j = plan.beside(room, x, y, z);
+      if (j >= 0) soot[j] += share;
+    }
+    const above = plan.beside(room, 0, 1, 0);
+    if (above >= 0 && !ruin.gone[above] && !plan.rooms[above].weight) open(ruin, above);
+  };
+
+  const burst = (ruin, i, origin, push) => {
+    const { box, weight } = ruin.plan.rooms[i];
+    open(ruin, i);
+    if (!weight) return;
+    ruin.born[i] = time;
+    ruin.burning.push(i);
+    if (ruin.burning.length > rules.fires) ruin.burning.shift();
+    crumble(ruin, box, origin, push);
+  };
+
+  const crush = (ruin, i) => {
+    ruin.crushed[i] = 1;
+    if (ruin.gone[i]) return;
+    open(ruin, i);
+    crumble(ruin, ruin.plan.rooms[i].box);
+  };
+
+  const settle = (ruin, body) => {
+    let verdict = assess(ruin, body);
+    while (verdict && !verdict.falls) {
+      for (const i of verdict.crushed) crush(ruin, i);
+      verdict = assess(ruin, body);
+    }
+    if (!verdict) return;
+    const { rise } = ruin.plan;
+    const { part, storeys } = body;
+    const upright = { ...part, rise, storeys, top: storeys < part.storeys ? storeys * rise : part.top };
+    body.fall = { ...createFall(upright, verdict), failing: verdict.storey, weak: verdict.crushed.toSorted(() => Math.random() - 0.5), crack: 0, sweep: 0 };
+    if (!body.fall.warning) release(ruin, body);
+  };
+
+  const settleAll = ruin => ruin.bodies.forEach(body => { if (!body.fall) settle(ruin, body); });
+
+  const release = (ruin, body) => {
+    const { plan, building } = ruin;
+    const { fall, part } = body;
+    const isAbove = room => room.part === part.index && room.storey >= fall.from;
+    for (const i of fall.weak) crush(ruin, i);
+    paint(ruin);
+    fall.blocks = [...lay(ruin).filter(isAbove), ...fall.pieces.flatMap(({ from }) => cap(plan, part, from, { ...bare, born: time }))];
+    plan.rooms.forEach((room, i) => { if (isAbove(room)) lose(ruin, i); });
+    fall.isFree = true;
+    body.storeys = fall.from;
+    body.heap = [];
+    ruin.marks = ruin.marks.filter(({ room }) => !isAbove(plan.rooms[room]));
+    const hearths = plan.rooms.flatMap((room, i) => isAbove(room) && room.storey === fall.from && room.weight ? [i] : []);
+    ruin.burning = [...ruin.burning.filter(i => !isAbove(plan.rooms[i])), ...hearths].slice(-rules.fires);
+    ruin.blocks = null;
+    if (fall.isHigh) emit('collapsed', { at: toWorld(ruin, part.middle.clone()) });
+  };
+
+  const lookOfHeap = () => ({ born: time, warmth: rules.inside.warmth * Math.random(), glow: rules.inside.glow * Math.random() ** 2, albedo: debris.albedo });
+
+  const land = (ruin, { part, fall, heap }, piece) => {
+    const { building, plan, first, slabs, bodies } = ruin;
+    const { floor, height, isHigh, toward } = fall;
+    if (toward) {
+      plan.rooms.forEach((room, i) => { if (room.part === part.index && room.storey >= piece.from && room.storey < piece.to && Math.random() < falls.breaks) holes.image.data[(first + i) * 2] = 255; });
+      holes.needsUpdate = true;
+      slabs.push(...pile(piece.landed.box, quality.heap * 2, 1.6, lookOfHeap));
+      rubble.spill(building, piece.landed.box, toWorld(ruin, piece.landed.box.getCenter(new Vector3())), falls.push, falls.spray);
+    } else {
+      const { min, max, middle } = part;
+      const box = piece.landed.box = new Box3(min.clone().setY(floor), max.clone().setY(floor + height * rules.heap)).expandByVector(new Vector3(min.x - max.x, 0, min.z - max.z).multiplyScalar(0.1));
+      const center = toWorld(ruin, spot.copy(middle).setY(floor)).clone();
+      heap.push(...pile(box, quality.heap, 1, lookOfHeap));
+      rubble.collapse(building, center, falls.push, floor);
+    }
+    ruin.blocks = null;
+    const standing = Math.max(...bodies.map(({ storeys }) => storeys)) / plan.storeys;
+    events.land({ building, box: piece.landed.box, share: tell(ruin), isHigh, isLong: Boolean(toward), standing, guilty: ruin.guilty });
+  };
+
+  const warn = (ruin, { fall, part }, dt) => {
+    fall.crack -= dt;
+    if (fall.crack > 0) return;
+    fall.crack = between(falls.cracks);
+    const next = fall.weak.shift();
+    if (next !== undefined) {
+      crush(ruin, next);
+      paint(ruin);
+      ruin.blocks = null;
+    }
+    const rooms = ruin.plan.rooms.filter(room => room.part === part.index && room.weight && room.storey >= fall.failing && room.storey <= fall.failing + 1);
+    crumble(ruin, rooms[Math.floor(Math.random() * rooms.length)].box);
+    emit('cracked', { at: toWorld(ruin, part.middle.clone().setY(fall.floor)) });
+  };
+
+  const drop = (ruin, body, dt) => {
+    const { base, guilty, building } = ruin;
+    const { fall, part } = body;
+    const height = base.elements[13];
+    const landed = moveFall(fall, dt, point => {
+      const { x, z } = toWorld(ruin, spot.copy(point));
+      return heightAt(x, z) - height;
+    });
+    if (isLeaning(fall)) {
+      warn(ruin, body, dt);
+      return;
+    }
+    if (!fall.isFree) release(ruin, body);
+    fall.sweep -= dt;
+    if (fall.toward && fall.sweep < 0) {
+      fall.sweep = falls.sweep;
+      events.sweep({ building, part, points: samplePoints(fall).map(point => toWorld(ruin, point)), reach: fall.height * 1.5, guilty });
+    }
+    landed.forEach(piece => land(ruin, body, piece));
+    if (fall.pieces.some(({ landed: rest }) => !rest || rest.age < 1)) return;
+    if (fall.toward) ruin.lying.push(...fall.pieces.map(piece => ({ ...piece, part })));
+    body.fall = null;
+  };
+
+  const tire = (ruin, dt) => {
+    ruin.look -= dt;
+    if (ruin.look > 0) return;
+    ruin.look = 1;
+    if (!(ruin.building.fire > 0) || ruin.tired >= 1) return;
+    ruin.tired = Math.min(ruin.tired + 1 / loads.fire.time, 1);
+    settleAll(ruin);
+    paint(ruin);
+  };
+
+  const scar = building => {
+    const ruin = enter(building);
+    const { broken, worn } = chooseScars(ruin, building);
+    for (const i of broken) open(ruin, i);
+    for (const i of worn) {
+      ruin.health[i] *= rules.scars.health;
+      ruin.soot[i] += rules.scars.soot;
+    }
+    ruin.told = building.left;
+    paint(ruin);
+  };
+
+  const smash = (ruin, i) => {
+    crush(ruin, i);
+    settleAll(ruin);
+    paint(ruin);
+    ruin.blocks = null;
+    return tell(ruin);
+  };
+
+  const placeIn = ({ base }, fall, { storey }) => carrier.multiplyMatrices(base, fall.pieces.find(({ from, to }) => storey >= from && storey < to).matrix);
+
+  list.filter(({ frame, scars }) => frame && scars).forEach(scar);
+
+  return {
+    meet({ model, box, ruin }, { origin, direction }, entry) {
+      const plan = plans.get(model);
+      const start = entry.distanceTo(origin) + 0.01;
+      for (let distance = start; ; distance += stride) {
+        spot.copy(origin).addScaledVector(direction, distance);
+        if (!box.containsPoint(spot)) return Infinity;
+        const room = plan.roomAt(spot);
+        if (room >= 0 && !ruin?.gone[room]) return distance;
+      }
+    },
+    strike(building, at, origin, { blast, damage, push }, guilty) {
+      const plan = plans.get(building.model);
+      const roof = plan.underRoof(at);
+      const near = plan.rooms.flatMap(({ box }, i) => {
+        const gap = i === roof ? 0 : box.distanceToPoint(at);
+        return gap < blast * rules.panes && !building.ruin?.gone[i] ? [{ i, gap }] : [];
+      });
+      if (!near.length) return 0;
+      const ruin = enter(building);
+      const { dark, soot, health } = ruin;
+      ruin.guilty ||= guilty;
+      near.sort((a, b) => a.gap - b.gap);
+      const [{ i: closest, gap: miss }] = near;
+      if (miss && blast > heavyBlast) effects.dust(toWorld(ruin, plan.rooms[closest].box.clampPoint(at, new Vector3())), rules.dust);
+      for (const { i, gap } of near) {
+        dark[i] = 1;
+        const force = Math.max(damage * (1 - gap / (blast * rules.reach)) - rules.armor, 0) * (i === roof ? rules.roof * (plan.rooms[i].isCore ? frames[building.frame].core : 1) : 1);
+        health[i] -= force;
+        soot[i] += (force * 0.4 + damage * (1 - gap / (blast * rules.panes)) * rules.scorch) / building.health;
+        if (health[i] <= 0) burst(ruin, i, origin, push);
+      }
+      mark(ruin, at, damage);
+      const opened = tell(ruin);
+      if (opened) settleAll(ruin);
+      paint(ruin);
+      ruin.blocks = null;
+      return ruin.bodies.some(({ fall }) => fall?.isFree) ? opened : 1 - (1 - opened) * (1 - tell(ruin));
+    },
+    smash(building, points, guilty, falling) {
+      const plan = plans.get(building.model);
+      return points.reduce((share, point) => {
+        const i = plan.roomAt(point);
+        if (i < 0 || building.ruin?.gone[i] || plan.rooms[i].part === falling?.index) return share;
+        const ruin = enter(building);
+        ruin.guilty ||= guilty;
+        return 1 - (1 - share) * (1 - smash(ruin, i));
+      }, 0);
+    },
+    hearth: ({ ruin }, target) => {
+      const { box } = ruin.plan.rooms[ruin.burning[Math.floor(Math.random() * ruin.burning.length)]];
+      return toWorld(ruin, box.getCenter(target).setY(box.min.y));
+    },
+    update(dt) {
+      time += dt;
+      for (const ruin of ruins) {
+        const { bodies, building } = ruin;
+        bodies.forEach(body => { if (body.fall) drop(ruin, body, dt); });
+        building.leaning = bodies.some(({ fall }) => fall && isLeaning(fall));
+        tire(ruin, dt);
+      }
+    },
+    draw() {
+      shells.forEach(shell => shell.clear());
+      let count = 0;
+      const put = (base, { matrix: own, born, warmth, glow, albedo }) => {
+        if (count === quality.blocks) return;
+        blocks.setMatrixAt(count, matrix.multiplyMatrices(base, own));
+        blocks.setColorAt(count, signal(heat(ground + contrast * warmth + glow * Math.exp((born - time) / debris.cooling)), albedo, color));
+        count += 1;
+      };
+      for (const ruin of ruins.toReversed()) {
+        const { building, plan, base, first, bodies, lying } = ruin;
+        const isWide = lying.length || bodies.some(({ fall }) => fall);
+        if (!isVisible(spot.set(building.x, base.elements[13] + plan.top / 2, building.z), plan.reach * (isWide ? 2.5 : 1))) continue;
+        const shell = shells.get(building.model);
+        for (const { part, storeys, fall } of bodies) {
+          const upright = fall?.from ?? storeys;
+          if (upright) shell.add(base, first, nowhere, part, 0, upright);
+          const floor = fall && !fall.toward ? base.elements[13] + fall.floor : nowhere;
+          for (const { from, to, matrix: own } of fall?.pieces ?? []) shell.add(matrix.multiplyMatrices(base, own), first, floor, part, from, to);
+          if (fall?.isFree) for (const block of fall.blocks) put(placeIn(ruin, fall, block), block);
+        }
+        for (const { from, to, part, matrix: own } of lying) shell.add(matrix.multiplyMatrices(base, own), first, nowhere, part, from, to);
+        ruin.blocks ??= [...lay(ruin), ...ruin.marks, ...ruin.slabs, ...bodies.flatMap(({ heap }) => heap)];
+        for (const block of ruin.blocks) {
+          const fall = bodies[block.part]?.fall;
+          put(fall && !fall.isFree && block.storey >= fall.from ? placeIn(ruin, fall, block) : base, block);
+        }
+      }
+      shells.forEach(shell => shell.show());
+      showInstances(blocks, count);
+    },
+  };
+};

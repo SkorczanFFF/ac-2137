@@ -6,6 +6,7 @@ import { state } from '../core/state.js';
 import { signal } from '../render/thermal.js';
 import { onWater } from '../world/terrain.js';
 import { createBillows } from './billows.js';
+import { throwFragments } from './fragments.js';
 import { between, churn, outward, throwWater } from './splash.js';
 
 const upward = (least = 0) => new Vector3().randomDirection().setY(between(least, 1)).normalize();
@@ -32,7 +33,7 @@ const createLamps = scene => {
 };
 
 export const createBlaze = scene => {
-  const { moon, fire, smoke, update, draw } = createBillows(scene, quality.puffs);
+  const { moon, fire, smoke, push, update, draw } = createBillows(scene, quality.puffs);
   const lamps = createLamps(scene);
   const wind = (share, rise) => new Vector3(state.wind.x * share, rise, state.wind.z * share);
   const somewhere = () => new Vector3().randomDirection().multiplyScalar(200);
@@ -45,22 +46,22 @@ export const createBlaze = scene => {
   };
 
   return {
-    explode(at, radius) {
+    explode(at, charge) {
+      const { blast: radius } = charge;
       const position = at.clone().setY(at.y + radius * 0.12);
       const scale = 0.8 + radius * 1.5;
       const linger = radius > fuelFire.radius ? fuelFire.linger : 1;
       lamps.shine(position.clone().setY(at.y + radius * 0.5), glare.blast * radius ** 2.5, (0.04 + radius * 0.004) * linger);
       fire({ position, offset: somewhere(), from: radius * 0.4, to: radius * 0.65, heat: 4, glow: lights.flash, scale, life: 0.06 + radius * 0.002 });
       if (onWater(at)) return splash(at, radius);
+      push(at, charge);
       for (let i = 0; i < 3 + radius * 0.4; i++) {
         fire({ position, velocity: upward().multiplyScalar(radius * between(5, 11)), drag: 9, blur: 0.08, offset: somewhere(), from: radius * 0.08, to: radius * 0.02, heat: 3, glow: lights.flash, scale, life: between(0.06, 0.15) });
       }
       for (let i = 0; i < 3 + radius * 0.75; i++) {
         fire({ position, velocity: upward().multiplyScalar(radius * between(0.6, 3)), drag: 6 / Math.sqrt(linger), drift: wind(0.3, 1 + radius * 0.12 * linger), offset: somewhere(), from: radius * 0.1, to: radius * between(0.2, 0.34) * (linger > 1 ? 1.4 : 1), heat: between(0.8, 3), cooling: (0.05 + radius * 0.005) * linger, glow: lights.flash, scale: scale * 0.35, life: (0.2 + radius * 0.045) * Math.sqrt(linger) * between(0.75, 1.25) });
       }
-      for (let i = 0; i < 3 + radius * 1.5; i++) {
-        fire({ position, velocity: upward(0.1).multiplyScalar(between(0.3, 1) * (10 + radius * 3)), fall: 12, drag: 0.5, blur: 0.025, from: 0.1 + radius * 0.012, to: 0.05, heat: 1.6, cooling: 0.7, glow: lights.spark, scale: 50, life: 0.6 + Math.random() * (0.6 + radius * 0.08) });
-      }
+      throwFragments(at, charge, spark => fire({ ...spark, blur: 0.025, heat: 1.6, cooling: 1, glow: lights.spark, scale: 50 }), puff => smoke({ ...puff, offset: somewhere(), drift: wind(0.5, 0.4), heat: 0.01, density: 0.6, albedo: 0.2, scale: 3 }));
       const heart = somewhere();
       if (radius > heavyBlast) {
         for (let i = 0; i < 4 + radius * 0.4; i++) {
@@ -74,13 +75,13 @@ export const createBlaze = scene => {
         smoke({ position, velocity: direction.clone().multiplyScalar(radius * between(0.2, 1.5)), drag: 1.8, drift, offset: heart, from: radius * 0.2, to: radius * between(0.35, 0.7), heat: 0.016, cooling: 1.4, glow: 8, fading: (0.04 + radius * 0.006) * linger, density: Math.min(0.4 + radius * 0.1, 1), albedo: 0.25 / linger * (1 + 0.7 * direction.dot(moon)), scale, life: (0.3 + radius * 0.47) * between(0.8, 1.2) });
       }
     },
-    dust(at, radius) {
+    dust(at, radius, linger = 1) {
       const heart = somewhere();
       const drift = wind(0.4, 0.8);
       for (let i = 0; i < 6 + radius; i++) {
         const out = outward();
         const spread = out.clone().multiplyScalar(radius * 0.3).setY(Math.random() * radius * 0.4);
-        smoke({ position: at.clone().add(spread), velocity: out.multiplyScalar(radius * between(0.3, 0.6)), drag: 0.9, drift, offset: heart.clone().add(spread), from: radius * 0.25, to: radius * between(0.5, 0.85), heat: 0.025, density: 0.8, albedo: 0.55, scale: 1 + radius * 0.7, life: between(2.5, 5.5) });
+        smoke({ position: at.clone().add(spread), velocity: out.multiplyScalar(radius * between(0.3, 0.6)), drag: 0.9, drift, offset: heart.clone().add(spread), from: radius * 0.25, to: radius * between(0.5, 0.85), heat: 0.025 / Math.sqrt(linger), density: 0.8, albedo: 0.55, scale: 1 + radius * 0.7, life: between(2.5, 5.5) * linger });
       }
     },
     burn(at, size = 1) {

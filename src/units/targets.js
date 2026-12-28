@@ -52,8 +52,8 @@ export const isBlocked = (from, to, obstacles) => {
   const dx = to.x - from.x;
   const dz = to.z - from.z;
   const length = dx * dx + dz * dz || 1;
-  return obstacles.some(({ x, z, radius, solid, low }) => {
-    if (!solid || low) return false;
+  return obstacles.some(({ x, z, radius, solid, low, veil }) => {
+    if (!veil && (!solid || low)) return false;
     const k = MathUtils.clamp(((x - from.x) * dx + (z - from.z) * dz) / length, 0, 1);
     return Math.hypot(from.x + dx * k - x, from.z + dz * k - z) < radius * 0.8;
   });

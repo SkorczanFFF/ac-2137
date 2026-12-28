@@ -1,4 +1,4 @@
-import { models } from '../config/assets.js';
+import { kinds, models } from '../config/assets.js';
 import { goalNumbers } from '../config/goals.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
@@ -25,6 +25,7 @@ const change = action => () => {
 const toolButton = (text, key, start) => button(text, start, { chosen: session.tool?.key === key });
 const palette = (group, tool, keys, start) => make('div', { className: 'palette' }, named(group, keys).map(([key, text]) => toolButton(text, `${tool}.${key}`, () => start(key))));
 const list = ids => ids.length ? make('ol', {}, ids.map(id => make('li', {}, button(nameOf(doc.data, id), () => select(id), { chosen: session.selected === id })))) : null;
+const modelsOf = kind => Object.keys(models).filter(key => models[key].kind === kind);
 const idsOf = (group, items) => items.map((_, i) => `${group}.${i}`);
 const fold = (name, ...items) => make('details', { open: unfolded.has(name), ontoggle: ({ target }) => unfolded[target.open ? 'add' : 'delete'](name) }, make('summary', { className: 'plate' }, t(name)), ...items);
 
@@ -72,14 +73,14 @@ const sections = {
   ],
 
   objects: ({ map }) => [
-    palette('model', 'object', Object.keys(models), placeObject),
+    ...kinds.map(kind => fold(`modelKind.${kind}`, palette('model', 'object', modelsOf(kind), placeObject))),
     note(t('objectCount', { count: map.objects.length, max: limits.objects[1] })),
   ],
 
   plants: ({ map }) => [
     list(idsOf('vegetation', map.vegetation)),
     title(t('addPlants')),
-    palette('model', 'plants', Object.keys(models).filter(key => models[key].warm === 'none'), addPlants),
+    palette('model', 'plants', modelsOf('nature'), addPlants),
   ],
 
   units: ({ mission: { groups, vehicles: cars } }) => [

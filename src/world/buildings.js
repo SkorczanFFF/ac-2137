@@ -1,7 +1,8 @@
-import { Matrix4, Quaternion, Ray, Vector3 } from 'three';
+import { Box3, MathUtils, Matrix4, Quaternion, Ray, Vector3 } from 'three';
 import { blastDamage } from '../combat/blast.js';
-import { armor, buildings as kinds, rubble as rules } from '../config/destruction.js';
+import { armor, buildings as kinds, falls, rooms, rubble as rules } from '../config/destruction.js';
 import { isVisible, moveInstance } from '../render/visibility.js';
+import { createRuins } from './ruins.js';
 import { footing, grounded, heightAt } from './terrain.js';
 
 const hidden = new Matrix4().makeScale(0, 0, 0);
@@ -14,6 +15,7 @@ const local = new Vector3();
 const tilt = new Quaternion();
 const yaw = new Quaternion();
 const matrix = new Matrix4();
+const chipped = new Vector3(3, 3, 3);
 
 const toLocal = ({ x, z, turn }, point, target) => {
   const dx = point.x - x;
@@ -21,16 +23,128 @@ const toLocal = ({ x, z, turn }, point, target) => {
   return target.set(dx * Math.cos(turn) - dz * Math.sin(turn), point.y - heightAt(x, z), dx * Math.sin(turn) + dz * Math.cos(turn));
 };
 
-export const createBuildings = (list, rubble, effects) => {
+const toWorld = ({ x, z, turn }, point) => point.applyAxisAngle(up, turn).add(grounded(x, z));
+
+const heapsIn = (building, { min, max }) => {
+  const box = new Box3(new Vector3(), new Vector3(0, falls.lying, 0));
+  const [columns, rows] = [max.x - min.x, max.z - min.z].map(length => Math.max(Math.round(length / falls.heap.spacing), 1));
+  return Array.from({ length: columns * rows }, (_, i) => {
+    const place = spot.set(MathUtils.lerp(min.x, max.x, ((i % columns) + 0.5) / columns), 0, MathUtils.lerp(min.z, max.z, (Math.floor(i / columns) + 0.5) / rows));
+    const { x, z } = toWorld(building, place);
+    return { x, z, turn: 0, scale: 1, box, radius: falls.heap.radius, heap: true, solid: true, alive: true, health: Infinity };
+  });
+};
+
+export const createBuildings = (scene, library, obstacles, { rubble, effects, climate, cover, crush }) => {
+  const list = [...obstacles];
   const falling = new Set();
+  const veils = [];
+  const ruins = createRuins(scene, library, list, { rubble, effects, climate, events: { sweep: event => sweep(event), land: event => land(event) } });
 
   const dust = ({ x, z, box }) => effects.dust(grounded(x, z), box.max.x + box.max.z);
 
+  const lose = building => {
+    Object.assign(building, { alive: false, fallen: true, left: 0, solid: Boolean(building.deck), radius: building.radius * (building.cover ?? rules.cover), fire: rules.fire });
+  };
+
   const collapse = (building, at, push) => {
-    const heading = Math.random() * Math.PI * 2;
-    Object.assign(building, { alive: false, solid: Boolean(building.deck), radius: building.radius * (building.cover ?? rules.cover), fire: rules.fire });
-    falling.add({ building, at: at.clone(), push, axis: new Vector3(Math.cos(heading), 0, Math.sin(heading)), age: 0 });
+    const { x, z, box, charge, deck } = building;
+    const isSlender = !deck && box.max.y > rules.slender * 2 * Math.max(box.max.x, box.max.z);
+    const away = new Vector3(x - at.x, 0, z - at.z);
+    if (away.length() < 1) away.setFromCylindricalCoords(1, Math.random() * Math.PI * 2, 0);
+    away.normalize();
+    lose(building);
     dust(building);
+    falling.add({ building, at: at.clone(), push, away, axis: new Vector3().crossVectors(up, away), age: 0, angle: 0, speed: rules.topple.kick, move: charge ? burst : isSlender ? topple : settle });
+    if (charge) return;
+    const struck = box.clampPoint(toLocal(building, at, local), spot);
+    rubble.spill(building, new Box3().setFromCenterAndSize(struck, chipped).intersect(box), at, push);
+  };
+
+  const flatten = (building, at) => {
+    collapse(building, at, falls.push);
+    return { house: building, share: 1 };
+  };
+
+  const sweep = ({ building: source, part, points, reach, guilty }) => {
+    const losses = list.flatMap(building => {
+      if (!building.alive || building.health === Infinity || Math.hypot(building.x - source.x, building.z - source.z) > reach + building.radius) return [];
+      const hits = points.map(point => toLocal(building, point, new Vector3())).filter(point => building.box.containsPoint(point));
+      if (!hits.length) return [];
+      return [building.frame ? { house: building, share: ruins.smash(building, hits, guilty, building === source ? part : null) } : flatten(building, grounded(building.x, building.z))];
+    });
+    if (losses.length) crush({ losses, guilty });
+  };
+
+  const veil = (at, radius) => {
+    const cloud = { x: at.x, z: at.z, radius, veil: true, alive: true, left: falls.veil.lasts };
+    veils.push(cloud);
+    obstacles.push(cloud);
+  };
+
+  const land = ({ building, box, share, isHigh, isLong, standing, guilty }) => {
+    const at = toWorld(building, box.getCenter(new Vector3()));
+    const breadth = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+    const isUnder = place => {
+      const { x, z } = toLocal(building, place, local);
+      return x > box.min.x - falls.margin && x < box.max.x + falls.margin && z > box.min.z - falls.margin && z < box.max.z + falls.margin;
+    };
+    const buried = list.filter(thing => thing !== building && thing.alive && !thing.frame && thing.health < Infinity && isUnder(thing)).map(thing => flatten(thing, at));
+    Object.assign(building, { fire: rules.fire, fallen: standing <= rooms.fallen });
+    if (!standing && building.alive) lose(building);
+    const heaps = isLong ? heapsIn(building, box) : [];
+    obstacles.push(...heaps);
+    heaps.forEach(cover.add);
+    effects.dust(at, isHigh ? breadth * falls.dust : building.radius * 1.5, isHigh ? falls.lingers : 1);
+    if (isHigh) veil(at, breadth * falls.veil.size);
+    crush({ losses: [{ house: building, share }, ...buried], isUnder, at, heaps, guilty });
+  };
+
+  const lift = dt => {
+    for (const cloud of [...veils]) {
+      cloud.left -= dt;
+      if (cloud.left > 0) continue;
+      veils.splice(veils.indexOf(cloud), 1);
+      obstacles.splice(obstacles.indexOf(cloud), 1);
+    }
+  };
+
+  const batter = (building, at, charge, guilty) => {
+    const share = ruins.strike(building, local, at, charge, guilty);
+    if (!share) return [];
+    building.fire = rules.fire;
+    return [{ house: building, share }];
+  };
+
+  const burst = (fall, dt) => {
+    const { building } = fall;
+    fall.age += dt;
+    if (fall.age < rules.burst) return;
+    falling.delete(fall);
+    moveInstance(building, hidden);
+    rubble.collapse(building, grounded(building.x, building.z), building.charge.push, 0, { squash: 1, apart: true });
+  };
+
+  const topple = (fall, dt) => {
+    const { building, at, push, away, axis } = fall;
+    const { x, z, turn, box } = building;
+    fall.speed += 1.5 * rules.topple.gravity / box.max.y * Math.sin(fall.angle) * dt;
+    fall.angle = Math.min(fall.angle + fall.speed * dt, Math.PI / 2);
+    const edge = new Vector3(x, footing(x, z), z).addScaledVector(away, box.max.x);
+    const pose = new Matrix4().makeRotationAxis(axis, fall.angle).setPosition(edge).multiply(matrix.makeRotationY(turn).setPosition(away.x * -box.max.x, 0, away.z * -box.max.x));
+    if (fall.angle < Math.PI / 2) {
+      moveInstance(building, pose);
+      return;
+    }
+    falling.delete(fall);
+    moveInstance(building, hidden);
+    const spin = axis.clone().multiplyScalar(fall.speed);
+    rubble.collapse(building, at, push, 0, { squash: 1, pose, swing(position, target) {
+      target.crossVectors(spin, spot.subVectors(position, edge));
+      const spread = target.length() * rules.topple.spread;
+      target.addScaledVector(spot.randomDirection().setY(0), spread).addScaledVector(away, spread);
+    } });
+    effects.dust(edge.addScaledVector(away, box.max.y / 2), box.max.y * 0.35);
   };
 
   const settle = (fall, dt) => {
@@ -50,11 +164,14 @@ export const createBuildings = (list, rubble, effects) => {
   };
 
   const burn = building => {
-    const { x, z, box, alive, blaze = 1 } = building;
+    const { x, z, box, alive, ruin, blaze = 1 } = building;
     building.smoke = rules.smoke;
-    spot.set(x + (Math.random() - 0.5) * box.max.x, heightAt(x, z) + (alive ? box.max.y * 0.6 : 0), z + (Math.random() - 0.5) * box.max.z);
+    if (ruin?.burning.length && alive) ruins.hearth(building, spot);
+    else spot.set(x + (Math.random() - 0.5) * box.max.x, heightAt(x, z) + (alive ? box.max.y * 0.6 : 0), z + (Math.random() - 0.5) * box.max.z);
     if (isVisible(spot, 25 * blaze)) effects.burn(spot, blaze);
   };
+
+  list.filter(({ health }) => health < Infinity).forEach(rubble.prepare);
 
   return {
     intercept(from, to) {
@@ -64,25 +181,30 @@ export const createBuildings = (list, rubble, effects) => {
         if (!building.alive || Math.hypot(building.x - to.x, building.z - to.z) > building.radius + building.box.max.y * longestShadow) continue;
         toLocal(building, from, ray.origin);
         toLocal(building, to, ray.direction).sub(ray.origin).normalize();
-        if (ray.intersectBox(building.box, local)) nearest = Math.min(nearest, local.distanceTo(ray.origin));
+        if (ray.intersectBox(building.box, local)) nearest = Math.min(nearest, building.frame ? ruins.meet(building, ray, local) : local.distanceTo(ray.origin));
       }
       return from.clone().lerp(to, nearest / flight);
     },
-    blast(at, charge) {
-      return list.filter(building => {
-        if (!building.alive) return false;
+    blast(at, charge, guilty) {
+      const losses = list.flatMap(building => {
+        if (!building.alive) return [];
         const gap = building.box.distanceToPoint(toLocal(building, at, local));
-        if (gap >= charge.blast) return false;
+        if (gap >= charge.blast) return [];
+        if (building.frame) return batter(building, at, charge, guilty);
         building.health -= Math.max(blastDamage(gap, charge) - armor, 0);
         if (building.health < kinds[building.model]?.health / 2) building.fire = rules.fire;
-        if (building.health > 0) return false;
+        if (building.health > 0) return [];
         collapse(building, at, charge.push);
-        return true;
+        return [{ house: building, share: 1 }];
       });
+      rubble.blast(at, charge);
+      return losses;
     },
     update(dt) {
       rubble.update(dt);
-      falling.forEach(fall => settle(fall, dt));
+      ruins.update(dt);
+      falling.forEach(fall => fall.move(fall, dt));
+      lift(dt);
       for (const building of list) {
         if (!(building.fire > 0)) continue;
         building.fire -= dt;
@@ -90,6 +212,9 @@ export const createBuildings = (list, rubble, effects) => {
         if (!(building.smoke > 0)) burn(building);
       }
     },
-    draw: rubble.draw,
+    draw() {
+      ruins.draw();
+      rubble.draw();
+    },
   };
 };

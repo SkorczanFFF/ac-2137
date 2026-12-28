@@ -48,6 +48,8 @@ const record = (check, [min, max]) => (value, path) => {
   if (entries.length < min || entries.length > max) return problem('list', path, { min, max });
   return entries.flatMap(([key, item]) => [...id(key, `${path}.${key}`), ...check(item, `${path}.${key}`)]);
 };
+export const checks = { number, whole, oneOf, flag, tuple, list, shape };
+
 const celsius = number(limits.celsius);
 const [albedo, light, direction] = [limits.albedo, limits.light, limits.direction].map(number);
 const climate = shape({
@@ -67,12 +69,13 @@ const mapShape = shape({
   stamps: list(shape({ x: coordinate, z: coordinate, radius: number(limits.stampRadius), height: number(limits.stampHeight) }), limits.stamps),
   sea: nullable(shape({ depth: number(limits.seaDepth), shore: number(limits.shore), points: shoreline }, { ponds: list(shoreline, limits.ponds) })),
   vegetation: list(shape({ model, density: number(limits.density), clear: number(limits.clear) }, { near: number(limits.near), zone: tuple(coordinate, coordinate, number(limits.zoneRadius)) }), limits.layers),
-  objects: list(shape({ model, x: coordinate, z: coordinate, turn: number(limits.turn) }), limits.objects),
+  objects: list(shape({ model, x: coordinate, z: coordinate, turn: number(limits.turn) }, { scars: shape({ side: number(limits.turn), rooms: whole(limits.scars) }) }), limits.objects),
 }, {
   squares: list(shape({ x: coordinate, z: coordinate, radius: number(limits.squareRadius) }, { island: number(limits.island), lamps: flag }), limits.squares),
 });
 
-const namedConditions = ['stage', 'fallen', 'cleared'];
+const markConditions = ['fallen', 'leaning', 'blocked', 'cleared'];
+const namedConditions = ['stage', ...markConditions];
 const trigger = (value, path) => [
   ...shape({}, Object.fromEntries(Object.keys(conditions).map(name => [name, namedConditions.includes(name) ? id : number(limits.trigger)])))(value, path),
   ...isObject(value) && !Object.keys(value).length ? problem('emptyTrigger', path) : [],
@@ -190,6 +193,7 @@ const mapSense = map => [
   ...Object.entries(map.roads).flatMap(([name, { surface, tram, lamps }]) => !surface && (tram || lamps) ? problem('needAsphalt', `roads.${name}.points[0]`) : []),
   ...(map.squares ?? []).flatMap(({ x, z }, i) => placed(map, [x, z], `squares[${i}]`)),
   ...map.objects.flatMap((item, i) => placed(map, [item.x, item.z], `objects[${i}]`, models[item.model])),
+  ...map.objects.flatMap(({ model: kind, scars }, i) => scars && !buildings[kind]?.frame ? problem('noFrame', `objects[${i}].scars`) : []),
 ];
 
 const arrivalSense = ({ kind, order, road, arrival }, { objects }, path) => {
@@ -266,17 +270,19 @@ const triggerSense = (mission, map) => {
       ...escort && when.route > length ? problem('pastRoad', path, { max: Math.floor(length) }) : [],
       ...when.stage === undefined ? [] : oneOf(known)(when.stage, `${path}.stage`),
       ...when.after === undefined || when.stage || inStage ? [] : problem('afterWithoutStage', path),
-      ...['fallen', 'cleared'].filter(name => when[name] !== undefined).flatMap(name => oneOf(Object.keys(marks))(when[name], `${path}.${name}`)),
+      ...markConditions.filter(name => when[name] !== undefined).flatMap(name => oneOf(Object.keys(marks))(when[name], `${path}.${name}`)),
     ];
   });
 };
 
 const markSense = (mission, map) => Object.entries(mission.marks ?? {}).flatMap(([name, { at: [x, z], radius }]) => {
-  const isShot = triggersOf(mission).some(({ when }) => when.fallen === name);
-  const isTarget = item => buildings[item.model]?.health < Infinity && Math.hypot(item.x - x, item.z - z) < radius;
+  const isNamed = condition => triggersOf(mission).some(({ when }) => when[condition] === name);
+  const isNear = item => Math.hypot(item.x - x, item.z - z) < radius;
+  const isTarget = item => buildings[item.model]?.health < Infinity && isNear(item);
   return [
     ...placed({ ...map, sea: null }, [x, z], `marks.${name}.at`),
-    ...isShot && !map.objects.some(isTarget) ? problem('emptyMark', `marks.${name}`) : [],
+    ...isNamed('fallen') && !map.objects.some(isTarget) ? problem('emptyMark', `marks.${name}`) : [],
+    ...isNamed('leaning') && !map.objects.some(item => buildings[item.model]?.frame && isNear(item)) ? problem('emptyLeaning', `marks.${name}`) : [],
   ];
 });
 

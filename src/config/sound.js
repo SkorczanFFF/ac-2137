@@ -35,6 +35,16 @@ export const sounds = {
     { wave: 'triangle', from: 260, to: 110, gain: 0.12, attack: 0.004, decay: 0.7, delay: 0.16 },
     { wave: 'noise', filter: 'bandpass', from: 1900, to: 1500, q: 6, gain: 0.3, attack: 0.003, decay: 0.3, delay: 0.55 },
   ] },
+  crack: { limit: 4, cutoff: 1800, layers: [
+    { wave: 'noise', filter: 'bandpass', from: 1400, to: 500, q: 2, gain: 0.8, attack: 0.002, decay: 0.12 },
+    { wave: 'noise', filter: 'bandpass', from: 900, to: 300, q: 3, gain: 0.6, attack: 0.002, decay: 0.2, delay: 0.17 },
+    { wave: 'triangle', from: 92, to: 58, gain: 0.35, attack: 0.05, decay: 1.1, delay: 0.1 },
+  ] },
+  collapse: { limit: 2, cutoff: 900, layers: [
+    { wave: 'sine', from: 46, to: 24, gain: 0.9, attack: 0.4, decay: 5 },
+    { wave: 'noise', filter: 'lowpass', from: 420, to: 70, gain: 1.2, attack: 1.2, decay: 6 },
+    { wave: 'noise', filter: 'bandpass', from: 900, to: 260, q: 0.8, gain: 0.35, attack: 2, decay: 4 },
+  ] },
   shot: { limit: 4, cutoff: 2400, layers: [
     { wave: 'noise', filter: 'bandpass', from: 1900, to: 900, q: 0.9, gain: 0.32, attack: 0.002, decay: 0.09 },
   ] },

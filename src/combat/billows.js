@@ -1,10 +1,13 @@
 import { AddEquation, CustomBlending, DataTexture, DynamicDrawUsage, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, MathUtils, MaxEquation, Mesh, OneFactor, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
+import { blasts } from '../config/destruction.js';
 import { createRandom } from '../core/random.js';
 import { layered, tiling } from '../render/noise.js';
+import { shove } from './blast.js';
 
 const side = 128;
 const stride = 16;
 const still = new Vector3();
+const gust = new Vector3();
 const slots = ['place', 'trail', 'tone', 'flow'];
 
 const bumps = (cells, random) => {
@@ -137,6 +140,9 @@ const createLayer = (scene, surface, blendEquation, uniforms, size) => {
       if (items.size === size) items.delete(items.values().next().value);
       items.add({ heat: 0, glow: 0, density: 0, albedo: 0, drag: 0, fall: 0, blur: 0, scale: 1, age: 0, cooling, fading, ...rest, position: position.clone(), velocity: velocity.clone(), drift: drift.clone(), offset: offset.clone() });
     },
+    push(at, charge) {
+      for (const { position, velocity } of items) velocity.add(shove(at, position, charge, blasts.smoke, gust));
+    },
     update(dt) {
       for (const item of items) {
         item.age += dt;
@@ -145,6 +151,7 @@ const createLayer = (scene, surface, blendEquation, uniforms, size) => {
         item.velocity.y -= item.fall * dt;
         item.offset.addScaledVector(item.velocity, dt);
         item.position.addScaledVector(item.velocity, dt).addScaledVector(item.drift, dt);
+        item.fly?.(item, dt);
       }
     },
     draw() {
@@ -179,6 +186,7 @@ export const createBillows = (scene, size) => {
     moon: common.moon.value,
     fire: fire.add,
     smoke: smoke.add,
+    push: smoke.push,
     update(dt) {
       clock.value += dt;
       fire.update(dt);

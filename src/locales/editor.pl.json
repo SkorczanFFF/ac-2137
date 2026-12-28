@@ -169,6 +169,15 @@
     "newRoad": "Wskaż początek drogi, a potem kolejne punkty.",
     "objective": "Wskaż punkt celu."
   },
+  "modelKind": {
+    "house": "Domy",
+    "landmark": "Gmachy i zabytki",
+    "industry": "Przemysł",
+    "vehicle": "Pojazdy",
+    "boat": "Łodzie i statki",
+    "nature": "Rośliny i skały",
+    "other": "Mosty, przeszkody i inne"
+  },
   "model": {
     "truck": "Ciężarówka",
     "flatbed": "Pickup",
@@ -273,6 +282,8 @@
     "stage": "Etap",
     "after": "Sekunda etapu",
     "fallen": "Zniszczony cel",
+    "leaning": "Budynek się chyli",
+    "blocked": "Droga zasypana gruzem",
     "cleared": "Bez wroga"
   },
   "conditionValue": {
@@ -356,6 +367,8 @@
     "squadObjective": "W misji z eskortą celem jest oddział, więc etap nie może przenieść punktu celu.",
     "convoyRoad": "Oddział z kolumną pojazdów nie może zmienić drogi.",
     "afterWithoutStage": "Sekunda etapu wymaga nazwy etapu.",
-    "emptyMark": "W tym miejscu nie ma nic, co można zniszczyć."
+    "emptyMark": "W tym miejscu nie ma nic, co można zniszczyć.",
+    "emptyLeaning": "W tym miejscu nie ma budynku, który mógłby się chylić.",
+    "noFrame": "Tylko budynek ze szkieletem może być uszkodzony od początku."
   }
 }

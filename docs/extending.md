@@ -26,7 +26,7 @@ Five things have to be added in the JSON file: the route of the evacuation truck
 | `stamps` | hills and flat areas of fixed height |
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
 | `vegetation` | layers of plants: the whole map, a strip along the roads (`near`) or a circle (`zone`); new layers and roads go to the end of their lists, because their place there decides where plants grow |
-| `objects` | buildings and other models: position and rotation |
+| `objects` | buildings and other models: position and rotation, and optionally `scars` from earlier fighting |
 
 People and vehicles keep 6 m away from an outline and stand on the ground, not on a model. A bridge is therefore a strip of land between two outlines, hidden by its spans:
 
@@ -34,6 +34,14 @@ People and vehicles keep 6 m away from an outline and stand on the ground, not o
 - A 26 m avenue needs a strip 44 m wide, a `depth` of 10 m, a `shore` of 2 m and a `wideBridge` every 12 m, from 5 m before the water to 5 m behind it. A narrower strip lets the ground show through the edges of the road. The `turn` of a span is the direction of the road, `atan2(dx, dz)`.
 
 A slab of flats is a row of `flats` or `tower` 13 m apart, each at `x + 13 * cos(turn)`, `z - 13 * sin(turn)` from the last one. Every section stands and collapses on its own. At `turn` 0 the balconies look towards +z and the entrances towards -z.
+
+A building with a `frame` in `src/config/destruction.js` can start the mission damaged:
+
+```json
+{ "model": "highrise", "x": -4, "z": 90, "turn": 0, "scars": { "side": 1.57, "rooms": 14 } }
+```
+
+`rooms` is how many rooms are already open and `side` the direction they face, measured like `turn`: 0 is +z, 1.57 is +x. They lie between the second and the fourth storey, the rooms around them are weaker, and the building is always left standing. It falls more easily towards that side. Fourteen rooms halve the number of shells a `highrise` takes.
 
 A closed quarter of prewar tenements is a ring of `rowhouse` and `gablehouse`, 13 m apart, with a `cornerhouse` in each corner, 12.5 m from the next section. The front of a section looks towards +z at `turn` 0, the two fronts of a corner towards +z and +x. With `n` sections along x and `m` along z, the rows and corners lie `6.5 * n + 6` and `6.5 * m + 6` from the middle of the yard.
 
@@ -108,7 +116,9 @@ The `when` trigger needs all its conditions at once. In an evacuation, `when` on
 | `"route": 2392` | the escort has reached this metre of the road it is on |
 | `"stage": "hospital"` | this stage has begun, also when a later one is on |
 | `"after": 20` | this many seconds have passed since the `stage` named next to it began, on the same clock as `time` |
-| `"fallen": "north-gate"` | an object at this mark has been destroyed |
+| `"fallen": "north-gate"` | an object at this mark has been destroyed; a building with a `frame` counts once no part of it is higher than half of its storeys |
+| `"leaning": "highrise"` | a high building at this mark is about to fall: it leans for 6 to 10 seconds first |
+| `"blocked": "avenue"` | the rubble of a toppled building lies in this mark; give a road a mark as wide as the road |
 | `"cleared": "square"` | no active enemy is at this mark; one who still waits for a trigger does not count, so name a `stage` or `route` too |
 
 ## Stages
@@ -143,23 +153,140 @@ An ambush by a road the escort does not start on needs that `road`, so that it l
 
 ## A new model
 
-1. Unpack the pack into `assets-src`. The licence must allow use in a game. A simple shape needs no pack: list its boxes in `boxes` instead of `file` and `fit`, each as the middle `x`, the bottom `y`, the middle `z`, width, height and depth in metres and, if needed, the turn, a pair that narrows the top (`[1, 0]` makes a roof with its ridge along x, `[0, 0]` a spire, more than 1 leans the sides out) and a shape that takes the place of the box and fits in it. A number of sides makes a column with a corner towards +z, or a cone when its top is narrowed to a point; a long column half hidden in a box makes the bow of a boat. `'lump'` makes an uneven ball for crowns, bushes and rocks: its place in the list decides its shape, which stays the same at every build. The front looks towards +z.
-   - `chill` makes a box colder than the rest, where 0.5 is half of `warmer`. Colder parts stand out in infrared, while night TV shows only the slope of a face, so a balcony that should be seen on low quality leans out.
-   - Faces hidden inside another box are left out. The far model has no boxes from `trim` and no faces too small to see from where it is used.
-2. Add an entry to `src/config/assets.js`: the file, size in metres (`fit`), triangle count up close and far away (`triangles`), how far the full model is used (`detail`, larger is further), the warm spot (`warm`, one of `warmth` in `tools/assets.mjs`), its range (`warmer`) and brightness (`albedo`). Optionally `cover` is the radius of the trunk or rock, which gives cover and which people walk around, `sunk` how deep the model sits in the ground, `afloat` marks a model that stands only on water, and `skin` its kind of surface on high quality, one of `skins` in the same file (`building` when missing).
-3. Run `npm run assets`. Models whose pack is not in `assets-src` stay as they are in `public/models.glb`.
-4. Add the name to `model` in `src/locales/editor.pl.json` and `editor.en.json`.
+Models are plain data in `src/models/models.json`, and `npm run assets` draws them into `public/models.glb`. The drawing itself is `buildModel` in `src/models/geometry.js`. It needs no files and no Node, so a page can call it with the same data and get the near and the far model at once.
 
-Add a tree that should sway and fall over in an explosion to `trees.models` in `src/config/destruction.js`, and give it a `cover` in `assets.js`. A building that should collapse needs an entry in `buildings` in the same file:
+1. Add an entry:
+
+```json
+"shed": {
+  "kind": "house",
+  "triangles": [60, 30],
+  "detail": 4,
+  "warm": "ground",
+  "warmer": [2, 12],
+  "albedo": 0.45,
+  "shapes": [
+    { "at": [0, 0, 0], "size": [6, 3, 4] },
+    { "at": [0, 3, 0], "size": [6.6, 1.6, 4.6], "top": [1, 0] },
+    { "at": [2, 3.4, 0], "size": [0.6, 1.8, 0.6], "fine": true }
+  ]
+}
+```
+
+2. Add its name to `model` in `src/locales/editor.pl.json` and `editor.en.json`.
+3. Run `npm run assets`, then `npm run check`, which reports every wrong field.
+
+The front looks towards +z. Keep the order walls, floors, roof, small parts.
+
+| Field of a shape | Meaning |
+|---|---|
+| `at` | the middle `x`, the bottom `y` and the middle `z` in metres |
+| `size` | width, height and depth in metres |
+| `turn` | rotation in radians, like the objects of a map |
+| `top` | how wide and deep the top is compared with the bottom: `[1, 0]` makes a roof with its ridge along x, `[0, 0]` a spire, more than 1 leans the sides out |
+| `sides` | a column with this many sides in place of the box, or a cone when its top is narrowed to a point; a long column half hidden in a box makes the bow of a boat |
+| `lump` | an uneven ball for crowns, bushes and rocks; the number decides its shape |
+| `material` | what this part is made of, when it differs from the rest of the model; see [what is left](#what-is-left-of-a-destroyed-model) |
+| `heat` | warmer or, below 0, colder than the rest, where 1 is the whole range of `warmer`. Colder parts stand out in infrared, while night TV shows only the slope of a face, so a balcony that should be seen on low quality leans out |
+| `fine` | `true` leaves a small part out of the far model |
+
+| Field of a model | Meaning |
+|---|---|
+| `kind` | its group in the editor, one of `kinds` in `src/config/assets.js`; only `nature` can grow in layers of plants |
+| `triangles` | the most triangles near and far. Faces hidden inside another shape are left out, and the far model also loses faces too small to see. A model still a little over the limit is simplified, one far over it first gets columns with fewer sides; the script says when simplifying tears a model, so mark more parts as `fine` |
+| `detail` | how far the near model is used, larger is further |
+| `warm`, `warmer` | the warm spot, one of `warmth` in `src/models/geometry.js`, and by how many degrees the coldest and the warmest part differ from the ground |
+| `albedo`, `skin` | brightness, and the kind of surface on high quality, one of `skins` in `src/config/assets.js` (`building` when missing) |
+| `material` | what the model breaks into, one of `materials` in `src/config/destruction.js`. When missing it follows from `skin`: brick for a building, steel for metal and vehicles, stone, or wood for plants |
+| `cover` | radius of a trunk or rock, which gives cover and which people walk around |
+| `sunk` | how deep the model sits in the ground |
+| `afloat` | `true` for a model that stands only on water |
+| `structure` | how the building is divided into rooms, see [below](#buildings-that-break-room-by-room) |
+
+The cars come from a pack: instead of `shapes` they have `file`, the path in `assets-src`, and `fit`, one size in metres. The licence of a pack must allow use in a game. Models whose pack is not in `assets-src` stay as they are in `public/models.glb`.
+
+Add a tree that should sway and fall over in an explosion to `trees.models` in `src/config/destruction.js`, and give it a `cover`. A building that should collapse needs an entry in `buildings` in the same file:
 
 | Field | Meaning |
 |---|---|
 | `health`, `walls` | strength, and the part of the height left standing as walls at the moment of collapse |
+| `frame`, `reserve` | the building breaks room by room, see below; `health` is then the strength of one room |
 | `shelter` | civilians hide inside, and squads with `arrival` can step out |
 | `charge` | explodes when destroyed and sets off nearby charges |
 | `fire`, `blaze` | for how many seconds it burns from the start, and how big the fire is |
 | `low` | people see and shoot over it, but still walk around it |
 | `deck`, `cover` | a bridge span or a gate: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |
+
+### What is left of a destroyed model
+
+The rubble is worked out from the same shapes that draw the model, so a new model needs nothing more. A box breaks along its walls and roof, a shape with `sides` into curved plates that stand and lie in a ring, a thin part becomes a beam. Faces hidden inside another shape are left out. A model from a pack breaks like a box of its size.
+
+`materials` in `src/config/destruction.js` says how the pieces look and move:
+
+| Field | Meaning |
+|---|---|
+| `pieces` | which pieces and in what proportion, out of `rubble.pieces`: `slab`, `sheet`, `lump`, `board`, `beam` |
+| `thickness`, `density` | in metres and in kilograms per cubic metre of the piece as it is drawn. Together they give the weight of one square metre, and with it how far an explosion throws the piece: a sheet of steel flies, a slab hardly moves |
+| `friction`, `bounce` | how pieces slide and jump |
+| `albedo` | brightness |
+| `standing` | share of the pieces at the ground that stay standing as remains of the walls |
+| `roof` | another material for pitched roofs, for example wood on a brick house |
+| `lid` | `true` when a round roof comes off in one piece |
+
+What a building does when destroyed follows from its data: one with a `charge` bursts at once and throws its roof up, one more than `rubble.slender` times taller than wide topples away from the hit and breaks when it lands, any other sinks and falls apart. `walls` has no effect on the first two.
+
+`quality.chunks` is the most pieces on the map, and the oldest disappear first. `quality.loose` is the most that move at once. Above it new pieces lie down at once, and old ones do not stir.
+
+### The push of an explosion
+
+Everything an explosion moves asks `shove` in `src/combat/blast.js`: rubble in the air and on the ground, bodies, smoke that hangs nearby and the glowing fragments. The push goes away from the middle and a little up, falls with distance and is weaker for things that are heavy for their area. Its numbers are `blasts` in `src/config/destruction.js`:
+
+| Field | Meaning |
+|---|---|
+| `speed`, `reach` | speed next to the middle for each point of `push` of the shell, and how far the push goes compared with its `blast` |
+| `lift`, `stray`, `luck` | how much of the push goes up, how much to a random side, and how much the speed differs |
+| `weight` | the load in kilograms per square metre that halves the speed |
+| `smoke`, `body` | loads of smoke and of a body |
+| `still` | speed below which lying rubble does not stir |
+| `fragments` | the glowing fragments: how many (`count` × blast to the power of 1.5, never more than `most`), how heavy and large, how they fly and bounce, how many leave a trail of smoke (`trails` × blast). They are only a picture and hurt nobody |
+
+### Buildings that break room by room
+
+A building with a `frame` is a grid of rooms. A shell opens the rooms near it, and the open ones show their floors and walls, burn and throw rubble down. The cuts are made in the picture only, so this works with every model.
+
+Each storey carries the rooms above it. When a room is open, its load moves to the others of that storey, most of all to those next to the hole. A room gives way when its load is `reserve` times larger than in the whole building, a little sooner after a long fire. So hits low on one side count most, and hits near the roof only make holes. When the storey no longer holds:
+
+- a low building comes down on the spot, and the storeys below the broken one stay standing,
+- a part higher than `falls.high` leans for a while, then topples towards the side with the most holes, or comes straight down when it is damaged evenly. It crushes people, vehicles and buildings where it lands. Its rubble blocks the road and gives cover, and the dust stops aimed fire for `falls.veil.lasts` seconds. When the player caused the fall, its victims count as theirs.
+
+Everything here is plain data in `src/config/destruction.js`:
+
+| Field | Meaning |
+|---|---|
+| `frames` | kinds of frame, `brick`, `panel` and `core`: `reserve`, `rest` as the share of the load an open room still carries, how many times stronger the rooms of a `core` are, and whether `posts` and a `shaft` show inside. A building can have its own `reserve` |
+| `loads` | how much stronger the lower storeys are, and how fire weakens them |
+| `falls` | when a building topples, how long it leans, how it breaks up, its rubble and dust |
+| `rooms` | size of a room, how shells damage it, what is seen inside, `scars` |
+
+The rooms are read from the shape of the model. A model can describe them itself with an optional `structure` in its entry in `src/models/models.json`, and every field in it is optional:
+
+```json
+"structure": { "storey": 2.8, "rooms": [3, 2], "core": [[1, 0]], "splits": [2], "walls": "x", "posts": false, "albedo": 0.3 }
+```
+
+| Field | Meaning |
+|---|---|
+| `storey` | height of a storey in metres, 3 when missing; make it match the windows |
+| `rooms` | number of rooms along x and along z on one storey; about 6.5 m each when missing |
+| `core` | rooms with the stairs and lifts, as `[x, z]` counted from 0 at the corner with the lowest x and z; they carry more and take more shells, by the `core` of the frame, and their shaft is seen |
+| `splits` | first rooms along x of the parts that stand and fall on their own, counted from 0: with 6 rooms, `[3]` makes two towers |
+| `walls` | the sides of a room with bearing walls, `x` or `z`: they stay standing in an open room |
+| `posts` | whether corner posts are seen, instead of the setting of the frame |
+| `albedo` | brightness of the inside |
+
+Rules and conditions read three facts from every building, with a `frame` or without: `left` is the part that still stands, from 1 to 0, `fallen` is true when it counts as destroyed, and `leaning` while it is about to topple.
+
+`src/world/plans.js`, `loads.js` and `scars.js` read this data and draw nothing, so another tool can ask them which rooms a building has and whether it would stand.
 
 ## A new vehicle
 

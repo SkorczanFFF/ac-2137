@@ -5,6 +5,7 @@ import { createRandom } from '../core/random.js';
 
 const steepest = -0.7;
 const touch = 0.001;
+const spare = 1.2;
 
 const smooth = (from, to, value) => MathUtils.smoothstep(value, from, to);
 
@@ -34,7 +35,7 @@ const createSolid = ({ sides, lump }, isRough) => {
   return new BoxGeometry();
 };
 
-const facesOf = (shape, isRough) => {
+export const facesOf = (shape, isRough) => {
   const { at: [x, y, z], size: [width, height, depth], turn = 0, top: [wide, deep] = [1, 1], heat = 0 } = shape;
   const solid = createSolid(shape, isRough);
   const { position } = solid.attributes;
@@ -47,7 +48,7 @@ const facesOf = (shape, isRough) => {
     const points = [0, 1, 2].map(k => new Vector3().fromBufferAttribute(corners, i * 3 + k));
     const face = new Triangle(...points);
     return { shape, points, heat, area: face.getArea(), normal: face.getNormal(new Vector3()) };
-  });
+  }).filter(({ area }) => area > 0);
 };
 
 const onlySeen = solids => {
@@ -63,7 +64,7 @@ const drawFar = ({ shapes, detail, triangles }) => {
   const large = shapes.filter(({ fine }) => !fine);
   const draw = isRough => onlySeen(large.map(shape => facesOf(shape, isRough))).filter(isSeen);
   const faces = draw(false);
-  return faces.length > triangles[1] ? draw(true) : faces;
+  return faces.length > triangles[1] * spare ? draw(true) : faces;
 };
 
 const cornersOf = faces => faces.flatMap(({ points, heat }) => points.map(point => ({ node: '', at: point.toArray(), heat })));

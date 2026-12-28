@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { models } from '../src/config/assets.js';
+import { kinds, models } from '../src/config/assets.js';
 import { goalNumbers } from '../src/config/goals.js';
 import { people } from '../src/config/people.js';
 import { surfaces } from '../src/config/scene.js';
@@ -9,6 +9,7 @@ import { conditions } from '../src/core/triggers.js';
 import { describe } from '../src/editor/describe.js';
 import { goals } from '../src/missions/goals.js';
 import { idPattern, radioKeysOf, validateMap, validateMission } from '../src/missions/validate.js';
+import { validateModel } from '../src/models/validate.js';
 
 const root = process.argv[2] ?? '.';
 const problems = [];
@@ -41,7 +42,7 @@ compareTexts('pl', 'en');
 compareTexts('editor.pl', 'editor.en');
 const numbers = Object.assign({}, ...Object.values(goalNumbers));
 for (const key of Object.keys(numbers)) if (!texts.pl.limit?.[key]) report('locales/pl.json', `brak tekstu limit.${key}`);
-for (const [group, items] of Object.entries({ model: models, vehicle: vehicles, kind: people, surface: surfaces, order: startOrders, arrival: arrivals, condition: conditions, goal: goalNumbers, goalNumber: numbers })) {
+for (const [group, items] of Object.entries({ model: models, modelKind: kinds, vehicle: vehicles, kind: people, surface: surfaces, order: startOrders, arrival: arrivals, condition: conditions, goal: goalNumbers, goalNumber: numbers })) {
   for (const key of Array.isArray(items) ? items : Object.keys(items)) if (!texts['editor.pl'][group]?.[key]) report('locales/editor.pl.json', `brak tekstu ${group}.${key}`);
 }
 
@@ -61,6 +62,8 @@ for (const [name, mission] of Object.entries(missions)) {
 }
 
 for (const type of new Set(Object.keys(goals)).symmetricDifference(new Set(Object.keys(goalNumbers)))) report('config/goals.js', `cel ${type} musi być też w missions/goals.js`);
+
+for (const [id, model] of Object.entries(models)) validateModel(model, id).forEach(item => report('models/models.json', tell(item)));
 
 const library = `${root}/public/models.glb`;
 if (existsSync(library)) {

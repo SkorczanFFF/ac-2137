@@ -40,6 +40,8 @@ export const createSound = async state => {
   on('reloaded', ({ gun }) => play('reload', { pitch: reloadPitch[gun] }));
   on('shot', ({ at }) => play('shot', hear(at)));
   on('destroyed', ({ at }) => play('wreck', hear(at)));
+  on('cracked', ({ at }) => play('crack', hear(at)));
+  on('collapsed', ({ at }) => play('collapse', hear(at)));
   on('exploded', ({ at, blast }) => {
     const size = blast / guns.g105.blast;
     const heard = hear(at);

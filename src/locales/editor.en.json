@@ -169,6 +169,15 @@
     "newRoad": "Point at the start of the road, then at the next points.",
     "objective": "Point at the objective."
   },
+  "modelKind": {
+    "house": "Houses",
+    "landmark": "Landmarks",
+    "industry": "Industry",
+    "vehicle": "Vehicles",
+    "boat": "Boats and ships",
+    "nature": "Plants and rocks",
+    "other": "Bridges, barriers and more"
+  },
   "model": {
     "truck": "Truck",
     "flatbed": "Pickup",
@@ -273,6 +282,8 @@
     "stage": "Stage",
     "after": "Stage second",
     "fallen": "Target destroyed",
+    "leaning": "Building leans",
+    "blocked": "Way blocked by rubble",
     "cleared": "Clear of enemies"
   },
   "conditionValue": {
@@ -356,6 +367,8 @@
     "squadObjective": "In an escort mission the squad is the objective, so a stage cannot move it.",
     "convoyRoad": "A squad with a convoy cannot change its road.",
     "afterWithoutStage": "The stage second needs the name of a stage.",
-    "emptyMark": "There is nothing to destroy here."
+    "emptyMark": "There is nothing to destroy here.",
+    "emptyLeaning": "There is no building that could lean here.",
+    "noFrame": "Only a building with a frame can start damaged."
   }
 }

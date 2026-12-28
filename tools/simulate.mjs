@@ -16,7 +16,7 @@ const { selectGun } = await src('core/input.js');
 const doc = await new NodeIO().read(root + '/public/models.glb');
 const meshes = Object.fromEntries(doc.getRoot().listNodes().map(n => [n.getName(), n.getMesh()]));
 const geo = key => { const p = meshes[key].listPrimitives()[0]; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.getAttribute('POSITION').getArray(), 3)); g.setIndex(new THREE.BufferAttribute(p.getIndices().getArray(), 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g; };
-const library = Object.fromEntries(Object.entries(models).map(([id, m]) => [id, { near: geo(id + '_near'), far: geo(id + '_far'), detail: m.detail }]));
+const library = Object.fromEntries(Object.entries(models).map(([id, m]) => [id, { near: geo(id + '_near'), far: geo(id + '_far'), detail: m.detail, material: new THREE.MeshLambertMaterial() }]));
 const { state } = await src('core/state.js');
 const mission = json('missions/' + name + '.json');
 const map = json('maps/' + mission.map + '.json');

@@ -38,8 +38,8 @@ updateHud          texts and buttons, only what has changed
 | `people.js` | body, walking and running (`gait`), kinds of people, their weapons and pace |
 | `vehicles.js` | vehicles, boats, the ferry, tyre tracks, vehicle explosions and wrecks |
 | `tactics.js` | all tactics: distances, times, retreat thresholds, treating the wounded, convoy, pickups, boats |
-| `destruction.js` | strength and traits of buildings, tank explosions, rubble, craters and how they cool, falling and swaying trees |
-| `assets.js` | models: source file or boxes, size, triangle count, temperature, brightness, kind of surface (`skin`) for high quality |
+| `destruction.js` | strength and traits of buildings, frames, rooms, loads and falls, tank explosions, the push of a blast, materials and rubble, craters and how they cool, falling and swaying trees |
+| `assets.js` | gives the game the models from `src/models`, their groups in the editor (`kinds`) and the kinds of surface on high quality (`skins`) |
 | `ground.js` | kinds of ground on high quality (soil, sand, snow) and how a map gets its own |
 | `goals.js` | mission goal types and their starting numbers |
 | `limits.js` | the smallest and largest numbers allowed in maps and missions |
@@ -76,7 +76,10 @@ updateHud          texts and buttons, only what has changed
 | `library.js` | loads `models.glb` and gives the models the temperature of the map and, on high quality, their kind of surface |
 | `objects.js` | places buildings and lamp posts and plants vegetation |
 | `cover.js` | what stands near a point, and free cover for people |
-| `buildings.js`, `rubble.js`, `trees.js` | destruction and fires: a building sinks in dust and turns into rubble, trees near a blast fall over and those further out sway |
+| `buildings.js`, `rubble.js`, `trees.js` | destruction and fires: a building sinks in dust, topples or bursts and turns into rubble, which later explosions move again, trees near a blast fall over and those further out sway |
+| `debris.js` | what a model breaks into, worked out from its shapes and materials without drawing anything |
+| `plans.js`, `loads.js`, `scars.js` | big buildings as plain rooms: which rooms a model has, what each storey carries and when it gives way, damage from before the mission |
+| `ruins.js`, `falls.js`, `masonry.js` | damaged big buildings: opening rooms and drawing them, how a part leans, topples or comes down, floors, walls and rubble as boxes |
 | `craters.js` | shell craters: shape, bare earth and heat that cools down; on water the foam a shell leaves |
 
 ### `units`: people and vehicles
@@ -99,9 +102,10 @@ updateHud          texts and buttons, only what has changed
 
 | Folder | Role |
 |---|---|
-| `combat` | `battle.js` puts the whole fight together, next to it the player's shots, people's fire, tracers and blast strength; `effects.js` draws flashes, fire and smoke on low quality and leaves fire and smoke to `blaze.js` (what burns) and `billows.js` (how it is drawn) on high; `splash.js` throws up water on both |
+| `combat` | `battle.js` puts the whole fight together, next to it the player's shots, people's fire, tracers and `blast.js` with the damage and the push of an explosion; `effects.js` draws flashes, fire and smoke on low quality and leaves fire and smoke to `blaze.js` (what burns) and `billows.js` (how it is drawn) on high; `splash.js` throws up water and `fragments.js` glowing fragments on both |
 | `physics` | the Rapier world (`physics.js`): ragdolls, wrecks, rubble; `solids.js` makes the trunks, rocks and buildings around a fresh ragdoll solid until it comes to rest |
-| `render` | `thermal.js` draws both cameras, `scene.js` sets the sky and moon, `shadows.js` casts the moon shadows, `skin.js` adds surface detail to the models, `windows.js` lights the windows, `visibility.js` hides what cannot be seen, `flight.js` flies the aircraft and moves the sight, `blending.js` says how glowing and solid things mix with the smoke behind them, `hash.js` gives noise to the shaders and `noise.js` to the textures |
+| `render` | `thermal.js` draws both cameras, `scene.js` sets the sky and moon, `shadows.js` casts the moon shadows, `skin.js` adds surface detail to the models, `windows.js` lights the windows, `holes.js` cuts open rooms out of a model, `visibility.js` hides what cannot be seen, `flight.js` flies the aircraft and moves the sight, `blending.js` says how glowing and solid things mix with the smoke behind them, `hash.js` gives noise to the shaders and `noise.js` to the textures |
+| `models` | `models.json` holds every model as shapes and numbers, `geometry.js` draws them near and far without files or Node, so the build and a page can both use it, `validate.js` says what a correct model is |
 | `missions` | mission data, campaign order (`index.js`), goals (`goals.js`), common rules and the change of stages (`rules.js`), stages of a mission as one list (`stages.js`), player progress and the state of each mission (`progress.js`), what a correct map and mission is (`validate.js`, also for `npm run check` and saving) |
 | `maps` | map data |
 | `ui` | campaign menu with map thumbnails (`minimap.js`), briefing (`loader.js`), HUD, pause, result, settings, moving between missions, the menu and the editor (`navigation.js`), full screen and the notice to turn the phone (`fullscreen.js`), icons shared with the editor (`icons.js`); `screen.js` shows one screen at a time, and the screens share the dial with its legend (`dial.js`), the mission counters (`report.js`) and numbers as text (`format.js`) |
@@ -153,15 +157,15 @@ A squad that waits for its trigger wakes sooner when a shell lands nearby or the
 
 Waves do not have to stand on the map from the first second. A squad with `arrival` waits inside a truck or a building and cannot be seen or hit there, but it dies with its hiding place. Friendly squads can arrive too: they take up a guard at the end of their road, near the objective, or where they meet the enemy. While no enemy is active, the clock for `time` triggers runs faster (`rush`), so a player who clears the field early does not wait for the next wave.
 
-People avoid obstacles with `solid: true`, tree trunks and rocks, and only obstacles without `low` block fire and sight. A bridge span becomes an obstacle only once destroyed, and a collapsed house stops being one for people. Pickups avoid rubble too.
+People avoid obstacles with `solid: true`, tree trunks and rocks, and only obstacles without `low` block fire and sight. A bridge span becomes an obstacle only once destroyed, and a collapsed house stops being one for people. Pickups avoid rubble too. The rubble of a toppled building stays solid and gives cover, and its dust blocks fire and sight like a house until it settles.
 
 A heavy shell or an exploding vehicle close by can tear limbs off a soldier or cut them in half: each joint of the body has its own chance (`tears` in `src/config/people.js`) that fades to zero at the share `tearing` of the blast radius. It never happens to civilians or from small shells and bullets.
 
 ## How vehicles drive
 
-- **A convoy** stays with its escort, backs off on contact and drives around wrecks.
-- **An escaping truck** follows its road to the end. It waits behind a truck ahead of it on the same road. A fresh wreck stops it for `convoy.clearing` seconds, then it drives around. A destroyed bridge stops it for good.
-- **A truck with a squad** follows its road, drives around wrecks and parked trucks, and lets the squad out near the enemy, near the objective or the end of the road, or when there is no way around or a bridge is destroyed.
+- **A convoy** stays with its escort, backs off on contact and drives around wrecks. The rubble of a toppled building with no way around stops the whole column, and its people go on by foot.
+- **An escaping truck** follows its road to the end. It waits behind a truck ahead of it on the same road. A fresh wreck stops it for `convoy.clearing` seconds, then it drives around. A destroyed bridge or a road buried in rubble stops it for good.
+- **A truck with a squad** follows its road, drives around wrecks and parked trucks, and lets the squad out near the enemy, near the objective or the end of the road, or when there is no way around, a bridge is destroyed or rubble lies across the road.
 - **On a road** a vehicle turns like one with front wheels (`tactics.steering`): it moves where it points, turns more tightly when slow and picks a free side of the road before it reaches a wreck.
 - **An armed pickup** steers by the same rules off the road: it looks for an open course around buildings, parked vehicles and wrecks, and slows down for a sharp turn.
 - **The evacuation ferry or truck** waits at its `gangway` until `departs`, and with `wait` a little longer for those still on their way, then follows its own `course`.

@@ -1,16 +1,19 @@
 import { BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
-import { heavyBlast } from '../config/destruction.js';
+import { blasts, heavyBlast } from '../config/destruction.js';
 import { lights, plume, splash as water } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { glowing } from '../render/blending.js';
 import { showInstances } from '../render/visibility.js';
 import { heightAt, normalAt, onWater } from '../world/terrain.js';
+import { shove } from './blast.js';
 import { createBlaze } from './blaze.js';
+import { throwFragments } from './fragments.js';
 import { churn, throwWater } from './splash.js';
 
 const up = new Vector3(0, 1, 0);
 const holder = new Object3D();
 const color = new Color();
+const gust = new Vector3();
 const glow = options => new MeshBasicMaterial({ ...glowing, ...options });
 
 const softMaterial = () => {
@@ -33,18 +36,22 @@ const softMaterial = () => {
 
 const createPool = (scene, geometry, material, size) => {
   const mesh = new InstancedMesh(geometry, material, size);
-  const items = Array.from({ length: size }, () => ({ age: 1, life: 0, position: new Vector3(), velocity: new Vector3(), quaternion: new Quaternion(), from: 0, to: 0, heat: 0, light: 0, smoke: 0, drag: 0, fall: 0 }));
+  const items = Array.from({ length: size }, () => ({ age: 1, life: 0, position: new Vector3(), velocity: new Vector3(), quaternion: new Quaternion(), from: 0, to: 0, heat: 0, light: 0, smoke: 0, drag: 0, fall: 0, bounces: 0, fly: null }));
   let next = 0;
   mesh.frustumCulled = false;
   mesh.setColorAt(0, color.setScalar(0));
   scene.add(mesh);
   return {
     add(values) {
-      const item = items.find(({ age, life }) => age >= life) ?? items[next];
+      const isFree = ({ age, life }) => age >= life;
+      const item = isFree(items[next]) ? items[next] : items.find(isFree) ?? items[next];
       next = (next + 1) % size;
       item.velocity.set(0, 0, 0);
       item.quaternion.identity();
-      for (const [key, value] of Object.entries({ heat: 0, light: 0, smoke: 0, drag: 0, fall: 0, age: 0, ...values })) value.isVector3 || value.isQuaternion ? item[key].copy(value) : item[key] = value;
+      for (const [key, value] of Object.entries({ heat: 0, light: 0, smoke: 0, drag: 0, fall: 0, age: 0, fly: null, ...values })) value?.isVector3 || value?.isQuaternion ? item[key].copy(value) : item[key] = value;
+    },
+    push(at, charge) {
+      for (const { age, life, drag, position, velocity } of items) if (age < life && drag) velocity.add(shove(at, position, charge, blasts.smoke, gust));
     },
     update(dt) {
       for (const item of items) {
@@ -53,6 +60,7 @@ const createPool = (scene, geometry, material, size) => {
         item.velocity.multiplyScalar(Math.exp(-item.drag * dt));
         item.velocity.y -= item.fall * dt;
         item.position.addScaledVector(item.velocity, dt);
+        item.fly?.(item, dt);
       }
     },
     draw() {
@@ -112,18 +120,17 @@ export const createEffects = scene => {
 
   return {
     ...beacons,
-    explode(at, radius) {
+    explode(at, charge) {
+      const { blast: radius } = charge;
       const position = at.clone().setY(at.y + radius * 0.1);
       puffs.add({ position, from: radius * 0.3, to: radius * 0.75, heat: 1.4, light: lights.flash, life: 0.16 + radius * 0.012 });
       if (onWater(at)) return throwWater(at, radius, drop => smoke.add({ ...drop, light: water.albedo }));
+      smoke.push(at, charge);
       for (let i = 0; i < 3 + radius; i++) {
         const velocity = new Vector3(random(), Math.random() * 0.7, random()).multiplyScalar(radius * 3);
         smoke.add({ position, velocity, drag: 3, from: radius * 0.15, to: radius * 0.6, heat: 0.4, smoke: 1.2, life: 0.7 + Math.random() * radius * 0.12 });
       }
-      for (let i = 0; i < 3 + radius * 1.5; i++) {
-        const velocity = new Vector3(random(), 0.25 + Math.random() * 0.7, random()).multiplyScalar(10 + radius * 3.2);
-        puffs.add({ position, velocity, fall: 12, drag: 0.5, from: 0.12 + radius * 0.02, to: 0.05, heat: 1, light: lights.spark, life: 0.6 + Math.random() * (0.6 + radius * 0.08) });
-      }
+      throwFragments(at, charge, spark => puffs.add({ ...spark, heat: 1, light: lights.spark }), puff => smoke.add({ ...puff, heat: 0.05, smoke: 0.7 }));
       if (radius > heavyBlast) {
         const ground = new Vector3(at.x, heightAt(at.x, at.z) + 0.15 + radius * 0.06, at.z);
         shocks.add({ position: ground, quaternion: new Quaternion().setFromUnitVectors(up, normalAt(at.x, at.z)), from: radius * 1.3, to: radius * 1.8, light: 1.8, life: 0.6 });
@@ -133,12 +140,12 @@ export const createEffects = scene => {
         }
       }
     },
-    dust(at, radius) {
+    dust(at, radius, linger = 1) {
       for (let i = 0; i < 6 + radius; i++) {
         const angle = Math.random() * Math.PI * 2;
         const position = new Vector3(at.x + Math.cos(angle) * radius * 0.4, at.y + Math.random() * radius * 0.4, at.z + Math.sin(angle) * radius * 0.4);
         const velocity = new Vector3(Math.cos(angle) * radius * 0.5, 0.6 + Math.random() * 1.6, Math.sin(angle) * radius * 0.5);
-        smoke.add({ position, velocity, drag: 0.9, from: radius * 0.3, to: radius * 0.9, heat: 0.22, smoke: 1, life: 2.5 + Math.random() * 3 });
+        smoke.add({ position, velocity, drag: 0.9, from: radius * 0.3, to: radius * 0.9, heat: 0.22 / linger ** 2, smoke: 1, life: (2.5 + Math.random() * 3) * linger });
       }
     },
     burn(at, size = 1) {

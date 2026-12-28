@@ -97,8 +97,13 @@ export const createPeople = (scene, { people: list, squads }, field) => {
       }
       return killed;
     },
-    bury(refuges, push) {
-      const killed = list.filter(person => person.alive && person.sheltered && refuges.includes(person.house));
+    crush(isUnder, origin, push) {
+      const killed = list.filter(person => person.alive && !person.sheltered && isUnder(person.position));
+      for (const person of killed) kill(person, origin, push);
+      return killed;
+    },
+    bury(losses, push) {
+      const killed = list.filter(person => person.alive && person.sheltered && losses.some(({ house, share }) => house === person.house && Math.random() < share));
       for (const person of killed) {
         person.sheltered = false;
         kill(person, person.goal, push);

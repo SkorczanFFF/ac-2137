@@ -1,11 +1,14 @@
 import { Quaternion, Vector3 } from 'three';
+import { shove } from '../combat/blast.js';
+import { blasts, rubble } from '../config/destruction.js';
 import { body, mostRagdolls } from '../config/people.js';
+import { quality } from '../core/profile.js';
 import { createSolids } from './solids.js';
 
 const loading = import('@dimforge/rapier3d-compat');
 const step = 1 / 60;
 const settleTime = 2.5;
-const groups = { ground: 0x0001ffff, ragdoll: 0x00020011, solid: 0x00100002, wreck: 0x00040001, rubble: 0x00080009 };
+const groups = { ground: 0x0001ffff, ragdoll: 0x00020011, solid: 0x00100002, wreck: 0x00040001, rubble: 0x00080009, flying: 0x00080001 };
 const vector = ([x, y, z]) => ({ x, y, z });
 const indexOf = Object.fromEntries(body.map((part, i) => [part.name, i]));
 const direction = new Vector3();
@@ -26,8 +29,9 @@ export const createPhysics = async (terrain, library) => {
   world.step();
   const solids = createSolids(RAPIER, world, library, groups.solid);
   const ragdolls = [];
-  const loose = new Set();
+  const loose = new Map();
   const center = new Vector3();
+  const gust = new Vector3();
   let pending = 0;
 
   const freeze = ragdoll => {
@@ -42,21 +46,49 @@ export const createPhysics = async (terrain, library) => {
     owner.position.sub(center.set(0, half, 0).applyQuaternion(owner.quaternion));
   };
 
-  const release = (owner, extent, { at, velocity, turn, density, group, half = 0 }) => {
+  const tumble = ({ x, y, z }, speed) => direction.randomDirection().multiplyScalar(Math.min(speed * rubble.tumble / Math.max(x, y, z), 9));
+
+  const shapeOf = ({ x, y, z }, points, isBall) => {
+    if (points) return RAPIER.ColliderDesc.convexHull(points.array.map((value, i) => value * [x, y, z][i % 3] * 0.95));
+    return isBall ? RAPIER.ColliderDesc.ball((x + y + z) * 0.15) : RAPIER.ColliderDesc.cuboid(x * 0.46, y * 0.45, z * 0.47);
+  };
+
+  const release = (owner, extent, { at, velocity, turn, density, group, friction = 0.9, bounce = 0, air = 0, points, isBall, half = 0 }) => {
     const item = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(at.x, at.y, at.z)
       .setRotation(owner.quaternion)
       .setLinvel(velocity.x, velocity.y, velocity.z)
       .setAngvel(turn)
-      .setAngularDamping(0.6));
-    world.createCollider(RAPIER.ColliderDesc.cuboid(extent.x * 0.46, extent.y * 0.45, extent.z * 0.47).setDensity(density).setFriction(0.9).setCollisionGroups(group), item);
-    loose.add({ owner, item, half, age: 0 });
+      .setLinearDamping(air)
+      .setAngularDamping(isBall ? 2.5 : 0.6));
+    world.createCollider(shapeOf(extent, points, isBall).setDensity(density).setFriction(friction).setRestitution(bounce).setCollisionGroups(group), item);
+    loose.set(owner, { owner, item, half, age: 0 });
   };
 
   return {
     ragdolls,
-    launch(owner, extent, velocity) {
-      release(owner, extent, { at: owner.position, velocity, turn: { x: spin() * 0.3, y: spin() * 0.2, z: spin() * 0.3 }, density: 900, group: groups.rubble });
+    moves: owner => loose.has(owner),
+    launch(owner, material) {
+      if (loose.size >= quality.loose) return false;
+      release(owner, owner.size, { ...material, at: owner.position, turn: tumble(owner.size, material.velocity.length()), air: rubble.air / owner.load, group: material.apart ? groups.flying : groups.rubble });
+      return true;
+    },
+    forget(owner) {
+      if (!loose.has(owner)) return;
+      world.removeRigidBody(loose.get(owner).item);
+      loose.delete(owner);
+    },
+    blast(at, charge) {
+      for (const { owner, item } of loose.values()) {
+        if (!owner.load) continue;
+        const speed = shove(at, owner.position, charge, owner.load, gust).length();
+        if (speed < blasts.still) continue;
+        item.setLinvel(gust.add(item.linvel()), true);
+        item.setAngvel(tumble(owner.size, speed), true);
+      }
+      for (const item of ragdolls.flatMap(({ bodies }) => bodies)) {
+        if (shove(at, item.translation(), charge, blasts.body, gust).length() > blasts.still) item.setLinvel(gust.add(item.linvel()), true);
+      }
     },
     toss(owner, extent) {
       const half = extent.y / 2;
@@ -114,12 +146,12 @@ export const createPhysics = async (terrain, library) => {
         world.step();
         pending -= step;
       }
-      for (const piece of loose) {
+      for (const piece of loose.values()) {
         piece.age += dt;
         follow(piece);
         if (piece.age < 15 && !piece.item.isSleeping()) continue;
         world.removeRigidBody(piece.item);
-        loose.delete(piece);
+        loose.delete(piece.owner);
       }
       for (const ragdoll of [...ragdolls]) {
         ragdoll.age += dt;

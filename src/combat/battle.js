@@ -1,3 +1,4 @@
+import { falls } from '../config/destruction.js';
 import { vehicleCharge } from '../config/vehicles.js';
 import { emit } from '../core/events.js';
 import { createTriggers } from '../core/triggers.js';
@@ -21,7 +22,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const craters = createCraters(scene, map, ground.clock);
   const effects = createEffects(scene);
   const tracers = createTracers(scene);
-  const buildings = createBuildings(obstacles, createRubble(scene, physics, map.climate), effects);
+  const buildings = createBuildings(scene, library, obstacles, { rubble: createRubble(scene, physics, map.climate), effects, climate: map.climate, cover, crush: event => crush(event) });
   const trees = createTrees(cover);
   const { roads } = terrain;
   const route = roads[mission.escort?.road];
@@ -30,22 +31,26 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const field = { units: [], obstacles, cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, objective, marks: mission.marks };
   field.isDue = createTriggers(field);
 
-  const detonate = (at, charge) => {
+  const detonate = (at, charge, guilty) => {
     const boat = vehicles.list.find(vehicle => vehicle.afloat && !hullGap(vehicle, at));
     const burst = boat ? at.clone().setY(boat.position.y + boat.size.y / 2) : at;
     craters.dig(burst, charge.blast);
-    effects.explode(burst, charge.blast);
+    effects.explode(burst, charge);
     emit('exploded', { at, blast: charge.blast });
     trees.blast(at, charge);
-    const fallen = buildings.blast(at, charge);
-    const people = [...crowd.blast(at, charge), ...crowd.bury(fallen, charge.push)];
+    const losses = buildings.blast(at, charge, guilty);
+    const people = [...crowd.blast(at, charge), ...crowd.bury(losses, charge.push)];
     const destroyed = vehicles.blast(at, charge);
-    return [
-      ...people, ...destroyed, ...wreck(destroyed),
-      ...fallen.filter(building => building.charge).flatMap(({ x, z, charge: stored }) => detonate(grounded(x, z), stored)),
-    ];
+    return [...people, ...destroyed, ...wreck(destroyed, guilty), ...ignite(losses, guilty)];
   };
-  const wreck = destroyed => [...crowd.bury(destroyed, vehicleCharge.push), ...destroyed.flatMap(({ position }) => detonate(position, vehicleCharge))];
+  const ignite = (losses, guilty) => losses.filter(({ house }) => house.charge).flatMap(({ house: { x, z, charge } }) => detonate(grounded(x, z), charge, guilty));
+  const wreck = (destroyed, guilty) => [...crowd.bury(destroyed.map(house => ({ house, share: 1 })), vehicleCharge.push), ...destroyed.flatMap(({ position }) => detonate(position, vehicleCharge, guilty))];
+  const crush = ({ losses, isUnder = () => false, at, heaps = [], guilty }) => {
+    const destroyed = vehicles.crush(isUnder);
+    heaps.forEach(({ x, z }) => trees.blast(grounded(x, z), falls.wind));
+    const killed = [...crowd.crush(isUnder, at, falls.push), ...crowd.bury(losses, falls.push), ...destroyed, ...wreck(destroyed, guilty), ...ignite(losses, guilty)];
+    if (guilty) battle.playerKills.push(...killed);
+  };
   field.fire = createFirefight(tracers, effects, (foe, damage, origin) => {
     if (!foe.vehicle) crowd.shoot(foe, origin);
     else if (vehicles.hurt(foe, damage)) wreck([foe]);
@@ -58,7 +63,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const battle = { units: field.units, objective, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
   const weapons = createWeapons(state, camera, tracers, (from, to, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
-    battle.playerKills.push(...detonate(buildings.intercept(from, to), gun));
+    battle.playerKills.push(...detonate(buildings.intercept(from, to), gun, true));
   });
 
   return Object.assign(battle, {
