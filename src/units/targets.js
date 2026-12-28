@@ -72,7 +72,11 @@ export const findFoe = (seeker, units, reach, obstacles = []) => {
   return foe;
 };
 
-export const turnTo = (unit, heading, rate) => {
+export const angleTo = (unit, heading) => {
   const difference = heading - unit.heading;
-  unit.heading += Math.atan2(Math.sin(difference), Math.cos(difference)) * Math.min(1, rate);
+  return Math.atan2(Math.sin(difference), Math.cos(difference));
+};
+
+export const turnTo = (unit, heading, rate) => {
+  unit.heading += angleTo(unit, heading) * Math.min(1, rate);
 };

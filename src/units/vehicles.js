@@ -14,7 +14,7 @@ import { hide } from './arrivals.js';
 import { drift, float, isOpenSea, isShallow, isSunk, openCourse, sink } from './boats.js';
 import { moor, sail } from './ferry.js';
 import { keepAshore, skirt } from './movement.js';
-import { between, findFoe, flatDistance, hullGap, isAwake, isBlocked, isFoe, turnTo } from './targets.js';
+import { angleTo, between, findFoe, flatDistance, hullGap, isAwake, isBlocked, isFoe, turnTo } from './targets.js';
 import { createTracks } from './tracks.js';
 
 const paint = createModelMaterial({ MOVING: '' });
@@ -35,7 +35,7 @@ const settle = vehicle => vehicle.afloat ? float(vehicle) : stand(vehicle);
 
 const commission = ({ kind, offset, when, road, troops, ...spec }, { x, z, heading = 0 }, along, library) => {
   const vehicle = {
-    ...kinds[kind], kind, vehicle: true, convoy: offset !== undefined, offset, along, lane: tactics.convoy.lane, road, troops,
+    ...kinds[kind], kind, vehicle: true, convoy: offset !== undefined, offset, along, lane: tactics.convoy.lane, slant: 0, road, troops,
     size: library[kinds[kind].model].near.boundingBox.getSize(new Vector3()), strength: kinds[kind].health,
     squad: { awake: !when, when }, goal: new Vector3(), reposition: 0,
     position: grounded(x, z), base: new Vector3(x, 0, z), quaternion: new Quaternion(), heading,
@@ -67,24 +67,43 @@ export const createVehicles = (scene, library, mission, field) => {
   });
   const tracks = quality.detail && createTracks(scene, field);
 
-  const follow = (vehicle, road, pace, wrecked, dt) => {
+  const follow = (vehicle, road, pace, lane, dt) => {
+    const { radius, sideways, angle, reach, axles } = tactics.steering;
     vehicle.pace = MathUtils.damp(vehicle.pace, pace, 2, dt);
-    vehicle.lane = MathUtils.damp(vehicle.lane, wrecked ? tactics.convoy.detour : tactics.convoy.lane, Math.abs(vehicle.pace) * 0.25, dt);
-    vehicle.along += vehicle.pace * dt;
-    const { x, z, heading } = road.at(vehicle.along, vehicle.lane);
-    vehicle.position.set(x, 0, z);
-    turnTo(vehicle, heading, dt * 4);
+    const step = vehicle.pace * dt;
+    const bend = Math.abs(step) / Math.max(radius, vehicle.pace ** 2 / sideways);
+    const slant = MathUtils.clamp((lane - vehicle.lane) / reach, -angle, angle) * Math.sign(step);
+    vehicle.slant += MathUtils.clamp(slant - vehicle.slant, -bend, bend);
+    vehicle.lane += Math.sin(vehicle.slant) * step;
+    vehicle.along += Math.cos(vehicle.slant) * step;
+    const { x, z } = road.at(vehicle.along);
+    const [rear, front] = [-axles, axles].map(shift => road.at(vehicle.along + shift));
+    const heading = Math.atan2(front.x - rear.x, front.z - rear.z);
+    vehicle.position.set(x + Math.cos(heading) * vehicle.lane, 0, z - Math.sin(heading) * vehicle.lane);
+    vehicle.heading = heading + vehicle.slant;
   };
 
-  const inTheWay = (vehicle, road, direction) => {
-    const ahead = road.at(vehicle.along + direction * tactics.convoy.lookAhead);
-    return list.filter(other => other !== vehicle && !other.escaped && flatDistance(other.position, ahead) < tactics.convoy.wreckGap);
+  const findLane = (vehicle, road, direction, blocks) => {
+    const { lane, detours, berth, clearance, sight, shoulder, steepest, wreckGap } = tactics.convoy;
+    const here = road.at(vehicle.along);
+    const hurdles = list.filter(other => other !== vehicle && !other.escaped && blocks(other) && flatDistance(other.position, here) < sight).map(({ position }) => {
+      const along = vehicle.along + (position.x - here.x) * Math.sin(here.heading) + (position.z - here.z) * Math.cos(here.heading);
+      const { x, z, heading } = road.at(along);
+      return { along, aside: (position.x - x) * Math.cos(heading) - (position.z - z) * Math.sin(heading) };
+    }).filter(({ along }) => (along - vehicle.along) * direction > -wreckGap);
+    const room = side => Math.min(...hurdles.map(({ aside }) => Math.abs(aside - side)));
+    if (room(lane) > berth) return lane;
+    const strain = side => Math.abs(side - vehicle.lane) - room(side);
+    const isFirm = ({ x, z }) => !isWater(x, z) && normalAt(x, z).y > steepest
+      && [...field.cover.nearby({ x, z })].every(thing => !thing.solid || Math.hypot(thing.x - x, thing.z - z) > thing.radius + vehicle.size.x / 2);
+    const isOpen = side => hurdles.every(({ along }) => shoulder.every(shift => isFirm(road.at(along + shift, side))));
+    return [...detours.flatMap(detour => [detour, -detour].sort((a, b) => strain(a) - strain(b))), lane].find(side => room(side) > clearance && (side === lane || isOpen(side)));
   };
 
   const driveConvoy = (vehicle, dt) => {
     const gap = objective.anchor + vehicle.offset - (objective.contact ? tactics.backOff : 0) - vehicle.along;
-    const wrecked = inTheWay(vehicle, route, Math.sign(gap)).some(other => !other.alive || !other.convoy && !other.arms);
-    follow(vehicle, route, MathUtils.clamp(gap * 0.6, ...tactics.convoy.speed), wrecked, dt);
+    const lane = findLane(vehicle, route, Math.sign(gap), other => !other.alive || !other.convoy && !other.arms);
+    follow(vehicle, route, MathUtils.clamp(gap * 0.6, ...tactics.convoy.speed), lane ?? vehicle.lane, dt);
   };
 
   const isDelivered = ({ position, side, along }, road) => Math.min(road.length - along, flatDistance(position, objective.center)) < tactics.arrival.objective
@@ -96,12 +115,13 @@ export const createVehicles = (scene, library, mission, field) => {
 
   const haul = (vehicle, dt) => {
     const road = roads[vehicle.road];
-    const barriers = inTheWay(vehicle, road, 1);
+    const ahead = road.at(vehicle.along + tactics.convoy.lookAhead);
+    const barriers = list.filter(other => other !== vehicle && !other.escaped && flatDistance(other.position, ahead) < tactics.convoy.wreckGap);
     const leads = other => other.alive && other.road === vehicle.road && other.along > vehicle.along;
-    const isStuck = isBroken(road.at(vehicle.along + tactics.convoy.lookAhead)) || barriers.some(other => !other.alive && other.deadFor < tactics.convoy.clearing);
-    const isParked = other => other.alive && other.side === vehicle.side && !other.arms && !other.troops && !leads(other);
-    const unloads = Boolean(vehicle.troops) && (isStuck || barriers.some(isParked) || isDelivered(vehicle, road));
-    follow(vehicle, road, isStuck || unloads || barriers.some(leads) ? 0 : vehicle.speed, barriers.some(other => !leads(other)), dt);
+    const lane = findLane(vehicle, road, 1, other => !leads(other));
+    const isStuck = isBroken(ahead) || (vehicle.troops ? lane === undefined : barriers.some(other => !other.alive && other.deadFor < tactics.convoy.clearing));
+    const unloads = Boolean(vehicle.troops) && (isStuck || isDelivered(vehicle, road));
+    follow(vehicle, road, isStuck || unloads || barriers.some(leads) ? 0 : vehicle.speed, lane ?? vehicle.lane, dt);
     if (unloads && vehicle.pace < 0.5) {
       vehicle.troops.awake = true;
       Object.assign(vehicle, { troops: null, road: null });
@@ -128,9 +148,33 @@ export const createVehicles = (scene, library, mission, field) => {
     return along < road?.length && flatDistance(position, foe.position) > arms.range ? road.at(along) : goal;
   };
 
-  const drive = (vehicle, course, { clearance }, dt) => {
+  const findCourse = (vehicle, course, distance, { clearance, lookAhead, margin, fire, detours }) => {
+    const { x, z } = vehicle.position;
+    const [toX, toZ] = [Math.sin(course) * distance, Math.cos(course) * distance];
+    const sight = Math.min(lookAhead, distance);
+    const hurdles = [
+      ...field.obstacles.filter(({ solid, alive }) => solid || !alive).map(thing => ({ dx: thing.x - x, dz: thing.z - z, radius: thing.radius })),
+      ...list.filter(other => other !== vehicle && !other.afloat && !other.escaped && (!other.alive || !other.arms)).map(({ position, size, alive }) => ({ dx: position.x - x, dz: position.z - z, radius: size.z / 2 + (alive ? 0 : fire) })),
+    ].map(({ dx, dz, radius }) => ({ dx, dz, ring: Math.min(radius + clearance + margin, Math.hypot(dx, dz), Math.hypot(dx - toX, dz - toZ)) })).filter(({ dx, dz, ring }) => Math.hypot(dx, dz) < sight + ring);
+    const isOpen = heading => {
+      const [aheadX, aheadZ] = [Math.sin(heading), Math.cos(heading)];
+      return [0.4, 1].every(share => !isWater(x + aheadX * sight * share, z + aheadZ * sight * share)) && hurdles.every(({ dx, dz, ring }) => {
+        const along = MathUtils.clamp(dx * aheadX + dz * aheadZ, 0, sight);
+        return Math.hypot(dx - aheadX * along, dz - aheadZ * along) > ring - 0.1;
+      });
+    };
+    const bias = turn => Math.abs(turn) + Math.abs(angleTo(vehicle, course + turn)) * 0.4;
+    return course + (detours.toSorted((a, b) => bias(a) - bias(b)).find(turn => isOpen(course + turn)) ?? 0);
+  };
+
+  const drive = (vehicle, course, rules, dt) => {
+    const { clearance, sharp, slow } = rules;
+    const { radius, sideways } = tactics.steering;
     const { x: fromX, z: fromZ } = vehicle.position;
-    if (vehicle.pace > 0.3) turnTo(vehicle, course, dt * vehicle.pace * 0.22);
+    const turn = angleTo(vehicle, findCourse(vehicle, course, path.length(), rules));
+    if (Math.abs(turn) > sharp) vehicle.pace = MathUtils.damp(vehicle.pace, vehicle.speed * slow, 3, dt);
+    const bend = vehicle.pace * dt / Math.max(radius, vehicle.pace ** 2 / sideways);
+    vehicle.heading += MathUtils.clamp(turn, -bend, bend);
     vehicle.position.x += Math.sin(vehicle.heading) * vehicle.pace * dt;
     vehicle.position.z += Math.cos(vehicle.heading) * vehicle.pace * dt;
     for (const obstacle of field.obstacles) if (obstacle.solid || !obstacle.alive) skirt(vehicle.position, obstacle, obstacle.radius + clearance, vehicle.heading, vehicle.pace * dt);
