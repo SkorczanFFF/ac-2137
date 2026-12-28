@@ -1,5 +1,4 @@
 {
-  "altitude": "WYS",
   "range": "ODL",
   "flightTime": "POCISK",
   "whiteHot": "BIAŁE = CIEPŁE",
@@ -16,7 +15,7 @@
   "ready": "Gotowość do lotu",
   "failed": "Błąd ładowania",
   "victims": "NIEWINNI",
-  "kills": "TRAFIENI WROGOWIE",
+  "kills": "Trafieni wrogowie",
   "follow": "ŚLEDŹ SWOICH",
   "won": "MISJA WYKONANA",
   "lost": "MISJA PRZEGRANA",
@@ -48,7 +47,7 @@
   "lostDefenders": "Zginęło zbyt wielu obrońców.",
   "lostCivilians": "Za mało cywilów weszło na pokład.",
   "lostBridge": "Most runął, zanim przeszli cywile.",
-  "targets": "ZBIORNIKI",
+  "destroyed": "ZNISZCZONE",
   "stopped": "ZATRZYMANE",
   "escaped": "UCIEKŁO",
   "wonDefense": "Pozycja utrzymana do końca.",
@@ -119,17 +118,29 @@
   "restart": "OD NOWA",
   "back": "WRÓĆ",
   "time": "CZAS",
-  "record": "(NAJLEPSZY)",
+  "record": "NAJLEPSZY CZAS",
   "hint": "Kliknij obraz, żeby celować myszą",
   "rotate": "Obróć telefon poziomo. Jeśli obraz się nie obraca, wyłącz blokadę obrotu.",
   "rotateOrTap": "Obróć telefon poziomo albo dotknij ekranu",
   "install": "Pełny ekran na iPhonie: Udostępnij, potem Do ekranu początkowego.",
-  "tagline": "Osłaniasz ludzi na ziemi z krążącego samolotu.",
+  "tagline": "Anioł stróż kalibru 105 mm",
   "completed": "Ukończone",
-  "finishFirst": "Ukończ najpierw",
   "unlocked": "ODBLOKOWANO",
   "campaignDone": "KAMPANIA UKOŃCZONA",
   "loseProgress": "Postęp w tej misji przepadnie.",
+  "play": "GRAJ",
+  "report": "PRZEBIEG MISJI",
+  "airborne": "W powietrzu",
+  "lastCall": "OSTATNI KOMUNIKAT",
+  "atLeast": "co najmniej",
+  "fewerThan": "mniej niż",
+  "marks": {
+    "title": "SWOI I WRÓG",
+    "convoy": "swoi",
+    "threat": "wróg",
+    "aim": "celownik",
+    "plane": "samolot"
+  },
   "state": {
     "locked": "ZABLOKOWANA",
     "next": "NASTĘPNA",
@@ -143,7 +154,7 @@
     "civilians": "minimum cywilów na pokładzie",
     "defenders": "minimum żywych obrońców",
     "seconds": "czas misji",
-    "escaped": "ucieczek oznacza porażkę",
+    "escaped": "tyle ucieczek oznacza porażkę",
     "victims": "zabitych przez Ciebie swoich lub cywilów oznacza porażkę"
   },
   "recognition": "Swoi i ich pojazdy błyskają światłem, które najlepiej widać w telewizji nocnej. Cywile nie mają broni ani świateł. Każda ofiara wśród swoich i cywilów liczy się przeciwko Tobie. Czerwony, przerywany celownik ostrzega, że są w zasięgu wybuchu.",
@@ -188,7 +199,7 @@
     "lowAbout": "Dla telefonów i słabszych komputerów.",
     "high": "Wysoka",
     "highAbout": "Ostrzejszy obraz, cienie w nocy, bogatsze wybuchy.",
-    "later": "Tryb i jakość zmienią się przy następnym uruchomieniu misji."
+    "later": "Tryb i jakość zmienią się po restarcie misji."
   },
   "mission": {
     "pass": {

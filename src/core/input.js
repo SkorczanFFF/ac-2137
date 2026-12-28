@@ -1,11 +1,12 @@
 import { MathUtils } from 'three';
 import { guns } from '../config/guns.js';
 import { zoom } from '../config/scene.js';
+import { touch } from './device.js';
 import { settings } from './settings.js';
 import { state } from './state.js';
 import { bindZoom } from './zoom.js';
 
-const closeUp = matchMedia('(pointer: coarse)').matches ? zoom.touch : 1;
+const closeUp = touch ? zoom.touch : 1;
 
 export const selectGun = id => {
   state.gun = id;
@@ -22,7 +23,7 @@ export const bindTrigger = button => {
 };
 
 export const lockPointer = canvas => {
-  if (matchMedia('(pointer: fine)').matches) canvas.requestPointerLock()?.catch(() => {});
+  if (!touch) canvas.requestPointerLock()?.catch(() => {});
 };
 
 export const bindInput = canvas => {

@@ -1,0 +1,40 @@
+#loader { position: fixed; inset: 0; z-index: 1; display: grid; place-content: center; gap: 2em 4em; padding: var(--top) var(--right) var(--bottom) var(--left); overflow: hidden; background: var(--night); }
+#loader.done { opacity: 0; visibility: hidden; }
+#loader.briefed { grid-template: minmax(0, max-content) / minmax(0, 20em) minmax(0, 66em); }
+.boot { display: grid; align-content: start; justify-items: center; gap: 1em; text-align: center; }
+.boot .dial { width: min(20em, 100%, 100dvh - 280px); }
+.boot .track { stroke: var(--dim); stroke-dasharray: 3 5; }
+.boot .progress { stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); vector-effect: none; stroke-width: .7; }
+.boot .terrain { opacity: .8; }
+.boot .action { width: 100%; }
+.boot .start[hidden] { display: block !important; visibility: hidden; }
+#loader:not(.briefed) button { display: none !important; }
+#loader.failed .label { color: var(--alert); overflow-wrap: anywhere; }
+.briefing { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(19em, 34%), 100%), 1fr)); align-content: start; gap: 1.6em 3em; }
+.briefing header { grid-column: 1 / -1; display: grid; gap: .5em; }
+.briefing section { display: grid; align-content: start; gap: .8em; }
+#loader .story { max-width: 46em; font-size: 1.1em; line-height: 1.5; color: var(--ink); }
+.briefing dl div { justify-content: start; }
+.briefing dd { color: var(--soft); }
+.briefing .legend { justify-content: start; }
+.limits div { align-items: center; }
+.limits dt { flex: 0 0 2.2em; font-size: 1.6em; color: var(--ink); }
+.arsenal dt { flex: 0 0 5em; color: var(--ink); }
+.briefing .keys div { display: grid; grid-template-columns: 9em 1fr; }
+@media (max-height: 480px) {
+  #loader { gap: 1em 2em; }
+  #loader.briefed { grid-template-columns: minmax(0, 14em) minmax(0, 66em); }
+  .boot { gap: 8px; }
+  .boot .dial { width: min(100%, 100dvh - 200px); }
+  .briefing { gap: 1.2em 2em; }
+  .briefing section { gap: .5em; }
+  #loader .story { font-size: 1em; }
+  .failed .dial { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #loader { transition: opacity .5s, visibility .5s; }
+  .boot .progress { transition: stroke-dashoffset .3s; }
+  .boot .plane { animation: orbit 4s linear infinite; }
+  .done .plane { animation-play-state: paused; }
+}
+@keyframes orbit { to { transform: rotate(-360deg); } }

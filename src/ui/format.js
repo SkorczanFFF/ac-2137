@@ -1,3 +1,4 @@
+import { touch } from '../core/device.js';
 import { t } from '../core/i18n.js';
 import { missionIds } from '../missions/index.js';
 
@@ -13,4 +14,16 @@ export const tally = ({ value, total, timed, percent }) => {
   return percent ? `${value}%` : `${value}/${total}`;
 };
 
+const margin = ({ timed, percent }) => {
+  if (timed) return 60;
+  return percent ? 25 : 1;
+};
+
+export const isCritical = item => {
+  const { value, total, lost } = item;
+  return lost >= 0 && (lost < total ? value - lost : lost - value) <= margin(item);
+};
+
 export const rows = pairs => pairs.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('');
+
+export const controls = () => `<dl class="keys">${rows(t(touch ? 'controls.touch' : 'controls.mouse'))}</dl>`;

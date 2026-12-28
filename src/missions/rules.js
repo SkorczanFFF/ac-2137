@@ -15,7 +15,7 @@ const praised = 4;
 export const createRules = (mission, battle) => {
   const { units, obstacles, objective, isDue, playerKills } = battle;
   const goal = goals[mission.goal.type](mission, battle);
-  const victims = { key: 'victims', value: 0, total: mission.victims };
+  const victims = { key: 'victims', value: 0, total: mission.victims, lost: mission.victims };
   const messages = [...mission.radio];
   let survey = 0;
 

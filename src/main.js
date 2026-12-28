@@ -1,9 +1,8 @@
 import { on } from './core/events.js';
-import { t } from './core/i18n.js';
 import { settings } from './core/settings.js';
 import { blockPageZoom } from './core/zoom.js';
 import { hasMission } from './missions/index.js';
-import { bindRotation, canFill, fillScreen } from './ui/fullscreen.js';
+import { bindRotation, fillScreen } from './ui/fullscreen.js';
 import { createLoader } from './ui/loader.js';
 import { openMenuScreen } from './ui/menu.js';
 import { missionId } from './ui/navigation.js';
@@ -13,10 +12,7 @@ import { showResult } from './ui/result.js';
 const find = selector => document.querySelector(selector);
 const loader = createLoader(find('#loader'));
 
-const applyLanguage = () => {
-  document.documentElement.lang = settings.language;
-  find('#rotate').textContent = t(canFill ? 'rotateOrTap' : 'rotate');
-};
+const applyLanguage = () => { document.documentElement.lang = settings.language; };
 
 const play = async () => {
   document.documentElement.classList.add('playing');

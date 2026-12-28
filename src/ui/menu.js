@@ -1,11 +1,9 @@
 import { t } from '../core/i18n.js';
 import { choices, settings } from '../core/settings.js';
-import { loadMap } from '../maps/index.js';
-import { loadMission, missionIds } from '../missions/index.js';
+import { missionIds } from '../missions/index.js';
 import { bestTime, missionState, wonCount } from '../missions/progress.js';
-import { clock, missionTitle, rows } from './format.js';
+import { clock, missionTitle } from './format.js';
 import { needsInstall } from './fullscreen.js';
-import { minimap } from './minimap.js';
 import { openMission } from './navigation.js';
 import { openScreen } from './screen.js';
 import { openSettings } from './settings.js';
@@ -17,48 +15,56 @@ const icons = {
   done: '<path d="M4 12L10 18L20 6"/>',
 };
 
-const author = 'SkorczanFFF';
+const author = 'https://github.com/SkorczanFFF';
 
-const bestTimes = id => `<dl>${rows(choices.mode.map(mode => {
-  const time = bestTime(id, mode);
-  return [t(`settings.${mode}`), time === undefined ? '-:--' : clock(time)];
-}))}</dl>`;
+const bestTimes = id => choices.mode
+  .filter(mode => bestTime(id, mode))
+  .map(mode => `<span>${t(`settings.${mode}`)} <b>${clock(bestTime(id, mode))}</b></span>`)
+  .join('');
 
-const card = (id, i) => {
+const card = id => {
   const state = missionState(id);
   return `
-    <button class="card ${state}" data-action="play" data-value="${id}" ${state === 'locked' ? 'disabled' : ''} ${state === 'next' ? 'data-first' : ''}>
-      <div class="map" data-map="${id}"><b><svg viewBox="0 0 24 24">${icons[state]}</svg>${t(`state.${state}`)}</b></div>
-      <div class="about">
-        <strong>${missionTitle(id)}</strong>
-        <span>${t(`mission.${id}.place`)}</span>
-        ${state === 'locked' ? `<p>${t('finishFirst')}: ${missionTitle(missionIds[i - 1])}</p>` : bestTimes(id)}
-      </div>
+    <button class="card ${state}" data-action="play" data-value="${id}" ${state === 'locked' ? 'disabled' : ''}>
+      <span class="map" data-map="${id}"></span>
+      <strong>${missionTitle(id)}</strong>
+      <svg viewBox="0 0 24 24">${icons[state]}</svg>
+      <span>${t(`mission.${id}.place`)}</span>
+      <span class="state">${bestTimes(id) || t(`state.${state}`)}</span>
     </button>
+  `;
+};
+
+const featured = () => {
+  const next = missionIds.find(id => missionState(id) === 'next');
+  const id = next ?? missionIds[0];
+  return `
+    <section class="featured">
+      <p class="plate">${t(next ? 'state.next' : 'campaignDone')}</p>
+      <div class="map" data-map="${id}"></div>
+      <h2>${missionTitle(id)}</h2>
+      <p>${t(`mission.${id}.place`)}</p>
+      <p class="story">${t(`mission.${id}.briefing`)}</p>
+      <button class="action main" data-action="play" data-value="${id}" data-first>${t('play')}</button>
+      <p>${t('settings.mode')}: ${t(`settings.${settings.mode}`)}</p>
+    </section>
   `;
 };
 
 const draw = () => `
   <header>
-    <div>
-      <h1><img class="brand" src="/logo.svg" alt="AC-2137"></h1>
-      <p>${t('completed')} ${wonCount()}/${missionIds.length}. ${t('settings.mode')}: ${t(`settings.${settings.mode}`)}.</p>
-      <p>${t(needsInstall ? 'install' : 'tagline')}</p>
-    </div>
+    <h1><img class="brand" src="/logo.svg" alt="AC-2137"></h1>
+    <p>${t(needsInstall ? 'install' : 'tagline')}</p>
+    <a href="${author}" target="_blank" rel="noopener">GitHub</a>
     <button class="action" data-action="settings">${t('settings.title')}</button>
   </header>
   <div class="scroll">
-    <div class="cards">${missionIds.map(card).join('')}</div>
-    <footer><a href="https://github.com/${author}" target="_blank" rel="noopener">GitHub: ${author}</a></footer>
+    ${featured()}
+    <section>
+      <p class="plate">${t('completed')} ${wonCount()}/${missionIds.length}</p>
+      <div class="cards">${missionIds.map(card).join('')}</div>
+    </section>
   </div>
 `;
 
-const sketch = async frame => {
-  const { map } = await loadMission(frame.dataset.map);
-  frame.insertAdjacentHTML('afterbegin', minimap(await loadMap(map)));
-};
-
-export const openMenuScreen = () => {
-  openScreen('menu', draw, { play: openMission, settings: () => openSettings(openMenuScreen) });
-  document.querySelectorAll('[data-map]').forEach(frame => sketch(frame).catch(() => {}));
-};
+export const openMenuScreen = () => openScreen('menu', draw, { play: openMission, settings: () => openSettings(openMenuScreen) });

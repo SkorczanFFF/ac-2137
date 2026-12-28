@@ -1,9 +1,12 @@
+import { touch } from '../core/device.js';
+import { on } from '../core/events.js';
+import { t } from '../core/i18n.js';
+
 const root = document.documentElement;
-const touch = matchMedia('(pointer: coarse)').matches;
 const landscape = matchMedia('(orientation: landscape)');
 const installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
 
-export const canFill = touch && Boolean(root.requestFullscreen);
+const canFill = touch && Boolean(root.requestFullscreen);
 export const needsInstall = touch && !canFill && !installed;
 
 export const fillScreen = () => {
@@ -14,6 +17,9 @@ export const fillScreen = () => {
 };
 
 export const bindRotation = notice => {
+  const label = () => { notice.textContent = t(canFill ? 'rotateOrTap' : 'rotate'); };
+  on('settings', label);
+  label();
   notice.onclick = fillScreen;
   screen.orientation?.addEventListener('change', () => { if (landscape.matches) fillScreen(); });
 };

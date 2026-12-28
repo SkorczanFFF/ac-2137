@@ -1,18 +1,22 @@
 import { guns } from '../config/guns.js';
-import { flight, radar } from '../config/scene.js';
+import { radar } from '../config/scene.js';
+import { touch } from '../core/device.js';
 import { emit } from '../core/events.js';
 import { t } from '../core/i18n.js';
 import { bindTrigger, followSquad, selectGun, switchSensor, togglePolarity } from '../core/input.js';
 import { mode } from '../core/profile.js';
-import { tally } from './format.js';
+import { mark } from './dial.js';
+import { isCritical, tally } from './format.js';
+import { icons } from './icons.js';
 
 const dial = 42;
+const cross = '<circle r="3"/><path d="M-70 0H-18M18 0H70M0 18V54"/><path d="M-46 -34A57 57 0 0 1 46 -34"/>';
 const threatMarks = 12;
 const blinkTime = 0.3;
 const tools = {
-  sensor: { key: 'C', icon: '<path d="M3 7H15V17H3ZM15 11L21 8V16L15 13"/>' },
+  sensor: { key: 'C', icon: icons.sensor },
   follow: { key: 'F', icon: '<circle cx="12" cy="12" r="7"/><path d="M12 2V7M12 17V22M2 12H7M17 12H22"/>' },
-  polarity: { key: 'T', icon: '<circle cx="12" cy="12" r="8"/><path d="M12 4A8 8 0 0 1 12 20Z" fill="currentColor"/>' },
+  polarity: { key: 'T', icon: icons.polarity },
   pause: { key: 'P', icon: '<path d="M8 5V19M16 5V19" stroke-width="4"/>' },
 };
 const degrees = angle => (angle * 180 / Math.PI).toFixed(0);
@@ -35,24 +39,22 @@ const gunButton = ([id, { name }], i) => {
 
 export const createHud = (root, goals) => {
   root.innerHTML = `
-    <img class="brand title" src="/logo.svg" alt="AC-2137">
-    <div class="data"><span></span><span></span><span></span></div>
+    <div class="data"><span></span><span></span></div>
     <div class="status">${'<span><small></small> <b></b></span>'.repeat(goals.length)}</div>
     <div class="radio"></div>
     <div class="hint"></div>
-    <svg class="reticle"><circle r="3"/><path d="M-70 0H-18M18 0H70M0 18V54"/><path d="M-46 -34A57 57 0 0 1 46 -34"/>${'<path class="bearing" d="M-6 -80L0 -100L6 -80L0 -85Z"/>'.repeat(threatMarks)}</svg>
-    <svg class="orbit" viewBox="-50 -50 100 100"><circle r="${dial}" stroke-dasharray="3 5"/>${'<path class="threat" d="M-3 -3L3 3M3 -3L-3 3"/>'.repeat(threatMarks)}<rect class="convoy" x="-3" y="-3" width="6" height="6"/><circle class="aim" r="3"/><path class="plane" d="M0 -8L5 6H-5Z"/></svg>
+    <svg class="reticle"><g class="casing">${cross}</g>${cross}${'<path class="bearing" d="M-6 -80L0 -100L6 -80L0 -85Z"/>'.repeat(threatMarks)}</svg>
+    <svg class="orbit" viewBox="-50 -50 100 100"><circle r="${dial}" stroke-dasharray="3 5"/>${mark('threat').repeat(threatMarks)}${['convoy', 'aim', 'plane'].map(mark).join('')}</svg>
     <div class="wind" ${mode.windGrip ? '' : 'hidden'}><svg viewBox="-12 -12 24 24"><path d="M0 10V-10M-5 -4L0 -10L5 -4"/></svg><span></span></div>
     <div class="tools">${Object.entries(tools).map(toolButton).join('')}</div>
     <div class="guns">${Object.entries(guns).map(gunButton).join('')}</div>
-    <button class="fire"></button>
+    <button class="fire"><i></i><span></span></button>
   `;
   const find = selector => root.querySelector(selector);
-  const [radio, hint, plane, aim, convoy, trigger] = ['.radio', '.hint', '.plane', '.aim', '.convoy', '.fire'].map(find);
+  const [radio, hint, plane, aim, convoy, trigger, charge] = ['.radio', '.hint', '.plane', '.aim', '.convoy', '.fire', '.fire i'].map(find);
   const data = [...find('.data').children];
-  const status = [...find('.status').children].map(item => item.children);
+  const status = [...find('.status').children].map(item => [item, ...item.children]);
   const [arrow, breeze] = ['.wind path', '.wind span'].map(find);
-  const mouse = matchMedia('(pointer: fine)').matches;
   const [sensor, follow, polarity, pause] = Object.keys(tools).map(tool => find(`[data-tool=${tool}]`));
   const label = (button, text) => set(button.lastChild, 'text', text);
   const reticle = find('.reticle');
@@ -65,7 +67,7 @@ export const createHud = (root, goals) => {
   follow.onpointerdown = followSquad;
   pause.onpointerdown = () => emit('pause');
 
-  const mark = (element, x, z, center, rotation = 0) => {
+  const place = (element, x, z, center, rotation = 0) => {
     const dx = (x - center.x) / radar;
     const dz = (z - center.z) / radar;
     const scale = dial / Math.max(1, Math.hypot(dx, dz));
@@ -75,12 +77,12 @@ export const createHud = (root, goals) => {
   return state => {
     const range = state.plane.distanceTo(state.aim);
     [
-      `${t('altitude')} ${flight.altitude} M`,
       `${t('range')} ${range.toFixed(0)} M`,
       `${t('flightTime')} ${(range / guns[state.gun].velocity).toFixed(1)} S`,
     ].forEach((text, i) => set(data[i], 'text', text));
     state.status.forEach((item, i) => {
-      const [name, value] = status[i];
+      const [box, name, value] = status[i];
+      set(box, 'class', isCritical(item) ? 'critical' : '');
       set(name, 'text', t(item.key));
       set(value, 'text', tally(item));
     });
@@ -91,25 +93,26 @@ export const createHud = (root, goals) => {
     set(polarity, 'style', state.sensor === 'infrared' ? '' : 'display: none');
     label(follow, t('follow'));
     set(follow, 'class', state.track ? 'on' : '');
-    set(trigger, 'text', t('fire'));
+    label(trigger, t('fire'));
     label(pause, t('pause'));
     set(trigger, 'class', state.ammo[state.gun].reload > 0 ? 'fire loading' : 'fire');
-    set(hint, 'text', mouse && !document.pointerLockElement ? t('hint') : '');
+    set(hint, 'text', !touch && !document.pointerLockElement ? t('hint') : '');
     for (const { button, id, left, bar } of gunButtons) {
       const { rounds, stock, reload } = state.ammo[id];
       const share = reload > 0 ? 1 - reload : rounds / guns[id].magazine;
-      set(button, 'class', `${id === state.gun ? 'on' : ''} ${reload > 0 ? 'loading' : ''}`);
+      set(button, 'class', `${id === state.gun ? 'on' : ''} ${reload > 0 ? 'loading' : ''} ${rounds + stock ? '' : 'empty'}`);
       set(left, 'text', mode.stock ? rounds + stock : '');
       set(bar, 'style', `--share: ${share.toFixed(2)}`);
+      if (id === state.gun) set(charge, 'style', `--share: ${share.toFixed(2)}`);
     }
     const [aheadX, aheadZ] = [state.aim.x - state.plane.x, state.aim.z - state.plane.z];
     const bearing = (x, z) => `rotate(${degrees(Math.atan2(z * aheadX - x * aheadZ, x * aheadX + z * aheadZ))})`;
     const { x, z } = state.wind;
     set(arrow, 'transform', bearing(x, z));
     set(breeze, 'text', `${t('wind')} ${Math.hypot(x, z).toFixed(0)}\xa0M/S`);
-    mark(plane, state.plane.x, state.plane.z, state.center, -state.heading);
-    mark(aim, state.aim.x, state.aim.z, state.center);
-    mark(convoy, state.objective.center.x, state.objective.center.z, state.center);
+    place(plane, state.plane.x, state.plane.z, state.center, -state.heading);
+    place(aim, state.aim.x, state.aim.z, state.center);
+    place(convoy, state.objective.center.x, state.objective.center.z, state.center);
     const inView = range * Math.tan(state.fov * Math.PI / 360);
     threats.forEach((element, i) => {
       const threat = state.threats[i];
@@ -117,7 +120,7 @@ export const createHud = (root, goals) => {
       set(element, 'visibility', threat ? 'visible' : 'hidden');
       set(bearings[i], 'visibility', Math.hypot(dx, dz) > inView ? 'visible' : 'hidden');
       if (!threat) return;
-      mark(element, threat.x, threat.z, state.center);
+      place(element, threat.x, threat.z, state.center);
       set(bearings[i], 'transform', bearing(dx, dz));
     });
     set(reticle, 'class', `reticle${state.danger ? ' danger' : ''}${state.time - state.confirmed < blinkTime ? ' hit' : ''}`);

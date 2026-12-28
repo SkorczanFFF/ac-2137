@@ -1,5 +1,4 @@
 {
-  "altitude": "ALT",
   "range": "RNG",
   "flightTime": "SHELL",
   "whiteHot": "WHITE = HOT",
@@ -16,7 +15,7 @@
   "ready": "Ready for flight",
   "failed": "Loading failed",
   "victims": "INNOCENTS",
-  "kills": "ENEMIES HIT",
+  "kills": "Enemies hit",
   "follow": "TRACK FRIENDLIES",
   "won": "MISSION COMPLETE",
   "lost": "MISSION FAILED",
@@ -48,7 +47,7 @@
   "lostDefenders": "Too many defenders were killed.",
   "lostCivilians": "Too few civilians made it aboard.",
   "lostBridge": "The bridge fell before the civilians got across.",
-  "targets": "TANKS",
+  "destroyed": "DESTROYED",
   "stopped": "STOPPED",
   "escaped": "ESCAPED",
   "wonDefense": "The position held to the end.",
@@ -119,16 +118,28 @@
   "restart": "START OVER",
   "back": "BACK",
   "time": "TIME",
-  "record": "(BEST)",
+  "record": "BEST TIME",
   "hint": "Click the image to aim with the mouse",
   "rotate": "Turn your phone sideways. If the picture stays upright, turn off rotation lock.",
   "rotateOrTap": "Turn your phone sideways or tap the screen",
   "install": "Full screen on iPhone: Share, then Add to Home Screen.",
-  "tagline": "You cover people on the ground from a circling aircraft.",
+  "tagline": "A guardian angel with a 105 mm gun",
   "completed": "Completed",
-  "finishFirst": "Complete first",
   "unlocked": "UNLOCKED",
   "campaignDone": "CAMPAIGN COMPLETE",
+  "play": "PLAY",
+  "report": "MISSION REPORT",
+  "airborne": "Airborne",
+  "lastCall": "LAST RADIO CALL",
+  "atLeast": "at least",
+  "fewerThan": "fewer than",
+  "marks": {
+    "title": "FRIEND OR FOE",
+    "convoy": "friendlies",
+    "threat": "enemy",
+    "aim": "sight",
+    "plane": "aircraft"
+  },
   "loseProgress": "Your progress in this mission will be lost.",
   "state": {
     "locked": "LOCKED",
@@ -138,12 +149,12 @@
   },
   "limit": {
     "title": "CONDITIONS",
-    "squad": "squad members alive at minimum",
-    "vehicles": "vehicles intact at minimum",
-    "civilians": "civilians aboard at minimum",
-    "defenders": "defenders alive at minimum",
+    "squad": "minimum squad members alive",
+    "vehicles": "minimum vehicles intact",
+    "civilians": "minimum civilians aboard",
+    "defenders": "minimum defenders alive",
     "seconds": "mission time",
-    "escaped": "escapes lose the mission",
+    "escaped": "escapes that lose the mission",
     "victims": "friendlies or civilians killed by you lose the mission"
   },
   "recognition": "Friendlies and their vehicles carry flashing lights, best seen on night TV. Civilians have no weapons and no lights. Every friendly or civilian you kill counts against you. A red, dashed reticle warns that they are inside the blast.",
@@ -188,7 +199,7 @@
     "lowAbout": "For phones and slower computers.",
     "high": "High",
     "highAbout": "A sharper image, moon shadows, richer explosions.",
-    "later": "Mode and quality will change the next time a mission starts."
+    "later": "Mode and quality change after the mission restarts."
   },
   "mission": {
     "pass": {

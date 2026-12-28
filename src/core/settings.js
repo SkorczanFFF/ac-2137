@@ -1,3 +1,4 @@
+import { touch } from './device.js';
 import { emit } from './events.js';
 import { read, write } from './storage.js';
 
@@ -6,7 +7,7 @@ export const ranges = { volume: { min: 0, max: 1, step: 0.05 }, sensitivity: { m
 
 const defaults = {
   language: navigator.language.startsWith('pl') ? 'pl' : 'en',
-  quality: matchMedia('(pointer: coarse)').matches ? 'low' : 'high',
+  quality: touch ? 'low' : 'high',
   mode: 'arcade',
   volume: 0.7,
   sensitivity: 1,

@@ -1,41 +1,67 @@
+import { touch } from '../core/device.js';
 import { on } from '../core/events.js';
 import { t } from '../core/i18n.js';
+import { modeId } from '../core/profile.js';
+import { field } from './dial.js';
+import { clock, controls, rows } from './format.js';
 import { fillScreen } from './fullscreen.js';
 import { missionId, openMenu, restart } from './navigation.js';
+import { report } from './report.js';
 import { closeScreen, openScreen } from './screen.js';
 import { openSettings } from './settings.js';
 
-const portrait = matchMedia('(pointer: coarse) and (orientation: portrait)');
+const portrait = matchMedia('(orientation: portrait)');
 
-const draw = () => `
-  <h2>${t('pause')}</h2>
-  <p>${t(`mission.${missionId}.name`)}</p>
+const buttons = () => `
   <nav>
-    <button class="action main" data-action="resume" data-first>${t('resume')}</button>
+    <button class="action main" data-action="resume" data-key="P" data-first>${t('resume')}</button>
     <button class="action" data-action="settings">${t('settings.title')}</button>
     <button class="action" data-action="restart">${t('restart')}</button>
     <button class="action" data-action="menu">${t('menu')}</button>
   </nav>
 `;
 
-const drawQuestion = key => `
-  <h2>${t(key)}</h2>
-  <p>${t('loseProgress')}</p>
+const question = key => `
+  <p class="question">${t('loseProgress')}</p>
   <nav>
     <button class="action main" data-action="back" data-first>${t('back')}</button>
-    <button class="action" data-action="confirm">${t(key)}</button>
+    <button class="action risky" data-action="confirm">${t(key)}</button>
   </nav>
+`;
+
+const draw = ({ status, time, kills, radio, center }, menu) => `
+  <section>
+    <p class="plate">${t('pause')}</p>
+    <h2>${t(`mission.${missionId}.name`)}</h2>
+    <p>${t(`mission.${missionId}.place`)}</p>
+    ${menu}
+  </section>
+  <section>
+    <p class="plate">${t('report')}</p>
+    ${report(status)}
+    <dl>${rows([
+      [t('airborne'), clock(time)],
+      [t('kills'), kills],
+      [t('settings.mode'), t(`settings.${modeId}`)],
+    ])}</dl>
+    ${radio ? `<p class="plate">${t('lastCall')}</p><q>${t(radio.key)}</q>` : ''}
+  </section>
+  ${field({ center })}
+  <section class="help">
+    <p class="plate">${t('controls.title')}</p>
+    ${controls()}
+  </section>
 `;
 
 export const bindPause = game => {
   let paused = false;
 
-  const hold = () => { if (portrait.matches) game.pause(); };
+  const hold = () => { if (touch && portrait.matches) game.pause(); };
 
-  const ask = (key, confirm) => openScreen('pause', () => drawQuestion(key), { back: open, confirm });
-  const open = () => openScreen('pause', draw, {
+  const ask = (key, confirm) => openScreen('console', () => draw(game.state, question(key)), { back: open, confirm });
+  const open = () => openScreen('console', () => draw(game.state, buttons()), {
     resume,
-    settings: () => openSettings(open, true),
+    settings: () => openSettings(open, () => ask('restart', restart)),
     restart: () => ask('restart', restart),
     menu: () => ask('menu', openMenu),
   });
@@ -61,7 +87,7 @@ export const bindPause = game => {
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.state.result ? game.pause() : pause(); });
-  portrait.addEventListener('change', ({ matches }) => {
+  if (touch) portrait.addEventListener('change', ({ matches }) => {
     if (matches) pause();
     else if (!paused && !game.state.result) game.resume();
   });

@@ -1,8 +1,10 @@
 import { guns } from '../config/guns.js';
 import { t } from '../core/i18n.js';
 import { loadMission } from '../missions/index.js';
-import { clock, rows } from './format.js';
-import { missionId, openMenu } from './navigation.js';
+import { legend } from './dial.js';
+import { clock, controls, rows } from './format.js';
+import { drawMaps } from './minimap.js';
+import { missionId, openMenu, restart } from './navigation.js';
 
 const painted = () => Promise.race([
   new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
@@ -10,15 +12,15 @@ const painted = () => Promise.race([
 ]);
 
 const briefing = () => `
-  <header><h2>${t(`mission.${missionId}.name`)}</h2><p>${t(`mission.${missionId}.place`)}</p></header>
-  <p>${t(`mission.${missionId}.briefing`)}</p>
-  <h3>${t('limit.title')}</h3>
-  <dl class="limits"></dl>
-  <p>${t('recognition')}</p>
-  <h3>${t('arsenal')}</h3>
-  <dl>${rows(Object.entries(guns).map(([id, { name }]) => [name, t(`gun.${id}`)]))}</dl>
-  <h3>${t('controls.title')}</h3>
-  <dl>${rows(t(matchMedia('(pointer: coarse)').matches ? 'controls.touch' : 'controls.mouse'))}</dl>
+  <header>
+    <h2>${t(`mission.${missionId}.name`)}</h2>
+    <p>${t(`mission.${missionId}.place`)}</p>
+    <p class="story">${t(`mission.${missionId}.briefing`)}</p>
+  </header>
+  <section><h3 class="plate">${t('limit.title')}</h3><dl class="limits"></dl></section>
+  <section><h3 class="plate">${t('marks.title')}</h3>${legend()}<p>${t('recognition')}</p></section>
+  <section><h3 class="plate">${t('arsenal')}</h3><dl class="arsenal">${rows(Object.entries(guns).map(([id, { name }]) => [name, t(`gun.${id}`)]))}</dl></section>
+  <section><h3 class="plate">${t('controls.title')}</h3>${controls()}</section>
 `;
 
 const limits = ({ goal: { type, ...numbers }, victims }) => rows(Object.entries({ ...numbers, victims })
@@ -26,7 +28,7 @@ const limits = ({ goal: { type, ...numbers }, victims }) => rows(Object.entries(
   .map(([key, value]) => [key === 'seconds' ? clock(value) : value, t(`limit.${key}`)]));
 
 export const createLoader = root => {
-  const [label, ring, button, menu] = ['.label', '.progress', '.start', '.menu'].map(selector => root.querySelector(selector));
+  const [label, dial, ring, button, menu] = ['.label', '.dial', '.progress', '.start', '.menu'].map(selector => root.querySelector(selector));
   const show = (key, progress) => {
     label.textContent = t(key);
     ring.style.strokeDashoffset = 1 - progress;
@@ -40,6 +42,8 @@ export const createLoader = root => {
       root.querySelector('article').innerHTML = briefing();
       root.classList.add('briefed');
       menu.textContent = t('menu');
+      dial.dataset.map = missionId;
+      drawMaps(root);
       root.querySelector('.limits').innerHTML = limits(await loadMission(missionId));
     },
     async ready() {
@@ -51,7 +55,12 @@ export const createLoader = root => {
       root.classList.add('done');
     },
     fail(error) {
+      root.classList.add('failed');
       label.textContent = `${t('failed')}: ${error.message}`;
+      button.textContent = t('again');
+      button.hidden = false;
+      button.onclick = restart;
+      button.focus();
     },
     close() { root.remove(); },
   };

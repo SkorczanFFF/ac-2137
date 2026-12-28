@@ -2,36 +2,48 @@ import { t } from '../core/i18n.js';
 import { modeId } from '../core/profile.js';
 import { missionIds } from '../missions/index.js';
 import { missionState, nextMission, saveWin, wonCount } from '../missions/progress.js';
-import { clock, missionTitle, rows, tally } from './format.js';
+import { field } from './dial.js';
+import { clock, missionTitle, rows } from './format.js';
 import { missionId, openMenu, openMission, restart } from './navigation.js';
+import { report } from './report.js';
 import { openScreen } from './screen.js';
 
-const announce = next => {
-  if (wonCount() === missionIds.length) return t('campaignDone');
-  return next && missionState(next) !== 'done' ? `${t('unlocked')}: ${missionTitle(next)}` : '';
-};
-
-export const showResult = ({ result: { won, reason }, status, kills, time }) => {
+export const showResult = ({ result: { won, reason }, status, kills, time, center }) => {
   const isFirst = missionState(missionId) !== 'done';
   const record = won && saveWin(missionId, modeId, time);
   const next = won && nextMission(missionId);
-  const news = record && isFirst ? announce(next) : '';
+  const isUnlocked = isFirst && record && next && missionState(next) !== 'done';
+  const isFinale = isFirst && record && wonCount() === missionIds.length;
   document.exitPointerLock?.();
 
-  const draw = () => `
-    <h2>${t(won ? 'won' : 'lost')}</h2>
-    <p>${t(reason)}</p>
-    ${news && `<strong>${news}</strong>`}
-    <dl>${rows([
-      [t('time'), `${clock(time)}${record ? ` ${t('record')}` : ''}`],
-      ...status.filter(({ timed }) => !timed).map(item => [t(item.key), tally(item)]),
-      [t('kills'), kills],
-    ])}</dl>
-    <nav>
-      ${next ? `<button class="action main" data-action="next" data-first>${t('next')}: ${missionTitle(next)}</button>` : ''}
-      <button class="action ${next ? '' : 'main'}" data-action="restart" ${next ? '' : 'data-first'}>${t('again')}</button>
-      <button class="action" data-action="menu">${t('menu')}</button>
-    </nav>
+  const preview = () => `
+    <figure class="plot">
+      <p class="plate">${t(isUnlocked ? 'unlocked' : 'state.next')}</p>
+      <div class="map" data-map="${next}"></div>
+      <strong>${missionTitle(next)}</strong>
+      <figcaption>${t(`mission.${next}.place`)}</figcaption>
+    </figure>
   `;
-  openScreen('result', draw, { next: () => openMission(next), restart, menu: openMenu });
+
+  const draw = () => `
+    <section>
+      <p class="plate">${t(`mission.${missionId}.name`)}</p>
+      <h2>${t(won ? 'won' : 'lost')}</h2>
+      <p>${t(reason)}</p>
+      ${isFinale ? `<strong>${t('campaignDone')}</strong>` : ''}
+      <nav>
+        ${next ? `<button class="action main" data-action="next" data-first>${t('next')}</button>` : ''}
+        <button class="action ${next ? '' : 'main'}" data-action="restart" ${next ? '' : 'data-first'}>${t('again')}</button>
+        <button class="action" data-action="menu">${t('menu')}</button>
+      </nav>
+    </section>
+    <section>
+      <p class="plate">${t('report')}</p>
+      <p class="score"><b>${clock(time)}</b> ${record ? t('record') : t('time')}</p>
+      ${report(status.filter(({ timed }) => !timed))}
+      <dl>${rows([[t('kills'), kills], [t('settings.mode'), t(`settings.${modeId}`)]])}</dl>
+    </section>
+    ${next ? preview() : field({ center })}
+  `;
+  openScreen(won ? 'console' : 'console lost', draw, { next: () => openMission(next), restart, menu: openMenu });
 };
