@@ -26,6 +26,7 @@ Five things have to be added in the JSON file: the route of the evacuation truck
 | `rails` | optional railway tracks: a name and points each, with their own limit; where tracks cross or meet, each keeps its own line, and a track that leaves another begins on it and in its direction, so that the rails part as at a turnout |
 | `stamps` | hills and flat areas of fixed height |
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
+| `fields` | optional farmland: the `crop`, the direction of the rows and the outline of each field, see [below](#fields) |
 | `vegetation` | layers of plants: the whole map, a strip along the roads (`near`) or a circle (`zone`); new layers and roads go to the end of their lists, because their place there decides where plants grow |
 | `objects` | buildings and other models: position and rotation, and optionally `scars` from earlier fighting |
 
@@ -47,6 +48,25 @@ A building with a `frame` in `src/config/destruction.js` can start the mission d
 A closed quarter of prewar tenements is a ring of `rowhouse` and `gablehouse`, 13 m apart, with a `cornerhouse` in each corner, 12.5 m from the next section. The front of a section looks towards +z at `turn` 0, the two fronts of a corner towards +z and +x. With `n` sections along x and `m` along z, the rows and corners lie `6.5 * n + 6` and `6.5 * m + 6` from the middle of the yard.
 
 A city gate is a `gate` with a `gateTower` 7 m to each side. People walk through the passage, 5.4 m wide, so only a path of up to 5 m fits under it. A destroyed `gate` blocks the way like a bridge span, and an `evacuation` mission counts it as one.
+
+### Fields
+
+```json
+"fields": [{ "crop": "grain", "turn": 1.9, "points": [[-20, -540], [200, -590], [160, -430], [10, -410]] }]
+```
+
+A field lies on the ground, under the roads. Its rows run in the direction `turn`, measured like the `turn` of a bridge span, and along the outline for the last 12 m, where machines turn round. No plants grow in it, so a field next to a route takes away the cover that rocks and trees give there. Leave a verge of about 3 m between a field and a road.
+
+`crop` is one of `crops` in `src/config/ground.js`, where a new one is one more entry:
+
+| Field | Meaning |
+|---|---|
+| `shade` | brightness compared with the land around |
+| `warmth` | difference of temperature from the land, multiplied by the `contrast` of the map |
+| `pass`, `streaks` | width of one pass of the machine in metres, and how much the passes differ |
+| `tracks` | distance between the wheel tracks left in a growing crop, or 0 for none |
+
+A map can have 60 fields of up to 24 points, 400 ha in total.
 
 ### City streets
 

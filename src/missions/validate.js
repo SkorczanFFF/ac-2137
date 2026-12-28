@@ -1,6 +1,7 @@
 import { models } from '../config/assets.js';
 import { buildings } from '../config/destruction.js';
 import { goalNumbers, goalOptions } from '../config/goals.js';
+import { crops } from '../config/ground.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { surfaces } from '../config/scene.js';
@@ -74,6 +75,7 @@ const mapShape = shape({
 }, {
   rails: record(list(point, limits.roadPoints), limits.rails),
   squares: list(shape({ x: coordinate, z: coordinate, radius: number(limits.squareRadius) }, { island: number(limits.island), lamps: flag }), limits.squares),
+  fields: list(shape({ crop: oneOf(Object.keys(crops)), turn: number(limits.turn), points: list(point, limits.fieldPoints) }), limits.fields),
 });
 
 const markConditions = Object.keys(conditionTypes).filter(name => conditionTypes[name].takes === 'mark');
@@ -124,12 +126,14 @@ const missionShape = radioKeys => shape({
 const sum = (items, value) => items.reduce((total, item, i) => total + value(item, i), 0);
 
 const lineLength = points => sum(points.slice(1), ([x, z], i) => Math.hypot(x - points[i][0], z - points[i][1]));
+const hectares = points => Math.abs(sum(points, ([x, z], i) => points.at(i - 1)[0] * z - x * points.at(i - 1)[1])) / 20000;
 const roadsLength = ({ roads }) => sum(Object.values(roads), ({ points }) => lineLength(points));
 const plantCount = map => sum(map.vegetation, ({ density, near, zone }) => density / 10000 * (zone ? Math.PI * zone[2] ** 2 : near ? roadsLength(map) * near * 2 : map.size ** 2));
 
 const mapBudget = map => [
   ...roadsLength(map) > limits.roadsLength ? problem('roadsTooLong', 'roads', { max: limits.roadsLength }) : [],
   ...sum(Object.values(map.rails ?? {}), lineLength) > limits.railsLength ? problem('railsTooLong', 'rails', { max: limits.railsLength }) : [],
+  ...sum(map.fields ?? [], ({ points }) => hectares(points)) > limits.fieldsArea ? problem('fieldsTooLarge', 'fields', { max: limits.fieldsArea }) : [],
   ...plantCount(map) > limits.plants ? problem('tooManyPlants', 'vegetation', { max: limits.plants }) : [],
 ];
 
@@ -208,6 +212,7 @@ const mapSense = map => [
   ...looseEnds(map),
   ...Object.entries(map.roads).flatMap(([name, { surface, tram, lamps }]) => !surface && (tram || lamps) ? problem('needAsphalt', `roads.${name}.points[0]`) : []),
   ...(map.squares ?? []).flatMap(({ x, z }, i) => placed(map, [x, z], `squares[${i}]`)),
+  ...(map.fields ?? []).flatMap(({ points }, i) => points.flatMap((at, n) => placed(map, at, `fields[${i}].points[${n}]`))),
   ...map.objects.flatMap((item, i) => placed(map, [item.x, item.z], `objects[${i}]`, models[item.model])),
   ...map.objects.flatMap(({ model: kind, scars }, i) => scars && !buildings[kind]?.frame ? problem('noFrame', `objects[${i}].scars`) : []),
 ];

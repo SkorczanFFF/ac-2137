@@ -57,6 +57,22 @@ export const landDetail = (climate, sea) => {
   };
 };
 
+export const fieldDetail = climate => {
+  const { ground, contrast, albedo } = climate;
+  return {
+    helpers,
+    uniforms: { soil: { value: soilTexture(groundOf(climate)) } },
+    prepare: `
+      vec4 close = grit(soil, rows / vec2(5.0, 17.0));
+      vec4 middle = grit(soil, aside * at / 52.0);
+      vec4 broad = grit(soil, at.yx / 290.0);
+    `,
+    celsius: `${decimal(ground)} + ${decimal(contrast)} * (warmth + broad.a * 0.6 + middle.a * 0.4 + close.r * 0.3 + streak * 3.0 + track)`,
+    albedo: `${decimal(albedo.land)} * shade * (1.0 + broad.a * 0.06 + middle.a * 0.05 + close.r * 0.05 + streak - track * 0.25)`,
+    slope: 'close.gb * 0.08',
+  };
+};
+
 export const roadDetail = (climate, width, edge) => {
   const { road, contrast, albedo } = climate;
   const paved = width > widestDirt;

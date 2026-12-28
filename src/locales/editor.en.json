@@ -358,6 +358,7 @@
     "tooManyPlants": "Too many plants, {max} at most. Lower the density or the range.",
     "roadsTooLong": "Roads are too long, {max} m in total at most.",
     "railsTooLong": "Tracks are too long, {max} m in total at most.",
+    "fieldsTooLarge": "The fields are too large, {max} ha in total at most.",
     "pointRoad": "All points of this road lie in one place.",
     "needAsphalt": "Only an asphalt street can have tracks and lamps.",
     "looseEnd": "The road stops just short of {road}. End it in the middle of that road or farther away.",

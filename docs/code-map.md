@@ -40,7 +40,7 @@ updateHud          texts and buttons, only what has changed
 | `tactics.js` | all tactics: distances, times, retreat thresholds, treating the wounded, convoy, pickups, boats |
 | `destruction.js` | strength and traits of buildings, frames, rooms, loads and falls, tank explosions, the push of a blast, materials and rubble, craters and how they cool, falling and swaying trees |
 | `assets.js` | gives the game the models from `src/models`, their groups in the editor (`kinds`) and the kinds of surface on high quality (`skins`) |
-| `ground.js` | kinds of ground on high quality (soil, sand, snow) and how a map gets its own |
+| `ground.js` | kinds of ground on high quality (soil, sand, snow) and how a map gets its own, and the crops of the fields |
 | `goals.js` | mission goal types and their starting numbers |
 | `limits.js` | the smallest and largest numbers allowed in maps and missions |
 | `modes.js` | arcade and realistic mode: how much the sight sways (`sway`), spread, reloading, wind, ammunition |
@@ -71,6 +71,7 @@ updateHud          texts and buttons, only what has changed
 | `terrain.js` | heights from map data, questions about height, water and road |
 | `paths.js`, `polygon.js` | roads and tracks as curves, distance from the outlines of the sea and ponds, and the `bank` that people and vehicles keep away from |
 | `hull.js` | the turned box of a long obstacle: who is near it and what line crosses it |
+| `fields.js` | farmland: the ground inside an outline, drawn once more with the rows and shade of its crop |
 | `rails.js`, `strip.js` | railway tracks on the ground, all in one mesh, and a strip along a curve |
 | `ground.js`, `surface.js` | meshes of the ground, roads and sea, and their material |
 | `streets.js`, `strip.js` | city streets: a texture with the distance to the nearest kerb and the light of the lamps, which the material of the land turns into asphalt and pavements, and strips laid over it with markings and tram tracks; a road as a strip of triangles |

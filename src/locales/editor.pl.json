@@ -358,6 +358,7 @@
     "tooManyPlants": "Za dużo roślin, najwyżej {max}. Zmniejsz gęstość lub zasięg.",
     "roadsTooLong": "Drogi są za długie, razem najwyżej {max} m.",
     "railsTooLong": "Tory są za długie, razem najwyżej {max} m.",
+    "fieldsTooLarge": "Pola są za duże, razem najwyżej {max} ha.",
     "pointRoad": "Wszystkie punkty tej drogi leżą w jednym miejscu.",
     "needAsphalt": "Tory i latarnie może mieć tylko ulica z asfaltu.",
     "looseEnd": "Droga kończy się tuż przed drogą {road}. Doprowadź ją do środka tamtej drogi albo skończ ją dalej.",

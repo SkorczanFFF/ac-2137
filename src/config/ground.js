@@ -4,4 +4,11 @@ export const grounds = {
   snow: { tile: 17, bumps: 0.1, swells: 0.05, patches: 0.1, warmth: 0.8, stones: 0, plants: 0 },
 };
 
+export const crops = {
+  stubble: { shade: 1.4, warmth: 0.8, pass: 6, streaks: 0.35, tracks: 0 },
+  plough: { shade: 0.65, warmth: 1.2, pass: 3, streaks: 0.5, tracks: 0 },
+  grain: { shade: 0.8, warmth: -1, pass: 3, streaks: 0.15, tracks: 18 },
+  meadow: { shade: 1.15, warmth: -0.6, pass: 8, streaks: 0.3, tracks: 0 },
+};
+
 export const groundOf = ({ ground, albedo }) => albedo.land < 0.5 ? 'soil' : ground < 0 ? 'snow' : 'sand';

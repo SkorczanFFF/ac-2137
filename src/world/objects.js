@@ -6,6 +6,7 @@ import { createRandom } from '../core/random.js';
 import { addLod, addSectors, moveInstance } from '../render/visibility.js';
 import { createCover } from './cover.js';
 import { hullOf } from './hull.js';
+import { depthInside } from './polygon.js';
 import { lampPosts } from './streets.js';
 import { footing, forestAt, isWater, roadGap } from './terrain.js';
 
@@ -58,7 +59,7 @@ const areas = ({ near, zone }, { size, roads }) => {
   return [[size ** 2, random => ({ x: (random() - 0.5) * size, z: (random() - 0.5) * size })]];
 };
 
-const scatter = (layer, terrain, obstacles, seed) => areas(layer, terrain).flatMap(([area, pick], i) => {
+const scatter = (layer, terrain, obstacles, fields, seed) => areas(layer, terrain).flatMap(([area, pick], i) => {
   const random = createRandom(seed + i * 7919);
   const placements = [];
   const wild = !layer.near && !layer.zone;
@@ -68,6 +69,7 @@ const scatter = (layer, terrain, obstacles, seed) => areas(layer, terrain).flatM
     const [luck, turn, size] = [random(), random(), random()];
     if (wild && forestAt(x, z) < luck * 0.9 - 0.15) continue;
     if (roadGap(x, z) < layer.clear || isWater(x, z)) continue;
+    if (fields.some(({ points }) => depthInside(points, x, z) > 0)) continue;
     if (obstacles.some(obstacle => (x - obstacle.x) ** 2 + (z - obstacle.z) ** 2 < (obstacle.radius + 5) ** 2)) continue;
     placements.push({ x, z, turn: turn * 6.28, scale: 0.55 + size ** 2 * 0.95 });
   }
@@ -91,7 +93,7 @@ const placePosts = (scene, model, lamps) => {
 };
 
 export const createObjects = (scene, library, terrain, map) => {
-  const { seed, objects, vegetation } = map;
+  const { seed, objects, vegetation, fields = [] } = map;
   const obstacles = objects.map(object => {
     const box = library[object.model].near.boundingBox;
     return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, left: 1, solid: !buildings[object.model]?.deck, ...buildings[object.model]?.long && hullOf(box) };
@@ -103,7 +105,7 @@ export const createObjects = (scene, library, terrain, map) => {
     const { model } = layer;
     const { cover = 0 } = models[model];
     const box = library[model].near.boundingBox;
-    const placements = scatter(layer, terrain, obstacles, seed + i * 101).map(spot => ({ ...spot, model, box, radius: cover * spot.scale, solid: true }));
+    const placements = scatter(layer, terrain, obstacles, fields, seed + i * 101).map(spot => ({ ...spot, model, box, radius: cover * spot.scale, solid: true }));
     place(scene, library[model], placements);
     if (cover) placements.forEach(placement => covers.push(placement));
   }
