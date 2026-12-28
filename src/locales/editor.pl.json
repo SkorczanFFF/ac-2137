@@ -271,6 +271,7 @@
     "tooManyPlants": "Za dużo roślin, najwyżej {max}. Zmniejsz gęstość lub zasięg.",
     "roadsTooLong": "Drogi są za długie, razem najwyżej {max} m.",
     "pointRoad": "Wszystkie punkty tej drogi leżą w jednym miejscu.",
+    "looseEnd": "Droga kończy się tuż przed drogą {road}. Doprowadź ją do środka tamtej drogi albo skończ ją dalej.",
     "noObjective": "Misja potrzebuje eskorty albo punktu celu.",
     "noEscort": "Ten cel wymaga eskorty na drodze.",
     "pastRoad": "To miejsce leży za końcem drogi, która ma {max} m.",

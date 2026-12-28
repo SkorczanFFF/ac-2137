@@ -23,7 +23,7 @@ The quickest way to open a new mission is `/?mission=<name>`, and `/?unlocked` u
 | `size`, `area` | side of the map and the radius in which the player can aim (m) |
 | `seed`, `relief` | random seed and height of the mountains |
 | `climate` | temperatures, the infrared window, and the brightness and light of night TV |
-| `roads` | roads: width and points; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
+| `roads` | roads: width and points; a road that joins another ends on its axis, because the menu thumbnail shows every gap, and the check reports one that stops just short; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
 | `stamps` | hills and flat areas of fixed height |
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea, or `null` |
 | `vegetation` | layers of plants: the whole map, a strip along the roads (`near`) or a circle (`zone`) |

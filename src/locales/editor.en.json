@@ -271,6 +271,7 @@
     "tooManyPlants": "Too many plants, {max} at most. Lower the density or the range.",
     "roadsTooLong": "Roads are too long, {max} m in total at most.",
     "pointRoad": "All points of this road lie in one place.",
+    "looseEnd": "The road stops just short of {road}. End it in the middle of that road or farther away.",
     "noObjective": "The mission needs an escort or an objective.",
     "noEscort": "This goal needs an escort on a road.",
     "pastRoad": "This place is past the end of the road, which is {max} m long.",

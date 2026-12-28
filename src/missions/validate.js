@@ -147,12 +147,26 @@ const goalSense = (mission, { objects }) => {
 
 const narrow = ([low, high], path) => low < high ? [] : problem('narrow', path);
 
+const looseEnds = ({ size, roads }) => {
+  const [slack, reach] = limits.looseEnd;
+  const paths = Object.entries(roads).map(([name, { width, points }]) => ({ name, width, points, ...createPath(points) }));
+  return paths.flatMap(road => [0, road.points.length - 1].flatMap(i => {
+    const [x, z] = road.points[i];
+    if (Math.max(Math.abs(x), Math.abs(z)) > size / 2) return [];
+    const near = paths.filter(other => other !== road && other.nearest({ x, z }).gap - other.width / 2 < reach);
+    const tip = road.samples.filter(spot => Math.hypot(spot.x - x, spot.z - z) < reach);
+    const joined = near.some(other => tip.some(spot => other.nearest(spot).gap <= Math.max(road.width, other.width) / 2 + slack));
+    return near.length && !joined ? problem('looseEnd', `roads.${road.name}.points[${i}]`, { road: near[0].name }) : [];
+  }));
+};
+
 const mapSense = map => [
   ...narrow(map.climate.window, 'climate.window'),
   ...narrow(map.climate.light.window, 'climate.light.window'),
   ...map.area > map.size / 2 ? problem('areaTooBig', 'area', { max: map.size / 2 }) : [],
   ...Object.entries(map.roads).filter(([, road]) => !roadLength(road)).flatMap(([name]) => problem('pointRoad', `roads.${name}.points[0]`)),
   ...Object.entries(map.roads).flatMap(([name, { points }]) => points.flatMap((at, i) => placed(map, at, `roads.${name}.points[${i}]`, { margin: limits.roadMargin }))),
+  ...looseEnds(map),
   ...map.objects.flatMap((item, i) => placed(map, [item.x, item.z], `objects[${i}]`, models[item.model])),
 ];
 
