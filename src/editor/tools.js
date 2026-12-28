@@ -1,18 +1,19 @@
 import { conditions } from '../core/triggers.js';
 import { goalNumbers } from '../config/goals.js';
+import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { defaultOrder, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { loadMission, templateId } from '../missions/index.js';
+import { columnOf } from '../missions/validate.js';
 import { commit, doc } from './document.js';
 import { bound } from './items.js';
 import { routeOf } from './marks.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
-import { columnOf, limits } from './validate.js';
 import { view } from './view.js';
 
-export const defaults = { road: 9, stamp: { radius: 160, height: 25 }, group: { count: 8, radius: 15 }, plants: { density: 12, clear: 12, radius: 120 }, sea: { depth: 12, shore: 3 }, voyage: { departs: 540, shore: 25, course: 200 }, warning: 70, time: 60 };
+export const defaults = { road: 9, stamp: { radius: 160, height: 25 }, group: { count: 8, radius: 15 }, plants: { density: 5, clear: 12, radius: 120 }, sea: { depth: 12, shore: 3 }, voyage: { departs: 540, shore: 25, course: 200 }, warning: 70, time: 60 };
 
 const start = (key, hint, place, once = false) => {
   const tool = { key, hint, place: (x, z) => {
@@ -35,7 +36,7 @@ export const placeObject = model => start(`object.${model}`, t('hint.place', { n
 export const placeStamp = () => start('stamp', t('hint.stamp'), (x, z) => add('stamps', doc.data.map.stamps, { x, z, ...defaults.stamp }), true);
 
 export const addPlants = model => {
-  const selected = add('vegetation', doc.data.map.vegetation, { model, density: 5, clear: defaults.plants.clear });
+  const selected = add('vegetation', doc.data.map.vegetation, { model, density: defaults.plants.density, clear: defaults.plants.clear });
   updateSession({ selected });
   commit();
 };
@@ -62,16 +63,25 @@ export const placeObjective = () => start('objective', t('hint.objective'), (x, 
 
 export const renameRoad = (name, next) => {
   const { map, mission } = doc.data;
-  if (Object.hasOwn(map.roads, next)) return;
   map.roads = Object.fromEntries(Object.entries(map.roads).map(([key, road]) => [key === name ? next : key, road]));
   for (const item of [mission.escort, ...mission.groups, ...mission.vehicles]) if (item?.road === name) item.road = next;
   updateSession({ selected: session.selected.replace(`roads.${name}.`, `roads.${next}.`) });
 };
 
+export const removeRoad = name => {
+  const { map, mission } = doc.data;
+  delete map.roads[name];
+  for (const item of [...mission.groups, ...mission.vehicles]) if (item.road === name) delete item.road;
+  updateSession({ selected: null });
+  commit();
+};
+
 export const extendRoad = name => start(`extend.${name}`, t('hint.road'), (x, z) => {
-  const { points } = doc.data.map.roads[name];
+  const road = doc.data.map.roads[name];
+  if (!road) return updateSession({ tool: null });
+  const { points } = road;
   const [first, last] = [points[0], points.at(-1)].map(point => Math.hypot(point[0] - x, point[1] - z));
-  points[first < last ? 'unshift' : 'push']([x, z]);
+  if (first && last) points[first < last ? 'unshift' : 'push']([x, z]);
   return `roads.${name}.points.${first < last ? 0 : points.length - 1}`;
 });
 
@@ -80,6 +90,8 @@ export const newRoad = () => {
   let name = null;
   const place = (x, z) => {
     const { roads } = doc.data.map;
+    const last = roads[name]?.points.at(-1) ?? first;
+    if (last && last[0] === x && last[1] === z) return undefined;
     if (name && roads[name]) {
       roads[name].points.push([x, z]);
     } else if (!first) {
@@ -114,13 +126,14 @@ export const plantCircle = layer => {
 
 export const setEscort = async road => {
   const { mission } = doc.data;
-  const { escort } = mission.escort ? mission : await loadMission(templateId);
+  const { escort } = mission.escort ? mission : structuredClone(await loadMission(templateId));
   mission.escort = { ...escort, road };
   const { length, samples } = routeOf(doc.data);
   const reach = doc.data.map.area - tactics.contactRange;
   const inside = samples.flatMap(({ x, z }, i) => Math.hypot(x, z) < reach ? [i / (samples.length - 1) * length] : []);
   const { tail, head } = columnOf(mission);
-  Object.assign(mission.escort, { from: Math.ceil((inside[0] ?? length * 0.3) - tail), to: Math.floor((inside.at(-1) ?? length * 0.7) - head) });
+  const [from, to] = [(inside[0] ?? length * 0.3) - tail, (inside.at(-1) ?? length * 0.7) - head].map(along => bound(along, limits.trigger));
+  Object.assign(mission.escort, { from: Math.ceil(from), to: Math.floor(to) });
   for (const { when } of triggered(mission)) if (when.route > length) when.route = Math.floor(length);
   commit();
 };
@@ -148,7 +161,7 @@ export const setOrder = (group, order) => {
   else delete group.when;
   if (order === defaultOrder(group.when)) delete group.order;
   else group.order = order;
-  if (order !== 'advance') delete group.arrival;
+  if (order !== 'advance') for (const key of ['road', 'arrival']) delete group[key];
 };
 
 export const conditionNames = () => Object.keys(conditions).filter(name => name !== 'route' || doc.data.mission.escort);

@@ -1,11 +1,11 @@
+import { limits } from '../config/limits.js';
 import { bindZoom } from '../core/zoom.js';
 import { commit, doc, travel } from './document.js';
 import { handlesOf, layers } from './items.js';
 import { session, updateSession } from './session.js';
-import { limits } from './validate.js';
 import { pan, toScreen, toWorld, view, zoomAt } from './view.js';
 
-const slack = 5;
+const slack = { mouse: 5, pen: 5, touch: 10 };
 const grips = { mouse: 12, pen: 16, touch: 24 };
 const far = limits.size[1] / 2;
 
@@ -23,13 +23,16 @@ export const bindPointer = (canvas, { redraw, footprint, onHover }) => {
   const pick = (layer, [px, py], type) => {
     let best = null;
     let lowest = Infinity;
-    for (const handle of handlesOf(doc.data, layer, session.selected)) {
+    const handles = handlesOf(doc.data, layer, session.selected);
+    for (const handle of handles) {
       const [x, y] = toScreen(handle.at);
+      const main = handle.id !== handle.owner && !handle.insert && handles.find(({ id }) => id === handle.owner);
+      if (main && Math.hypot(x - toScreen(main.at)[0], y - toScreen(main.at)[1]) < grips[type]) continue;
       const [left, back, right, front] = handle.model ? footprint(handle.model) : [0, 0, 0, 0];
       const body = Math.min(right - left, front - back) / 2 / view.scale;
       const gap = Math.max(Math.hypot(x - px, y - py) - body, 0);
       if (gap > grips[type]) continue;
-      const score = handle.id !== handle.owner && !handle.insert ? gap - grips[type] : gap;
+      const score = main?.model ? gap - grips[type] : gap;
       if (score >= lowest) continue;
       lowest = score;
       best = handle;
@@ -37,15 +40,22 @@ export const bindPointer = (canvas, { redraw, footprint, onHover }) => {
     return best;
   };
 
-  const drag = spot => {
+  const drag = ([px, py]) => {
     if (grab.insert) {
       grab.id = grab.insert();
       grab.owner = grab.id;
       grab.insert = null;
       updateSession({ selected: grab.id });
     }
-    handlesOf(doc.data, session.layer, session.selected).find(({ id }) => id === grab.id)?.move(...aim(spot));
-    redraw();
+    handlesOf(doc.data, session.layer, session.selected).find(({ id }) => id === grab.id)?.move(...aim([px + grab.shift[0], py + grab.shift[1]]));
+    session.held = grab.touch ? grab.id : null;
+    redraw(grab.touch);
+  };
+
+  const drop = () => {
+    if (grab?.moved && grab.held) travel(0);
+    grab = null;
+    session.held = null;
   };
 
   const click = (spot, type) => {
@@ -63,14 +73,16 @@ export const bindPointer = (canvas, { redraw, footprint, onHover }) => {
     canvas.setPointerCapture(event.pointerId);
     document.activeElement?.blur();
     fingers.set(event.pointerId, place(event));
-    if (fingers.size > 1) {
-      if (grab?.moved && grab.id) travel(0);
-      grab = null;
-      return;
-    }
+    if (fingers.size > 1) return drop();
     const spot = place(event);
     const hit = event.button || session.tool ? null : pick(session.layer, spot, event.pointerType);
-    grab = { origin: spot, last: spot, moved: false, button: event.button, id: hit?.id, owner: hit?.owner, insert: hit?.insert };
+    const touch = event.pointerType === 'touch';
+    const [x, y] = hit ? toScreen(hit.at) : spot;
+    grab = {
+      origin: spot, last: spot, moved: false, button: event.button, touch, shift: [x - spot[0], y - spot[1]],
+      id: hit?.id, owner: hit?.owner, insert: hit?.insert, held: hit && (!touch || hit.owner === session.selected),
+    };
+    return undefined;
   });
 
   canvas.addEventListener('pointermove', event => {
@@ -96,9 +108,13 @@ export const bindPointer = (canvas, { redraw, footprint, onHover }) => {
     }
     fingers.set(event.pointerId, spot);
     if (!grab) return;
-    grab.moved ||= Math.hypot(spot[0] - grab.origin[0], spot[1] - grab.origin[1]) > slack;
-    if (!grab.moved) return;
-    if (grab.id) drag(spot);
+    if (!grab.moved) {
+      const [dx, dy] = [grab.origin[0] - spot[0], grab.origin[1] - spot[1]];
+      const still = slack[event.pointerType] / Math.hypot(dx, dy);
+      if (still >= 1) return;
+      Object.assign(grab, { moved: true, shift: [grab.shift[0] + dx * still, grab.shift[1] + dy * still] });
+    }
+    if (grab.held) drag(spot);
     else {
       pan(spot[0] - grab.last[0], spot[1] - grab.last[1]);
       redraw(true);
@@ -109,8 +125,9 @@ export const bindPointer = (canvas, { redraw, footprint, onHover }) => {
   canvas.addEventListener('pointerup', event => {
     fingers.delete(event.pointerId);
     if (!grab) return;
-    const { moved, id, owner, button } = grab;
-    if (moved && id) {
+    const { moved, held, owner, button } = grab;
+    session.held = null;
+    if (moved && held) {
       updateSession({ selected: owner });
       commit();
     } else if (!moved && !button) click(place(event), event.pointerType);
@@ -119,8 +136,7 @@ export const bindPointer = (canvas, { redraw, footprint, onHover }) => {
 
   canvas.addEventListener('pointercancel', event => {
     fingers.delete(event.pointerId);
-    if (grab?.moved && grab.id) travel(0);
-    grab = null;
+    drop();
   });
 
   canvas.addEventListener('contextmenu', event => event.preventDefault());

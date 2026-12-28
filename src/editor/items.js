@@ -1,17 +1,18 @@
+import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { vehicles } from '../config/vehicles.js';
 import { pathOf, routeOf } from './marks.js';
 import { t } from './texts.js';
-import { limits } from './validate.js';
 import { view } from './view.js';
 
 export const layers = ['map', 'terrain', 'roads', 'objects', 'plants', 'units', 'mission'];
-export const tints = { ink: '#ffb347', hostile: '#ff6a4d', friendly: '#7cc4ff', neutral: '#f2f2ee', water: '#79b8d8', plants: '#a5cf74', chosen: '#ffffff' };
+export const tints = { hostile: '#ff6a4d', friendly: '#7cc4ff', neutral: '#f2f2ee', water: '#79b8d8', plants: '#a5cf74', chosen: '#ffffff' };
 
 const midpointGap = 44;
 const turnReach = 34;
 const homes = { stamps: 'map', sea: 'map', roads: 'map', vegetation: 'map', objects: 'map', groups: 'mission', vehicles: 'mission', radio: 'mission', escort: 'mission', objective: 'mission' };
-const shortest = { sea: limits.seaPoints[0], roads: limits.roadPoints[0] };
+const shortest = { sea: limits.seaPoints[0], roads: limits.roadPoints[0], vehicles: limits.course[0] };
+const needed = /^escort\.|\.gangway$/;
 
 export const bound = (value, [min, max]) => Math.min(Math.max(value, min), max);
 
@@ -24,22 +25,34 @@ export const locate = (data, id) => {
 
 export const removeItem = (data, id) => {
   const { holder, key, value } = locate(data, id);
-  if (value === undefined || id.startsWith('escort.')) return false;
+  if (value === undefined || needed.test(id)) return false;
   if (!Array.isArray(holder)) return delete holder[key];
-  if (id.includes('.points.') && holder.length <= shortest[id.split('.')[0]]) return false;
+  if (/\.(points|course)\./.test(id) && holder.length <= shortest[id.split('.')[0]]) return false;
   holder.splice(Number(key), 1);
   return true;
 };
 
 const copyShift = 25;
+const truckGap = 45;
+
+const drives = ({ kind, at, arrival }) => at && (kind in vehicles || arrival === 'truck');
+
+const behindLast = ({ map, mission }, name) => {
+  const road = pathOf(map.roads[name].points);
+  const places = [...mission.groups, ...mission.vehicles].filter(item => item.road === name && drives(item)).map(({ at: [x, z] }) => road.nearest({ x, z }).along);
+  const { x, z } = road.at(Math.min(...places) - truckGap);
+  return [x, z].map(Math.round);
+};
 
 export const copyItem = (data, id) => {
   const { holder, value } = locate(data, id);
   if (!Array.isArray(holder) || id.split('.').length > 2) return null;
   const copy = JSON.parse(JSON.stringify(value));
   const at = copy.at ?? copy.zone;
-  if (at) at[0] += copyShift;
+  if (drives(copy) && Object.hasOwn(data.map.roads, copy.road)) copy.at = behindLast(data, copy.road);
+  else if (at) at[0] += copyShift;
   else if (copy.x !== undefined) copy.x += copyShift;
+  else if (copy.offset !== undefined) copy.offset = bound(copy.offset - copyShift, limits.offset);
   return `${id.split('.')[0]}.${holder.push(copy) - 1}`;
 };
 
@@ -62,7 +75,7 @@ const edge = (owner, [x, z], radius, range, set) => ({
 
 const mark = (id, owner, route, holder, key, extra) => {
   const { x, z } = route.at(holder[key]);
-  return { id, owner, at: [x, z], shape: 'flag', move(a, b) { holder[key] = Math.round(route.nearest({ x: a, z: b }).along); }, ...extra };
+  return { id, owner, at: [x, z], shape: 'flag', move(a, b) { holder[key] = Math.floor(route.nearest({ x: a, z: b }).along); }, ...extra };
 };
 
 const chain = (id, points, closed, tint) => [
@@ -141,7 +154,7 @@ const collect = {
           pin(id, car.at, { shape: 'car', tint, late: car.when?.time }), ...due(id, car, tint),
           ...car.voyage ? [pin(`${id}.voyage.gangway`, car.voyage.gangway, { shape: 'dot', tint, label: t('gangway') }), ...chain(`${id}.voyage.course`, car.voyage.course, false, tint)] : [],
         ];
-        if (!route) return [];
+        if (!route || car.offset === undefined) return [];
         const { x, z } = route.at(escort.from + car.offset);
         return [{ id, owner: id, at: [x, z], shape: 'car', tint, move(a, b) { car.offset = Math.round(bound(route.nearest({ x: a, z: b }).along - escort.from, limits.offset)); } }];
       }),

@@ -4,7 +4,7 @@ import { loadMission } from '../missions/index.js';
 import { legend } from './dial.js';
 import { clock, controls, rows } from './format.js';
 import { drawMaps } from './minimap.js';
-import { missionId, openMenu, restart } from './navigation.js';
+import { exit, missionId, restart } from './navigation.js';
 
 const painted = () => Promise.race([
   new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
@@ -34,14 +34,14 @@ export const createLoader = root => {
     ring.style.strokeDashoffset = 1 - progress;
     return painted();
   };
-  menu.onclick = openMenu;
+  menu.onclick = exit.open;
 
   return {
     show,
     async brief() {
       root.querySelector('article').innerHTML = briefing();
       root.classList.add('briefed');
-      menu.textContent = t('menu');
+      menu.textContent = t(exit.name);
       dial.dataset.map = missionId;
       drawMaps(root);
       root.querySelector('.limits').innerHTML = limits(await loadMission(missionId));

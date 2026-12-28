@@ -1,3 +1,5 @@
+import { icons } from '../ui/icons.js';
+
 export const make = (tag, { data, ...props } = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
   Object.assign(node.dataset, data);
@@ -5,8 +7,21 @@ export const make = (tag, { data, ...props } = {}, ...children) => {
   return node;
 };
 
-export const button = (text, onclick, { chosen, ...props } = {}) => {
-  const node = make('button', { type: 'button', onclick, ...props }, text);
+export const button = (text, onclick, { chosen, className = '', ...props } = {}) => {
+  const node = make('button', { type: 'button', className: `action ${className}`, onclick, ...props }, text);
   if (chosen !== undefined) node.setAttribute('aria-pressed', String(chosen));
   return node;
+};
+
+export const iconButton = (name, text, onclick, props) => {
+  const node = button(make('span', {}, text), onclick, { title: text, ...props });
+  node.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24">${icons[name]}</svg>`);
+  return node;
+};
+
+export const refill = (root, ...children) => {
+  const buttons = () => [...root.querySelectorAll('button')];
+  const focused = buttons().indexOf(document.activeElement);
+  root.replaceChildren(...children.filter(Boolean));
+  buttons()[focused]?.focus();
 };

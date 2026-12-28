@@ -1,14 +1,14 @@
-export const read = key => {
+export const read = (key, store = 'localStorage') => {
   try {
-    return { ...JSON.parse(localStorage.getItem(key)) };
+    return { ...JSON.parse(globalThis[store].getItem(key)) };
   } catch {
     return {};
   }
 };
 
-export const write = (key, value) => {
+export const write = (key, value, store = 'localStorage') => {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    globalThis[store].setItem(key, JSON.stringify(value));
     return true;
   } catch {
     return false;

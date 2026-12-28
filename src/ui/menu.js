@@ -4,7 +4,7 @@ import { missionIds } from '../missions/index.js';
 import { bestTime, missionState, wonCount } from '../missions/progress.js';
 import { clock, missionTitle } from './format.js';
 import { needsInstall } from './fullscreen.js';
-import { openMission } from './navigation.js';
+import { openEditor, openMission } from './navigation.js';
 import { openScreen } from './screen.js';
 import { openSettings } from './settings.js';
 
@@ -35,6 +35,14 @@ const card = id => {
   `;
 };
 
+const editorCard = () => `
+  <button class="card editor" data-action="editor">
+    <span class="map"><svg class="terrain" viewBox="-60 -40 120 80"><polyline points="-60,30 -30,14 18,-12 60,-26"/><path d="M-34 10h8v8h-8zM14 -16h8v8h-8zM-6 -5v12M-12 1h12"/></svg></span>
+    <strong>${t('editorTitle')}</strong>
+    <span>${t('editorAbout')}</span>
+  </button>
+`;
+
 const featured = () => {
   const next = missionIds.find(id => missionState(id) === 'next');
   const id = next ?? missionIds[0];
@@ -62,9 +70,9 @@ const draw = () => `
     ${featured()}
     <section>
       <p class="plate">${t('completed')} ${wonCount()}/${missionIds.length}</p>
-      <div class="cards">${missionIds.map(card).join('')}</div>
+      <div class="cards">${missionIds.map(card).join('')}${missionIds.some(id => missionState(id) === 'locked') ? '' : editorCard()}</div>
     </section>
   </div>
 `;
 
-export const openMenuScreen = () => openScreen('menu', draw, { play: openMission, settings: () => openSettings(openMenuScreen) });
+export const openMenuScreen = () => openScreen('menu', draw, { play: openMission, editor: openEditor, settings: () => openSettings(openMenuScreen) });

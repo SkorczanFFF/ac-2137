@@ -1,15 +1,12 @@
 <!doctype html>
-<html lang="pl">
+<html class="playing" lang="pl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <link rel="icon" href="/icon.svg">
 <title>AC-2137</title>
-<style>
-body { background: #0b0b0a; }
-#cover { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; background: #0b0b0a; color: #ffb347; font: 14px/1.4 ui-monospace, Consolas, monospace; }
-</style>
 <link rel="stylesheet" href="/src/ui/base.css">
+<link rel="stylesheet" href="/src/ui/screens.css">
 <link rel="stylesheet" href="/src/editor/editor.css">
 </head>
 <body>
@@ -17,9 +14,11 @@ body { background: #0b0b0a; }
 <header id="bar"></header>
 <nav id="layers"></nav>
 <section id="stage"><canvas id="ground"></canvas><canvas id="marks"></canvas></section>
-<aside id="panel"></aside>
 <footer id="status"></footer>
+<div id="selection" hidden></div>
+<aside id="panel"></aside>
 <dialog id="dialog"></dialog>
+<p id="rotate"></p>
 <script type="module" src="/src/editor/main.js"></script>
 </body>
 </html>

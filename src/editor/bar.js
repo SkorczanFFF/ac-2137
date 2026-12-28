@@ -1,44 +1,55 @@
+import { limits } from '../config/limits.js';
+import { touch } from '../core/device.js';
 import { switchSensor, togglePolarity } from '../core/input.js';
 import { choices, saveSettings, settings } from '../core/settings.js';
 import { state } from '../core/state.js';
-import { canTravel, doc, travel } from './document.js';
-import { button, make } from './dom.js';
-import { chooseMission, duplicate, exportFile, importFile, openBlank, play, problemsOf, save, showProblems } from './files.js';
-import { handlesOf, layers } from './items.js';
+import { bindRotation, fillScreen } from '../ui/fullscreen.js';
+import { openMenu } from '../ui/navigation.js';
+import { chooseMission, duplicate, openBlank } from './catalog.js';
+import { ask } from './dialog.js';
+import { canTravel, doc, readDraft, travel } from './document.js';
+import { button, iconButton, make, refill } from './dom.js';
+import { canSaveToProject, loadFile, saveFile, saveToProject } from './files.js';
+import { layers } from './items.js';
+import { play } from './play.js';
+import { problemsOf, showProblems } from './problems.js';
+import { copySelected, removeSelected, selectPath } from './selection.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
-import { limits } from './validate.js';
 import { view } from './view.js';
 
-const canSave = import.meta.env.DEV;
-const show = change => () => {
+const fileActions = { new: openBlank, open: chooseMission, duplicate, import: loadFile, export: saveFile, ...canSaveToProject && { save: saveToProject } };
+const save = canSaveToProject ? saveToProject : saveFile;
+
+const openFiles = async () => fileActions[await ask({ title: t('file'), actions: [...Object.keys(fileActions).map(name => [name, t(name)]), ['', t('cancel')]] })]?.();
+
+const openHelp = async () => {
+  const language = choices.language.find(name => name !== settings.language);
+  const answer = await ask({ title: t('helpTitle'), lines: [...t('steps'), t(touch ? 'moveTouch' : 'moveMouse')], actions: [['', t('ok')], [language, t(`settings.${language}`)]] });
+  if (!answer) return;
+  saveSettings({ language });
+  openHelp();
+};
+
+const openLayer = layer => {
+  const again = layer === session.layer && !session.selected && !session.tool;
+  updateSession({ layer, selected: null, tool: null, open: !again || !session.open });
+};
+
+const toggle = change => () => {
   change();
   updateSession({ moved: true });
 };
 
-const goTo = path => {
-  if (!path) return;
-  const id = path.replace(/^(map|mission)\./, '').replace(/\[(\d+)\]/g, '.$1');
-  const found = layers.flatMap(layer => handlesOf(doc.data, layer, null).map(({ owner, at }) => ({ layer, owner, at }))).find(({ owner }) => owner && (id === owner || id.startsWith(`${owner}.`)));
-  if (!found) return;
-  Object.assign(view, { x: found.at[0], z: found.at[1] });
-  updateSession({ layer: found.layer, selected: found.owner, tool: null, moved: true });
-};
-
-const pickFile = () => {
-  const input = make('input', { type: 'file', accept: '.json,application/json' });
-  input.onchange = () => input.files[0] && importFile(input.files[0]);
-  input.click();
-};
-
-export const bindKeys = ({ removeSelected, copySelected }) => {
-  const commands = { z: () => travel(-1), y: () => travel(1), d: copySelected, ...canSave && { s: save } };
+export const bindKeys = () => {
+  const commands = { z: () => travel(-1), y: () => travel(1), d: copySelected, s: save };
   addEventListener('keydown', event => {
     if (document.querySelector('dialog[open]')) return;
     const command = (event.ctrlKey || event.metaKey) && commands[event.key.toLowerCase()];
     const typing = event.target.matches('input, select');
     if (command && !(typing && event.key.toLowerCase() !== 's')) {
       event.preventDefault();
+      if (typing) event.target.blur();
       return event.shiftKey && command === commands.z ? travel(1) : command();
     }
     if (typing) return undefined;
@@ -49,37 +60,40 @@ export const bindKeys = ({ removeSelected, copySelected }) => {
 };
 
 export const createBar = ({ bar, tabs, status }) => {
-  const place = make('output');
   const hint = make('span');
-  status.append(hint, place);
+  const place = make('output');
+  const group = (name, ...children) => make('div', { className: name }, ...children);
+  addEventListener('click', fillScreen);
+  bindRotation(document.querySelector('#rotate'));
+  if (!readDraft().data.map) openHelp();
 
   return {
     point([x, z]) { place.textContent = `X ${x}  Z ${z}  1 px = ${view.scale.toFixed(2)} m`; },
     render() {
       const problems = problemsOf(doc.data);
-      const focused = [...bar.children].indexOf(document.activeElement);
       document.title = `${doc.data.name} · AC-2137`;
       document.documentElement.lang = settings.language;
-      bar.replaceChildren(
+      refill(bar,
+        group('files', button(t('menu'), openMenu), button(t('file'), openFiles)),
         make('h1', {}, doc.data.name),
-        button(t('new'), openBlank),
-        button(t('open'), chooseMission),
-        button(t('duplicate'), duplicate),
-        button(t('undo'), () => travel(-1), { disabled: !canTravel(-1) }),
-        button(t('redo'), () => travel(1), { disabled: !canTravel(1) }),
-        button(t('import'), pickFile),
-        button(t('export'), exportFile),
-        ...canSave ? [button(t('save'), save)] : [],
-        button(problems.length ? t('problemCount', { count: problems.length === limits.problems ? `${problems.length}+` : problems.length }) : t('noProblems'), async () => goTo(await showProblems(problems)), { className: problems.length ? 'bad' : '' }),
-        button(t(state.sensor), show(switchSensor)),
-        button(t(state.whiteHot ? 'whiteHot' : 'blackHot'), show(togglePolarity), { disabled: state.sensor !== 'infrared' }),
-        button(choices.language.find(language => language !== settings.language).toUpperCase(), () => saveSettings({ language: choices.language.find(language => language !== settings.language) })),
-        button(t('play'), play, { className: 'main' }),
+        group('history',
+          iconButton('undo', t('undo'), () => travel(-1), { disabled: !canTravel(-1) }),
+          iconButton('redo', t('redo'), () => travel(1), { disabled: !canTravel(1) })),
+        group('view',
+          iconButton('sensor', t(state.sensor), toggle(switchSensor)),
+          iconButton('polarity', t(state.whiteHot ? 'whiteHot' : 'blackHot'), toggle(togglePolarity), { className: state.whiteHot ? '' : 'flipped', disabled: state.sensor !== 'infrared' }),
+          iconButton('help', t('help'), openHelp)),
+        group('go',
+          button(problems.length ? t('problemCount', { count: problems.length === limits.problems ? `${problems.length}+` : problems.length }) : t('noProblems'), async () => {
+            const path = await showProblems(problems, doc.data);
+            if (path) selectPath(path);
+          }, { className: problems.length ? 'risky' : '' }),
+          button(t('play'), play, { className: 'main' })),
       );
-      bar.children[focused]?.focus();
-      tabs.replaceChildren(...layers.map(layer => button(t(`layer.${layer}`), () => updateSession({ layer, selected: null, tool: null }), { chosen: layer === session.layer })));
+      refill(tabs, ...layers.map((layer, i) => button(`${i + 1} ${t(`layer.${layer}`)}`, () => openLayer(layer), { chosen: layer === session.layer })));
       status.classList.toggle('busy', Boolean(session.tool));
-      hint.textContent = session.tool?.hint ?? t(`about.${session.layer}`);
+      hint.textContent = session.tool?.hint ?? t(`about.${session.selected ? 'selected' : session.layer}`);
+      refill(status, hint, session.tool && button(t('finish'), () => updateSession({ tool: null }), { data: { key: 'Esc' } }), place);
     },
   };
 };

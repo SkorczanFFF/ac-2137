@@ -6,8 +6,8 @@ export const createPath = points => {
   const curve = new CatmullRomCurve3(points.map(([x, z]) => new Vector3(x, 0, z)));
   curve.arcLengthDivisions = points.length * 24;
   const length = curve.getLength();
-  const samples = curve.getSpacedPoints(Math.ceil(length / spacing));
-  const step = length / (samples.length - 1);
+  const samples = curve.getSpacedPoints(Math.max(Math.ceil(length / spacing), 1));
+  const step = length / (samples.length - 1) || 1;
 
   const at = (along, side = 0) => {
     const i = MathUtils.clamp(Math.floor(along / step), 0, samples.length - 2);

@@ -26,5 +26,5 @@ const marksOf = ({ escort, radio, groups, vehicles }) => [
 export const keepMarks = (before, after) => {
   const [old, fresh] = [routeOf(before), routeOf(after)];
   if (!old || !fresh || old === fresh || before.mission.escort.road !== after.mission.escort.road) return;
-  for (const { holder, key } of marksOf(after.mission)) holder[key] = Math.round(fresh.nearest(old.at(holder[key])).along);
+  for (const { holder, key } of marksOf(after.mission)) holder[key] = Math.floor(fresh.nearest(old.at(holder[key])).along);
 };

@@ -1,6 +1,7 @@
 import { models } from '../config/assets.js';
 import { buildings } from '../config/destruction.js';
 import { goalNumbers } from '../config/goals.js';
+import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { arrivals, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
@@ -8,21 +9,9 @@ import { conditions } from '../core/triggers.js';
 import { createPath } from '../world/paths.js';
 import { depthInside } from '../world/polygon.js';
 
-export const limits = {
-  size: [1000, 8000], seed: [0, 9999], area: [200, 4000], relief: [0, 3], celsius: [-60, 120], contrast: [0, 3], shade: [0, 10], albedo: [0, 1], light: [0, 5], direction: [-1, 1],
-  roads: [0, 12], roadPoints: [2, 200], roadWidth: [3, 60], roadMargin: 300,
-  stamps: [0, 64], stampRadius: [10, 3000], stampHeight: [-100, 400], seaPoints: [3, 64], seaDepth: [1, 60], shore: [0, 30],
-  roadsLength: 60000, layers: [0, 24], density: [0, 60], clear: [0, 300], near: [5, 500], zoneRadius: [5, 3000], plants: 150000,
-  objects: [0, 600], turn: [-7, 7],
-  victims: [1, 50], groups: [0, 40], count: [1, 60], people: 400, radius: [1, 300],
-  goal: { squad: [0, 72], vehicles: [0, 30], civilians: [0, 400], defenders: [0, 400], seconds: [1, 1200], escaped: [1, 30] },
-  vehicles: [0, 30], course: [1, 24], offset: [-300, 300], teams: [1, 6], teamCount: [1, 12], ahead: [-200, 200], lateral: [0, 60], pace: [0.5, 6],
-  radio: [0, 30], trigger: [0, 20000], problems: 40, bytes: 2000000,
-};
-
 export const idPattern = /^(?!(?:con|prn|aux|nul|com\d|lpt\d|local)$)[a-z][a-z0-9-]{0,23}$/;
 export const radioKeysOf = texts => Object.keys(texts).filter(key => key.startsWith('radio'));
-export const armed = Object.keys(people).filter(kind => people[kind].arms);
+const escorts = Object.keys(people).filter(kind => people[kind].arms && people[kind].side === 'friendly');
 
 const problem = (code, path, values) => [{ code, path, ...values }];
 const short = value => String(typeof value === 'object' ? JSON.stringify(value) : value).slice(0, 40);
@@ -59,9 +48,9 @@ const record = (check, [min, max]) => (value, path) => {
 const celsius = number(limits.celsius);
 const [albedo, light, direction] = [limits.albedo, limits.light, limits.direction].map(number);
 const climate = shape({
-  ground: celsius, road: celsius, water: celsius, contrast: number(limits.contrast), shade: number(limits.shade), window: tuple(celsius, celsius),
+  ground: number(limits.ground), road: celsius, water: celsius, contrast: number(limits.contrast), shade: number(limits.shade), window: tuple(celsius, celsius),
   albedo: shape({ land: albedo, road: albedo, water: albedo }),
-  light: shape({ moon: light, from: tuple(direction, direction, direction), sky: light, window: tuple(light, light) }),
+  light: shape({ moon: light, from: tuple(direction, number(limits.moonHeight), direction), sky: light, window: tuple(light, light) }),
 });
 
 const coordinate = number([-limits.size[1], limits.size[1]]);
@@ -101,7 +90,7 @@ const missionShape = radioKeys => shape({
   ), limits.vehicles),
 }, {
   escort: shape({
-    road: id, from: number(limits.trigger), to: number(limits.trigger), pace: number(limits.pace), kind: oneOf(armed),
+    road: id, from: number(limits.trigger), to: number(limits.trigger), pace: number(limits.pace), kind: oneOf(escorts),
     teams: list(shape({ name: id, count: whole(limits.teamCount), ahead: number(limits.ahead), lateral: number(limits.lateral) }), limits.teams),
   }),
   objective: point,
@@ -109,7 +98,8 @@ const missionShape = radioKeys => shape({
 
 const sum = (items, value) => items.reduce((total, item, i) => total + value(item, i), 0);
 
-const roadsLength = ({ roads }) => sum(Object.values(roads), ({ points }) => sum(points.slice(1), ([x, z], i) => Math.hypot(x - points[i][0], z - points[i][1])));
+const roadLength = ({ points }) => sum(points.slice(1), ([x, z], i) => Math.hypot(x - points[i][0], z - points[i][1]));
+const roadsLength = ({ roads }) => sum(Object.values(roads), roadLength);
 const plantCount = map => sum(map.vegetation, ({ density, near, zone }) => density / 10000 * (zone ? Math.PI * zone[2] ** 2 : near ? roadsLength(map) * near * 2 : map.size ** 2));
 
 const mapBudget = map => [
@@ -161,6 +151,7 @@ const mapSense = map => [
   ...narrow(map.climate.window, 'climate.window'),
   ...narrow(map.climate.light.window, 'climate.light.window'),
   ...map.area > map.size / 2 ? problem('areaTooBig', 'area', { max: map.size / 2 }) : [],
+  ...Object.entries(map.roads).filter(([, road]) => !roadLength(road)).flatMap(([name]) => problem('pointRoad', `roads.${name}.points[0]`)),
   ...Object.entries(map.roads).flatMap(([name, { points }]) => points.flatMap((at, i) => placed(map, at, `roads.${name}.points[${i}]`, { margin: limits.roadMargin }))),
   ...map.objects.flatMap((item, i) => placed(map, [item.x, item.z], `objects[${i}]`, models[item.model])),
 ];
@@ -196,7 +187,7 @@ const missionSense = (mission, map) => {
   ].filter(([when]) => when?.route !== undefined);
   return [
     ...!escort && !objective ? problem('noObjective', 'objective') : [],
-    ...escort && !road ? problem('unknown', 'escort.road', { value: escort.road, options: Object.keys(map.roads).join(', ') }) : [],
+    ...escort ? knownRoad(map, escort.road, 'escort.road') : [],
     ...road && escort.to > length ? problem('pastRoad', 'escort.to', { max: Math.floor(length) }) : [],
     ...escort && escort.from >= escort.to ? problem('backwards', 'escort.from') : [],
     ...triggers.flatMap(([{ route }, path]) => !escort ? problem('routeWithoutEscort', path) : road && route > length ? problem('pastRoad', path, { max: Math.floor(length) }) : []),
@@ -214,11 +205,14 @@ const missionSense = (mission, map) => {
     ...cars.flatMap(({ kind, at, offset, road: along, voyage }, i) => {
       const path = `vehicles[${i}]`;
       if (Boolean(at) === (offset !== undefined)) return problem('vehiclePlace', path);
-      if (!at && vehicles[kind].side !== 'friendly') return problem('foreignConvoy', path);
+      const { side, afloat } = vehicles[kind];
+      if (!at && (side !== 'friendly' || afloat)) return problem('foreignConvoy', path);
+      if (!at && voyage) return problem('voyageInConvoy', path);
+      if (along && afloat) return problem('boatOnRoad', path);
       if (at) return [
         ...placed(map, at, `${path}.at`, vehicles[kind]),
         ...knownRoad(map, along, `${path}.road`),
-        ...vehicles[kind].side === 'friendly' && !voyage ? inReach(map, [at], `${path}.at`) : [],
+        ...side === 'friendly' && !voyage ? inReach(map, [at], `${path}.at`) : [],
         ...voyage ? [...placed(map, voyage.gangway, `${path}.voyage.gangway`), ...voyage.course.flatMap((spot, n) => placed(map, spot, `${path}.voyage.course[${n}]`, vehicles[kind]))] : [],
       ];
       return escort ? [] : problem('convoyWithoutEscort', path);
@@ -226,13 +220,13 @@ const missionSense = (mission, map) => {
   ];
 };
 
-const under = (prefix, problems) => problems.map(item => ({ ...item, path: `${prefix}.${item.path}` }));
+const under = (prefix, problems) => problems.map(item => ({ ...item, path: item.path ? `${prefix}.${item.path}` : prefix }));
 const orElse = (problems, next) => problems.length ? problems : next();
 
 const mapStructure = map => orElse(mapShape(map, ''), () => mapBudget(map));
 const missionStructure = (mission, radioKeys) => orElse(missionShape(radioKeys)(mission, ''), () => sum(mission.groups, group => group.count) > limits.people ? problem('tooManyPeople', 'groups', { max: limits.people }) : []);
 
-export const checkStructure = ({ map, mission }, radioKeys) => [...under('map', mapStructure(map)), ...under('mission', missionStructure(mission, radioKeys))].slice(0, limits.problems);
-export const checkSense = ({ map, mission }) => [...under('map', mapSense(map)), ...under('mission', missionSense(mission, map))].slice(0, limits.problems);
+export const checkStructure = ({ name, map, mission }, radioKeys) => [...id(name, 'name'), ...under('map', mapStructure(map)), ...under('mission', missionStructure(mission, radioKeys))].slice(0, limits.problems);
+const checkSense = ({ map, mission }) => [...under('map', mapSense(map)), ...under('mission', missionSense(mission, map))].slice(0, limits.problems);
 export const validateMap = map => orElse(mapStructure(map), () => mapSense(map));
-export const validatePair = (pair, radioKeys) => orElse(checkStructure(pair, radioKeys), () => checkSense(pair));
+export const validateMission = (data, radioKeys) => orElse(checkStructure(data, radioKeys), () => checkSense(data));

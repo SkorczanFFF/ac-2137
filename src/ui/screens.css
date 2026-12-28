@@ -70,7 +70,9 @@ dt { color: var(--soft); }
 .card:not(:disabled):hover { background: var(--tint); border-color: var(--ink); }
 .card.next { border: 2px solid var(--ink); }
 .card.locked { color: var(--soft); border-style: dashed; }
+.card.editor { grid-column: 1 / -1; }
 .card .map { grid-row: 1 / -1; min-height: 6em; }
+.card.editor .map { min-height: 4em; }
 .card.locked .map { opacity: .5; }
 .card > svg { width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 2.5; }
 .card > span:not(.map) { grid-column: 2 / -1; color: var(--soft); }

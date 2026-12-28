@@ -3,11 +3,12 @@ import { blockPageZoom } from '../core/zoom.js';
 import { templateId } from '../missions/index.js';
 import { bindKeys, createBar } from './bar.js';
 import { doc, openDocument, readDraft } from './document.js';
-import { openBuiltIn, structureOf } from './files.js';
+import { openBuiltIn, rescueDraft } from './files.js';
 import { handlesOf, locate } from './items.js';
 import { createOverlay } from './overlay.js';
-import { copySelected, createPanel, removeSelected } from './panel.js';
+import { createPanel } from './panel.js';
 import { bindPointer } from './pointer.js';
+import { structureOf } from './problems.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
 import { fitView, view } from './view.js';
@@ -69,8 +70,10 @@ on('session', ({ moved }) => {
 });
 on('settings', () => redraw(false, true));
 
+const measure = () => Object.assign(view, { width: stage.clientWidth || 1, height: stage.clientHeight || 1 });
+
 new ResizeObserver(() => {
-  Object.assign(view, { width: stage.clientWidth || 1, height: stage.clientHeight || 1 });
+  measure();
   world.resize(devicePixelRatio);
   overlay.resize(devicePixelRatio);
   if (world.isReady()) draw(redraw(true));
@@ -78,9 +81,12 @@ new ResizeObserver(() => {
 
 blockPageZoom();
 bindPointer(marks, { redraw, footprint: world.footprint, onHover: bar.point });
-bindKeys({ removeSelected, copySelected });
+bindKeys();
+addEventListener('beforeunload', event => doc.kept || event.preventDefault());
 
+measure();
 const draft = readDraft();
-Object.assign(view, { width: stage.clientWidth || 1, height: stage.clientHeight || 1 });
-if (draft.map && !structureOf(draft).length) openDocument(draft);
+const outdated = draft.data.map ? structureOf(draft.data) : [];
+if (draft.data.map && !outdated.length) openDocument(draft.data, draft.source);
 else openBuiltIn(templateId).catch(fail);
+if (outdated.length) rescueDraft(outdated, draft.data);

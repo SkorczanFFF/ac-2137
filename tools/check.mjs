@@ -6,8 +6,8 @@ import { arrivals, startOrders } from '../src/config/tactics.js';
 import { vehicles } from '../src/config/vehicles.js';
 import { conditions } from '../src/core/triggers.js';
 import { describe } from '../src/editor/describe.js';
-import { idPattern, radioKeysOf, validateMap, validatePair } from '../src/editor/validate.js';
 import { goals } from '../src/missions/goals.js';
+import { idPattern, radioKeysOf, validateMap, validateMission } from '../src/missions/validate.js';
 
 const root = process.argv[2] ?? '.';
 const problems = [];
@@ -51,10 +51,9 @@ for (const [name, map] of Object.entries(maps)) {
 
 for (const [name, mission] of Object.entries(missions)) {
   const place = `missions/${name}.json`;
-  if (!idPattern.test(name)) report(place, 'niepoprawna nazwa pliku');
   if (!mission) continue;
   if (!Object.hasOwn(maps, mission.map)) report(place, `nie ma mapy ${mission.map}`);
-  else validatePair({ map: maps[mission.map], mission }, known).filter(item => item.path.startsWith('mission.')).forEach(item => report(place, tell(item)));
+  else validateMission({ name, map: maps[mission.map], mission }, known).filter(item => !item.path.startsWith('map.')).forEach(item => report(place, tell(item)));
   for (const language of ['pl', 'en']) {
     for (const key of ['name', 'place', 'briefing']) if (!texts[language]?.mission?.[name]?.[key]) report(`locales/${language}.json`, `brak tekstu mission.${name}.${key}`);
   }

@@ -1,0 +1,115 @@
+import { models } from '../config/assets.js';
+import { limits } from '../config/limits.js';
+import { people } from '../config/people.js';
+import { arrivals, defaultOrder, startOrders } from '../config/tactics.js';
+import { vehicles } from '../config/vehicles.js';
+import { doc } from './document.js';
+import { button } from './dom.js';
+import { choiceField, fine, idField, named, note, numberField, row } from './fields.js';
+import { locate } from './items.js';
+import { routeOf } from './marks.js';
+import { partOf } from './names.js';
+import { radioKeys } from './problems.js';
+import { session } from './session.js';
+import { t } from './texts.js';
+import { conditionNames, defaults, extendRoad, plantCircle, removeRoad, renameRoad, setKind, setOrder, startTrigger } from './tools.js';
+import { view } from './view.js';
+
+const angle = { step: 1, factor: 180 / Math.PI, nudge: 15 };
+const nearStart = 60;
+
+const place = (holder, x, z) => {
+  const far = doc.data.map.size / 2 + limits.roadMargin;
+  return row(numberField('X', holder, x, [-far, far]), numberField('Z', holder, z, [-far, far]));
+};
+
+const triggerFields = (item, optional) => {
+  const [name] = Object.keys(item.when ?? {});
+  const names = named('condition', conditionNames());
+  return [
+    choiceField(t('trigger'), name ?? '', optional ? [['', t('atStart')], ...names] : names, next => {
+      if (!next) delete item.when;
+      else item.when = next === 'time' ? { time: defaults.time } : startTrigger(...item.at ?? [view.x, view.z]);
+    }),
+    name && numberField(t(`conditionValue.${name}`), item.when, name, limits.trigger),
+  ];
+};
+
+const optionField = (label, item, key, none, options) => choiceField(label, item[key] ?? '', [['', none], ...options], value => {
+  if (value) item[key] = value;
+  else delete item[key];
+});
+const roadField = item => optionField(t('road'), item, 'road', t('straight'), Object.keys(doc.data.map.roads).map(name => [name, name]));
+const modelField = item => choiceField(t('modelName'), item.model, named('model', Object.keys(models)), value => { item.model = value; });
+
+const forms = {
+  stamps: stamp => [row(numberField(t('radius'), stamp, 'radius', limits.stampRadius), numberField(t('height'), stamp, 'height', limits.stampHeight)), place(stamp, 'x', 'z')],
+
+  sea: () => place(locate(doc.data, session.selected).value, 0, 1),
+
+  roads(road, name) {
+    const { map, mission } = doc.data;
+    const taken = Object.keys(map.roads).filter(other => other !== name);
+    const used = mission.escort?.road === name;
+    return [
+      idField(t('name'), name, value => renameRoad(name, value), taken),
+      numberField(t('width'), road, 'width', limits.roadWidth, fine),
+      place(locate(doc.data, session.selected).value, 0, 1),
+      button(t('extendRoad'), () => extendRoad(name)),
+      button(t('removeRoad'), () => removeRoad(name), { className: 'risky', disabled: used }),
+      used && note(t('roadInUse')),
+    ];
+  },
+
+  objects: item => [modelField(item), place(item, 'x', 'z'), numberField(t('turn'), item, 'turn', limits.turn, angle)],
+
+  vegetation: layer => [
+    modelField(layer),
+    row(numberField(t('density'), layer, 'density', limits.density, fine), numberField(t('clear'), layer, 'clear', limits.clear)),
+    choiceField(t('where'), layer.zone ? 'zone' : layer.near ? 'near' : 'all', named('place', ['all', 'near', 'zone']), value => {
+      if (value === 'zone') return plantCircle(layer);
+      delete layer.zone;
+      if (value === 'near') layer.near ??= nearStart;
+      else delete layer.near;
+      return undefined;
+    }),
+    layer.near && numberField(t('near'), layer, 'near', limits.near),
+    layer.zone && [numberField(t('radius'), layer.zone, 2, limits.zoneRadius), place(layer.zone, 0, 1)],
+  ],
+
+  groups: group => [
+    choiceField(t('kindName'), group.kind, named('kind', Object.keys(people)), value => setKind(group, value)),
+    row(numberField(t('count'), group, 'count', limits.count), numberField(t('radius'), group, 'radius', limits.radius)),
+    people[group.kind].arms && choiceField(t('orderName'), group.order ?? defaultOrder(group.when), named('order', Object.keys(startOrders)), value => setOrder(group, value)),
+    group.order === 'advance' && [roadField(group), optionField(t('arrivalName'), group, 'arrival', t('onFoot'), named('arrival', arrivals))],
+    triggerFields(group, true),
+    place(group.at, 0, 1),
+  ],
+
+  vehicles: car => [
+    choiceField(t('kindName'), car.kind, named('vehicle', Object.keys(vehicles)), value => {
+      car.kind = value;
+      if (vehicles[value].afloat) delete car.road;
+    }),
+    car.at ? [
+      numberField(t('turn'), car, 'turn', limits.turn, angle),
+      !vehicles[car.kind].afloat && roadField(car),
+      car.voyage ? numberField(t('departs'), car.voyage, 'departs', limits.trigger) : triggerFields(car, true),
+      place(car.at, 0, 1),
+    ] : numberField(t('offset'), car, 'offset', limits.offset),
+  ],
+
+  escort: (_, mark) => numberField(t(`escort.${mark}`), doc.data.mission.escort, mark, [0, Math.floor(routeOf(doc.data).length)]),
+
+  objective: () => place(doc.data.mission.objective, 0, 1),
+
+  radio: message => [
+    choiceField(t('radioText'), message.say, radioKeys.map(name => [name, t(name)]), value => { message.say = value; }),
+    triggerFields(message, false),
+  ],
+};
+
+export const formOf = id => {
+  const { group, key, item } = partOf(doc.data, id);
+  return forms[group](item, key);
+};

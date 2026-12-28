@@ -4,7 +4,7 @@ import { missionIds } from '../missions/index.js';
 import { missionState, nextMission, saveWin, wonCount } from '../missions/progress.js';
 import { field } from './dial.js';
 import { clock, missionTitle, rows } from './format.js';
-import { missionId, openMenu, openMission, restart } from './navigation.js';
+import { exit, missionId, openMission, restart } from './navigation.js';
 import { report } from './report.js';
 import { openScreen } from './screen.js';
 
@@ -34,7 +34,7 @@ export const showResult = ({ result: { won, reason }, status, kills, time, cente
       <nav>
         ${next ? `<button class="action main" data-action="next" data-first>${t('next')}</button>` : ''}
         <button class="action ${next ? '' : 'main'}" data-action="restart" ${next ? '' : 'data-first'}>${t('again')}</button>
-        <button class="action" data-action="menu">${t('menu')}</button>
+        <button class="action" data-action="exit">${t(exit.name)}</button>
       </nav>
     </section>
     <section>
@@ -45,5 +45,5 @@ export const showResult = ({ result: { won, reason }, status, kills, time, cente
     </section>
     ${next ? preview() : field({ center })}
   `;
-  openScreen(won ? 'console' : 'console lost', draw, { next: () => openMission(next), restart, menu: openMenu });
+  openScreen(won ? 'console' : 'console lost', draw, { next: () => openMission(next), restart, exit: exit.open });
 };

@@ -5,7 +5,7 @@ import { modeId } from '../core/profile.js';
 import { field } from './dial.js';
 import { clock, controls, rows } from './format.js';
 import { fillScreen } from './fullscreen.js';
-import { missionId, openMenu, restart } from './navigation.js';
+import { exit, missionId, restart } from './navigation.js';
 import { report } from './report.js';
 import { closeScreen, openScreen } from './screen.js';
 import { openSettings } from './settings.js';
@@ -17,7 +17,7 @@ const buttons = () => `
     <button class="action main" data-action="resume" data-key="P" data-first>${t('resume')}</button>
     <button class="action" data-action="settings">${t('settings.title')}</button>
     <button class="action" data-action="restart">${t('restart')}</button>
-    <button class="action" data-action="menu">${t('menu')}</button>
+    <button class="action" data-action="exit">${t(exit.name)}</button>
   </nav>
 `;
 
@@ -63,7 +63,7 @@ export const bindPause = game => {
     resume,
     settings: () => openSettings(open, () => ask('restart', restart)),
     restart: () => ask('restart', restart),
-    menu: () => ask('menu', openMenu),
+    exit: () => ask(exit.name, exit.open),
   });
   const resume = () => {
     paused = false;

@@ -4,4 +4,5 @@ import { settings } from './settings.js';
 
 const texts = { pl, en };
 
-export const t = path => path.split('.').reduce((node, key) => node?.[key], texts[settings.language]) ?? path;
+export const find = (languages, path) => path.split('.').reduce((node, key) => node?.[key], languages[settings.language]);
+export const t = path => find(texts, path) ?? path;
