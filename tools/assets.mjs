@@ -40,8 +40,11 @@ const collect = document => document.getRoot().listNodes().filter(node => node.g
   });
 });
 
-const boxCorners = ([x, y, z, width, height, depth, turn = 0]) => {
-  const corners = new BoxGeometry(width, height, depth).rotateY(turn).translate(x, y + height / 2, z).toNonIndexed().getAttribute('position');
+const boxCorners = ([x, y, z, width, height, depth, turn = 0, [wide, deep] = [1, 1]]) => {
+  const box = new BoxGeometry(width, height, depth);
+  const { position } = box.attributes;
+  for (let i = 0; i < position.count; i++) if (position.getY(i) > 0) position.setX(i, position.getX(i) * wide).setZ(i, position.getZ(i) * deep);
+  const corners = box.rotateY(turn).translate(x, y + height / 2, z).toNonIndexed().getAttribute('position');
   return Array.from({ length: corners.count }, (_, i) => ({ node: '', at: [corners.getX(i), corners.getY(i), corners.getZ(i)] }));
 };
 
@@ -70,7 +73,8 @@ const prepare = ({ corners, direction }, { fit, warm, sunk = 0 }) => {
     }
     return known.get(key);
   });
-  return { positions: new Float32Array(positions), heats: new Float32Array(heats), indices: new Uint32Array(indices) };
+  const solid = indices.filter((_, i) => new Set(indices.slice(i - i % 3, i - i % 3 + 3)).size === 3);
+  return { positions: new Float32Array(positions), heats: new Float32Array(heats), indices: new Uint32Array(solid) };
 };
 
 const simplify = ({ positions, heats, indices }, triangles) => {

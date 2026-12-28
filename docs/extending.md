@@ -35,6 +35,10 @@ People and vehicles keep 6 m away from an outline and stand on the ground, not o
 
 A slab of flats is a row of `flats` or `tower` 13 m apart, each at `x + 13 * cos(turn)`, `z - 13 * sin(turn)` from the last one. Every section stands and collapses on its own.
 
+A closed quarter of prewar tenements is a ring of `rowhouse` and `gablehouse`, 13 m apart, with a `cornerhouse` in each corner, 12.5 m from the next section. The front of a section looks towards +z at `turn` 0, the two fronts of a corner towards +z and +x. With `n` sections along x and `m` along z, the rows and corners lie `6.5 * n + 6` and `6.5 * m + 6` from the middle of the yard.
+
+A city gate is a `gate` with a `gateTower` 7 m to each side. People walk through the passage, 5.4 m wide, so only a path of up to 5 m fits under it. A destroyed `gate` blocks the way like a bridge span, and an `evacuation` mission counts it as one.
+
 ### City streets
 
 ```json
@@ -139,7 +143,7 @@ An ambush by a road the escort does not start on needs that `road`, so that it l
 
 ## A new model
 
-1. Unpack the pack into `assets-src`. The licence must allow use in a game. A simple shape needs no pack: list its boxes in `boxes` instead of `file` and `fit`, each as the middle `x`, the bottom `y`, the middle `z`, width, height and depth in metres and, if needed, the turn, with the front towards +z.
+1. Unpack the pack into `assets-src`. The licence must allow use in a game. A simple shape needs no pack: list its boxes in `boxes` instead of `file` and `fit`, each as the middle `x`, the bottom `y`, the middle `z`, width, height and depth in metres and, if needed, the turn and a pair that narrows the top: `[1, 0]` makes a roof with its ridge along x, `[0, 0]` a spire. The front looks towards +z.
 2. Add an entry to `src/config/assets.js`: the file, size in metres (`fit`), triangle count up close and far away (`triangles`), how far the full model is used (`detail`, larger is further), the warm spot (`warm`, one of `warmth` in `tools/assets.mjs`), its range (`warmer`) and brightness (`albedo`). Optionally `cover` is the radius of the trunk or rock, which gives cover and which people walk around, `sunk` how deep the model sits in the ground, `afloat` marks a model that stands only on water, and `skin` its kind of surface on high quality, one of `skins` in the same file (`building` when missing).
 3. Run `npm run assets`. Models whose pack is not in `assets-src` stay as they are in `public/models.glb`.
 4. Add the name to `model` in `src/locales/editor.pl.json` and `editor.en.json`.
@@ -153,7 +157,7 @@ Add a tree that should sway and fall over in an explosion to `trees.models` in `
 | `charge` | explodes when destroyed and sets off nearby charges |
 | `fire`, `blaze` | for how many seconds it burns from the start, and how big the fire is |
 | `low` | people see and shoot over it, but still walk around it |
-| `deck`, `cover` | a bridge span: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |
+| `deck`, `cover` | a bridge span or a gate: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |
 
 ## A new vehicle
 
