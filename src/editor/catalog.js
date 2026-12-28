@@ -36,7 +36,7 @@ export const openBlank = async () => {
   });
 };
 
-const freeName = (name, taken) => {
+export const freeName = (name, taken) => {
   const stem = name.replace(/-\d+$/, '').slice(0, 20);
   let number = 2;
   while (taken.includes(`${stem}-${number}`)) number += 1;

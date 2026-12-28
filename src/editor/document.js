@@ -1,7 +1,7 @@
 import { emit } from '../core/events.js';
 import { read, write } from '../core/storage.js';
 import { keepMarks } from './marks.js';
-import { structureOf } from './problems.js';
+import { refuse, structureOf } from './problems.js';
 
 const depth = 100;
 const stores = ['sessionStorage', 'localStorage'];
@@ -24,10 +24,22 @@ export const openDocument = (data, source = null) => {
   emit('opened', doc.data);
 };
 
+export const keepSource = source => {
+  doc.source = source;
+  show();
+};
+
 export const commit = () => {
-  keepMarks(JSON.parse(history[index]), doc.data);
+  const before = JSON.parse(history[index]);
+  keepMarks(before, doc.data);
   const next = JSON.stringify(doc.data);
   if (next === history[index]) return;
+  const problems = structureOf(doc.data);
+  if (problems.length && !structureOf(before).length) {
+    refuse(problems, doc.data);
+    travel(0);
+    return;
+  }
   history = [...history.slice(Math.max(index + 2 - depth, 0), index + 1), next];
   index = history.length - 1;
   show();

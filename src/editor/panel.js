@@ -3,6 +3,8 @@ import { goalNumbers } from '../config/goals.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { vehicles } from '../config/vehicles.js';
+import { stagesOf } from '../missions/stages.js';
+import { freeName } from './catalog.js';
 import { commit, doc } from './document.js';
 import { button, iconButton, make } from './dom.js';
 import { choiceField, fine, idField, named, note, numberField, row, title } from './fields.js';
@@ -97,6 +99,7 @@ const sections = {
   mission({ map, mission }) {
     const { goal, escort, radio, objective, stages } = mission;
     const roads = Object.keys(map.roads);
+    const isLedOn = stagesOf(mission).some(stage => stage.escort);
     return [
       choiceField(t('goalName'), goal.type, named('goal', Object.keys(goalNumbers)), setGoal),
       ...Object.keys(goalNumbers[goal.type]).map(name => numberField(t(`goalNumber.${name}`), goal, name, limits.goal[name])),
@@ -107,7 +110,8 @@ const sections = {
         placeObjective();
       }),
       title(t('escortTitle')),
-      roads.length ? choiceField(t('escortRoad'), escort?.road ?? '', [['', t('noEscort')], ...roads.map(name => [name, name])], value => value ? setEscort(value) : removeEscort()) : note(t('needRoad')),
+      roads.length ? choiceField(t('escortRoad'), escort?.road ?? '', [['', t('noEscort'), isLedOn], ...roads.map(name => [name, name])], value => value ? setEscort(value) : removeEscort()) : note(t('needRoad')),
+      isLedOn && note(t('escortInStages')),
       escort && [
         row(numberField(t('escort.from'), escort, 'from', limits.trigger), numberField(t('escort.to'), escort, 'to', limits.trigger)),
         numberField(t('pace'), escort, 'pace', limits.pace, fine),
@@ -115,7 +119,7 @@ const sections = {
           row(idField(t('teamName'), team.name, value => { team.name = value; }), numberField(t('count'), team, 'count', limits.teamCount)),
           row(numberField(t('ahead'), team, 'ahead', limits.ahead), numberField(t('lateral'), team, 'lateral', limits.lateral)),
           button(t('removeTeam'), change(() => escort.teams.splice(i, 1)), { className: 'risky', disabled: escort.teams.length <= limits.teams[0] }))),
-        button(t('addTeam'), change(() => escort.teams.push({ ...teamStart })), { disabled: escort.teams.length >= limits.teams[1] }),
+        button(t('addTeam'), change(() => escort.teams.push({ ...teamStart, name: freeName(teamStart.name, escort.teams.map(({ name }) => name)) })), { disabled: escort.teams.length >= limits.teams[1] }),
       ],
       title(t('radio')),
       list(idsOf('radio', radio)),

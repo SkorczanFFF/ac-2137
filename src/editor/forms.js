@@ -1,4 +1,5 @@
 import { models } from '../config/assets.js';
+import { buildings } from '../config/destruction.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { surfaces } from '../config/scene.js';
@@ -30,7 +31,7 @@ const whenNote = (key, when) => note(t(key, { list: Object.entries(when).map(([n
 
 const triggerFields = (item, optional) => {
   const given = Object.keys(item.when ?? {});
-  if (given.some(key => !conditionTypes[key]?.editable)) return whenNote('fileTrigger', item.when);
+  if (given.length > 1 || given.some(key => !conditionTypes[key]?.editable)) return whenNote('fileTrigger', item.when);
   const [name] = given;
   const names = named('condition', conditionNames());
   return [
@@ -53,7 +54,10 @@ const switchField = (label, item, key) => choiceField(label, item[key] ? 'yes' :
   if (value) item[key] = true;
   else delete item[key];
 });
-const modelField = item => choiceField(t('modelName'), item.model, named('model', Object.keys(models)), value => { item.model = value; });
+const modelField = item => choiceField(t('modelName'), item.model, named('model', Object.keys(models)), value => {
+  item.model = value;
+  if (!buildings[value]?.frame) delete item.scars;
+});
 
 const forms = {
   stamps: stamp => [row(numberField(t('radius'), stamp, 'radius', limits.stampRadius), numberField(t('height'), stamp, 'height', limits.stampHeight)), place(stamp, 'x', 'z')],

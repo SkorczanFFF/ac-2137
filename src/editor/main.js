@@ -85,8 +85,11 @@ bindKeys();
 addEventListener('beforeunload', event => doc.kept || event.preventDefault());
 
 measure();
-const draft = readDraft();
-const outdated = draft.data.map ? structureOf(draft.data) : [];
-if (draft.data.map && !outdated.length) openDocument(draft.data, draft.source);
-else openBuiltIn(templateId).catch(fail);
-if (outdated.length) rescueDraft(outdated, draft.data);
+const open = async () => {
+  const { data, source } = readDraft();
+  const problems = data.map ? structureOf(data) : [];
+  if (data.map && !problems.length) return openDocument(data, source);
+  if (problems.length) await rescueDraft(problems, data);
+  return openBuiltIn(templateId);
+};
+open().catch(fail);

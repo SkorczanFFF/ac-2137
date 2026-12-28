@@ -21,6 +21,12 @@ export const routeOf = ({ map, mission }) => {
 
 export const isOnRoute = ({ when }) => when?.route !== undefined && !when.stage;
 
+const transportOf = ({ vehicles }) => vehicles.find(({ at, voyage }) => at && voyage);
+const courseOf = ({ mission }) => {
+  const transport = transportOf(mission);
+  return transport && [transport.at, ...transport.voyage.course];
+};
+
 export const marksOf = mission => {
   const { escort, stages = [] } = mission;
   const [before, during] = [{}, {}];
@@ -32,9 +38,15 @@ export const marksOf = mission => {
       last = during[id] = next?.road ?? road;
     }
   }
+  const onRoad = (road, holder, key) => ({ road, holder, key, line: ({ map: { roads } }) => Object.hasOwn(roads, road) && roads[road].points });
+  const onCourse = (holder, key) => ({ holder, key, line: courseOf });
+  const triggers = triggersOf(mission);
+  const detour = transportOf(mission)?.voyage.detour;
   return [
-    ...escortsOf(mission).flatMap(holder => ['from', 'to'].map(key => ({ road: holder.road, holder, key }))),
-    ...triggersOf(mission).filter(({ when }) => when.route !== undefined).map(({ when, begins }) => ({ road: begins ? before[begins] : during[when.stage] ?? escort?.road, holder: when, key: 'route' })),
+    ...escortsOf(mission).flatMap(holder => ['from', 'to'].map(key => onRoad(holder.road, holder, key))),
+    ...triggers.filter(({ when }) => when.route !== undefined).map(({ when, begins }) => onRoad(begins ? before[begins] : during[when.stage] ?? escort?.road, when, 'route')),
+    ...triggers.filter(({ when }) => when.voyage !== undefined).map(({ when }) => onCourse(when, 'voyage')),
+    ...detour ? ['from', 'until'].map(key => onCourse(detour, key)) : [],
   ];
 };
 
@@ -46,8 +58,8 @@ const metreOf = (path, { x, z }) => {
 };
 
 export const keepMarks = (before, after) => {
-  for (const { road, holder, key } of marksOf(after.mission)) {
-    const [old, fresh] = [before, after].map(({ map: { roads } }) => Object.hasOwn(roads, road) && pathOf(roads[road].points));
+  for (const { line, holder, key } of marksOf(after.mission)) {
+    const [old, fresh] = [before, after].map(line).map(points => points && pathOf(points));
     if (old && fresh && old !== fresh) holder[key] = metreOf(fresh, old.at(holder[key]));
   }
 };

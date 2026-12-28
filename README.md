@@ -77,7 +77,7 @@ The editor opens the last draft, or the first mission. The seven steps on its le
 | Save | Ctrl+S | "File" at the top |
 | Stop adding, deselect | Esc | "Finish", the cross |
 
-The "Errors" button lists what has to be corrected, and picking an error shows the place. "Play" starts only a mission without errors. The draft saves itself in the browser, but there is only one, so a new, opened or imported mission replaces it. To keep a mission, use "Export file" in the "File" menu and later "Import file".
+The "Errors" button lists what has to be corrected, and picking an error shows the place. A change that would go over a limit, such as one road point too many, is undone at once with the reason. "Play" starts only a mission without errors. The draft saves itself in the browser, but there is only one, so a new, opened or imported mission replaces it. To keep a mission, use "Export file" in the "File" menu and later "Import file".
 
 ## Stack
 

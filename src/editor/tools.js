@@ -6,10 +6,10 @@ import { vehicles } from '../config/vehicles.js';
 import { conditionTypes } from '../core/triggers.js';
 import { loadMission, templateId } from '../missions/index.js';
 import { escortsOf } from '../missions/stages.js';
-import { columnOf } from '../missions/validate.js';
+import { columnOf, triggersOf } from '../missions/validate.js';
 import { commit, doc } from './document.js';
 import { bound } from './items.js';
-import { isOnRoute, marksOf, routeOf } from './marks.js';
+import { marksOf, routeOf } from './marks.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
 import { view } from './view.js';
@@ -147,9 +147,11 @@ export const plantCircle = layer => {
   layer.zone = [Math.round(view.x), Math.round(view.z), defaults.plants.radius];
 };
 
+const past = new WeakMap();
+
 export const setEscort = async road => {
   const { mission } = doc.data;
-  const { escort } = mission.escort ? mission : structuredClone(await loadMission(templateId));
+  const escort = mission.escort ?? past.get(mission) ?? structuredClone(await loadMission(templateId)).escort;
   mission.escort = { ...escort, road };
   const { length, samples } = routeOf(doc.data);
   const reach = doc.data.map.area - tactics.contactRange;
@@ -161,30 +163,29 @@ export const setEscort = async road => {
   commit();
 };
 
-const triggered = ({ groups, vehicles: cars, radio, trains = [] }) => [...groups, ...cars, ...radio, ...trains].filter(isOnRoute);
-
 export const removeEscort = () => {
   const { mission } = doc.data;
+  past.set(mission, mission.escort);
   delete mission.escort;
   mission.vehicles = mission.vehicles.filter(({ offset }) => offset === undefined);
-  for (const item of triggered(mission)) item.when = { time: defaults.time };
+  for (const { when } of triggersOf(mission)) {
+    delete when.route;
+    if (!Object.keys(when).length) when.time = defaults.time;
+  }
   mission.objective ??= [Math.round(view.x), Math.round(view.z)];
   commit();
 };
 
 export const setGoal = type => { doc.data.mission.goal = { type, ...goalNumbers[type] }; };
 
-const past = new WeakMap();
-
 export const setOrder = (group, order) => {
-  const { when, road, arrival } = group;
-  const known = { ...past.get(group), ...when && { when }, [group.order ?? defaultOrder(when)]: { road, arrival } };
+  const { when, road, arrival, ride } = group;
+  const known = { ...past.get(group), ...when && { when }, [group.order ?? defaultOrder(when)]: { road, arrival, ride } };
   past.set(group, known);
   const trigger = startOrders[order] ? known.when ?? startTrigger(...group.at) : undefined;
-  const march = known[order] ?? { road: order === 'advance' ? road : undefined, arrival: undefined };
-  Object.assign(group, { order: order === defaultOrder(trigger) ? undefined : order, when: trigger, ...march });
-  for (const key of ['order', 'when', 'road', 'arrival']) if (group[key] === undefined) delete group[key];
-  if (order !== 'advance') delete group.ride;
+  const march = known[order] ?? (order === 'advance' ? { road, ride } : {});
+  Object.assign(group, { order: order === defaultOrder(trigger) ? undefined : order, when: trigger, road: undefined, arrival: undefined, ride: undefined, ...march });
+  for (const key of ['order', 'when', 'road', 'arrival', 'ride']) if (group[key] === undefined) delete group[key];
 };
 
 export const setKind = (group, kind) => {

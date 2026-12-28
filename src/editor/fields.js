@@ -34,7 +34,7 @@ export const choiceField = (label, value, options, set) => {
   const input = make('select', { onchange: async () => {
     await set(input.value);
     commit();
-  } }, options.map(([key, text]) => make('option', { value: key, selected: key === value }, text)));
+  } }, options.map(([key, text, disabled = false]) => make('option', { value: key, selected: key === value, disabled }, text)));
   return wrap(label, input);
 };
 

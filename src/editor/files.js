@@ -2,7 +2,7 @@ import { limits } from '../config/limits.js';
 import { loadMap, mapIds } from '../maps/index.js';
 import { loadMission, missionIds } from '../missions/index.js';
 import { ask } from './dialog.js';
-import { doc, openDocument } from './document.js';
+import { doc, keepSource, openDocument } from './document.js';
 import { make } from './dom.js';
 import { pretty } from './format.js';
 import { agree, inform, problemsOf, refuse, structureOf, tell } from './problems.js';
@@ -15,10 +15,18 @@ const saved = { maps: {}, missions: {} };
 export const mapNames = () => [...new Set([...mapIds, ...Object.keys(saved.maps)])];
 export const missionNames = () => [...new Set([...missionIds, ...Object.keys(saved.missions)])];
 
+const printOf = value => {
+  let print = 0;
+  for (const letter of JSON.stringify(value)) print = Math.imul(print, 31) + letter.codePointAt() | 0;
+  return print;
+};
+const sourceOf = ({ name, map, mission }) => ({ mission: { name, print: printOf(mission) }, map: { name: mission.map, print: printOf(map) } });
+
 export const openBuiltIn = async id => {
   const mission = saved.missions[id] ?? await loadMission(id);
   const map = saved.maps[mission.map] ?? await loadMap(mission.map);
-  openDocument({ name: id, map, mission }, { name: id, map: mission.map });
+  const data = { name: id, map, mission };
+  openDocument(data, sourceOf(data));
 };
 
 const download = data => {
@@ -28,8 +36,10 @@ const download = data => {
 };
 
 export const rescueDraft = async (problems, data) => {
-  const answer = await ask({ title: t('oldDraft'), lines: problems.map(item => tell(item)), actions: [['yes', t('export')], ['', t('cancel')]] });
+  const answer = await ask({ title: t('oldDraft'), lines: problems.map(item => tell(item)), actions: [['yes', t('export')], ['no', t('discard')]] });
+  if (!answer) return rescueDraft(problems, data);
   if (answer === 'yes') download(data);
+  return undefined;
 };
 
 export const saveFile = async () => {
@@ -70,21 +80,33 @@ export const loadFile = async () => {
 
 export const canSaveToProject = import.meta.env.DEV;
 
+const isChanged = async (path, print) => {
+  const response = await fetch(`/${path}`, { cache: 'no-store' }).catch(() => null);
+  return Boolean(response) && printOf(await response.json().catch(() => null)) !== print;
+};
+
+const replacedBy = async (folder, names, name, opened) => {
+  const path = `src/${folder}/${name}.json`;
+  if (!names.includes(name)) return [];
+  if (name !== opened?.name) return [path];
+  return await isChanged(path, opened.print) ? [t('changedFile', { path })] : [];
+};
+
 export const saveToProject = async () => {
   const data = structuredClone(doc.data);
   const { name, mission } = data;
   const problems = problemsOf(data);
   if (problems.length) return refuse(problems, data);
   const replaced = [
-    ...missionNames().includes(name) && name !== doc.source?.name ? [`src/missions/${name}.json`] : [],
-    ...mapNames().includes(mission.map) && mission.map !== doc.source?.map ? [`src/maps/${mission.map}.json`] : [],
+    ...await replacedBy('missions', missionNames(), name, doc.source?.mission),
+    ...await replacedBy('maps', mapNames(), mission.map, doc.source?.map),
   ];
   if (replaced.length && await ask({ title: t('overwrite'), lines: [replaced.join(', ')], actions: [['yes', t('replace')], ['', t('cancel')]] }) !== 'yes') return undefined;
   const response = await fetch('/editor/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }).catch(() => null);
   const answer = await response?.json().catch(() => null);
   if (answer?.problems) return refuse(answer.problems, data);
   if (!response?.ok) return inform(t('failed'), [answer?.message ?? t('noServer')]);
-  doc.source = { name, map: mission.map };
+  keepSource(sourceOf(data));
   saved.maps[mission.map] = data.map;
   saved.missions[name] = mission;
   return inform(t('saved'), answer.files);

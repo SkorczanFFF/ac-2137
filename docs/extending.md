@@ -8,7 +8,7 @@ Run `npm run check` after every change to the data. It lists, in Polish, what is
 2. "New" in the "File" menu creates an empty map with a road, and "Duplicate" copies the open mission.
 3. The layers on the left are the steps to follow: map, terrain, roads, objects, plants, units, mission.
 4. "Play" opens the mission in the same tab without saving it to the project. "Editor" in the pause and on the result screen leads back to it.
-5. "Save to project", which only the development server has, creates `src/maps/<map>.json` and `src/missions/<name>.json`, named under "File names" in the map layer. Players keep their missions as files on their own disk ("Export file" and "Import file").
+5. "Save to project", which only the development server has, creates `src/maps/<map>.json` and `src/missions/<name>.json`, named under "File names" in the map layer. Players keep their missions as files on their own disk ("Export file" and "Import file"). It asks before it replaces a file that you did not open or that has changed since.
 6. Add the name, place and briefing to `mission.<name>` in `src/locales/pl.json` and `en.json`. A new radio message needs a key that starts with `radio` in both files.
 7. The `campaign` list in `src/missions/index.js` sets the place in the campaign. A mission that is not on that list stands below the editor in the menu, in the place that the `order` list gives it or else at the end, and unlocks after the one before it. It never delays the editor.
 
