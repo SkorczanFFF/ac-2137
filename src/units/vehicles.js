@@ -19,6 +19,7 @@ import { angleTo, between, findFoe, flatDistance, hullGap, isAwake, isBlocked, i
 import { createTracks } from './tracks.js';
 import { createTrains } from './trains.js';
 
+const homing = 2;
 const paint = createModelMaterial({ MOVING: '' });
 const up = new Vector3(0, 1, 0);
 const one = new Vector3(1, 1, 1);
@@ -158,13 +159,15 @@ export const createVehicles = (scene, library, mission, field) => {
       vehicle.goal.set(Math.sin(bearing), 0, Math.cos(bearing)).multiplyScalar(vehicle.arms.range * standoff).add(vehicle.foe.position);
       if (vehicle.afloat ? isOpenSea(vehicle.goal) : !isWater(vehicle.goal.x, vehicle.goal.z) && !isBlocked(vehicle.position, vehicle.goal, field.obstacles)) return;
     }
-    vehicle.goal.copy(vehicle.position);
+    vehicle.goal.copy(vehicle.afloat ? vehicle.position : vehicle.foe.position);
   };
 
   const destination = ({ road: name, foe, arms, goal, position }) => {
     const road = roads[name];
-    const along = road ? road.nearest(position).along + tactics.roadAhead : Infinity;
-    return along < road?.nearest(foe.position).along && flatDistance(position, foe.position) > arms.range ? road.at(along) : goal;
+    if (!road || flatDistance(position, foe.position) <= arms.range) return goal;
+    const { along, gap } = road.nearest(position);
+    const ahead = along + Math.max(tactics.roadAhead - gap * homing, 0);
+    return ahead < road.nearest(foe.position).along ? road.at(ahead) : goal;
   };
 
   const findCourse = (vehicle, course, distance, near, { clearance, lookAhead, margin, fire, detours }) => {
@@ -173,7 +176,7 @@ export const createVehicles = (scene, library, mission, field) => {
     const sight = Math.min(lookAhead, distance);
     const hurdles = [
       ...near.flatMap(roundsOf).map(thing => ({ dx: thing.x - x, dz: thing.z - z, radius: thing.radius })),
-      ...list.filter(other => other !== vehicle && !other.afloat && !other.escaped && (!other.alive || !other.arms)).map(({ position, size, alive }) => ({ dx: position.x - x, dz: position.z - z, radius: size.z / 2 + (alive ? 0 : fire) })),
+      ...list.filter(other => other !== vehicle && !other.afloat && !other.escaped && (!other.alive || !other.arms)).map(({ position, size, alive, deadFor }) => ({ dx: position.x - x, dz: position.z - z, radius: size.z / 2 + (alive || deadFor > wreck.burning ? 0 : fire) })),
     ].map(({ dx, dz, radius }) => ({ dx, dz, ring: Math.min(radius + clearance + margin, Math.hypot(dx, dz), Math.hypot(dx - toX, dz - toZ)) })).filter(({ dx, dz, ring }) => Math.hypot(dx, dz) < sight + ring);
     const isOpen = heading => {
       const [aheadX, aheadZ] = [Math.sin(heading), Math.cos(heading)];
