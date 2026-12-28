@@ -1,7 +1,7 @@
 {
   "size": 3600,
   "seed": 5,
-  "area": 700,
+  "area": 800,
   "relief": 0,
   "climate": {
     "ground": 33,
@@ -202,6 +202,20 @@
     { "model": "waterTower", "x": -585.2, "z": -242.9, "turn": 0 },
     { "model": "container", "x": -468.6, "z": -328.3, "turn": 2.45 },
     { "model": "container", "x": -465.1, "z": -326.3, "turn": 2.49 },
-    { "model": "container", "x": -476.9, "z": -326.1, "turn": 1.18 }
+    { "model": "container", "x": -476.9, "z": -326.1, "turn": 1.18 },
+    { "model": "tank", "x": -40, "z": -500, "turn": 0 },
+    { "model": "container", "x": -11, "z": -510, "turn": 0.2 },
+    { "model": "container", "x": -12, "z": -501, "turn": 0.35 },
+    { "model": "tent", "x": -8, "z": -521, "turn": 1.9 },
+    { "model": "jeep", "x": -22, "z": -526, "turn": 2.4 },
+    { "model": "tent", "x": -100, "z": -400, "turn": 0.5 },
+    { "model": "tent", "x": -114, "z": -396, "turn": 2.3 },
+    { "model": "tent", "x": -140, "z": -484, "turn": 1.2 },
+    { "model": "brazier", "x": -126, "z": -442, "turn": 0 },
+    { "model": "tent", "x": -468, "z": 58, "turn": 0.6 },
+    { "model": "tent", "x": -432, "z": 68, "turn": 2.2 },
+    { "model": "container", "x": -419, "z": 52, "turn": 1.2 },
+    { "model": "brazier", "x": -450, "z": 60, "turn": 0 },
+    { "model": "jeep", "x": -440, "z": 44, "turn": 0.4 }
   ]
 }

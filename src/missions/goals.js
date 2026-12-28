@@ -1,6 +1,8 @@
 import { tactics } from '../config/tactics.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
+import { conditions } from '../core/triggers.js';
+import { hasStopped } from '../units/trains.js';
 
 const living = units => units.filter(unit => unit.alive).length;
 const counter = (key, total, value = total) => ({ key, value, total });
@@ -14,6 +16,7 @@ const muster = (defenders, guards) => {
   const present = guards.filter(({ aboard }) => !aboard);
   Object.assign(defenders, { value: living(present), total: present.length });
 };
+const isComing = when => !when?.stage || conditions.stage(when.stage);
 const recount = (cargo, fleet) => {
   const running = living(fleet);
   if (running < cargo.value) say('radioLost');
@@ -113,9 +116,10 @@ export const goals = {
     };
   },
 
-  demolition({ goal }, { people, obstacles }) {
+  demolition({ goal }, { people, vehicles, obstacles }) {
     const guards = friendly(people);
-    const stores = obstacles.filter(({ alive, charge }) => alive && charge);
+    const wagons = vehicles.trains.cars.map(({ block }) => block);
+    const stores = obstacles.filter(thing => thing.alive && thing.charge && !wagons.includes(thing));
     const destroyed = counter('destroyed', stores.length, 0);
     const defenders = { ...counter('defenders', guards.length), lost: goal.defenders - 1 };
     const time = { ...countdown(goal.seconds), lost: 0 };
@@ -135,19 +139,25 @@ export const goals = {
     };
   },
 
-  intercept({ goal }, { vehicles }) {
-    const column = vehicles.list.filter(({ side, arms, road, troops }) => side === 'hostile' && !arms && road && !troops);
-    const stopped = counter('stopped', column.length, 0);
+  intercept({ goal }, { objective, vehicles }) {
+    const column = vehicles.list.filter(vehicle => vehicle.side === 'hostile' && !vehicle.arms && vehicle.road && !vehicle.troops && isComing(vehicle.squad.when));
+    const guards = goal.squad ? objective.members : [];
+    const trains = vehicles.trains.list.filter(({ side, stop, when }) => side === 'hostile' && stop === Infinity && isComing(when));
+    const total = column.length + trains.length;
+    const stopped = counter('stopped', total, 0);
     const escaped = { ...counter('escaped', goal.escaped, 0), lost: goal.escaped };
+    const squad = { ...counter('squad', guards.length), lost: goal.squad - 1 };
     return {
-      status: [stopped, escaped],
+      status: [stopped, escaped, ...guards.length ? [squad] : []],
       update() {
-        stopped.value = column.filter(vehicle => !vehicle.alive && !vehicle.escaped).length;
-        escaped.value = column.filter(vehicle => vehicle.escaped).length;
+        stopped.value = column.filter(vehicle => !vehicle.alive && !vehicle.escaped).length + trains.filter(train => !train.escaped && hasStopped(train)).length;
+        escaped.value = [...column, ...trains].filter(item => item.escaped).length;
+        squad.value = living(guards);
       },
       outcome() {
-        if (escaped.value >= goal.escaped) return { won: false, reason: 'lostIntercept' };
-        return stopped.value + escaped.value === column.length && { won: true, reason: 'wonIntercept' };
+        if (squad.value < goal.squad) return { won: false, reason: 'lostSquad' };
+        if (escaped.value >= goal.escaped) return { won: false, reason: trains.some(train => train.escaped) ? 'lostTrain' : 'lostIntercept' };
+        return stopped.value + escaped.value === total && { won: true, reason: 'wonIntercept' };
       },
     };
   },

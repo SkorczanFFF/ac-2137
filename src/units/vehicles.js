@@ -8,7 +8,7 @@ import { quality } from '../core/profile.js';
 import { say } from '../core/radio.js';
 import { signal } from '../render/thermal.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
-import { isNear, roundsOf } from '../world/hull.js';
+import { crossesHull, isNear, roundsOf } from '../world/hull.js';
 import { createModelMaterial } from '../world/library.js';
 import { grounded, heightAt, isOnSpan, isWater, normalAt } from '../world/terrain.js';
 import { hide } from './arrivals.js';
@@ -122,7 +122,7 @@ export const createVehicles = (scene, library, mission, field) => {
     return [...detours.flatMap(detour => [detour, -detour].sort((a, b) => strain(a) - strain(b))), lane].find(side => room(side) > clearance && (side === lane || isOpen(side)));
   };
 
-  const isBroken = ahead => field.obstacles.some(thing => thing.deck && !thing.alive && flatDistance(thing, ahead) < tactics.convoy.wreckGap || thing.hull && !thing.deck && !thing.isRolling && isNear(thing, ahead));
+  const isBroken = ({ position }, ahead) => field.obstacles.some(thing => thing.deck && !thing.alive && flatDistance(thing, ahead) < tactics.convoy.wreckGap || thing.hull && !thing.deck && !thing.isRolling && crossesHull(thing, position, ahead));
 
   const isGapAhead = ({ position }, points) => spans.some(span => (span.isShut || !span.alive) && !isOnSpan(span, position) && points.some(point => isOnSpan(span, point)));
 
@@ -151,7 +151,7 @@ export const createVehicles = (scene, library, mission, field) => {
     const barriers = list.filter(other => other !== vehicle && !other.afloat && !other.escaped && flatDistance(other.position, ahead) < tactics.convoy.wreckGap);
     const leads = other => other.alive && other.road === vehicle.road && other.along > vehicle.along;
     const lane = findLane(vehicle, road, 1, other => !leads(other));
-    const isStuck = isBroken(ahead) || isBuried(vehicle, road) || (vehicle.troops ? lane === undefined : barriers.some(other => !other.alive && other.deadFor < tactics.convoy.clearing));
+    const isStuck = isBroken(vehicle, ahead) || isBuried(vehicle, road) || (vehicle.troops ? lane === undefined : barriers.some(other => !other.alive && other.deadFor < tactics.convoy.clearing));
     const unloads = Boolean(vehicle.troops) && (isStuck || isDelivered(vehicle, road));
     follow(vehicle, road, isStuck || unloads || barriers.some(leads) || waitsAhead(vehicle, shift => road.at(vehicle.along + shift)) ? 0 : vehicle.speed, lane ?? vehicle.lane, dt);
     if (unloads && vehicle.pace < 0.5) {

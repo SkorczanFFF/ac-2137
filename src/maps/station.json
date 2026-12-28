@@ -148,9 +148,6 @@
     { "model": "hangar", "x": 476, "z": -312, "turn": 0.25 },
     { "model": "container", "x": 500, "z": -308, "turn": 0.3 },
     { "model": "container", "x": 504, "z": -307, "turn": 0.3 },
-    { "model": "tent", "x": 770, "z": -322, "turn": 0.4 },
-    { "model": "container", "x": 792, "z": -322, "turn": 0.2 },
-    { "model": "brazier", "x": 776, "z": -314, "turn": 0 },
     { "model": "tent", "x": -588, "z": -622, "turn": 1 },
     { "model": "container", "x": -566, "z": -618, "turn": 0.5 },
     { "model": "brazier", "x": -582, "z": -613, "turn": 0 },
@@ -167,6 +164,9 @@
     { "model": "tractor", "x": 490.1, "z": -282.8, "turn": 1.44 },
     { "model": "tractor", "x": 498.4, "z": -291.1, "turn": -1.16 },
     { "model": "jeep", "x": 410.1, "z": -273.2, "turn": 1.74 },
-    { "model": "jeep", "x": 471.7, "z": -290.6, "turn": 0.44 }
+    { "model": "jeep", "x": 471.7, "z": -290.6, "turn": 0.44 },
+    { "model": "container", "x": -4, "z": 21, "turn": 2.05 },
+    { "model": "container", "x": 4, "z": 17, "turn": 2.05 },
+    { "model": "brazier", "x": -22, "z": 20, "turn": 0 }
   ]
 }

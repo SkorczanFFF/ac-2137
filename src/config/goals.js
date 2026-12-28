@@ -6,4 +6,4 @@ export const goalNumbers = {
   intercept: { escaped: 4 },
 };
 
-export const goalOptions = { evacuation: ['squad'] };
+export const goalOptions = { evacuation: ['squad'], intercept: ['squad'] };

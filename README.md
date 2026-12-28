@@ -10,8 +10,8 @@ A browser game built with three.js. You fly a circling aircraft above a battlefi
 | Salt Pan | Lead the crew of a crashed plane across salt that hides people from the infrared camera. |
 | Well Four | Cover the firefighters at a burning well that blinds the cameras. |
 | Industrial Zone | Destroy the fuel tanks without killing the workers. |
-| Station White | Hold two distant outposts on the ice. |
-| The Crossing | Get the residents over the bridge and destroy it at the right moment. |
+| Station White | Hold two distant outposts on the ice, then get the recordings out across the airfield. |
+| The Crossing | Get the residents over the bridge, destroy it at the right moment and cover their truck. |
 | City Centre | Get a squad through an occupied city to the hospital and drive its people out. |
 | The Last Train | Cover the people on their way to the last train and choose where to stop the enemy one. |
 | The Drawbridge | Raise a lift bridge for a ship full of people and guard it down the river to the sea. |

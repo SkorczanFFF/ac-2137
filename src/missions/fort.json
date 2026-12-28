@@ -14,23 +14,33 @@
       { "name": "rear", "count": 2, "ahead": -20, "lateral": 3 }
     ]
   },
-  "losses": [{ "when": { "fallen": "gate" }, "until": { "voyage": 85 }, "say": "lostGate" }],
+  "losses": [
+    { "when": { "fallen": "gate" }, "until": { "voyage": 85 }, "say": "lostGate" },
+    { "when": { "stage": "ready", "after": 180, "standing": "barricade" }, "say": "lostTime" }
+  ],
   "marks": {
     "barricade": { "at": [-70, 86], "radius": 5 },
     "caponier": { "at": [-9.4, -70.8], "radius": 6 },
     "gate": { "at": [-70, 40.4], "radius": 5 },
-    "viaduct": { "at": [312, -296], "radius": 8 }
+    "viaduct": { "at": [312, -296], "radius": 8 },
+    "north": { "at": [338, -770], "radius": 70 },
+    "site": { "at": [80, 285], "radius": 45 }
   },
   "stages": [
     { "id": "choice", "when": { "route": 309 }, "waits": true },
     [
+      { "id": "opening", "when": { "fallen": "barricade" } },
+      { "id": "breach", "when": { "fallen": "caponier" } },
+      { "id": "again", "when": { "after": 45 }, "waits": true }
+    ],
+    [
       { "id": "gate", "when": { "fallen": "barricade" }, "escort": { "road": "fort", "from": 314, "to": 553 } },
       { "id": "caponier", "when": { "fallen": "caponier" }, "escort": { "road": "forest", "from": 51, "to": 514 } },
-      { "id": "late", "when": { "after": 120 }, "escort": { "road": "fort", "from": 314, "to": 553 } }
+      { "id": "late", "when": { "after": 75 }, "escort": { "road": "fort", "from": 314, "to": 553 } }
     ],
     { "id": "yard", "escort": { "road": "yard", "from": 23, "to": 92 } },
     { "id": "siege", "goal": { "type": "defense", "seconds": 140, "defenders": 3, "vehicles": 1 } },
-    { "id": "ready" },
+    { "id": "ready", "waits": true },
     {
       "id": "leave",
       "when": { "fallen": "barricade" },
@@ -43,24 +53,26 @@
     { "when": { "time": 9 }, "say": "radioFortHomes" },
     { "when": { "route": 150 }, "say": "radioFortWays" },
     { "when": { "stage": "choice", "standing": "barricade" }, "say": "radioFortChoice" },
-    { "when": { "stage": "choice", "after": 45, "standing": "caponier" }, "say": "radioFortChoiceAgain" },
+    { "when": { "stage": "again" }, "say": "radioFortChoiceAgain" },
     { "when": { "stage": "gate" }, "say": "radioFortGate" },
     { "when": { "stage": "late" }, "say": "radioFortLate" },
     { "when": { "stage": "caponier" }, "say": "radioFortCaponier" },
     { "when": { "stage": "choice", "route": 374, "standing": "caponier" }, "say": "radioFortNorth" },
     { "when": { "stage": "yard" }, "say": "radioFortYard" },
     { "when": { "stage": "yard", "after": 7 }, "say": "radioFortGarrison" },
-    { "when": { "stage": "yard", "after": 16, "fallen": "caponier" }, "say": "radioFortNorth" },
+    { "when": { "stage": "yard", "after": 16, "fallen": "caponier", "standing": "viaduct" }, "say": "radioFortNorth" },
     { "when": { "stage": "siege" }, "say": "radioFortSiege" },
-    { "when": { "stage": "siege", "after": 9, "fallen": "barricade", "standing": "viaduct" }, "say": "radioFortNorth" },
-    { "when": { "stage": "siege", "after": 24, "fallen": "barricade" }, "say": "radioFortSite" },
+    { "when": { "stage": "siege", "after": 9, "standing": "caponier", "reached": "north" }, "say": "radioFortNorth" },
+    { "when": { "stage": "siege", "after": 24, "fallen": "barricade", "standing": "caponier" }, "say": "radioFortSite" },
     { "when": { "stage": "siege", "after": 9, "fallen": "caponier" }, "say": "radioFortWest" },
     { "when": { "stage": "siege", "after": 72 }, "say": "radioFortBoarding" },
     { "when": { "stage": "ready", "standing": "barricade" }, "say": "radioFortBarricade" },
     { "when": { "stage": "ready", "after": 40, "standing": "barricade" }, "say": "radioFortBarricade" },
+    { "when": { "stage": "ready", "after": 120, "standing": "barricade" }, "say": "radioFortBarricade" },
     { "when": { "fallen": "viaduct" }, "say": "radioFortViaduct" },
     { "when": { "stage": "leave", "standing": "viaduct" }, "say": "radioFortLeave" },
     { "when": { "stage": "leave", "fallen": "viaduct" }, "say": "radioFortSouth" },
+    { "when": { "stage": "leave", "after": 8, "reached": "site" }, "say": "radioFortSite" },
     { "when": { "voyage": 70, "standing": "viaduct" }, "say": "radioFortHeadOn" },
     { "when": { "voyage": 526, "standing": "viaduct" }, "say": "radioFortFuel" },
     { "when": { "voyage": 311, "fallen": "viaduct" }, "say": "radioFortGarages" },
@@ -78,7 +90,7 @@
     { "kind": "hostile", "count": 4, "at": [-20, 6], "radius": 9 },
     { "kind": "hostile", "count": 4, "at": [252, -180], "radius": 8 },
     { "kind": "hostile", "count": 5, "at": [54, -152], "radius": 8, "when": { "stage": "caponier", "route": 231 }, "road": "forest" },
-    { "kind": "hostile", "count": 6, "at": [16, -8], "radius": 6, "order": "advance", "when": { "stage": "yard" }, "arrival": "building" },
+    { "kind": "hostile", "count": 6, "at": [20, -9], "radius": 6, "order": "advance", "when": { "stage": "yard" }, "arrival": "building" },
     { "kind": "hostile", "count": 6, "at": [12, 24], "radius": 6, "order": "advance", "when": { "stage": "yard", "after": 14 }, "arrival": "building" },
     { "kind": "hostile", "count": 5, "at": [-20, 30], "radius": 6, "order": "advance", "when": { "stage": "yard", "after": 30 }, "arrival": "building" },
     {

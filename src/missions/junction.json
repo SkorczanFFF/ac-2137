@@ -134,7 +134,7 @@
       "road": "station",
       "arrival": "truck"
     },
-    { "kind": "hostile", "count": 8, "at": [712, -52], "radius": 8, "order": "advance", "when": { "stage": "before", "after": 2 } }
+    { "kind": "hostile", "count": 8, "at": [722, -42], "radius": 7, "order": "advance", "when": { "stage": "before", "after": 2 } }
   ],
   "vehicles": [
     {

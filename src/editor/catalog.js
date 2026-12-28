@@ -29,7 +29,7 @@ export const openBlank = async () => {
       roads: { main: { width: defaults.road, points: [[-120, -half], [40, -half / 3], [-40, half / 3], [120, half]] } },
     },
     mission: {
-      ...mission, map: name, victims: 3, goal: { type: 'escort', ...goalNumbers.escort },
+      map: name, victims: 3, goal: { type: 'escort', ...goalNumbers.escort },
       escort: { ...mission.escort, road: 'main', from: 900, to: 2300 },
       radio: [{ when: { time: 0 }, say: 'radioStart' }], groups: [], vehicles: mission.vehicles.filter(({ offset }) => offset !== undefined),
     },

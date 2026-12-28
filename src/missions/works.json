@@ -1,27 +1,81 @@
 {
   "map": "works",
   "victims": 4,
-  "goal": { "type": "demolition", "seconds": 480, "defenders": 5 },
-  "objective": [0, 0],
+  "goal": { "type": "demolition", "seconds": 360, "defenders": 5 },
+  "escort": {
+    "road": "way-out",
+    "from": 56,
+    "to": 62,
+    "pace": 3.6,
+    "kind": "friendly",
+    "teams": [
+      { "name": "point", "count": 4, "ahead": 16, "lateral": 3 },
+      { "name": "main", "count": 3, "ahead": -2, "lateral": 4 },
+      { "name": "rear", "count": 3, "ahead": -20, "lateral": 3 }
+    ]
+  },
+  "trains": [
+    {
+      "id": "fuel",
+      "side": "hostile",
+      "rail": "mill",
+      "at": 1450,
+      "to": 930,
+      "speed": 9,
+      "brakes": true,
+      "when": { "stage": "train", "after": 10 },
+      "wagons": ["tankWagon", "tankWagon", "boxcar", "tankWagon", "tankWagon"]
+    }
+  ],
+  "marks": { "siding": { "at": [90, -215], "radius": 43 }, "crossing": { "at": [286, -430], "radius": 8 } },
+  "stages": [
+    [{ "id": "early" }, { "id": "engine", "when": { "time": 205 } }],
+    [{ "id": "quick" }, { "id": "hurry", "when": { "time": 250 } }],
+    [{ "id": "done" }, { "id": "last", "when": { "time": 300 } }],
+    { "id": "train", "goal": { "type": "intercept", "escaped": 1 } },
+    [{ "id": "stopped" }, { "id": "rolling", "when": { "after": 24 } }],
+    [{ "id": "halted" }, { "id": "near", "when": { "after": 8 } }],
+    [
+      {
+        "id": "crossing",
+        "when": { "halted": "crossing" },
+        "goal": { "type": "escort", "squad": 4, "vehicles": 0 },
+        "escort": { "road": "way-out", "from": 56, "to": 480 },
+        "blackout": true
+      },
+      { "id": "open", "goal": { "type": "escort", "squad": 4, "vehicles": 0 }, "escort": { "road": "way-out", "from": 56, "to": 480 }, "blackout": true }
+    ]
+  ],
   "radio": [
     { "when": { "time": 0 }, "say": "radioSabotage" },
-    { "when": { "time": 8 }, "say": "radioWestStreet" },
-    { "when": { "time": 22 }, "say": "radioWorkers" },
+    { "when": { "time": 7 }, "say": "radioWorkers" },
+    { "when": { "time": 15 }, "say": "radioWestStreet" },
     { "when": { "time": 54 }, "say": "radioNorth" },
-    { "when": { "time": 135 }, "say": "radioSouthStreet" },
+    { "when": { "time": 122 }, "say": "radioSouthStreet" },
     { "when": { "time": 167 }, "say": "radioEastStreet" },
-    { "when": { "time": 240 }, "say": "radioTanksLeft" },
-    { "when": { "time": 360 }, "say": "radioCisterns" }
+    { "when": { "stage": "engine" }, "say": "radioWorksLoco" },
+    { "when": { "stage": "hurry" }, "say": "radioTanksLeft" },
+    { "when": { "stage": "last" }, "say": "radioCisterns" },
+    { "when": { "stage": "train", "after": 1, "standing": "siding" }, "say": "radioWorksTrain" },
+    { "when": { "stage": "train", "after": 9, "standing": "siding" }, "say": "radioWorksWagon" },
+    { "when": { "stage": "train", "after": 16 }, "say": "radioWorksColumn" },
+    { "when": { "stage": "rolling" }, "say": "radioWorksCrossing" },
+    { "when": { "stage": "near" }, "say": "radioWorksHomes" },
+    { "when": { "stage": "crossing", "after": 1 }, "say": "radioWorksBlocked" },
+    { "when": { "stage": "open", "after": 1 }, "say": "radioWorksOpen" },
+    { "when": { "stage": "crossing", "after": 8 }, "say": "radioWorksDark" },
+    { "when": { "stage": "open", "after": 8 }, "say": "radioWorksDark" },
+    { "when": { "stage": "crossing", "after": 15 }, "say": "radioWorksSpring" },
+    { "when": { "stage": "open", "after": 15 }, "say": "radioWorksSpring" },
+    { "when": { "route": 127 }, "say": "radioWorksHalls" },
+    { "when": { "route": 247 }, "say": "radioWorksGate" },
+    { "when": { "route": 434 }, "say": "radioWorksLast" }
   ],
   "groups": [
-    { "kind": "friendly", "count": 5, "at": [-12, -7], "radius": 17, "sector": [-200, -68], "inner": [4, 12] },
-    { "kind": "friendly", "count": 5, "at": [17, 22], "radius": 17, "sector": [100, 140], "inner": [4, 0] },
-    { "kind": "civilian", "count": 7, "at": [-167, -128], "radius": 26 },
-    { "kind": "civilian", "count": 7, "at": [138, -158], "radius": 22 },
+    { "kind": "civilian", "count": 6, "at": [-167, -128], "radius": 26 },
     { "kind": "civilian", "count": 6, "at": [150, -7], "radius": 22 },
-    { "kind": "civilian", "count": 7, "at": [-158, 150], "radius": 24 },
-    { "kind": "civilian", "count": 6, "at": [19, 128], "radius": 22 },
-    { "kind": "civilian", "count": 7, "at": [167, 162], "radius": 22 },
+    { "kind": "civilian", "count": 6, "at": [167, 162], "radius": 22 },
+    { "kind": "civilian", "count": 5, "at": [246, -456], "radius": 8 },
     { "kind": "hostile", "count": 8, "at": [-440, -92], "radius": 14, "order": "advance", "when": { "time": 8 }, "road": "avenue" },
     {
       "kind": "hostile",
@@ -33,22 +87,45 @@
       "road": "north",
       "arrival": "building"
     },
+    { "kind": "hostile", "count": 8, "at": [172, 385], "radius": 14, "order": "advance", "when": { "time": 120 }, "arrival": "building" },
     { "kind": "hostile", "count": 4, "at": [131, -102], "radius": 14, "order": "advance", "when": { "time": 165 }, "arrival": "building" },
     { "kind": "hostile", "count": 4, "at": [192, 20], "radius": 14, "order": "advance", "when": { "time": 165 }, "arrival": "building" },
-    { "kind": "hostile", "count": 8, "at": [172, 385], "radius": 14, "order": "advance", "when": { "time": 135 }, "arrival": "building" },
-    { "kind": "hostile", "count": 8, "at": [-768, -85], "radius": 14, "order": "advance", "when": { "time": 184 }, "road": "avenue", "arrival": "truck" },
-    { "kind": "hostile", "count": 5, "at": [-109, -812], "radius": 14, "order": "advance", "when": { "time": 240 }, "road": "north", "arrival": "truck" },
-    { "kind": "hostile", "count": 4, "at": [-113, -856], "radius": 14, "order": "advance", "when": { "time": 240 }, "road": "north", "arrival": "truck" },
-    { "kind": "hostile", "count": 9, "at": [172, 385], "radius": 14, "order": "advance", "when": { "time": 300 }, "arrival": "building" },
-    { "kind": "hostile", "count": 4, "at": [131, -102], "radius": 14, "order": "advance", "when": { "time": 350 }, "arrival": "building" },
-    { "kind": "hostile", "count": 4, "at": [199, 99], "radius": 14, "order": "advance", "when": { "time": 342 }, "arrival": "building" },
-    { "kind": "hostile", "count": 4, "at": [-858, -80], "radius": 14, "order": "advance", "when": { "time": 335 }, "road": "avenue", "arrival": "truck" },
-    { "kind": "hostile", "count": 4, "at": [-903, -75], "radius": 14, "order": "advance", "when": { "time": 335 }, "road": "avenue", "arrival": "truck" }
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-108, -800],
+      "radius": 14,
+      "order": "advance",
+      "when": { "stage": "train", "after": 2 },
+      "road": "column",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 5,
+      "at": [-112, -845],
+      "radius": 14,
+      "order": "advance",
+      "when": { "stage": "train", "after": 2 },
+      "road": "column",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [172, 385],
+      "radius": 14,
+      "order": "advance",
+      "when": { "stage": "train", "after": 5 },
+      "arrival": "building"
+    },
+    { "kind": "hostile", "count": 5, "at": [192, 20], "radius": 14, "order": "advance", "when": { "route": 132 }, "arrival": "building" },
+    { "kind": "hostile", "count": 7, "at": [296, -68], "radius": 12, "order": "ambush", "when": { "route": 252 } },
+    { "kind": "hostile", "count": 5, "at": [420, -92], "radius": 8, "order": "ambush", "when": { "route": 430 } }
   ],
   "vehicles": [
     { "kind": "technical", "at": [-105, -767], "when": { "time": 56 }, "road": "north" },
-    { "kind": "technical", "at": [772, -84], "when": { "time": 135 } },
-    { "kind": "technical", "at": [-813, -83], "when": { "time": 196 }, "road": "avenue", "turn": 1.62 },
-    { "kind": "technical", "at": [115, 768], "when": { "time": 296 } }
+    { "kind": "technical", "at": [772, -84], "when": { "time": 140 } },
+    { "kind": "technical", "at": [772, -84], "when": { "route": 262 } }
   ]
 }

@@ -2,6 +2,7 @@ import { MathUtils, Quaternion, Vector3 } from 'three';
 import { buildings, rubble } from '../config/destruction.js';
 import { trains as rules } from '../config/vehicles.js';
 import { hullOf } from '../world/hull.js';
+import { createPath } from '../world/paths.js';
 import { heightAt } from '../world/terrain.js';
 import { hide } from './arrivals.js';
 import { load, moor } from './ferry.js';
@@ -42,7 +43,7 @@ const settle = ({ cars, path, front, pace }) => {
     car.quaternion.setFromAxisAngle(up, car.heading)
       .multiply(tilt.setFromAxisAngle(across, Math.atan2(low - high, reach * 2)))
       .multiply(tilt.setFromAxisAngle(along, rubble.tip * fallen));
-    Object.assign(car.block, { x, z, turn: car.heading, alive: car.alive, isRolling: pace > 0 });
+    Object.assign(car.block, { x, z, turn: car.heading, alive: car.alive, fallen: !car.alive, isRolling: pace > 0 });
   }
 };
 
@@ -62,10 +63,18 @@ const seat = (trains, { ride: { train, wagon }, squad, members }) => {
   else members.forEach(member => Object.assign(member, { sheltered: true, house }));
 };
 
+const turnRound = ({ samples }) => createPath(samples.map(({ x, z }) => [x, z]).reverse());
+
+const wayOf = (track, { at, stop = Infinity, to, voyage }) => {
+  const { length } = track;
+  if (to < at) return { path: turnRound(track), front: length - at, stop, end: length - to };
+  return { path: track, front: at, stop, end: voyage?.to ?? to ?? length };
+};
+
 export const createTrains = (library, { trains = [], riders }, field) => {
   const { rails, isDue } = field;
-  const list = trains.map(({ id, side, rail, at, stop = Infinity, speed, when, wagons, voyage }) => {
-    const train = { id, side, path: rails[rail], front: at, stop, end: voyage?.to ?? rails[rail].length, speed, when, pace: 0, cars: ['locomotive', ...wagons].map(model => createCar(model, { side }, library)) };
+  const list = trains.map(({ id, side, rail, speed, when = { time: 0 }, brakes, wagons, voyage, ...spec }) => {
+    const train = { id, side, ...wayOf(rails[rail], { ...spec, voyage }), speed, when, brakes, pace: 0, cars: ['locomotive', ...wagons].map(model => createCar(model, { side }, library)) };
     Object.assign(train.cars[0], { strobe: side === 'friendly' && rules.strobe, strength: train.cars[0].health, ...voyage && moor({ voyage }) });
     return couple(train);
   });
@@ -107,14 +116,15 @@ export const createTrains = (library, { trains = [], riders }, field) => {
     uncouple(car) {
       const { train } = car;
       const place = train.cars.indexOf(car);
-      if (!place) train.isLoose = true;
+      if (!place || train.brakes) train.isLoose = true;
       if (train.isLoose) return;
       sections.push(couple({ ...train, cars: train.cars.splice(place), front: train.front - car.behind + car.size.z / 2, isLoose: true }));
       couple(train);
     },
     update(dt) {
       for (const train of sections) {
-        if (train.when && !train.isLoose) depart(train);
+        // The frames drawn while loading last no time: a train released in one would count as stopped.
+        if (dt && train.when && !train.isLoose) depart(train);
         if (!isHeld(train)) roll(train, dt);
         settle(train);
       }

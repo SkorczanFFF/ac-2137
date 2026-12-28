@@ -1,7 +1,7 @@
 {
   "size": 3200,
   "seed": 12,
-  "area": 800,
+  "area": 1000,
   "relief": 0.4,
   "climate": {
     "ground": 24,
@@ -439,6 +439,15 @@
     { "model": "oak", "x": -631.4, "z": 521.9, "turn": 2.36 },
     { "model": "oak", "x": -632.1, "z": 509.5, "turn": -2.74 },
     { "model": "oak", "x": -635.5, "z": 499.3, "turn": -2.23 },
-    { "model": "oak", "x": -634.2, "z": 486.9, "turn": 1.48 }
+    { "model": "oak", "x": -634.2, "z": 486.9, "turn": 1.48 },
+    { "model": "station", "x": -462, "z": -61, "turn": 1.6 },
+    { "model": "container", "x": -475, "z": -67, "turn": 1.7 },
+    { "model": "tent", "x": -470, "z": -76, "turn": 0.4 },
+    { "model": "tent", "x": -736, "z": 2, "turn": 1.7 },
+    { "model": "tent", "x": -731, "z": 21, "turn": 1.4 },
+    { "model": "container", "x": -722, "z": 11, "turn": 0.2 },
+    { "model": "jeep", "x": -751, "z": 27, "turn": 2.2 },
+    { "model": "brazier", "x": -745, "z": 11, "turn": 0 },
+    { "model": "tent", "x": -481, "z": 372, "turn": 0.9 }
   ]
 }

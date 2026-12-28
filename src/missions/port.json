@@ -3,56 +3,101 @@
   "victims": 3,
   "goal": { "type": "evacuation", "civilians": 25, "defenders": 5 },
   "objective": [0, 12],
+  "marks": { "siding": { "at": [-221, -49], "radius": 20 } },
+  "stages": [{ "id": "train", "when": { "time": 156 } }, { "id": "dark", "when": { "after": 48 }, "blackout": true }, { "id": "sea", "when": { "after": 85 } }],
   "radio": [
-    { "when": { "time": 0 }, "say": "radioBoarding" },
-    { "when": { "time": 25 }, "say": "radioWest" },
-    { "when": { "time": 88 }, "say": "radioNorth" },
-    { "when": { "time": 205 }, "say": "radioReinforcements" },
-    { "when": { "time": 213 }, "say": "radioNorth" },
-    { "when": { "time": 270 }, "say": "radioSea" },
-    { "when": { "time": 308 }, "say": "radioEast" },
-    { "when": { "time": 421 }, "say": "radioAssault" },
-    { "when": { "time": 436 }, "say": "radioEast" }
+    { "when": { "time": 0 }, "say": "radioPortStart" },
+    { "when": { "time": 30 }, "say": "radioWest" },
+    { "when": { "time": 62 }, "say": "radioPortNorth" },
+    { "when": { "time": 122 }, "say": "radioPortCaptives" },
+    { "when": { "stage": "train" }, "say": "radioPortTrain" },
+    { "when": { "stage": "dark" }, "say": "radioPortDark" },
+    { "when": { "stage": "dark", "after": 8, "halted": "siding" }, "say": "radioPortSiding" },
+    { "when": { "stage": "train", "short": "siding" }, "say": "radioPortShort" },
+    { "when": { "stage": "dark", "after": 50 }, "say": "radioEast" },
+    { "when": { "stage": "sea" }, "say": "radioPortSea" }
   ],
   "groups": [
-    { "kind": "civilian", "count": 8, "at": [-52, -66], "radius": 9, "when": { "time": 12 } },
-    { "kind": "civilian", "count": 8, "at": [58, -66], "radius": 9, "when": { "time": 75 } },
-    { "kind": "civilian", "count": 8, "at": [-86, -112], "radius": 12, "when": { "time": 160 } },
-    { "kind": "civilian", "count": 8, "at": [70, -112], "radius": 12, "when": { "time": 240 } },
-    { "kind": "civilian", "count": 8, "at": [-128, -68], "radius": 9, "when": { "time": 325 } },
-    { "kind": "civilian", "count": 8, "at": [110, -66], "radius": 9, "when": { "time": 400 } },
+    { "kind": "civilian", "count": 8, "at": [-52, -66], "radius": 9, "when": { "time": 30 } },
+    { "kind": "civilian", "count": 8, "at": [-86, -112], "radius": 12, "when": { "time": 47 } },
+    { "kind": "civilian", "count": 8, "at": [-128, -68], "radius": 9, "when": { "time": 67 } },
+    { "kind": "civilian", "count": 8, "at": [58, -66], "radius": 9, "when": { "time": 102 } },
+    { "kind": "civilian", "count": 8, "at": [70, -112], "radius": 12, "when": { "time": 147 } },
+    { "kind": "civilian", "count": 8, "at": [110, -66], "radius": 9, "when": { "time": 187 } },
     { "kind": "friendly", "count": 5, "at": [10, -92], "radius": 20, "sector": [28, -340], "inner": [14, -14] },
-    { "kind": "friendly", "count": 5, "at": [-178, -8], "radius": 20, "sector": [-420, -150], "inner": [-40, 0] },
+    { "kind": "friendly", "count": 5, "at": [-130, 4], "radius": 18, "sector": [-420, -150], "inner": [-40, 0] },
     { "kind": "friendly", "count": 4, "at": [182, -12], "radius": 18, "sector": [420, -120], "inner": [46, 0] },
-    { "kind": "friendly", "count": 4, "at": [0, 16], "radius": 16, "sector": [40, 300] },
-    { "kind": "hostile", "count": 10, "at": [-480, -215], "radius": 16, "order": "advance", "when": { "time": 25 }, "road": "west" },
-    { "kind": "hostile", "count": 6, "at": [108, -889], "radius": 18, "order": "advance", "when": { "time": 85 }, "road": "north", "arrival": "truck" },
-    { "kind": "hostile", "count": 6, "at": [93, -931], "radius": 18, "order": "advance", "when": { "time": 85 }, "road": "north", "arrival": "truck" },
-    { "kind": "hostile", "count": 6, "at": [-46, -206], "radius": 18, "order": "advance", "when": { "time": 211 }, "arrival": "building" },
-    { "kind": "hostile", "count": 6, "at": [50, -240], "radius": 18, "order": "advance", "when": { "time": 210 }, "arrival": "building" },
-    { "kind": "hostile", "count": 6, "at": [246, -128], "radius": 16, "order": "advance", "when": { "time": 312 }, "arrival": "building" },
-    { "kind": "hostile", "count": 6, "at": [262, -70], "radius": 16, "order": "advance", "when": { "time": 312 }, "arrival": "building" },
-    { "kind": "hostile", "count": 7, "at": [-770, -366], "radius": 18, "order": "advance", "when": { "time": 332 }, "road": "west", "arrival": "truck" },
-    { "kind": "hostile", "count": 6, "at": [-856, -391], "radius": 18, "order": "advance", "when": { "time": 327 }, "road": "west", "arrival": "truck" },
-    { "kind": "hostile", "count": 7, "at": [58, -1014], "radius": 18, "order": "advance", "when": { "time": 321 }, "road": "north", "arrival": "truck" },
-    { "kind": "hostile", "count": 6, "at": [45, -1057], "radius": 18, "order": "advance", "when": { "time": 321 }, "road": "north", "arrival": "truck" },
-    { "kind": "hostile", "count": 8, "at": [210, -128], "radius": 14, "order": "advance", "when": { "time": 440 }, "arrival": "building" },
-    { "kind": "friendly", "count": 6, "at": [75, -972], "radius": 14, "order": "advance", "when": { "time": 200 }, "road": "north", "arrival": "truck" }
+    { "kind": "friendly", "count": 4, "at": [0, 16], "radius": 16, "sector": [-80, 300] },
+    { "kind": "friendly", "count": 6, "at": [113, -858], "radius": 10, "order": "advance", "when": { "time": 62 }, "road": "north", "arrival": "truck" },
+    { "kind": "hostile", "count": 8, "at": [-480, -215], "radius": 16, "order": "advance", "when": { "time": 30 }, "road": "west" },
+    { "kind": "hostile", "count": 5, "at": [-488, -224], "radius": 12, "order": "advance", "when": { "time": 126 }, "road": "west" },
+    { "kind": "hostile", "count": 6, "at": [45, -1058], "radius": 10, "order": "advance", "when": { "time": 62 }, "road": "north", "arrival": "truck" },
+    {
+      "kind": "hostile",
+      "count": 7,
+      "at": [-480, -250],
+      "radius": 14,
+      "order": "advance",
+      "when": { "stage": "train" },
+      "ride": { "train": "assault", "wagon": 2 }
+    },
+    {
+      "kind": "hostile",
+      "count": 7,
+      "at": [-480, -250],
+      "radius": 14,
+      "order": "advance",
+      "when": { "stage": "train" },
+      "ride": { "train": "assault", "wagon": 3 }
+    },
+    {
+      "kind": "hostile",
+      "count": 7,
+      "at": [-480, -250],
+      "radius": 14,
+      "order": "advance",
+      "when": { "stage": "train" },
+      "ride": { "train": "assault", "wagon": 4 }
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [246, -128],
+      "radius": 16,
+      "order": "advance",
+      "when": { "stage": "dark", "after": 48 },
+      "arrival": "building"
+    }
   ],
   "vehicles": [
     {
       "kind": "ferry",
       "at": [0, 43],
-      "turn": 1.57,
-      "voyage": { "departs": 540, "gangway": [-6, 29], "course": [[24, 62], [60, 100], [84, 160], [80, 240]] }
+      "turn": -1.57,
+      "voyage": {
+        "departs": { "stage": "sea", "after": 14 },
+        "wait": 60,
+        "gangway": [-6, 29],
+        "course": [[-24, 62], [-60, 100], [-84, 160], [-112, 230], [-130, 310], [-140, 400]]
+      }
     },
-    { "kind": "technical", "at": [117, -845], "when": { "time": 72 }, "road": "north" },
-    { "kind": "speedboat", "at": [160, 880], "turn": 3.14, "when": { "time": 276 } },
-    { "kind": "speedboat", "at": [60, 940], "turn": 3.14, "when": { "time": 282 } },
-    { "kind": "speedboat", "at": [-160, 960], "turn": 2.9, "when": { "time": 290 } },
-    { "kind": "speedboat", "at": [-230, 900], "turn": 3.1, "when": { "time": 298 } },
-    { "kind": "speedboat", "at": [420, 760], "turn": 3.5, "when": { "time": 425 } },
-    { "kind": "speedboat", "at": [40, 900], "turn": 3.14, "when": { "time": 432 } },
-    { "kind": "technical", "at": [-812, -380], "when": { "time": 367 }, "road": "west" }
+    { "kind": "technical", "at": [82, -956], "when": { "time": 72 }, "road": "north" },
+    { "kind": "speedboat", "at": [-640, 700], "turn": 2.27, "when": { "stage": "sea", "after": 6 } },
+    { "kind": "speedboat", "at": [-600, 730], "turn": 2.27, "when": { "voyage": 3 } },
+    { "kind": "speedboat", "at": [-660, 680], "turn": 2.27, "when": { "voyage": 3 } },
+    { "kind": "speedboat", "at": [-625, 745], "turn": 2.27, "when": { "voyage": 25 } },
+    { "kind": "speedboat", "at": [-690, 700], "turn": 2.27, "when": { "voyage": 50 } }
+  ],
+  "trains": [
+    {
+      "id": "assault",
+      "side": "hostile",
+      "rail": "harbour",
+      "at": 1350,
+      "stop": 2000,
+      "speed": 12,
+      "when": { "time": 130 },
+      "wagons": ["containerWagon", "boxcar", "boxcar", "boxcar"]
+    }
   ]
 }

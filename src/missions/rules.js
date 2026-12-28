@@ -4,7 +4,7 @@ import { tactics } from '../config/tactics.js';
 import { emit } from '../core/events.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
-import { clock } from '../core/triggers.js';
+import { clock, isAt } from '../core/triggers.js';
 import { enterOrbit } from '../render/flight.js';
 import { flatDistance, hullGap, isFoe } from '../units/targets.js';
 import { grounded } from '../world/terrain.js';
@@ -40,6 +40,8 @@ export const createRules = (mission, battle) => {
     stage = { ...stage, waits: false, ...next };
     state.stages.push({ id: next.id, since: clock() });
     battle.redirect(next);
+    if (next.area) state.area = next.area;
+    if (next.quench) for (const thing of obstacles) if (isAt(mission.marks[next.quench], thing)) thing.fire = 0;
     if (!renewsGoal(next)) return;
     setGoal();
     goal.update();

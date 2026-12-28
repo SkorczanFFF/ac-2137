@@ -11,7 +11,7 @@ const games = [];
 
 const work = async () => {
   for (let job = jobs.shift(); job; job = jobs.shift()) {
-    const { stdout } = await run(process.execPath, ['tools/simulate.mjs', job.mission, job.player, mode], { env: { ...process.env, ...job.mission === 'crossing' && { SIM_BRIDGE: process.env.SIM_BRIDGE ?? '250' } } });
+    const { stdout } = await run(process.execPath, ['tools/simulate.mjs', job.mission, job.player, mode]);
     games.push({ ...job, ...JSON.parse(stdout.trim().split('\n').at(-1)) });
   }
 };

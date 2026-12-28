@@ -11,6 +11,7 @@ const hasHalted = (id, place, { marks, trains }) => trains.some(train => train.s
 const isAcross = (ship, { at: [x, z], radius }) => ship.side === 'hostile' && ship.afloat && !ship.arms && (!ship.alive || ship.sailed) && hullGap(ship, { x, y: ship.position.y, z }) < radius;
 const isDamaged = ({ alive, veil, health, left, model }) => alive && !veil && (left < 1 || health < buildings[model]?.health / 2);
 const isActive = ({ side, alive, squad }) => side === 'hostile' && alive && squad.awake;
+const isHeld = (id, { marks, units }) => units.some(unit => isActive(unit) && isAt(marks[id], unit.position));
 
 export const conditions = {
   time: seconds => clock() >= seconds,
@@ -23,7 +24,8 @@ export const conditions = {
   leaning: (id, { marks, obstacles }) => obstacles.some(thing => thing.leaning && isAt(marks[id], thing)),
   damaged: (id, { marks, obstacles }) => obstacles.some(thing => isDamaged(thing) && isAt(marks[id], thing)),
   blocked: (id, { marks, obstacles, units }) => obstacles.some(thing => thing.heap && isAt(marks[id], thing)) || units.some(unit => isAcross(unit, marks[id])),
-  cleared: (id, { marks, units }) => !units.some(unit => isActive(unit) && isAt(marks[id], unit.position)),
+  cleared: (id, field) => !isHeld(id, field),
+  reached: isHeld,
   halted: (id, field) => hasHalted(id, 'at', field),
   short: (id, field) => hasHalted(id, 'before', field),
   raised: (id, { marks, spans }) => spans.some(span => span.isUp && isAt(marks[id], span)),
@@ -42,6 +44,7 @@ export const conditionTypes = {
   damaged: { takes: 'mark' },
   blocked: { takes: 'mark' },
   cleared: { takes: 'mark' },
+  reached: { takes: 'mark' },
   halted: { takes: 'mark' },
   short: { takes: 'mark' },
   raised: { takes: 'mark' },

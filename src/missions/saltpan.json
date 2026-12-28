@@ -4,9 +4,9 @@
   "goal": { "type": "escort", "squad": 4, "vehicles": 0 },
   "escort": {
     "road": "trail",
-    "from": 1365,
-    "to": 2073,
-    "pace": 2.6,
+    "from": 1520,
+    "to": 2080,
+    "pace": 3.6,
     "kind": "friendly",
     "teams": [
       { "name": "point", "count": 3, "ahead": 26, "lateral": 4 },
@@ -14,33 +14,71 @@
       { "name": "rear", "count": 2, "ahead": -18, "lateral": 3.5 }
     ]
   },
+  "marks": { "fuel": { "at": [-40, -500], "radius": 5 } },
+  "stages": [
+    { "id": "runway", "escort": { "road": "base", "from": 22, "to": 44 } },
+    { "id": "hold", "goal": { "type": "defense", "seconds": 125, "defenders": 4, "vehicles": 1 } },
+    [{ "id": "foot", "when": { "fallen": "fuel" } }, { "id": "wheels", "when": { "after": 16 } }]
+  ],
   "radio": [
-    { "when": { "time": 0 }, "say": "radioCrew" },
-    { "when": { "route": 1405 }, "say": "radioOutcrop" },
-    { "when": { "route": 1425 }, "say": "radioDust" },
-    { "when": { "route": 1532 }, "say": "radioWorks" },
-    { "when": { "route": 1560 }, "say": "radioStrangers" },
-    { "when": { "route": 1683 }, "say": "radioWestPlain" },
-    { "when": { "route": 1772 }, "say": "radioRocks" },
-    { "when": { "route": 1790 }, "say": "radioBehind" },
-    { "when": { "route": 1887 }, "say": "radioDust" },
-    { "when": { "route": 1912 }, "say": "radioStrip" }
+    { "when": { "time": 0 }, "say": "radioSalt" },
+    { "when": { "time": 8 }, "say": "radioSaltNomads" },
+    { "when": { "route": 1572 }, "say": "radioSaltWorks" },
+    { "when": { "time": 25 }, "say": "radioSaltDust" },
+    { "when": { "route": 1636 }, "say": "radioSaltStrangers" },
+    { "when": { "route": 1686 }, "say": "radioSaltWest" },
+    { "when": { "route": 1780 }, "say": "radioSaltRocks" },
+    { "when": { "route": 1850, "standing": "fuel" }, "say": "radioSaltFuel" },
+    { "when": { "route": 1878, "standing": "fuel" }, "say": "radioSaltChoice" },
+    { "when": { "route": 1935 }, "say": "radioSaltCamp" },
+    { "when": { "route": 2030 }, "say": "radioSaltEmpty" },
+    { "when": { "stage": "runway" }, "say": "radioSaltRunway" },
+    { "when": { "stage": "runway", "after": 10 }, "say": "radioSaltSouth" },
+    { "when": { "stage": "runway", "after": 19 }, "say": "radioSaltBehind" },
+    { "when": { "stage": "hold" }, "say": "radioSaltHold" },
+    { "when": { "stage": "foot", "after": 8 }, "say": "radioSaltFoot" },
+    { "when": { "stage": "wheels" }, "say": "radioSaltWheels" },
+    { "when": { "voyage": 96 }, "say": "radioSaltEscort" },
+    { "when": { "voyage": 430 }, "say": "radioSaltTruck" }
   ],
   "groups": [
-    { "kind": "civilian", "count": 11, "at": [244, 50], "radius": 24 },
+    { "kind": "civilian", "count": 9, "at": [244, 50], "radius": 24 },
     { "kind": "civilian", "count": 8, "at": [152, -67], "radius": 22 },
     { "kind": "civilian", "count": 10, "at": [-164, -148], "radius": 26 },
-    { "kind": "hostile", "count": 7, "at": [147, 94], "radius": 14, "when": { "route": 1435 } },
-    { "kind": "hostile", "count": 11, "at": [78, -31], "radius": 12, "when": { "route": 1582 } },
-    { "kind": "hostile", "count": 10, "at": [128, -840], "radius": 14, "order": "advance", "when": { "route": 1496 } },
-    { "kind": "hostile", "count": 11, "at": [-202, -22], "radius": 14, "when": { "route": 1817 } },
+    { "kind": "hostile", "count": 8, "at": [78, -31], "radius": 12, "when": { "route": 1592 } },
+    { "kind": "hostile", "count": 8, "at": [128, -840], "radius": 14, "order": "advance", "when": { "route": 1524 } },
+    { "kind": "hostile", "count": 8, "at": [-202, -22], "radius": 14, "when": { "route": 1817 } },
     { "kind": "hostile", "count": 5, "at": [-207, -204], "radius": 14, "when": { "route": 1962 } },
-    { "kind": "hostile", "count": 6, "at": [657, 542], "radius": 14, "order": "advance", "when": { "route": 1734 }, "road": "trail", "arrival": "truck" }
+    {
+      "kind": "hostile",
+      "count": 5,
+      "at": [657, 542],
+      "radius": 14,
+      "order": "advance",
+      "when": { "stage": "runway", "after": 14 },
+      "road": "trail",
+      "arrival": "truck"
+    },
+    { "kind": "hostile", "count": 6, "at": [-456, 44], "radius": 10, "order": "advance", "when": { "stage": "runway" } },
+    { "kind": "hostile", "count": 7, "at": [-438, 78], "radius": 10, "order": "advance", "when": { "stage": "hold" } },
+    { "kind": "hostile", "count": 8, "at": [-108, -412], "radius": 10, "order": "advance", "when": { "stage": "foot" } },
+    { "kind": "hostile", "count": 7, "at": [-152, -470], "radius": 10, "order": "advance", "when": { "stage": "foot", "after": 6 } }
   ],
   "vehicles": [
-    { "kind": "technical", "at": [507, -695], "when": { "route": 1420 } },
-    { "kind": "technical", "at": [-810, 306], "when": { "route": 1660 } },
-    { "kind": "technical", "at": [-826, 270], "when": { "route": 1670 } },
-    { "kind": "technical", "at": [155, -849], "when": { "route": 1860 } }
+    {
+      "kind": "truck",
+      "at": [-1250, -600],
+      "turn": 1.19,
+      "voyage": { "departs": { "stage": "hold", "after": 8 }, "gangway": [-506, -364], "course": [[-950, -480], [-720, -410], [-540, -380], [-512, -371]] }
+    },
+    { "kind": "technical", "at": [507, -695], "when": { "route": 1524 } },
+    { "kind": "technical", "at": [-810, 306], "when": { "route": 1693 } },
+    { "kind": "technical", "at": [-55, -489], "turn": -1.9, "when": { "stage": "wheels", "after": 2 } },
+    { "kind": "technical", "at": [-30, -485], "turn": -1.7, "when": { "stage": "wheels", "after": 2 } },
+    { "kind": "technical", "at": [-48, -517], "turn": -1.6, "when": { "stage": "wheels", "after": 2 } },
+    { "kind": "technical", "at": [-812, 326], "turn": 2.6, "when": { "voyage": 110 } },
+    { "kind": "technical", "at": [-848, 262], "turn": 2.6, "when": { "voyage": 110 } },
+    { "kind": "technical", "at": [-858, 322], "turn": 2.6, "when": { "voyage": 360 } },
+    { "kind": "technical", "at": [-864, 288], "turn": 2.6, "when": { "voyage": 360 } }
   ]
 }

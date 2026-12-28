@@ -75,7 +75,30 @@
     "foundry-yard": { "width": 54, "points": [[73.2, -1], [102, -1]] },
     "press-yard": { "width": 44, "points": [[-76, 119], [-100, 119]] },
     "south-yard": { "width": 30, "points": [[72, 135], [98, 135]] },
-    "plots": { "width": 4, "points": [[46, -455], [51, -400], [50, -340], [57, -280], [61, -217.5]] }
+    "plots": { "width": 4, "points": [[46, -455], [51, -400], [50, -340], [57, -280], [61, -217.5]] },
+    "way-out": {
+      "width": 3,
+      "points": [[-66, -9], [-50, -8.5], [-30, -4], [0, -3], [30, -4.5], [58, -6], [73, -15], [77, -38], [84, -58], [108, -67], [150, -68], [230, -68], [400, -66.3], [480, -65.8]]
+    },
+    "column": {
+      "width": 4,
+      "points": [
+        [-140, -1150],
+        [-108, -800],
+        [-86, -520],
+        [-72, -478],
+        [-40, -459],
+        [20, -452],
+        [150, -470],
+        [270, -440],
+        [345, -360],
+        [380, -240],
+        [430, -140],
+        [440, -76],
+        [428, -67],
+        [365, -66.6]
+      ]
+    }
   },
   "rails": {
     "mill": [
@@ -137,7 +160,7 @@
     { "model": "pineRound", "density": 5, "clear": 40 },
     { "model": "scrub", "density": 9, "clear": 16 },
     { "model": "rock", "density": 1, "clear": 20 },
-    { "model": "oak", "density": 8, "clear": 36, "zone": [-10, 0, 36] },
+    { "model": "oak", "density": 8, "clear": 5, "zone": [-10, 0, 36] },
     { "model": "oak", "density": 9, "clear": 11, "zone": [434, -385, 85] },
     { "model": "oak", "density": 8, "clear": 11, "zone": [178, -466, 95] },
     { "model": "pineRound", "density": 5, "clear": 11, "zone": [365, -375, 75] }
@@ -363,6 +386,11 @@
     { "model": "container", "x": -103.8, "z": -33.4, "turn": 0.05 },
     { "model": "tractor", "x": -108, "z": -10, "turn": 1.5 },
     { "model": "garbageTruck", "x": 92, "z": 128, "turn": 0.1 },
-    { "model": "container", "x": 92, "z": 147, "turn": 0.02 }
+    { "model": "container", "x": 92, "z": 147, "turn": 0.02 },
+    { "model": "barrier", "x": 292, "z": -80.5, "turn": 1.3 },
+    { "model": "barrier", "x": 298, "z": -55.5, "turn": 1.85 },
+    { "model": "barrier", "x": 316, "z": -80, "turn": 1.75 },
+    { "model": "container", "x": 306, "z": -87, "turn": 1.5 },
+    { "model": "brazier", "x": 299, "z": -83.5, "turn": 0.4 }
   ]
 }

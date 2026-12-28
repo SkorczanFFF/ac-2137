@@ -1,42 +1,105 @@
 {
   "map": "delta",
-  "victims": 2,
-  "goal": { "type": "intercept", "escaped": 4 },
-  "objective": [23, -19],
+  "victims": 4,
+  "goal": { "type": "intercept", "escaped": 4, "squad": 3 },
+  "escort": {
+    "road": "polder",
+    "from": 171,
+    "to": 172,
+    "pace": 3.4,
+    "kind": "friendly",
+    "teams": [
+      { "name": "point", "count": 3, "ahead": 14, "lateral": 3 },
+      { "name": "main", "count": 3, "ahead": -2, "lateral": 4 },
+      { "name": "rear", "count": 2, "ahead": -18, "lateral": 3 }
+    ]
+  },
+  "marks": { "fuel-middle": { "at": [-462, -61], "radius": 5 }, "fuel-south": { "at": [-454, 381], "radius": 5 } },
+  "stages": [
+    [{ "id": "stopped" }, { "id": "late", "when": { "time": 150 } }],
+    {
+      "id": "raid",
+      "when": { "after": 2 },
+      "goal": { "type": "escort", "squad": 3, "vehicles": 0 },
+      "escort": { "road": "polder", "from": 172, "to": 248 }
+    },
+    { "id": "farm", "escort": { "road": "farm", "from": 84, "to": 104 } },
+    { "id": "free", "goal": { "type": "intercept", "escaped": 4, "squad": 3 } },
+    { "id": "choice", "when": { "after": 26 } },
+    [
+      { "id": "closed", "when": { "fallen": "fuel-middle" } },
+      { "id": "open", "when": { "fallen": "fuel-south" } },
+      { "id": "slow", "when": { "after": 45 } }
+    ],
+    [
+      { "id": "south", "when": { "stage": "closed" }, "goal": { "type": "intercept", "escaped": 4, "squad": 3 } },
+      { "id": "middle", "when": { "after": 1 }, "goal": { "type": "intercept", "escaped": 4, "squad": 3 } }
+    ]
+  ],
   "radio": [
-    { "when": { "time": 0 }, "say": "radioColumn" },
-    { "when": { "time": 26 }, "say": "radioPatrol" },
-    { "when": { "time": 54 }, "say": "radioCaptives" },
-    { "when": { "time": 110 }, "say": "radioSouthRoad" },
-    { "when": { "time": 176 }, "say": "radioVillageRoad" },
-    { "when": { "time": 192 }, "say": "radioStraggler" },
-    { "when": { "time": 258 }, "say": "radioTwoRoads" }
+    { "when": { "time": 0 }, "say": "radioDelta" },
+    { "when": { "time": 13 }, "say": "radioDeltaPrisoners" },
+    { "when": { "time": 21 }, "say": "radioDeltaPatrol" },
+    { "when": { "time": 42 }, "say": "radioDeltaNorth" },
+    { "when": { "time": 64 }, "say": "radioDeltaTurn" },
+    { "when": { "time": 72 }, "say": "radioDeltaSouth" },
+    { "when": { "stage": "raid" }, "say": "radioDeltaRaid" },
+    { "when": { "stage": "raid", "after": 9 }, "say": "radioDeltaCrossing" },
+    { "when": { "stage": "farm" }, "say": "radioDeltaFarm" },
+    { "when": { "stage": "farm", "after": 9 }, "say": "radioDeltaYard" },
+    { "when": { "stage": "free" }, "say": "radioDeltaFree" },
+    { "when": { "stage": "free", "after": 7 }, "say": "radioDeltaFuel" },
+    { "when": { "stage": "free", "after": 13 }, "say": "radioDeltaChoice" },
+    { "when": { "stage": "free", "after": 19 }, "say": "radioDeltaRoads" },
+    { "when": { "stage": "closed" }, "say": "radioDeltaSouthLast" },
+    { "when": { "stage": "open" }, "say": "radioDeltaMiddleLast" },
+    { "when": { "stage": "slow" }, "say": "radioDeltaLate" },
+    { "when": { "stage": "south", "after": 8 }, "say": "radioDeltaPickups" },
+    { "when": { "stage": "middle", "after": 10 }, "say": "radioDeltaVillage" }
   ],
   "groups": [
-    { "kind": "civilian", "count": 16, "at": [27, -26], "radius": 48 },
+    { "kind": "civilian", "count": 14, "at": [27, -26], "radius": 48 },
     { "kind": "civilian", "count": 6, "at": [165, -525], "radius": 20 },
-    { "kind": "friendly", "count": 4, "at": [-61, -66], "radius": 10 },
-    { "kind": "hostile", "count": 5, "at": [-392, -42], "radius": 10, "order": "advance", "when": { "time": 14 }, "road": "middle" },
-    { "kind": "hostile", "count": 5, "at": [-467, 396], "radius": 10, "order": "advance", "when": { "time": 120 }, "road": "south" },
-    { "kind": "hostile", "count": 6, "at": [-424, -49], "radius": 10, "order": "advance", "when": { "time": 184 }, "road": "middle" }
+    { "kind": "civilian", "count": 14, "at": [-792, 14], "radius": 8 },
+    { "kind": "hostile", "count": 5, "at": [-392, -42], "radius": 10, "order": "advance", "when": { "time": 8 } },
+    {
+      "kind": "hostile",
+      "count": 4,
+      "at": [-1010, -251],
+      "radius": 10,
+      "order": "advance",
+      "when": { "stage": "raid", "after": 1 },
+      "road": "middle",
+      "arrival": "truck"
+    },
+    { "kind": "hostile", "count": 6, "at": [-743, 12], "radius": 9, "order": "advance", "when": { "stage": "farm", "after": 3 } },
+    { "kind": "hostile", "count": 3, "at": [-800, 24], "radius": 8, "order": "advance", "when": { "stage": "farm", "after": 25 } },
+    { "kind": "hostile", "count": 4, "at": [-468, 366], "radius": 7, "order": "advance", "when": { "stage": "south" } },
+    { "kind": "hostile", "count": 4, "at": [-452, -74], "radius": 7, "order": "advance", "when": { "stage": "middle" } }
   ],
   "vehicles": [
     { "kind": "hauler", "at": [-842, -209], "when": { "time": 6 }, "road": "middle" },
     { "kind": "hauler", "at": [-857, -215], "when": { "time": 6 }, "road": "middle" },
-    { "kind": "prison", "at": [-757, -412], "when": { "time": 54 }, "road": "north" },
-    { "kind": "hauler", "at": [-785, -415], "when": { "time": 54 }, "road": "north" },
-    { "kind": "hauler", "at": [-802, -418], "when": { "time": 54 }, "road": "north" },
-    { "kind": "hauler", "at": [-854, 103], "when": { "time": 110 }, "road": "south" },
-    { "kind": "hauler", "at": [-871, 99], "when": { "time": 110 }, "road": "south" },
-    { "kind": "hauler", "at": [-887, 95], "when": { "time": 110 }, "road": "south" },
-    { "kind": "hauler", "at": [-907, -233], "when": { "time": 176 }, "road": "middle" },
-    { "kind": "prison", "at": [-946, -243], "when": { "time": 176 }, "road": "middle" },
-    { "kind": "hauler", "at": [-973, -248], "when": { "time": 176 }, "road": "middle" },
-    { "kind": "hauler", "at": [-933, 88], "when": { "time": 188 }, "road": "south" },
-    { "kind": "hauler", "at": [-855, -430], "when": { "time": 258 }, "road": "north" },
-    { "kind": "hauler", "at": [-872, -436], "when": { "time": 258 }, "road": "north" },
-    { "kind": "hauler", "at": [-982, 84], "when": { "time": 264 }, "road": "south" },
-    { "kind": "hauler", "at": [-999, 84], "when": { "time": 264 }, "road": "south" },
-    { "kind": "prison", "at": [-1039, 85], "when": { "time": 264 }, "road": "south" }
+    { "kind": "hauler", "at": [-951, -468], "when": { "time": 36 }, "road": "north" },
+    { "kind": "prison", "at": [-967, -475], "when": { "time": 36 }, "road": "north" },
+    { "kind": "hauler", "at": [-982, -481], "when": { "time": 36 }, "road": "north" },
+    { "kind": "hauler", "at": [-1001, 84], "when": { "time": 62 }, "road": "south" },
+    { "kind": "hauler", "at": [-1018, 84], "when": { "time": 62 }, "road": "south" },
+    { "kind": "hauler", "at": [-1035, 85], "when": { "time": 62 }, "road": "south" },
+    { "kind": "prison", "at": [-790, 126], "when": { "time": 62 }, "road": "farm" },
+    { "kind": "hauler", "at": [-1056, -251], "when": { "stage": "raid", "after": 1 }, "road": "middle" },
+    { "kind": "hauler", "at": [-1073, -250], "when": { "stage": "raid", "after": 1 }, "road": "middle" },
+    { "kind": "technical", "at": [-1270, 70], "turn": 1.6, "when": { "stage": "free", "after": 2 } },
+    { "kind": "hauler", "at": [-1063, 85], "when": { "stage": "south" }, "road": "south" },
+    { "kind": "hauler", "at": [-1080, 85], "when": { "stage": "south" }, "road": "south" },
+    { "kind": "hauler", "at": [-1097, 85], "when": { "stage": "south" }, "road": "south" },
+    { "kind": "hauler", "at": [-1114, 85], "when": { "stage": "south" }, "road": "south" },
+    { "kind": "technical", "at": [-1072, 48], "turn": 1.6, "when": { "stage": "south", "after": 1 } },
+    { "kind": "technical", "at": [-1088, 122], "turn": 1.6, "when": { "stage": "south", "after": 1 } },
+    { "kind": "hauler", "at": [-1095, -249], "when": { "stage": "middle" }, "road": "middle" },
+    { "kind": "hauler", "at": [-1112, -249], "when": { "stage": "middle" }, "road": "middle" },
+    { "kind": "hauler", "at": [-1129, -248], "when": { "stage": "middle" }, "road": "middle" },
+    { "kind": "hauler", "at": [-1145, -247], "when": { "stage": "middle" }, "road": "middle" },
+    { "kind": "hauler", "at": [-1162, -245], "when": { "stage": "middle" }, "road": "middle" }
   ]
 }

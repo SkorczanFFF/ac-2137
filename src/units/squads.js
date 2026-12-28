@@ -271,7 +271,8 @@ const orders = {
   guard(squad, field, dt) {
     const foes = reactToContact(squad, field, dt);
     helpWounded(squad, field, foes[0]?.position, dt);
-    if (squad.inner && foes.length && isOverrun(squad, foes)) pullBack(squad, field, foes[0].position);
+    const isCalledBack = Boolean(squad.retreat) && field.isDue(squad.retreat);
+    if (squad.inner && (isCalledBack || foes.length && isOverrun(squad, foes))) pullBack(squad, field, foes[0]?.position ?? squad.sector ?? squad.home);
     if (squad.contact) return;
     (squad.sector ? holdPosts : loiter)(squad, field);
   },

@@ -324,6 +324,7 @@
     "damaged": "Target damaged",
     "blocked": "Way closed by rubble or a ship",
     "cleared": "Clear of enemies",
+    "reached": "Enemy has reached it",
     "halted": "Enemy train stopped here",
     "short": "Enemy train stopped before",
     "raised": "Span is up",

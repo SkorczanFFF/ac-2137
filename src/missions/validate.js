@@ -97,7 +97,7 @@ const goal = (value, path) => {
 const on = oneOf([true]);
 const departure = (value, path) => (isObject(value) ? trigger : number(limits.trigger))(value, path);
 const section = { road: id, from: number(limits.trigger), to: number(limits.trigger) };
-const stage = shape({ id }, { when: trigger, goal, objective: point, escort: shape(section, { boards: on }), transport: oneOf(['train', 'vehicle']), blackout: on, waits: on });
+const stage = shape({ id }, { when: trigger, goal, objective: point, area: number(limits.area), escort: shape(section, { boards: on }), transport: oneOf(['train', 'vehicle']), blackout: on, waits: on, quench: id });
 const step = (value, path) => (Array.isArray(value) ? list(stage, limits.branches) : stage)(value, path);
 
 const missionShape = texts => shape({
@@ -105,7 +105,7 @@ const missionShape = texts => shape({
   radio: list(shape({ when: trigger, say: oneOf(radioKeysOf(texts)) }), limits.radio),
   groups: list(shape(
     { kind: oneOf(Object.keys(people)), count: whole(limits.count), at: point, radius: number(limits.radius) },
-    { order: oneOf(Object.keys(startOrders)), when: trigger, road: id, until: number(limits.trigger), arrival: oneOf(arrivals), stop: number(limits.trigger), ride: shape({ train: id, wagon: whole(limits.wagon) }), sector: point, inner: point },
+    { order: oneOf(Object.keys(startOrders)), when: trigger, road: id, until: number(limits.trigger), arrival: oneOf(arrivals), stop: number(limits.trigger), ride: shape({ train: id, wagon: whole(limits.wagon) }), sector: point, inner: point, retreat: trigger },
   ), limits.groups),
   vehicles: list(shape(
     { kind: oneOf(Object.keys(vehicles)) },
@@ -119,7 +119,7 @@ const missionShape = texts => shape({
   objective: point,
   trains: list(shape(
     { id, side: oneOf(['friendly', 'hostile']), rail: id, at: number(limits.trigger), speed: number(limits.trainSpeed), wagons: list(wagon, limits.wagons) },
-    { stop: number(limits.trigger), when: trigger, voyage: shape({ departs: departure, gangway: point }, { wait: number(limits.trigger), to: number(limits.trigger) }) },
+    { stop: number(limits.trigger), to: number(limits.trigger), when: trigger, brakes: on, voyage: shape({ departs: departure, gangway: point }, { wait: number(limits.trigger), to: number(limits.trigger) }) },
   ), limits.trains),
   losses: list(shape({ when: trigger, say: oneOf(lossKeysOf(texts)) }, { until: trigger }), limits.losses),
   marks: record(shape({ at: point, radius: number(limits.radius) }), limits.marks),
@@ -160,7 +160,7 @@ export const columnOf = ({ escort, vehicles: cars }) => {
 const headcount = (groups, wanted) => sum(groups.filter(wanted), group => group.count);
 
 const available = mission => {
-  const { goal, escort, groups, vehicles: cars } = mission;
+  const { goal, escort, groups, vehicles: cars, trains = [] } = mission;
   const defenders = headcount(groups, isPosted);
   const squad = escort ? sum(escort.teams, team => team.count) : 0;
   const fleet = side => cars.filter(({ kind }) => vehicles[kind].side === side && !vehicles[kind].arms);
@@ -169,7 +169,7 @@ const available = mission => {
     evacuation: { civilians: headcount(groups, ({ kind, when }) => !people[kind].arms && when), defenders: goal.squad ? defenders : defenders + squad, squad: escortsOf(mission).some(({ boards }) => boards) ? squad : 0 },
     defense: { defenders: defenders + squad, vehicles: fleet('friendly').length },
     demolition: { defenders: defenders + squad },
-    intercept: { escaped: fleet('hostile').filter(({ road }) => road).length },
+    intercept: { escaped: fleet('hostile').filter(({ road }) => road).length + trains.filter(({ side, stop }) => side === 'hostile' && stop === undefined).length, squad },
   };
 };
 
@@ -284,7 +284,7 @@ const rideSense = ({ kind, order, when, arrival, ride }, trains, path) => {
   ];
 };
 
-const trainSense = ({ id: name, side, rail, at, stop = Infinity, when, voyage }, i, { trains }, map) => {
+const trainSense = ({ id: name, side, rail, at, stop = Infinity, to, when, voyage }, i, { trains }, map) => {
   const path = `trains[${i}]`;
   const { rails = {} } = map;
   if (!Object.hasOwn(rails, rail)) return problem('unknown', `${path}.rail`, { value: rail, options: Object.keys(rails).join(', ') });
@@ -292,8 +292,9 @@ const trainSense = ({ id: name, side, rail, at, stop = Infinity, when, voyage },
   return [
     ...trains.findIndex(train => train.id === name) < i ? problem('sameTrain', `${path}.id`) : [],
     ...at >= Math.min(stop, voyage?.to ?? length, length) ? problem('backwards', `${path}.at`) : [],
-    ...[['stop', stop], ['voyage.to', voyage?.to]].flatMap(([key, place]) => place < Infinity && place > length ? problem('pastRoad', `${path}.${key}`, { max: Math.floor(length) }) : []),
-    ...voyage && (stop < Infinity || when) ? problem('voyageStop', `${path}.voyage`) : [],
+    ...[['stop', stop], ['to', to], ['voyage.to', voyage?.to]].flatMap(([key, place]) => place < Infinity && place > length ? problem('pastRoad', `${path}.${key}`, { max: Math.floor(length) }) : []),
+    ...voyage && (stop < Infinity || to !== undefined || when) ? problem('voyageStop', `${path}.voyage`) : [],
+    ...to !== undefined && (stop < Infinity || to === at) ? problem('backwards', `${path}.to`) : [],
     ...voyage && side !== 'friendly' ? problem('foreignVoyage', `${path}.voyage`) : [],
     ...voyage ? manned(map, voyage.gangway, `${path}.voyage.gangway`) : [],
   ];
@@ -315,7 +316,7 @@ const sectionSense = (mission, map) => {
 const redirectSense = (mission, escort, map) => {
   if (!mission.escort) return problem('noEscort', 'escort');
   return [
-    ...mission.vehicles.some(({ offset }) => offset !== undefined) ? problem('convoyRoad', 'escort') : [],
+    ...escort.road !== mission.escort.road && mission.vehicles.some(({ offset }) => offset !== undefined) ? problem('convoyRoad', 'escort.road') : [],
     ...escort.boards && !hasTransport(mission) ? problem('noFerry', 'escort.boards') : [],
     ...sectionSense({ ...mission, escort: { ...mission.escort, ...escort } }, map),
   ];
@@ -323,11 +324,13 @@ const redirectSense = (mission, escort, map) => {
 
 const placesOf = ({ stages = [] }) => stages.flatMap((step, turn) => [step].flat().map((stage, i) => ({ stage, turn, path: `stages[${turn}]${Array.isArray(step) ? `[${i}]` : ''}` })));
 
-const stageSense = (mission, map) => placesOf(mission).flatMap(({ stage: { id: name, goal, objective, escort, transport }, path }, i, all) => [
+const stageSense = (mission, map) => placesOf(mission).flatMap(({ stage: { id: name, goal, objective, area, escort, transport, quench }, path }, i, all) => [
   ...all.findIndex(({ stage }) => stage.id === name) < i ? problem('sameStage', `${path}.id`) : [],
   ...goal ? under(path, goalSense({ ...mission, goal }, map)) : [],
   ...objective ? mission.escort ? problem('squadObjective', `${path}.objective`) : placed(map, objective, `${path}.objective`) : [],
+  ...area > map.size / 2 ? problem('areaTooBig', `${path}.area`, { max: map.size / 2 }) : [],
   ...escort ? under(path, redirectSense(mission, escort, map)) : [],
+  ...quench ? oneOf(Object.keys(mission.marks ?? {}))(quench, `${path}.quench`) : [],
   ...transport && !mission[`${transport}s`]?.some(({ voyage }) => voyage) ? problem('noFerry', `${path}.transport`) : [],
 ]);
 
@@ -339,7 +342,7 @@ export const triggersOf = mission => {
   return [
     ...radio.map(({ when }, i) => ({ when, path: `radio[${i}].when`, known: every })),
     ...losses.flatMap(({ when, until }, i) => [[when, 'when'], [until, 'until']].map(([when, field]) => ({ when, path: `losses[${i}].${field}`, known: every }))),
-    ...groups.map(({ when }, i) => ({ when, path: `groups[${i}].when`, known: every })),
+    ...groups.flatMap(({ when, retreat }, i) => [[when, 'when'], [retreat, 'retreat']].map(([when, field]) => ({ when, path: `groups[${i}].${field}`, known: every }))),
     ...cars.map(({ when }, i) => ({ when, path: `vehicles[${i}].when`, known: every })),
     ...cars.flatMap(({ voyage }, i) => [[voyage?.departs, 'departs'], [voyage?.detour?.when, 'detour.when']].map(([when, field]) => ({ when, path: `vehicles[${i}].voyage.${field}`, known: every }))),
     ...trains.map(({ when }, i) => ({ when, path: `trains[${i}].when`, known: every })),
@@ -375,7 +378,7 @@ const markSense = (mission, map) => Object.entries(mission.marks ?? {}).flatMap(
   const isLift = mission.lifts?.some(({ span }) => span === name);
   return [
     ...placed({ ...map, sea: null }, [x, z], `marks.${name}.at`),
-    ...['fallen', 'standing', 'damaged'].some(isNamed) && !map.objects.some(isTarget) ? problem('emptyMark', `marks.${name}`) : [],
+    ...['fallen', 'standing', 'damaged'].some(isNamed) && !mission.trains?.length && !map.objects.some(isTarget) ? problem('emptyMark', `marks.${name}`) : [],
     ...isNamed('leaning') && !map.objects.some(item => buildings[item.model]?.frame && isNear(item)) ? problem('emptyLeaning', `marks.${name}`) : [],
     ...(isLift || ['raised', 'lowered'].some(isNamed)) && !map.objects.some(item => isSpan(item) && isNear(item)) ? problem('noSpan', `marks.${name}`) : [],
   ];
@@ -403,10 +406,11 @@ const missionSense = (mission, map) => {
     ...stageSense(mission, map),
     ...markSense(mission, map),
     ...(mission.lifts ?? []).flatMap(({ span }, i) => oneOf(Object.keys(mission.marks ?? {}))(span, `lifts[${i}].span`)),
-    ...groups.flatMap(({ kind, at, radius, order, when, road: along, inner }, i) => [
+    ...groups.flatMap(({ kind, at, radius, order, when, road: along, inner, retreat }, i) => [
       ...manned(map, at, `groups[${i}].at`),
       ...isPosted(groups[i]) && order !== 'advance' ? Object.entries({ at, ...inner && { inner } }).flatMap(([name, post]) => inReach(map, [post], `groups[${i}].${name}`, radius)) : [],
       ...inner ? manned(map, inner, `groups[${i}].inner`) : [],
+      ...retreat && !inner ? problem('missing', `groups[${i}].inner`) : [],
       ...knownRoad(map, along, `groups[${i}].road`),
       ...people[kind].arms && order && startOrders[order] !== Boolean(when) ? problem(when ? 'needlessTrigger' : 'missingTrigger', `groups[${i}]`, { order }) : [],
       ...untilSense(groups[i], map, `groups[${i}].until`),

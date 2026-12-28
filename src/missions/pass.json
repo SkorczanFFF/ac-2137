@@ -4,8 +4,8 @@
   "goal": { "type": "escort", "squad": 5, "vehicles": 1 },
   "escort": {
     "road": "main",
-    "from": 2240,
-    "to": 3099,
+    "from": 2320,
+    "to": 2600,
     "pace": 3.6,
     "kind": "friendly",
     "teams": [
@@ -14,32 +14,77 @@
       { "name": "rear", "count": 4, "ahead": -40, "lateral": 4.5 }
     ]
   },
+  "stages": [
+    { "id": "farm", "goal": { "type": "evacuation", "civilians": 5, "defenders": 0 } },
+    { "id": "village", "goal": { "type": "escort", "squad": 5, "vehicles": 1 }, "escort": { "road": "main", "from": 2600, "to": 3010 } }
+  ],
   "radio": [
     { "when": { "time": 0 }, "say": "radioStart" },
-    { "when": { "route": 2348 }, "say": "radioAhead" },
-    { "when": { "route": 2488 }, "say": "radioAhead" },
-    { "when": { "route": 2648 }, "say": "radioHalf" },
-    { "when": { "route": 2664 }, "say": "radioAhead" },
-    { "when": { "route": 2808 }, "say": "radioAhead" }
+    { "when": { "route": 2342 }, "say": "radioPassPatrol" },
+    { "when": { "route": 2366 }, "say": "radioAhead" },
+    { "when": { "route": 2500 }, "say": "radioAhead" },
+    { "when": { "route": 2566 }, "say": "radioPassWounded" },
+    { "when": { "stage": "farm" }, "say": "radioPassHold" },
+    { "when": { "stage": "farm", "after": 8 }, "say": "radioPassField" },
+    { "when": { "stage": "farm", "after": 22 }, "say": "radioPassTruck" },
+    { "when": { "voyage": 235 }, "say": "radioPassRoad" },
+    { "when": { "stage": "village" }, "say": "radioPassLoaded" },
+    { "when": { "route": 2628 }, "say": "radioPassCoast" },
+    { "when": { "route": 2688 }, "say": "radioPassBarns" },
+    { "when": { "route": 2824 }, "say": "radioAhead" }
   ],
   "groups": [
     { "kind": "civilian", "count": 14, "at": [-211, -760], "radius": 40 },
-    { "kind": "civilian", "count": 38, "at": [36, 48], "radius": 60 },
-    { "kind": "civilian", "count": 16, "at": [193, 820], "radius": 45 },
+    { "kind": "civilian", "count": 8, "at": [-402, -885], "radius": 8, "when": { "stage": "farm" } },
+    { "kind": "civilian", "count": 22, "at": [36, 48], "radius": 60 },
+    { "kind": "civilian", "count": 10, "at": [193, 820], "radius": 45 },
+    { "kind": "friendly", "count": 5, "at": [-372, -892], "radius": 13, "sector": [-345, -1088] },
     { "kind": "friendly", "count": 8, "at": [45, 60], "radius": 30 },
-    { "kind": "hostile", "count": 9, "at": [-140, -560], "radius": 14, "when": { "route": 2392 } },
-    { "kind": "hostile", "count": 12, "at": [-258, -400], "radius": 16, "when": { "route": 2548 } },
-    { "kind": "hostile", "count": 12, "at": [-61, -240], "radius": 16, "when": { "route": 2708 } },
-    { "kind": "hostile", "count": 10, "at": [-217, -215], "radius": 15, "when": { "route": 2740 } },
-    { "kind": "hostile", "count": 14, "at": [37, -60], "radius": 16, "when": { "route": 2891 } },
-    { "kind": "hostile", "count": 8, "at": [-90, 5], "radius": 16, "when": { "route": 2955 } }
+    { "kind": "hostile", "count": 7, "at": [-140, -560], "radius": 14, "when": { "route": 2404 } },
+    { "kind": "hostile", "count": 7, "at": [-258, -400], "radius": 16, "when": { "route": 2540 } },
+    { "kind": "hostile", "count": 7, "at": [-345, -1088], "radius": 10, "order": "advance", "when": { "route": 2570 } },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-177, -1458],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "farm", "after": 12 },
+      "road": "main",
+      "arrival": "truck"
+    },
+    { "kind": "hostile", "count": 9, "at": [37, -60], "radius": 16, "when": { "route": 2868 } },
+    { "kind": "hostile", "count": 6, "at": [-90, 5], "radius": 16, "when": { "route": 2868 } }
   ],
   "vehicles": [
     { "kind": "truck", "offset": 10 },
     { "kind": "ambulance", "offset": -6 },
     { "kind": "ambulance", "offset": -22 },
+    {
+      "kind": "van",
+      "at": [-347, -868.5],
+      "turn": 1.83,
+      "voyage": {
+        "departs": { "stage": "farm" },
+        "wait": 80,
+        "gangway": [-352.5, -867],
+        "course": [
+          [-315, -876],
+          [-285, -884],
+          [-222, -878],
+          [-196, -862],
+          [-187, -844],
+          [-199, -800],
+          [-219, -720],
+          [-224, -640],
+          [-214, -560],
+          [-197, -480],
+          [-188, -438]
+        ]
+      }
+    },
     { "kind": "technical", "at": [-275, -330], "when": { "route": 2532 } },
-    { "kind": "technical", "at": [90, -40], "when": { "route": 2824 } },
-    { "kind": "technical", "at": [-85, 60], "when": { "route": 2939 } }
+    { "kind": "technical", "at": [90, -40], "when": { "route": 2722 } },
+    { "kind": "technical", "at": [-85, 60], "when": { "route": 2722 } }
   ]
 }

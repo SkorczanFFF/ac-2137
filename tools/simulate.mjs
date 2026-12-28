@@ -36,10 +36,12 @@ let target = null, wait = 0, seen = 0, offset = new THREE.Vector3(), shots = 0;
 const stages = (mission.stages ?? []).flat();
 const goalOf = () => (state.stages ?? []).map(({ id }) => stages.find(stage => stage.id === id)?.goal).findLast(Boolean)?.type ?? mission.goal.type;
 let goalType = goalOf();
+const isStore = o => o.alive && o.charge && !('isRolling' in o);
 const choices = () => {
   const next = [mission.stages?.[state.stages.length - 1] ?? []].flat();
   if (process.env.SIM_STOP && next.some(({ when }) => when?.short)) return battle.vehicles.trains.leads().filter(({ side, position }) => side === 'hostile' && Math.hypot(position.x, position.z) < state.area);
   const open = next.flatMap(({ when }) => when?.fallen ?? []);
+  if (process.env.SIM_MARK === 'none') return [];
   const mark = mission.marks?.[open.includes(process.env.SIM_MARK) ? process.env.SIM_MARK : open[0]];
   return mark ? battle.obstacles.filter(o => o.alive && o.health < Infinity && flat(o, { x: mark.at[0], z: mark.at[1] }) < mark.radius) : [];
 };
@@ -52,7 +54,7 @@ const choose = () => {
   const near = list => list.reduce((n, u) => Math.min(n, u), Infinity);
   const foes = battle.units.filter(u => isEnemy(u) && (process.env.HUNT ? u.squad?.order !== 'scattered' : u.squad?.awake !== false) && !u.sheltered && isInside(u));
   const chosen = choices();
-  const stores = goalType === 'demolition' ? battle.obstacles.filter(o => o.alive && o.charge) : [];
+  const stores = goalType === 'demolition' ? battle.obstacles.filter(isStore) : [];
   let best = null, lowest = Infinity;
   for (const thing of [...foes, ...stores, ...chosen]) {
     const place = placeOf(thing);
@@ -124,7 +126,7 @@ while (!state.result && state.time < limit) {
   goalType = goalOf();
   { const live = battle.units.filter(u => isEnemy(u) && !u.escaped && u.squad?.order !== 'scattered');
     M.total ||= live.length;
-    const targets = live.filter(u => !u.sheltered && isInside(u)).length + (goalType === 'demolition' ? battle.obstacles.filter(o => o.alive && o.charge).length : 0);
+    const targets = live.filter(u => !u.sheltered && isInside(u)).length + (goalType === 'demolition' ? battle.obstacles.filter(isStore).length : 0);
     if (live.length <= M.total / 2) M.half ??= Math.round(state.time);
     if (!live.length) M.cleared ??= Math.round(state.time);
     if (targets) M.streak = 0; else { M.empty += step; M.streak += step; if (M.streak > M.longest) { M.longest = M.streak; M.longestAt = Math.round(state.time - M.streak); } }

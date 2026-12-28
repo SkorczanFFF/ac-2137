@@ -12,7 +12,7 @@ Run `npm run check` after every change to the data. It lists, in Polish, what is
 6. Add the name, place and briefing to `mission.<name>` in `src/locales/pl.json` and `en.json`. A new radio message needs a key that starts with `radio` in both files.
 7. The `campaign` list in `src/missions/index.js` sets the place in the campaign. A mission that is not on that list stands below the editor in the menu, in the place that the `order` list gives it or else at the end, and unlocks after the one before it. It never delays the editor.
 
-Five things have to be added in the JSON file: the route of the evacuation truck (`voyage`), the direction of defence and the second line (`sector`, `inner`), the angle of the light (`climate.light.from`), the place (`at`) of a friendly vehicle that stands on the map of an escort mission, and stages with everything that depends on them (`stages`, `marks` and their conditions). The editor keeps them, its mission step names the stages, and the points of the route and the defence can then be moved on the map. A ferry gets its route as soon as it is placed.
+Five things have to be added in the JSON file: the route of the evacuation truck (`voyage`), the direction of defence and the second line (`sector`, `inner`, `retreat`), the angle of the light (`climate.light.from`), the place (`at`) of a friendly vehicle that stands on the map of an escort mission, and stages with everything that depends on them (`stages`, `marks` and their conditions). The editor keeps them, its mission step names the stages, and the points of the route and the defence can then be moved on the map. A ferry gets its route as soon as it is placed.
 
 ## Map fields
 
@@ -100,7 +100,7 @@ Windows appear on models that people can shelter in (`shelter` in `src/config/de
 | `victims` | number of civilians and friendlies killed by the player that ends the mission |
 | `escort` | road, section, pace and teams of the escort |
 | `objective` | the point of the goal when there is no escort |
-| `groups` | groups of people: kind, count, place, order, trigger; `road` is the road of an attack, `until` the metre to which it keeps to that road, `sector` and `inner` are the direction of defence and the second line, `ride` puts the group in a wagon of a train |
+| `groups` | groups of people: kind, count, place, order, trigger; `road` is the road of an attack, `until` the metre to which it keeps to that road, `sector` and `inner` are the direction of defence and the second line, `retreat` is a trigger at which the squad falls back to `inner` even when nobody forces it to, `ride` puts the group in a wagon of a train |
 | `vehicles` | vehicles in the convoy (`offset`) or on the map (`at`), there with a road (`road`), a transport route (`voyage`) or, on the water, a line of the map (`waterway`) |
 | `radio` | messages and their triggers |
 | `trains` | optional trains on the tracks, described below |
@@ -116,12 +116,12 @@ Goal types (`goal.type`):
 | `escort` | the squad has reached the end of the section, or the enemy is beaten | `squad`, `vehicles`: how many must survive |
 | `evacuation` | the transport with civilians has reached the end of its route, or the enemy is beaten | `civilians`, `defenders`, and optionally `squad`: how many of the escort must be aboard |
 | `defense` | the time has passed, or the enemy is beaten | `seconds`, `defenders`, `vehicles` |
-| `demolition` | every building with a `charge` is destroyed | `seconds`, `defenders` |
-| `intercept` | no enemy truck is on its way any more | `escaped`: how many escapes lose the mission |
+| `demolition` | every building with a `charge` is destroyed; the wagons of `trains` do not count | `seconds`, `defenders` |
+| `intercept` | no enemy truck and no enemy train without a `stop` is on its way any more | `escaped`: how many escapes lose the mission, and optionally `squad`: how many of the escort must survive |
 
 The enemy is beaten when only the share given by `beaten` in `src/config/tactics.js` is still alive and has not fled, including those who have not arrived yet.
 
-In an `intercept` mission the escaping vehicles are `hauler`. Each one starts at its `when` and follows its `road` to the end, so the roads have to end outside `area`. `prison` vehicles drive the same way but carry prisoners: they do not count towards the goal, and one destroyed by the player is a victim.
+In an `intercept` mission the escaping vehicles are `hauler`. Each one starts at its `when` and follows its `road` to the end, so the roads have to end outside `area`. `prison` vehicles drive the same way but carry prisoners: they do not count towards the goal, and one destroyed by the player is a victim. The goal leaves out trucks whose `when` names a `stage` that has not begun, so each branch can have its own column. Give that stage a `goal`, because the trucks are counted when a goal begins.
 
 In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck, or a train with one, described below. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. So is any mission when a destroyed span lies on the rest of the section the escort still has to walk, or on the rest of the transport's route and of its `detour`; past the metre `until` the `detour` no longer counts. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian whose `when` has been met and a squad that `boards` is in. In the last `ferry.lastCall` seconds of that time (`src/config/tactics.js`) they all run for it, even under fire.
 
@@ -192,7 +192,7 @@ A train is a locomotive with `wagons` behind it:
 { "id": "assault", "side": "hostile", "rail": "european", "at": 420, "stop": 1190, "speed": 12, "when": { "time": 6 }, "wagons": ["boxcar", "tankWagon"] }
 ```
 
-`id` is a name for `ride`. `at` and `stop` are metres of the track for the front of the locomotive, and `speed` is in metres per second. The train starts at its `when`, or at once without one, and brakes in time for `stop`. Without `stop` it runs to the end of the track and counts as `escaped`, so that end has to lie out of sight. It also stops behind another train standing on the same track. A destroyed locomotive brings the whole train to a halt, and a destroyed wagon cuts off itself and everything behind it. A train in motion kills people in front of it, wrecks vehicles and light objects, and does not count as the player's fire. Trucks and pickups wait for it at the track. A truck also stops before a wagon that stands across its road, and one with troops unloads there, so keep crossings clear.
+`id` is a name for `ride`. `at` and `stop` are metres of the track for the front of the locomotive, and `speed` is in metres per second. The train starts at its `when`, or at once without one, and brakes in time for `stop`. Without `stop` it runs to the end of the track, or to the metre `to`, and counts as `escaped`, so either place has to lie out of sight. A `to` smaller than `at` sends the train towards the start of the track, for example out of a siding. It also stops behind another train standing on the same track. A destroyed locomotive brings the whole train to a halt, and a destroyed wagon cuts off itself and everything behind it. With `"brakes": true` a destroyed wagon stops the whole train too. A train in motion kills people in front of it, wrecks vehicles and light objects, and does not count as the player's fire. Trucks and pickups wait for it at the track. A truck also stops before a wagon that stands across its road, and one with troops unloads there, so keep crossings clear.
 
 A group rides in a wagon with `"ride": { "train": "assault", "wagon": 2 }`: the `id` of the train and the wagon counted from 1 behind the locomotive. People get out once the train has set off and stands again and their `when` is met: soldiers with `"order": "advance"` attack, civilians are hostages who then run to the transport. Whoever is in a destroyed wagon dies with it, and hostages killed by the player are victims.
 
@@ -226,7 +226,7 @@ The `when` trigger needs all its conditions at once. In an evacuation, `when` on
 | `"voyage": 150` | the evacuation transport has covered this many metres of its route, a detour included |
 | `"stage": "hospital"` | this stage has begun, also when a later one is on |
 | `"after": 20` | this many seconds have passed since the `stage` named next to it began, on the same clock as `time` |
-| `"fallen": "north-gate"` | an object at this mark has been destroyed; a building with a `frame` counts once no part of it is higher than half of its storeys |
+| `"fallen": "north-gate"` | an object or a wagon of a train at this mark has been destroyed; a building with a `frame` counts once no part of it is higher than half of its storeys |
 | `"standing": "tower"` | nothing at this mark has been destroyed or leans yet |
 | `"leaning": "highrise"` | a high building at this mark is about to fall: it leans for 6 to 10 seconds first |
 | `"blocked": "avenue"` | the rubble of a toppled building lies in this mark, or an enemy ship without weapons stands or is sunk there; give a road a mark as wide as the road |
@@ -234,6 +234,7 @@ The `when` trigger needs all its conditions at once. In an evacuation, `when` on
 | `"raised": "span"` | the span of a lift bridge at this mark is all the way up |
 | `"lowered": "span"` | the span at this mark lies down, as it does from the start; neither this nor `raised` is met while it moves |
 | `"cleared": "square"` | no active enemy is at this mark; one who still waits for a trigger does not count, so name a `stage` or `route` too |
+| `"reached": "landing"` | the opposite: at least one active enemy is at this mark |
 | `"halted": "joint"` | an enemy train that has set off stands on this mark |
 | `"short": "joint"` | an enemy train that has set off stands before this mark |
 
@@ -262,10 +263,12 @@ A list inside the list is a branch: the first stage in it whose `when` is met is
 | `when` | when the stage begins; without it, once the goal before it is won. Here `after` alone counts from the stage that is on |
 | `goal` | the new goal, counted from the start of the stage; without it the old one goes on with its clock |
 | `objective` | the new point of the goal, only in a mission without an escort |
-| `escort` | another road for the squad: `road`, `from`, `to`. It walks straight to `from`, so start the stage close to it. At `to` it stops and guards the place, or with `boards` gets into the transport once no enemy is in sight. A squad with a convoy cannot change its road |
+| `area` | the new radius in which the player can aim, for a fight that moves on; whoever waits in the added part can be shot from then on |
+| `escort` | another road for the squad: `road`, `from`, `to`. It walks straight to `from`, so start the stage close to it. At `to` it stops and guards the place, or with `boards` gets into the transport once no enemy is in sight. A squad with a convoy cannot change its road, only go on along the same one |
 | `transport` | `train` or `vehicle`: where people board from now on |
 | `blackout` | `true` turns the city lights off for good |
 | `waits` | `true` keeps the clock from hurrying in this stage while no enemy is active: for a squad that waits for the player's choice, so that its `after` means real seconds |
+| `quench` | a mark where everything that burns goes out, for example a burning `wellhead` |
 
 An ambush by a road the escort does not start on needs that `road`, so that it lies facing it. Enemies of a branch that was not taken stay on the map asleep and still count as not beaten.
 
@@ -461,6 +464,6 @@ node tools/simulate.mjs pass good arcade desktop verbose
 - Players from weakest to strongest: `novice`, `slow`, `fair`, `good`, `ace`; `none` does not shoot.
 - With `HUNT=1` the player also shoots enemies who are still waiting. In PowerShell set it with `$env:HUNT = '1'`.
 - `SIM_ROOT` points at another copy of the project with its own `node_modules`, for comparing versions. `SIM_UNTIL` ends a game after that many seconds.
-- In `study.mjs` the bridge on The Crossing is shot down from second 250 (`SIM_BRIDGE` changes it), even with people on it, so weak players always lose there. In `simulate.mjs` that happens only when `SIM_BRIDGE` is set.
-- In a mission with stages the player shoots at the first open mark with a `fallen` condition, or at the one named in `SIM_MARK`. With `SIM_STOP=1` the player stops a moving enemy train inside the area while a stage with a `short` condition can still begin.
+- `SIM_BRIDGE` is a second from which the player shoots down a bridge, even with people on it.
+- In a mission with stages the player shoots at the first open mark with a `fallen` condition, or at the one named in `SIM_MARK`; `SIM_MARK=none` leaves them all alone. With `SIM_STOP=1` the player stops a moving enemy train inside the area while a stage with a `short` condition can still begin.
 - It runs the game code without graphics, so it says nothing about looks, frame rate or how aiming feels.

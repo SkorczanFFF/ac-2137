@@ -1,25 +1,45 @@
 {
   "map": "well",
   "victims": 3,
-  "goal": { "type": "defense", "seconds": 410, "defenders": 5, "vehicles": 2 },
+  "goal": { "type": "defense", "seconds": 290, "defenders": 5, "vehicles": 2 },
   "objective": [0, 6],
+  "marks": { "well": { "at": [0, 0], "radius": 10 }, "oil": { "at": [-188, -408], "radius": 8 } },
+  "stages": [
+    { "id": "field", "when": { "time": 285 }, "quench": "well", "goal": { "type": "defense", "seconds": 45, "defenders": 5, "vehicles": 2 } },
+    [
+      { "id": "tank", "when": { "fallen": "oil" }, "goal": { "type": "defense", "seconds": 120, "defenders": 5, "vehicles": 2 } },
+      { "id": "column", "when": { "after": 45 }, "goal": { "type": "intercept", "escaped": 5 } }
+    ]
+  ],
   "radio": [
     { "when": { "time": 0 }, "say": "radioWell" },
     { "when": { "time": 8 }, "say": "radioWellWest" },
     { "when": { "time": 18 }, "say": "radioWellClose" },
     { "when": { "time": 30 }, "say": "radioWellSmoke" },
     { "when": { "time": 72 }, "say": "radioNorth" },
+    { "when": { "time": 100 }, "say": "radioWellPumps" },
     { "when": { "time": 118 }, "say": "radioWellWest" },
     { "when": { "time": 150 }, "say": "radioWellSouth" },
     { "when": { "time": 168 }, "say": "radioWellSmoke" },
-    { "when": { "time": 190 }, "say": "radioReinforcements" },
-    { "when": { "time": 288 }, "say": "radioWellAll" }
+    { "when": { "time": 190 }, "say": "radioWellTruck" },
+    { "when": { "time": 255 }, "say": "radioWellAll" },
+    { "when": { "stage": "field", "after": 1 }, "say": "radioWellOut" },
+    { "when": { "stage": "field", "after": 8, "standing": "oil" }, "say": "radioWellPlot" },
+    { "when": { "stage": "field", "after": 16, "standing": "oil" }, "say": "radioWellChoice" },
+    { "when": { "stage": "field", "after": 25, "standing": "oil" }, "say": "radioWellFarm" },
+    { "when": { "stage": "tank", "after": 1 }, "say": "radioWellEmpty" },
+    { "when": { "stage": "tank", "after": 8 }, "say": "radioWellGuard" },
+    { "when": { "stage": "tank", "after": 16 }, "say": "radioWellOlszyn" },
+    { "when": { "stage": "tank", "after": 26 }, "say": "radioWellWest" },
+    { "when": { "stage": "column", "after": 1 }, "say": "radioWellColumn" },
+    { "when": { "stage": "column", "after": 9 }, "say": "radioWellOlszyn" }
   ],
   "groups": [
     { "kind": "civilian", "count": 6, "at": [0, -6], "radius": 28 },
     { "kind": "friendly", "count": 4, "at": [-66, 10], "radius": 13, "sector": [-400, 80], "inner": [-26, -14] },
     { "kind": "friendly", "count": 4, "at": [42, -64], "radius": 13, "sector": [190, -470], "inner": [12, -32] },
     { "kind": "friendly", "count": 4, "at": [46, 28], "radius": 12, "sector": [420, 250], "inner": [22, 12] },
+    { "kind": "civilian", "count": 4, "at": [-8, -612], "radius": 8 },
     { "kind": "hostile", "count": 10, "at": [-390, 74], "radius": 14, "order": "advance", "when": { "time": 5 }, "road": "west" },
     { "kind": "hostile", "count": 5, "at": [658, 406], "radius": 14, "order": "advance", "when": { "time": 8 }, "road": "smoke", "arrival": "truck" },
     { "kind": "hostile", "count": 5, "at": [696, 431], "radius": 14, "order": "advance", "when": { "time": 8 }, "road": "smoke", "arrival": "truck" },
@@ -28,14 +48,32 @@
     { "kind": "hostile", "count": 7, "at": [160, -30], "radius": 12, "order": "ambush", "when": { "time": 155 } },
     { "kind": "hostile", "count": 5, "at": [-787, 218], "radius": 15, "order": "advance", "when": { "time": 92 }, "road": "west", "arrival": "truck" },
     { "kind": "hostile", "count": 5, "at": [-828, 237], "radius": 15, "order": "advance", "when": { "time": 92 }, "road": "west", "arrival": "truck" },
-    { "kind": "hostile", "count": 10, "at": [-104, 764], "radius": 16, "order": "advance", "when": { "time": 90 } },
+    { "kind": "hostile", "count": 10, "at": [-104, 764], "radius": 16, "order": "advance", "when": { "time": 110 } },
     { "kind": "hostile", "count": 5, "at": [733, 456], "radius": 16, "order": "advance", "when": { "time": 142 }, "road": "smoke", "arrival": "truck" },
     { "kind": "hostile", "count": 5, "at": [770, 482], "radius": 16, "order": "advance", "when": { "time": 142 }, "road": "smoke", "arrival": "truck" },
-    { "kind": "hostile", "count": 5, "at": [302, -856], "radius": 15, "order": "advance", "when": { "time": 210 }, "road": "north", "arrival": "truck" },
-    { "kind": "hostile", "count": 5, "at": [313, -900], "radius": 15, "order": "advance", "when": { "time": 210 }, "road": "north", "arrival": "truck" },
-    { "kind": "hostile", "count": 5, "at": [-953, 286], "radius": 14, "order": "advance", "when": { "time": 232 }, "road": "west", "arrival": "truck" },
-    { "kind": "hostile", "count": 5, "at": [-995, 301], "radius": 14, "order": "advance", "when": { "time": 232 }, "road": "west", "arrival": "truck" },
-    { "kind": "friendly", "count": 6, "at": [-869, 254], "radius": 14, "order": "advance", "when": { "time": 170 }, "road": "west", "arrival": "truck" }
+    { "kind": "friendly", "count": 6, "at": [-869, 254], "radius": 14, "order": "advance", "when": { "time": 170 }, "road": "west", "arrival": "truck" },
+    {
+      "kind": "hostile",
+      "count": 5,
+      "at": [-787, 218],
+      "radius": 15,
+      "order": "advance",
+      "when": { "stage": "tank", "after": 4 },
+      "road": "west",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 5,
+      "at": [-828, 237],
+      "radius": 15,
+      "order": "advance",
+      "when": { "stage": "tank", "after": 4 },
+      "road": "west",
+      "arrival": "truck"
+    },
+    { "kind": "hostile", "count": 6, "at": [-188, -368], "radius": 12, "order": "advance", "when": { "stage": "field", "after": 50 } },
+    { "kind": "hostile", "count": 7, "at": [-212, -366], "radius": 10, "order": "advance", "when": { "stage": "tank", "after": 5 } }
   ],
   "vehicles": [
     { "kind": "firetruck", "at": [-19, 15], "turn": 2.2 },
@@ -45,7 +83,15 @@
     { "kind": "technical", "at": [-746, 181], "turn": 2.14, "when": { "time": 122 }, "road": "west" },
     { "kind": "technical", "at": [-189, 751], "when": { "time": 184 } },
     { "kind": "technical", "at": [801, 489], "turn": -2.1, "when": { "time": 188 }, "road": "smoke" },
-    { "kind": "technical", "at": [-911, 270], "when": { "time": 259 }, "road": "west" },
-    { "kind": "technical", "at": [325, -943], "when": { "time": 285 }, "road": "north" }
+    { "kind": "technical", "at": [-168, -392], "turn": 0.7, "when": { "stage": "tank", "after": 14 } },
+    { "kind": "technical", "at": [-164, -404], "turn": 0.7, "when": { "stage": "tank", "after": 24 } },
+    { "kind": "hauler", "at": [-43, -559], "when": { "stage": "field", "after": 45 }, "road": "haul" },
+    { "kind": "hauler", "at": [-75, -550], "when": { "stage": "field", "after": 45 }, "road": "haul" },
+    { "kind": "hauler", "at": [-106, -540], "when": { "stage": "field", "after": 58 }, "road": "haul" },
+    { "kind": "hauler", "at": [-136, -527], "when": { "stage": "field", "after": 58 }, "road": "haul" },
+    { "kind": "hauler", "at": [-164, -510], "when": { "stage": "field", "after": 71 }, "road": "haul" },
+    { "kind": "hauler", "at": [-189, -488], "when": { "stage": "field", "after": 71 }, "road": "haul" },
+    { "kind": "hauler", "at": [-210, -463], "when": { "stage": "field", "after": 84 }, "road": "haul" },
+    { "kind": "hauler", "at": [-226, -434], "when": { "stage": "field", "after": 84 }, "road": "haul" }
   ]
 }
