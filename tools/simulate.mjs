@@ -11,7 +11,8 @@ const json = p => JSON.parse(readFileSync(root + '/src/' + p, 'utf8'));
 const THREE = await mod('three/build/three.module.js');
 const { NodeIO } = await mod('@gltf-transform/core/dist/index.js');
 const { models } = await src('config/assets.js');
-const { guns } = await src('config/guns.js');
+const { guns, startGun } = await src('config/guns.js');
+const { selectGun } = await src('core/input.js');
 const doc = await new NodeIO().read(root + '/public/models.glb');
 const meshes = Object.fromEntries(doc.getRoot().listNodes().map(n => [n.getName(), n.getMesh()]));
 const geo = key => { const p = meshes[key].listPrimitives()[0]; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.getAttribute('POSITION').getArray(), 3)); g.setIndex(new THREE.BufferAttribute(p.getIndices().getArray(), 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g; };
@@ -32,7 +33,8 @@ const scene = createScene(map.climate);
 const terrain = buildTerrain(map);
 const ground = createGround(terrain, map);
 scene.add(ground.group);
-state.area = map.area; state.gun = 'g40'; state.fov = 6; state.height = 720;
+state.area = map.area; state.height = 720;
+selectGun(startGun);
 const objects = createObjects(scene, library, terrain, map);
 const physics = await createPhysics(terrain, library);
 const camera = new THREE.PerspectiveCamera(6, 1.8, 100, 6000);
@@ -90,7 +92,7 @@ const play = () => {
     const next = choose();
     if (next?.thing !== plan?.thing) seen = 0;
     plan = next; target = plan?.thing ?? null; wait = player.think;
-    if (plan) { const ready = state.ammo[plan.gun]; if (ready.reload > 0 && plan.gun === 'g105') plan.gun = 'g40'; if (state.ammo[plan.gun].reload > 0 && !plan.thing.charge) plan.gun = plan.gun === 'g40' ? 'g25' : 'g40'; state.gun = plan.gun; state.fov = guns[plan.gun].fov; }
+    if (plan) { const ready = state.ammo[plan.gun]; if (ready.reload > 0 && plan.gun === 'g105') plan.gun = 'g40'; if (state.ammo[plan.gun].reload > 0 && !plan.thing.charge) plan.gun = plan.gun === 'g40' ? 'g25' : 'g40'; selectGun(plan.gun); }
     offset.set((Math.random() - 0.5) * 2 * player.error, 0, (Math.random() - 0.5) * 2 * player.error);
   }
   state.firing = false;
@@ -126,7 +128,7 @@ while (!state.result && state.time < limit) {
   state.time += step;
   ground.clock.value = state.time;
   if (player) { state.track = null; play(); }
-  if (state.time > bridgeAt && spans.length && spans.every(o => o.alive)) { const { x, z } = spans[Math.floor(spans.length / 2)]; state.aim.set(x, 0, z); state.gun = 'g105'; state.firing = state.ammo.g105.rounds > 0; }
+  if (state.time > bridgeAt && spans.length && spans.every(o => o.alive)) { const { x, z } = spans[Math.floor(spans.length / 2)]; state.aim.set(x, 0, z); selectGun('g105'); state.firing = state.ammo.g105.rounds > 0; }
   updateFlight(state, camera, step);
   battle.update(step);
   rules.update(step);

@@ -1,4 +1,4 @@
-import { MathUtils, Quaternion, Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
 import { wreck } from '../config/vehicles.js';
 import { seaDepth } from '../world/terrain.js';

@@ -39,7 +39,7 @@ export const choiceField = (label, value, options, set) => {
 };
 
 export const idField = (label, value, set, taken = []) => {
-  const input = make('input', { type: 'text', value, maxLength: 24, spellcheck: false, autocapitalize: 'off', autocomplete: 'off' });
+  const input = make('input', { type: 'text', value, spellcheck: false, autocapitalize: 'off', autocomplete: 'off' });
   input.oninput = () => input.setCustomValidity(!idPattern.test(input.value) ? t('problem.id') : taken.includes(input.value) ? t('taken') : '');
   input.onchange = () => {
     if (!input.reportValidity()) return;

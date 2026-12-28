@@ -4,16 +4,6 @@ import { heightAt, isWater } from '../world/terrain.js';
 import { strideAt } from './pose.js';
 import { between, flatDistance, turnTo } from './targets.js';
 
-const pushOut = (position, x, z, radius) => {
-  const dx = position.x - x;
-  const dz = position.z - z;
-  if (Math.abs(dx) > radius || Math.abs(dz) > radius) return;
-  const distance = Math.hypot(dx, dz) || 1;
-  if (distance > radius) return;
-  position.x = x + dx / distance * radius;
-  position.z = z + dz / distance * radius;
-};
-
 export const skirt = (position, { x, z }, radius, heading, stride) => {
   const dx = position.x - x;
   const dz = position.z - z;
@@ -57,7 +47,7 @@ export const advance = (person, pace, facing, field, dt) => {
   for (const obstacle of field.cover.nearby(person.position)) if (obstacle.solid) skirt(person.position, obstacle, obstacle.radius, person.heading, person.pace * dt);
   const space = person.squad ? tactics.personalSpace : tactics.crowdSpace;
   for (const mate of person.mates) {
-    if (mate !== person && mate.alive && !mate.down && !mate.sheltered) pushOut(person.position, mate.position.x, mate.position.z, space);
+    if (mate !== person && mate.alive && !mate.down && !mate.sheltered) skirt(person.position, mate.position, space, person.heading, 0);
   }
   keepAshore(person.position, fromX, fromZ);
   sidestep(person, dt);

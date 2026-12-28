@@ -1,9 +1,11 @@
 import { execFile } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
-const [, , missions = 'pass,port,delta,saltpan,well,works,station,crossing', players = 'good,ace', count = 5, mode = 'arcade'] = process.argv;
+const everyMission = readdirSync('src/missions').filter(name => name.endsWith('.json')).map(name => name.slice(0, -5)).join();
+const [, , missions = everyMission, players = 'good,ace', count = 5, mode = 'arcade'] = process.argv;
 const jobs = missions.split(',').flatMap(mission => players.split(',').flatMap(player => Array.from({ length: Number(count) }, () => ({ mission, player }))));
 const games = [];
 
