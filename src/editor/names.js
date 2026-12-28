@@ -5,6 +5,7 @@ const names = {
   stamps: ({ radius, height }) => t('stampRow', { radius, height }),
   sea: (_, key) => t(key === 'ponds' ? 'pond' : 'sea'),
   roads: (road, name) => t('roadRow', { name, length: lengthOf(road) }),
+  squares: ({ radius }) => t('squareRow', { radius }),
   objects: ({ model }) => t(`model.${model}`),
   vegetation: ({ model, density, zone, near }) => t(`plantRow.${zone ? 'zone' : near ? 'near' : 'all'}`, { name: t(`model.${model}`), density }),
   groups: ({ kind, count }) => t('groupRow', { name: t(`kind.${kind}`), count }),
@@ -13,7 +14,7 @@ const names = {
   objective: () => t('objective'),
   radio: ({ say }) => t(say),
 };
-const layerOf = { stamps: 'terrain', sea: 'terrain', roads: 'roads', objects: 'objects', vegetation: 'plants', groups: 'units', vehicles: 'units' };
+const layerOf = { stamps: 'terrain', sea: 'terrain', roads: 'roads', squares: 'roads', objects: 'objects', vegetation: 'plants', groups: 'units', vehicles: 'units' };
 
 export const partOf = (data, id) => {
   const [group, key] = id.split('.');

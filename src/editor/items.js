@@ -10,7 +10,7 @@ export const tints = { hostile: '#ff6a4d', friendly: '#7cc4ff', neutral: '#f2f2e
 
 const midpointGap = 44;
 const turnReach = 34;
-const homes = { stamps: 'map', sea: 'map', roads: 'map', vegetation: 'map', objects: 'map', groups: 'mission', vehicles: 'mission', radio: 'mission', escort: 'mission', objective: 'mission' };
+const homes = { stamps: 'map', sea: 'map', roads: 'map', squares: 'map', vegetation: 'map', objects: 'map', groups: 'mission', vehicles: 'mission', radio: 'mission', escort: 'mission', objective: 'mission' };
 const shortest = { sea: limits.seaPoints[0], roads: limits.roadPoints[0], vehicles: limits.course[0] };
 const needed = /^escort\.|\.gangway$/;
 
@@ -109,7 +109,16 @@ const collect = {
     ...(map.sea?.ponds ?? []).flatMap((points, i) => chain(`sea.ponds.${i}`, points, true, tints.water)),
   ],
 
-  roads: ({ map }) => Object.entries(map.roads).flatMap(([name, { points }]) => chain(`roads.${name}.points`, points, false)),
+  roads: ({ map }, selected) => [
+    ...(map.squares ?? []).flatMap((square, i) => {
+      const id = `squares.${i}`;
+      return [
+        ...selected === id ? [edge(id, [square.x, square.z], square.radius, limits.squareRadius, value => { square.radius = value; })] : [],
+        spot(id, square, { shape: 'ring' }),
+      ];
+    }),
+    ...Object.entries(map.roads).flatMap(([name, { points }]) => chain(`roads.${name}.points`, points, false)),
+  ],
 
   objects: ({ map }, selected) => map.objects.flatMap((item, i) => {
     const id = `objects.${i}`;

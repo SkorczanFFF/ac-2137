@@ -57,6 +57,7 @@
   "nightLight": "Światło telewizji nocnej",
   "moon": "Księżyc",
   "sky": "Niebo",
+  "lit": "Zapalone okna (część wszystkich)",
   "brightness": "Jasność powierzchni",
   "coldest": "Najciemniejsze",
   "hottest": "Najjaśniejsze",
@@ -76,7 +77,16 @@
   "roadRow": "{name}, {length} m",
   "name": "Nazwa",
   "width": "Szerokość (m)",
+  "surfaceName": "Nawierzchnia",
+  "unpaved": "Zwykła",
+  "tram": "Tory tramwajowe",
+  "lamps": "Latarnie",
+  "yes": "Tak",
+  "no": "Nie",
   "extendRoad": "Przedłuż drogę",
+  "newSquare": "Nowy plac",
+  "squareRow": "Plac, promień {radius} m",
+  "island": "Wyspa na środku (m)",
   "removePoint": "Usuń punkt",
   "removeRoad": "Usuń drogę",
   "roadInUse": "Tą drogą idzie eskorta, więc nie można jej usunąć.",
@@ -154,6 +164,7 @@
   "hint": {
     "place": "{name}: wskaż miejsce na mapie.",
     "stamp": "Wskaż środek wzniesienia.",
+    "square": "Wskaż środek placu.",
     "road": "Wskazuj kolejne punkty drogi.",
     "newRoad": "Wskaż początek drogi, a potem kolejne punkty.",
     "objective": "Wskaż punkt celu."
@@ -239,6 +250,9 @@
     "ambush": "Czeka w zasadzce",
     "advance": "Naciera po sygnale"
   },
+  "surface": {
+    "asphalt": "Ulica z asfaltu"
+  },
   "arrival": {
     "truck": "Ciężarówką",
     "building": "Z budynku"
@@ -301,6 +315,7 @@
     "tooManyPlants": "Za dużo roślin, najwyżej {max}. Zmniejsz gęstość lub zasięg.",
     "roadsTooLong": "Drogi są za długie, razem najwyżej {max} m.",
     "pointRoad": "Wszystkie punkty tej drogi leżą w jednym miejscu.",
+    "needAsphalt": "Tory i latarnie może mieć tylko ulica z asfaltu.",
     "looseEnd": "Droga kończy się tuż przed drogą {road}. Doprowadź ją do środka tamtej drogi albo skończ ją dalej.",
     "noObjective": "Misja potrzebuje eskorty albo punktu celu.",
     "noEscort": "Ten cel wymaga eskorty na drodze.",

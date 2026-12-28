@@ -2,7 +2,8 @@ import { Box3, BufferAttribute, BufferGeometry, DataTexture, Group, LinearFilter
 import { groundOrder } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { landDetail, roadDetail, seaDetail, shallows } from './detail.js';
-import { heightAt } from './terrain.js';
+import { createStreets } from './streets.js';
+import { createStrip } from './strip.js';
 import { surfaceMaterial } from './surface.js';
 
 const tiles = 16;
@@ -31,11 +32,12 @@ const plainLand = ({ ground, contrast, albedo }) => ({
   albedo: `${albedo.land.toFixed(3)} * (1.0 + grain(at / 17.0) * 0.6 - grain(at.yx / 61.0 + 7.0) * 0.8 + fine * 0.12)`,
 });
 
-const createLand = ({ heights, cells, size, sea }, climate) => {
+const createLand = ({ heights, cells, size, sea }, climate, streets) => {
   const geometry = new PlaneGeometry(size, size, cells, cells).rotateX(-Math.PI / 2);
   heights.forEach((height, i) => geometry.attributes.position.setY(i, height));
   geometry.computeVertexNormals();
-  const material = surfaceMaterial((quality.detail ? landDetail : plainLand)(climate, sea));
+  const land = (quality.detail ? landDetail : plainLand)(climate, sea);
+  const material = surfaceMaterial(streets ? streets.pave(land) : land);
   return Array.from({ length: tiles * tiles }, (_, i) => new Mesh(tileGeometry(geometry, cells, Math.floor(i / tiles), i % tiles), material));
 };
 
@@ -47,33 +49,10 @@ const plainRoad = ({ road, contrast, albedo }, width, edge) => ({
   alpha: 'smoothstep(edge, edge - 2.0, abs(side) + grain(at / 5.0))',
 });
 
-const createRoad = ({ samples, length, at }, width, climate) => {
+const createRoad = (path, width, climate, streets) => {
   const edge = width / 2 + (quality.detail ? 1.6 : 1);
-  const strips = quality.detail ? Math.ceil(edge / 2) : 1;
-  const positions = [];
-  const sides = [];
-  const alongs = [];
-  const indices = [];
-  const row = strips * 2 + 1;
-  samples.forEach((_, i) => {
-    const along = i / (samples.length - 1) * length;
-    for (let k = 0; k < row; k++) {
-      const side = (k / strips - 1) * edge;
-      const { x, z } = at(along, side);
-      positions.push(x, heightAt(x, z) + 0.05, z);
-      sides.push(side);
-      alongs.push(along);
-    }
-    if (!i) return;
-    const start = i * row;
-    for (let k = 0; k < row - 1; k++) indices.push(start + k - row, start + k, start + k - row + 1, start + k, start + k + 1, start + k - row + 1);
-  });
-  const geometry = new BufferGeometry().setIndex(indices);
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  geometry.setAttribute('vertex_side', new BufferAttribute(new Float32Array(sides), 1));
-  geometry.setAttribute('vertex_along', new BufferAttribute(new Float32Array(alongs), 1));
-  geometry.computeVertexNormals();
-  const mesh = new Mesh(geometry, surfaceMaterial((quality.detail ? roadDetail : plainRoad)(climate, width, edge)));
+  const dirt = (quality.detail ? roadDetail : plainRoad)(climate, width, edge);
+  const mesh = new Mesh(createStrip(path, edge, quality.detail ? Math.ceil(edge / 2) : 1), surfaceMaterial(streets ? streets.trim(dirt) : dirt));
   mesh.renderOrder = groundOrder.road - 1 / width;
   return mesh;
 };
@@ -99,10 +78,13 @@ const createSea = (terrain, climate, clock) => {
   return Object.assign(mesh, { renderOrder: groundOrder.sea, dispose: () => depths.dispose() });
 };
 
-export const createGround = (terrain, { roads, sea, climate }) => {
+export const createGround = (terrain, map) => {
+  const { roads, sea, climate } = map;
   const clock = { value: 0 };
-  const group = new Group().add(...createLand(terrain, climate));
-  for (const [id, { width }] of Object.entries(roads)) group.add(createRoad(terrain.roads[id], width, climate));
+  const streets = createStreets(terrain, map);
+  const group = new Group().add(...createLand(terrain, climate, streets));
+  for (const [id, { width, surface }] of Object.entries(roads)) if (!surface) group.add(createRoad(terrain.roads[id], width, climate, streets));
+  if (streets) Object.assign(group.add(...streets.paint), { dispose: streets.dispose });
   if (sea) group.add(createSea(terrain, climate, clock));
   return { group, clock };
 };

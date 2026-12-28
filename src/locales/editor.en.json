@@ -57,6 +57,7 @@
   "nightLight": "Night television light",
   "moon": "Moon",
   "sky": "Sky",
+  "lit": "Lit windows (share of all)",
   "brightness": "Surface brightness",
   "coldest": "Darkest",
   "hottest": "Brightest",
@@ -76,7 +77,16 @@
   "roadRow": "{name}, {length} m",
   "name": "Name",
   "width": "Width (m)",
+  "surfaceName": "Surface",
+  "unpaved": "Plain",
+  "tram": "Tram tracks",
+  "lamps": "Street lamps",
+  "yes": "Yes",
+  "no": "No",
   "extendRoad": "Extend road",
+  "newSquare": "New square",
+  "squareRow": "Square, radius {radius} m",
+  "island": "Island in the middle (m)",
   "removePoint": "Remove point",
   "removeRoad": "Remove road",
   "roadInUse": "The escort uses this road, so it cannot be removed.",
@@ -154,6 +164,7 @@
   "hint": {
     "place": "{name}: point at a place on the map.",
     "stamp": "Point at the centre of the hill.",
+    "square": "Point at the middle of the square.",
     "road": "Point at the next road points.",
     "newRoad": "Point at the start of the road, then at the next points.",
     "objective": "Point at the objective."
@@ -239,6 +250,9 @@
     "ambush": "Waits in ambush",
     "advance": "Advances on signal"
   },
+  "surface": {
+    "asphalt": "Asphalt street"
+  },
   "arrival": {
     "truck": "By truck",
     "building": "Out of a building"
@@ -301,6 +315,7 @@
     "tooManyPlants": "Too many plants, {max} at most. Lower the density or the range.",
     "roadsTooLong": "Roads are too long, {max} m in total at most.",
     "pointRoad": "All points of this road lie in one place.",
+    "needAsphalt": "Only an asphalt street can have tracks and lamps.",
     "looseEnd": "The road stops just short of {road}. End it in the middle of that road or farther away.",
     "noObjective": "The mission needs an escort or an objective.",
     "noEscort": "This goal needs an escort on a road.",

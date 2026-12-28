@@ -1,6 +1,7 @@
 import { models } from '../config/assets.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
+import { surfaces } from '../config/scene.js';
 import { arrivals, defaultOrder, startOrders } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { escortsOf } from '../missions/stages.js';
@@ -47,6 +48,10 @@ const optionField = (label, item, key, none, options) => choiceField(label, item
   else delete item[key];
 });
 const roadField = item => optionField(t('road'), item, 'road', t('straight'), Object.keys(doc.data.map.roads).map(name => [name, name]));
+const switchField = (label, item, key) => choiceField(label, item[key] ? 'yes' : '', [['', t('no')], ['yes', t('yes')]], value => {
+  if (value) item[key] = true;
+  else delete item[key];
+});
 const modelField = item => choiceField(t('modelName'), item.model, named('model', Object.keys(models)), value => { item.model = value; });
 
 const forms = {
@@ -64,12 +69,23 @@ const forms = {
     return [
       idField(t('name'), name, value => renameRoad(name, value), taken),
       numberField(t('width'), road, 'width', limits.roadWidth, fine),
+      choiceField(t('surfaceName'), road.surface ?? '', [['', t('unpaved')], ...named('surface', surfaces)], value => {
+        if (value) road.surface = value;
+        else for (const key of ['surface', 'tram', 'lamps']) delete road[key];
+      }),
+      road.surface && row(switchField(t('tram'), road, 'tram'), switchField(t('lamps'), road, 'lamps')),
       place(locate(doc.data, session.selected).value, 0, 1),
       button(t('extendRoad'), () => extendRoad(name)),
       button(t('removeRoad'), () => removeRoad(name), { className: 'risky', disabled: used }),
       used && note(t('roadInUse')),
     ];
   },
+
+  squares: square => [
+    row(numberField(t('radius'), square, 'radius', limits.squareRadius), numberField(t('island'), square, 'island', limits.island)),
+    switchField(t('lamps'), square, 'lamps'),
+    place(square, 'x', 'z'),
+  ],
 
   objects: item => [modelField(item), place(item, 'x', 'z'), numberField(t('turn'), item, 'turn', limits.turn, angle)],
 

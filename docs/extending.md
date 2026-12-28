@@ -20,8 +20,9 @@ Five things have to be added in the JSON file: the route of the evacuation truck
 |---|---|
 | `size`, `area` | side of the map and the radius in which the player can aim (m) |
 | `seed`, `relief` | random seed and height of the mountains |
-| `climate` | temperatures, the infrared window, and the brightness and light of night TV |
-| `roads` | roads: width and points; a road that joins another ends on its axis, because the menu thumbnail shows every gap, and the check reports one that stops just short; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
+| `climate` | temperatures, the infrared window, and the brightness and light of night TV; the optional `light.lit` is the share of lit windows, from 0 to 1 |
+| `roads` | roads: width and points, for city streets also `surface`, `tram` and `lamps` (below); a road that joins another ends on its axis, because the menu thumbnail shows every gap, and the check reports one that stops just short; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
+| `squares` | optional round squares: the middle, `radius`, and optionally the radius of the `island` in the middle and `lamps` |
 | `stamps` | hills and flat areas of fixed height |
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
 | `vegetation` | layers of plants: the whole map, a strip along the roads (`near`) or a circle (`zone`) |
@@ -33,6 +34,19 @@ People and vehicles keep 6 m away from an outline and stand on the ground, not o
 - A 26 m avenue needs a strip 44 m wide, a `depth` of 10 m, a `shore` of 2 m and a `wideBridge` every 12 m, from 5 m before the water to 5 m behind it. A narrower strip lets the ground show through the edges of the road. The `turn` of a span is the direction of the road, `atan2(dx, dz)`.
 
 A slab of flats is a row of `flats` or `tower` 13 m apart, each at `x + 13 * cos(turn)`, `z - 13 * sin(turn)` from the last one. Every section stands and collapses on its own.
+
+### City streets
+
+```json
+"roads": { "avenue": { "width": 26, "surface": "asphalt", "tram": true, "lamps": true, "points": [[-60, -150], [5, -45], [62, 50]] } },
+"squares": [{ "x": -60, "z": -150, "radius": 34, "island": 11, "lamps": true }]
+```
+
+A road with `"surface": "asphalt"` gets lanes, kerbs and a pavement 3 m wide on each side. `tram` puts two pairs of rails in the middle, 7.4 m wide in all, and `lamps` puts up lamp posts, each over its pool of light. The posts are only drawn: nothing hits them or hides behind them. Where streets meet, their kerbs join in a curve, the markings stop, tram tracks run on and zebra crossings appear, except across a street much wider than the one that joins it. Streets that meet in a square end in its middle, and any number of them can meet there.
+
+Buildings have to stand further from the middle of a street than half its width and the pavement. The same goes for `clear` of the plants, which is also measured from the middle.
+
+Windows appear on models that people can shelter in (`shelter` in `src/config/destruction.js`) and that have no `skin` of their own, on every wall wide and high enough for one. Lamps and windows shine as brightly as `lights` in `src/core/state.js` says: 1 is full light, 0 a blackout. Fires do not depend on it.
 
 ## Mission fields
 

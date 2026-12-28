@@ -12,7 +12,7 @@ import { radioKeys } from './problems.js';
 import { createSelection, select } from './selection.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
-import { addPlants, addPond, addSea, newRoad, placeGroup, placeObject, placeObjective, placeStamp, placeVehicle, removeEscort, setEscort, setGoal } from './tools.js';
+import { addPlants, addPond, addSea, newRoad, placeGroup, placeObject, placeObjective, placeSquare, placeStamp, placeVehicle, removeEscort, setEscort, setGoal } from './tools.js';
 
 const precise = { step: 0.01 };
 const teamStart = { name: 'team', count: 3, ahead: 0, lateral: 4 };
@@ -44,6 +44,7 @@ const sections = {
         row(numberField(t('coldest'), climate.window, 0, limits.celsius), numberField(t('hottest'), climate.window, 1, limits.celsius))),
       fold('nightLight',
         row(numberField(t('moon'), climate.light, 'moon', limits.light, precise), numberField(t('sky'), climate.light, 'sky', limits.light, precise)),
+        numberField(t('lit'), climate.light, 'lit', limits.lit, precise),
         row(numberField(t('coldest'), climate.light.window, 0, limits.light, precise), numberField(t('hottest'), climate.light.window, 1, limits.light, precise))),
       fold('brightness',
         row(numberField(t('ground'), climate.albedo, 'land', limits.albedo, precise), numberField(t('road'), climate.albedo, 'road', limits.albedo, precise)),
@@ -66,6 +67,8 @@ const sections = {
   roads: ({ map }) => [
     toolButton(t('newRoad'), 'road', newRoad),
     list(Object.entries(map.roads).map(([name, { points }]) => `roads.${name}.points.${Math.floor(points.length / 2)}`)),
+    toolButton(t('newSquare'), 'square', placeSquare),
+    list(idsOf('squares', map.squares ?? [])),
   ],
 
   objects: ({ map }) => [

@@ -3,6 +3,7 @@ import { buildings } from '../config/destruction.js';
 import { goalNumbers, goalOptions } from '../config/goals.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
+import { surfaces } from '../config/scene.js';
 import { arrivals, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { conditions } from '../core/triggers.js';
@@ -22,6 +23,7 @@ const number = ([min, max]) => (value, path) => Number.isFinite(value) && value 
 const whole = ([min, max]) => (value, path) => Number.isInteger(value) && value >= min && value <= max ? [] : problem('whole', path, { min, max, value: short(value) });
 const oneOf = options => (value, path) => options.includes(value) ? [] : problem('unknown', path, { value: short(value), options: options.join(', ') });
 const id = (value, path) => typeof value === 'string' && idPattern.test(value) ? [] : problem('id', path, { value: short(value) });
+const flag = oneOf([true, false]);
 const nullable = check => (value, path) => value === null ? [] : check(value, path);
 const tuple = (...checks) => (value, path) => Array.isArray(value) && value.length === checks.length
   ? checks.flatMap((check, i) => check(value[i], `${path}[${i}]`))
@@ -51,7 +53,7 @@ const [albedo, light, direction] = [limits.albedo, limits.light, limits.directio
 const climate = shape({
   ground: number(limits.ground), road: celsius, water: celsius, contrast: number(limits.contrast), shade: number(limits.shade), window: tuple(celsius, celsius),
   albedo: shape({ land: albedo, road: albedo, water: albedo }),
-  light: shape({ moon: light, from: tuple(direction, number(limits.moonHeight), direction), sky: light, window: tuple(light, light) }),
+  light: shape({ moon: light, from: tuple(direction, number(limits.moonHeight), direction), sky: light, window: tuple(light, light) }, { lit: number(limits.lit) }),
 });
 
 const coordinate = number([-limits.size[1], limits.size[1]]);
@@ -61,11 +63,13 @@ const model = oneOf(Object.keys(models));
 
 const mapShape = shape({
   size: number(limits.size), seed: whole(limits.seed), area: number(limits.area), relief: number(limits.relief), climate,
-  roads: record(shape({ width: number(limits.roadWidth), points: list(point, limits.roadPoints) }), limits.roads),
+  roads: record(shape({ width: number(limits.roadWidth), points: list(point, limits.roadPoints) }, { surface: oneOf(surfaces), tram: flag, lamps: flag }), limits.roads),
   stamps: list(shape({ x: coordinate, z: coordinate, radius: number(limits.stampRadius), height: number(limits.stampHeight) }), limits.stamps),
   sea: nullable(shape({ depth: number(limits.seaDepth), shore: number(limits.shore), points: shoreline }, { ponds: list(shoreline, limits.ponds) })),
   vegetation: list(shape({ model, density: number(limits.density), clear: number(limits.clear) }, { near: number(limits.near), zone: tuple(coordinate, coordinate, number(limits.zoneRadius)) }), limits.layers),
   objects: list(shape({ model, x: coordinate, z: coordinate, turn: number(limits.turn) }), limits.objects),
+}, {
+  squares: list(shape({ x: coordinate, z: coordinate, radius: number(limits.squareRadius) }, { island: number(limits.island), lamps: flag }), limits.squares),
 });
 
 const namedConditions = ['stage', 'fallen', 'cleared'];
@@ -183,6 +187,8 @@ const mapSense = map => [
   ...Object.entries(map.roads).filter(([, road]) => !roadLength(road)).flatMap(([name]) => problem('pointRoad', `roads.${name}.points[0]`)),
   ...Object.entries(map.roads).flatMap(([name, { points }]) => points.flatMap((at, i) => placed(map, at, `roads.${name}.points[${i}]`, { margin: limits.roadMargin }))),
   ...looseEnds(map),
+  ...Object.entries(map.roads).flatMap(([name, { surface, tram, lamps }]) => !surface && (tram || lamps) ? problem('needAsphalt', `roads.${name}.points[0]`) : []),
+  ...(map.squares ?? []).flatMap(({ x, z }, i) => placed(map, [x, z], `squares[${i}]`)),
   ...map.objects.flatMap((item, i) => placed(map, [item.x, item.z], `objects[${i}]`, models[item.model])),
 ];
 

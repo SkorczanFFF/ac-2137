@@ -13,7 +13,7 @@ import { session, updateSession } from './session.js';
 import { t } from './texts.js';
 import { view } from './view.js';
 
-export const defaults = { road: 9, stamp: { radius: 160, height: 25 }, group: { count: 8, radius: 15 }, plants: { density: 5, clear: 12, radius: 120 }, sea: { depth: 12, shore: 3 }, voyage: { departs: 540, shore: 25, course: 200 }, warning: 70, time: 60 };
+export const defaults = { road: 9, stamp: { radius: 160, height: 25 }, square: { radius: 30, island: 10 }, group: { count: 8, radius: 15 }, plants: { density: 5, clear: 12, radius: 120 }, sea: { depth: 12, shore: 3 }, voyage: { departs: 540, shore: 25, course: 200 }, warning: 70, time: 60 };
 
 const start = (key, hint, place, once = false) => {
   const tool = { key, hint, place: (x, z) => {
@@ -34,6 +34,12 @@ export const startTrigger = (x, z) => {
 export const placeObject = model => start(`object.${model}`, t('hint.place', { name: t(`model.${model}`) }), (x, z) => add('objects', doc.data.map.objects, { model, x, z, turn: 0 }));
 
 export const placeStamp = () => start('stamp', t('hint.stamp'), (x, z) => add('stamps', doc.data.map.stamps, { x, z, ...defaults.stamp }), true);
+
+export const placeSquare = () => start('square', t('hint.square'), (x, z) => {
+  const { map } = doc.data;
+  map.squares ??= [];
+  return add('squares', map.squares, { x, z, ...defaults.square });
+}, true);
 
 export const addPlants = model => {
   const selected = add('vegetation', doc.data.map.vegetation, { model, density: defaults.plants.density, clear: defaults.plants.clear });

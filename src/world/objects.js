@@ -5,7 +5,7 @@ import { groupBy } from '../core/group.js';
 import { createRandom } from '../core/random.js';
 import { addLod, addSectors } from '../render/visibility.js';
 import { createCover } from './cover.js';
-import { modelMaterial } from './library.js';
+import { lampPosts } from './streets.js';
 import { footing, forestAt, isWater, roadGap } from './terrain.js';
 
 const sectorSize = 140;
@@ -31,8 +31,8 @@ const toSectors = (placements, reach) => {
   });
 };
 
-const place = (scene, { near, far, detail }, placements) => {
-  const mesh = new InstancedMesh(far, modelMaterial, placements.length);
+const place = (scene, { near, far, detail, material }, placements) => {
+  const mesh = new InstancedMesh(far, material, placements.length);
   const { center, radius } = near.boundingSphere;
   const largest = placements.reduce((most, { scale }) => Math.max(most, scale), 0);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -70,13 +70,16 @@ const scatter = (layer, terrain, obstacles, random) => areas(layer, terrain, ran
   return placements;
 });
 
-export const createObjects = (scene, library, terrain, { seed, objects, vegetation }) => {
+export const createObjects = (scene, library, terrain, map) => {
+  const { seed, objects, vegetation } = map;
   const random = createRandom(seed);
   const obstacles = objects.map(object => {
     const box = library[object.model].near.boundingBox;
     return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, solid: !buildings[object.model]?.deck };
   });
   for (const [model, placements] of groupBy(obstacles, object => object.model)) place(scene, library[model], placements);
+  const posts = lampPosts(terrain, map);
+  if (posts.length) place(scene, library.lamp, posts);
   const covers = [...obstacles];
   for (const layer of vegetation) {
     const { model } = layer;

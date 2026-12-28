@@ -1,15 +1,18 @@
 import { BufferAttribute, Color, MathUtils } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { models, skins } from '../config/assets.js';
+import { buildings } from '../config/destruction.js';
 import { quality } from '../core/profile.js';
 import { dress } from '../render/skin.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
+import { glaze } from '../render/windows.js';
+import { withFacades } from './facades.js';
 
 export const createModelMaterial = defines => {
   const material = sensorMaterial({ vertexColors: true, flatShading: true });
   return quality.detail ? dress(Object.assign(material, { defines })) : material;
 };
-export const modelMaterial = createModelMaterial({});
+const plain = createModelMaterial({});
 
 const color = new Color();
 
@@ -32,8 +35,14 @@ const withSignals = (geometry, { warmer: [cold, hot], albedo, skin = 'building' 
 
 export const loadLibrary = async climate => {
   const { scene } = await new GLTFLoader().loadAsync('/models.glb');
+  const { lit } = climate.light;
+  const glazed = lit && glaze(createModelMaterial({}), lit);
   return Object.fromEntries(Object.entries(models).map(([id, model]) => {
-    const [near, far] = ['near', 'far'].map(level => withSignals(scene.getObjectByName(`${id}_${level}`).geometry, model, climate));
-    return [id, { near, far, detail: model.detail }];
+    const lived = lit && !model.skin && buildings[id]?.shelter;
+    const [near, far] = ['near', 'far'].map(level => {
+      const { geometry } = scene.getObjectByName(`${id}_${level}`);
+      return withSignals(lived ? withFacades(geometry) : geometry, model, climate);
+    });
+    return [id, { near, far, detail: model.detail, material: lived ? glazed : plain }];
   }));
 };

@@ -45,7 +45,7 @@ updateHud          texts and buttons, only what has changed
 | `limits.js` | the smallest and largest numbers allowed in maps and missions |
 | `modes.js` | arcade and realistic mode: how much the sight sways (`sway`), spread, reloading, wind, ammunition |
 | `quality.js` | low and high quality: lines of the camera image, edge smoothing, shadows, limits of particles and rubble |
-| `scene.js` | temperature range, brightness of flashes and fire, light of explosions, moon shadows, smoke and soot, water thrown up by shells, order of ground layers, flight, radar, zoom |
+| `scene.js` | temperature range, brightness of flashes and fire, street lamps and windows, size of lanes, kerbs and tram tracks, light of explosions, moon shadows, smoke and soot, water thrown up by shells, order of ground layers, flight, radar, zoom |
 | `sound.js` | sound recipes and volume levels |
 
 ### `core`: shared basics
@@ -70,9 +70,11 @@ updateHud          texts and buttons, only what has changed
 | `terrain.js` | heights from map data, questions about height, water and road |
 | `paths.js`, `polygon.js` | roads as curves, distance from the outlines of the sea and ponds |
 | `ground.js`, `surface.js` | meshes of the ground, roads and sea, and their material |
+| `streets.js`, `strip.js` | city streets: a texture with the distance to the nearest kerb and the light of the lamps, which the material of the land turns into asphalt and pavements, and strips laid over it with markings and tram tracks; a road as a strip of triangles |
+| `facades.js` | divides the walls of buildings into floors and windows |
 | `detail.js`, `soil.js` | close look of land, roads and water on high quality, and the textures it is painted with |
 | `library.js` | loads `models.glb` and gives the models the temperature of the map and, on high quality, their kind of surface |
-| `objects.js` | places buildings and plants vegetation |
+| `objects.js` | places buildings and lamp posts and plants vegetation |
 | `cover.js` | what stands near a point, and free cover for people |
 | `buildings.js`, `rubble.js`, `trees.js` | destruction and fires: a building sinks in dust and turns into rubble, trees near a blast fall over and those further out sway |
 | `craters.js` | shell craters: shape, bare earth and heat that cools down; on water the foam a shell leaves |
@@ -99,7 +101,7 @@ updateHud          texts and buttons, only what has changed
 |---|---|
 | `combat` | `battle.js` puts the whole fight together, next to it the player's shots, people's fire, tracers and blast strength; `effects.js` draws flashes, fire and smoke on low quality and leaves fire and smoke to `blaze.js` (what burns) and `billows.js` (how it is drawn) on high; `splash.js` throws up water on both |
 | `physics` | the Rapier world (`physics.js`): ragdolls, wrecks, rubble; `solids.js` makes the trunks, rocks and buildings around a fresh ragdoll solid until it comes to rest |
-| `render` | `thermal.js` draws both cameras, `scene.js` sets the sky and moon, `shadows.js` casts the moon shadows, `skin.js` adds surface detail to the models, `visibility.js` hides what cannot be seen, `flight.js` flies the aircraft and moves the sight, `blending.js` says how glowing and solid things mix with the smoke behind them, `hash.js` gives noise to the shaders and `noise.js` to the textures |
+| `render` | `thermal.js` draws both cameras, `scene.js` sets the sky and moon, `shadows.js` casts the moon shadows, `skin.js` adds surface detail to the models, `windows.js` lights the windows, `visibility.js` hides what cannot be seen, `flight.js` flies the aircraft and moves the sight, `blending.js` says how glowing and solid things mix with the smoke behind them, `hash.js` gives noise to the shaders and `noise.js` to the textures |
 | `missions` | mission data, campaign order (`index.js`), goals (`goals.js`), common rules and the change of stages (`rules.js`), stages of a mission as one list (`stages.js`), player progress and the state of each mission (`progress.js`), what a correct map and mission is (`validate.js`, also for `npm run check` and saving) |
 | `maps` | map data |
 | `ui` | campaign menu with map thumbnails (`minimap.js`), briefing (`loader.js`), HUD, pause, result, settings, moving between missions, the menu and the editor (`navigation.js`), full screen and the notice to turn the phone (`fullscreen.js`), icons shared with the editor (`icons.js`); `screen.js` shows one screen at a time, and the screens share the dial with its legend (`dial.js`), the mission counters (`report.js`) and numbers as text (`format.js`) |

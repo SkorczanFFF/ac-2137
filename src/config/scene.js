@@ -2,6 +2,10 @@ export const heatRange = { min: -30, max: 120 };
 
 export const lights = { strobe: 7, flash: 6, fire: 1.6, spark: 3, tracer: 4 };
 
+export const cityLights = { window: 1.6, lamp: { level: 1.5, most: 1.6, height: 7, reach: 24, arm: 4, step: 17, narrow: 14, apart: 3 } };
+
+export const windows = { gap: 3, sill: 0.9, size: [1.3, 1.5], glass: 0.45, warmth: [-1.5, 0.8], widest: 64 };
+
 export const smokeAlbedo = 0.5;
 
 export const shadows = { strength: 0.75, depth: 200, bias: 1.5, steps: 4 };
@@ -17,6 +21,10 @@ export const splash = { height: 1.6, gravity: 9.8, heat: 0.01, albedo: 0.9, foam
 export const soot = { density: 0.11, albedo: 0.06 };
 
 export const groundOrder = { road: -4, crater: -3, sea: -2, foam: -1 };
+
+export const surfaces = ['asphalt'];
+
+export const street = { reach: 8, corner: 9, pavement: 3, edge: 0.35, lane: 3.5, dash: 3, zebra: [2.5, 3.5], crossing: 0.6, tram: { gauge: 1.52, apart: 3.5, bed: 3.7 } };
 
 export const flight = {
   radius: 1200,

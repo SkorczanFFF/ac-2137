@@ -5,6 +5,7 @@ import { hashShader } from './hash.js';
 
 export const heat = celsius => (celsius - heatRange.min) / (heatRange.max - heatRange.min);
 export const signal = (warmth, brightness, target = new Color()) => target.setRGB(warmth, brightness, 0);
+export const power = { value: 1 };
 export const sensorMaterial = options => new MeshLambertMaterial({ color: 0xffffff, ...options });
 
 const shared = `
@@ -150,6 +151,7 @@ export const createThermal = (renderer, { window: warmth, light }) => {
     render(scene, camera, state) {
       uniforms.seed.value = state.time * 91.7 % 97;
       uniforms.whiteHot.value = Number(state.whiteHot);
+      power.value = state.lights ?? 1;
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       for (const [output, screen] of passes) {
