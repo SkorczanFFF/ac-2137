@@ -1,6 +1,6 @@
 import { BoxGeometry, CapsuleGeometry, Color, InstancedMesh, Matrix4, Vector3 } from 'three';
 import { guns } from '../config/guns.js';
-import { body, bodyHeat, bullet, corpseCooling, fright, panicRadius, people as kinds } from '../config/people.js';
+import { body, bodyHeat, bullet, corpseCooling, fright, panicRadius, people as kinds, ragdollReach } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { readBody } from '../physics/physics.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
@@ -9,7 +9,7 @@ import { civilian } from './civilians.js';
 import { partCount, partMatrix, partPlacements, poseFrames } from './pose.js';
 import { soldier } from './soldiers.js';
 import { commandSquad, shakeSquad } from './squads.js';
-import { between, spot } from './targets.js';
+import { between, flatDistance, spot } from './targets.js';
 
 const sizes = body.map(part => new Vector3(...part.size));
 const matrix = new Matrix4();
@@ -17,7 +17,7 @@ const away = new Vector3();
 const color = new Color();
 
 export const createPeople = (scene, { people: list, squads }, field) => {
-  const { physics, effects, climate: { ground } } = field;
+  const { physics, effects, cover, climate: { ground } } = field;
   const near = new CapsuleGeometry(0.5, 1, 2, 8).scale(1, 0.5, 1);
   const far = new BoxGeometry(0.88, 1, 0.88);
   const mesh = new InstancedMesh(far, sensorMaterial(), list.length * body.length);
@@ -52,7 +52,8 @@ export const createPeople = (scene, { people: list, squads }, field) => {
   const kill = (person, origin, push) => {
     person.alive = false;
     poseFrames(person);
-    if (physics.drop(person, partPlacements(person.kind), origin, push)) return;
+    const near = [...cover.nearby(person.position, ragdollReach)].filter(thing => flatDistance(thing, person.position) < ragdollReach);
+    if (physics.drop(person, partPlacements(person.kind), origin, push, near)) return;
     Object.assign(person, { prone: Math.random() < 0.5 ? 1 : -1, crouch: 0, pace: 0 });
     poseFrames(person);
     record(person);

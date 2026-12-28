@@ -39,3 +39,5 @@ export const fright = { reach: 35, chance: 0.3, time: [1, 3], run: 22, spread: 1
 export const corpseCooling = 90;
 
 export const mostRagdolls = 24;
+
+export const ragdollReach = 20;

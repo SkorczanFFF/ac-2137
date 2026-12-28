@@ -34,7 +34,7 @@ const loadOrder = [
     game.library = await loadLibrary(game.map.climate);
     Object.assign(game, createObjects(game.scene, game.library, game.terrain, game.map));
   }],
-  ['loadPhysics', async game => { game.physics = await createPhysics(game.terrain); }],
+  ['loadPhysics', async game => { game.physics = await createPhysics(game.terrain, game.library); }],
   ['loadUnits', game => {
     game.battle = createBattle(game, game.mission);
     game.rules = createRules(game.mission, game.battle);

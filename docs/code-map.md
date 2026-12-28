@@ -73,7 +73,7 @@ updateHud          texts and buttons, only what has changed
 | `detail.js`, `soil.js` | close look of land, roads and water on high quality, and the textures it is painted with |
 | `library.js` | loads `models.glb` and gives the models the temperature of the map and, on high quality, their kind of surface |
 | `objects.js` | places buildings and plants vegetation |
-| `cover.js` | finds free cover for people |
+| `cover.js` | what stands near a point, and free cover for people |
 | `buildings.js`, `rubble.js`, `trees.js` | destruction and fires: a building sinks in dust and turns into rubble, trees near a blast fall over and those further out sway |
 | `craters.js` | shell craters: shape, bare earth and heat that cools down; on water the foam a shell leaves |
 
@@ -98,7 +98,7 @@ updateHud          texts and buttons, only what has changed
 | Folder | Role |
 |---|---|
 | `combat` | `battle.js` puts the whole fight together, next to it the player's shots, people's fire, tracers and blast strength; `effects.js` draws flashes, fire and smoke on low quality and leaves fire and smoke to `blaze.js` (what burns) and `billows.js` (how it is drawn) on high; `splash.js` throws up water on both |
-| `physics` | the Rapier world: ragdolls, wrecks, rubble |
+| `physics` | the Rapier world (`physics.js`): ragdolls, wrecks, rubble; `solids.js` makes the trunks, rocks and buildings around a fresh ragdoll solid until it comes to rest |
 | `render` | `thermal.js` draws both cameras, `scene.js` sets the sky and moon, `shadows.js` casts the moon shadows, `skin.js` adds surface detail to the models, `visibility.js` hides what cannot be seen, `flight.js` flies the aircraft and moves the sight, `blending.js` says how glowing and solid things mix with the smoke behind them, `hash.js` gives noise to the shaders and `noise.js` to the textures |
 | `missions` | mission data, campaign order (`index.js`), goals (`goals.js`), common rules (`rules.js`), player progress and the state of each mission (`progress.js`), what a correct map and mission is (`validate.js`, also for `npm run check` and saving) |
 | `maps` | map data |

@@ -34,7 +34,7 @@ const ground = createGround(terrain, map);
 scene.add(ground.group);
 state.area = map.area; state.gun = 'g40'; state.fov = 6; state.height = 720;
 const objects = createObjects(scene, library, terrain, map);
-const physics = await createPhysics(terrain);
+const physics = await createPhysics(terrain, library);
 const camera = new THREE.PerspectiveCamera(6, 1.8, 100, 6000);
 const battle = createBattle({ state, scene, camera, library, map, terrain, ground, ...objects, physics }, mission);
 const rules = createRules(mission, battle);

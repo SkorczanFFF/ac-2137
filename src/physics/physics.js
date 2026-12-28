@@ -1,10 +1,11 @@
 import { Quaternion, Vector3 } from 'three';
 import { body, mostRagdolls } from '../config/people.js';
+import { createSolids } from './solids.js';
 
 const loading = import('@dimforge/rapier3d-compat');
 const step = 1 / 60;
 const settleTime = 2.5;
-const groups = { ground: 0x0001ffff, ragdoll: 0x00020001, wreck: 0x00040001, rubble: 0x00080009 };
+const groups = { ground: 0x0001ffff, ragdoll: 0x00020011, solid: 0x00100002, wreck: 0x00040001, rubble: 0x00080009 };
 const vector = ([x, y, z]) => ({ x, y, z });
 const indexOf = Object.fromEntries(body.map((part, i) => [part.name, i]));
 const direction = new Vector3();
@@ -16,13 +17,14 @@ const groundCollider = (RAPIER, { heights, cells, size }) => {
   return RAPIER.ColliderDesc.heightfield(cells, cells, columns, { x: size, y: 1, z: size });
 };
 
-export const createPhysics = async terrain => {
+export const createPhysics = async (terrain, library) => {
   const { default: RAPIER } = await loading;
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   world.timestep = step;
   world.createCollider(groundCollider(RAPIER, terrain).setFriction(1).setCollisionGroups(groups.ground));
   world.step();
+  const solids = createSolids(RAPIER, world, library, groups.solid);
   const ragdolls = [];
   const loose = new Set();
   const center = new Vector3();
@@ -32,6 +34,8 @@ export const createPhysics = async terrain => {
     ragdoll.bodies.forEach(item => world.removeRigidBody(item));
     ragdolls.splice(ragdolls.indexOf(ragdoll), 1);
   };
+
+  const clearSolids = () => solids.clear(thing => ragdolls.some(({ near }) => near.has(thing)));
 
   const follow = ({ owner, item, half }) => {
     readBody(item, owner.position, owner.quaternion);
@@ -65,11 +69,13 @@ export const createPhysics = async terrain => {
         half,
       });
     },
-    drop(owner, parts, origin, push) {
+    drop(owner, parts, origin, push, near) {
       if (ragdolls.length >= mostRagdolls) {
         if (ragdolls[0].age < settleTime) return false;
         freeze(ragdolls[0]);
       }
+      clearSolids();
+      solids.raise(near, parts);
       const force = push * (0.35 + Math.random() * 0.9);
       const drift = new Vector3(Math.random() - 0.5, 0, Math.random() - 0.5);
       const bodies = parts.map(({ position, quaternion }, i) => {
@@ -98,10 +104,11 @@ export const createPhysics = async terrain => {
         const joint = world.createImpulseJoint(data, bodies[indexOf[parent]], bodies[i], true);
         if (hinge) joint.setLimits(...hinge);
       });
-      ragdolls.push({ owner, bodies, age: 0 });
+      ragdolls.push({ owner, bodies, near: new Set(near), age: 0 });
       return true;
     },
     update(dt) {
+      clearSolids();
       pending = Math.min(pending + dt, step * 3);
       while (pending >= step) {
         world.step();
