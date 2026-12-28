@@ -12,6 +12,7 @@ import { createHud } from './ui/hud.js';
 
 const sharpest = 1440;
 const shortest = 9;
+const patience = 30;
 
 const loadOrder = [
   ...worldOrder,
@@ -35,10 +36,11 @@ const createFrame = (game, hud) => {
   };
 };
 
-export const loadGame = async ({ canvas, hud, report, missionId }) => {
+export const loadGame = async ({ canvas, hud, report, fail, missionId }) => {
   const mission = await loadMission(missionId);
   const game = createGame(mission, await loadMap(mission.map));
   game.renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' });
+  game.renderer.debug.onShaderError = (gl, program, vertex, fragment) => { throw new Error([vertex, fragment].map(shader => gl.getShaderInfoLog(shader)).join(' ').trim() || gl.getProgramInfoLog(program)); };
   for (const [i, [label, load]] of loadOrder.entries()) {
     await report(label, (i + 1) / (loadOrder.length + 1));
     await load(game);
@@ -75,12 +77,21 @@ export const loadGame = async ({ canvas, hud, report, missionId }) => {
       game.sound.pause();
     },
     resume() {
+      let failures = 0;
+      state.look.x = state.look.y = 0;
       lockPointer(canvas);
       game.renderer.setAnimationLoop(now => {
         if (now - last < shortest) return;
         last = now;
         timer.update(now);
-        frame(Math.min(timer.getDelta(), 0.05));
+        try {
+          frame(Math.min(timer.getDelta(), 0.05));
+          failures = 0;
+        } catch (error) {
+          failures += 1;
+          if (failures === patience) fail(error);
+          throw error;
+        }
       });
       game.sound.resume();
     },

@@ -15,8 +15,7 @@ export const missionState = id => {
 };
 
 export const saveWin = (id, mode, time) => {
-  if (!missionIds.includes(id) || bestTime(id, mode) <= time) return false;
+  if (!missionIds.includes(id) || bestTime(id, mode) <= time) return {};
   times[id] = { ...times[id], [mode]: time };
-  write('progress', times);
-  return true;
+  return { record: true, isLost: !write('progress', times) };
 };

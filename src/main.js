@@ -1,4 +1,4 @@
-import { on } from './core/events.js';
+import { emit, on } from './core/events.js';
 import { settings } from './core/settings.js';
 import { blockPageZoom } from './core/zoom.js';
 import { hasMission } from './missions/index.js';
@@ -20,7 +20,12 @@ const play = async () => {
   loader.brief();
   await loader.show('loadEngine', 0.05);
   const { loadGame } = await import('./game.js');
-  const game = await loadGame({ canvas: find('#view'), hud: find('#hud'), report: loader.show, missionId });
+  const fail = error => {
+    if (game.state.result) return;
+    emit('pause');
+    loader.fail(error);
+  };
+  const game = await loadGame({ canvas: find('#view'), hud: find('#hud'), report: loader.show, fail, missionId });
   on('finished', () => {
     showResult(game.state);
     setTimeout(game.pause, outro);

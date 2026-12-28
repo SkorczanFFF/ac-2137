@@ -9,6 +9,7 @@
 .boot .action { width: 100%; }
 .boot .start[hidden] { display: block !important; visibility: hidden; }
 #loader:not(.briefed) button { display: none !important; }
+#loader.failed { z-index: 3; transition: none; }
 #loader.failed .label { color: var(--alert); overflow-wrap: anywhere; }
 .briefing { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(19em, 34%), 100%), 1fr)); align-content: start; gap: 1.6em 3em; }
 .briefing header { grid-column: 1 / -1; display: grid; gap: .5em; }

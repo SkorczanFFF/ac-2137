@@ -12,7 +12,7 @@
 1. `index.html` shows the loading screen at once, before the rest is downloaded.
 2. `src/main.js` checks whether the address has `?mission=`. Without a mission it opens the campaign menu. With one it shows the briefing and only then downloads the game.
 3. `src/game.js` loads everything in the order given by `loadOrder`: terrain, models, physics, units, camera, sound. The first four steps and `simulate` come from `src/simulation.js`, which needs no screen, so `tools/simulate.mjs` starts and moves a battle exactly like the game. One frame of each camera is drawn behind the loading screen so that the start does not stutter.
-4. Pressing START fills the screen on a phone and starts the loop.
+4. Pressing START fills the screen on a phone and starts the loop. When thirty frames in a row fail, the game pauses and the loading screen comes back with the error and a button to start again.
 
 ## One frame
 
@@ -44,6 +44,7 @@ updateHud          texts and buttons, only what has changed
 | `goals.js` | mission goal types and their starting numbers |
 | `limits.js` | the smallest and largest numbers allowed in maps and missions |
 | `modes.js` | arcade and realistic mode: how much the sight sways (`sway`), spread, reloading, wind, ammunition |
+| `keys.js` | letters of the keys for the camera, tracking, polarity, zoom and pause, for the game and the hints on its buttons; the texts under `controls.mouse` and the README repeat them by hand |
 | `quality.js` | low and high quality: lines of the camera image, edge smoothing, shadows, limits of particles and rubble |
 | `scene.js` | temperature range, brightness of flashes and fire, street lamps and windows, size of lanes, kerbs and tram tracks, the width above which a plain road is concrete, light of explosions, moon shadows, smoke and soot, water thrown up by shells, order of ground layers, flight, radar, zoom |
 | `sound.js` | sound recipes and volume levels |

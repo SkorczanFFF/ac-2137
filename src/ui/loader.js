@@ -61,6 +61,7 @@ export const createLoader = root => {
       root.classList.add('done');
     },
     fail(error) {
+      root.classList.remove('done');
       root.classList.add('failed');
       label.textContent = `${t('failed')}: ${error.message}`;
       button.textContent = t('again');

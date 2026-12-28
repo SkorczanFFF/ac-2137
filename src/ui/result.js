@@ -10,7 +10,7 @@ import { openScreen } from './screen.js';
 
 export const showResult = ({ result: { won, reason }, status, kills, time, center }) => {
   const isFirst = missionState(missionId) !== 'done';
-  const record = won && saveWin(missionId, modeId, time);
+  const { record, isLost } = won ? saveWin(missionId, modeId, time) : {};
   const next = won && nextMission(missionId);
   const isUnlocked = isFirst && record && next && missionState(next) !== 'done';
   const isFinale = isFirst && record && wonCount() === missionIds.length;
@@ -40,6 +40,7 @@ export const showResult = ({ result: { won, reason }, status, kills, time, cente
     <section>
       <p class="plate">${t('report')}</p>
       <p class="score"><b>${clock(time)}</b> ${record ? t('record') : t('time')}</p>
+      ${isLost ? `<p>${t('notSaved')}</p>` : ''}
       ${report(status.filter(({ timed }) => !timed))}
       <dl>${rows([[t('kills'), kills], [t('settings.mode'), t(`settings.${modeId}`)]])}</dl>
     </section>

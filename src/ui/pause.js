@@ -1,3 +1,4 @@
+import { keys } from '../config/keys.js';
 import { touch } from '../core/device.js';
 import { on } from '../core/events.js';
 import { t } from '../core/i18n.js';
@@ -14,7 +15,7 @@ const portrait = matchMedia('(orientation: portrait)');
 
 const buttons = () => `
   <nav>
-    <button class="action main" data-action="resume" data-key="P" data-first>${t('resume')}</button>
+    <button class="action main" data-action="resume" data-key="${keys.pause}" data-first>${t('resume')}</button>
     <button class="action" data-action="settings">${t('settings.title')}</button>
     <button class="action" data-action="restart">${t('restart')}</button>
     <button class="action" data-action="exit">${t(exit.name)}</button>
@@ -83,7 +84,7 @@ export const bindPause = game => {
   on('pause', pause);
   addEventListener('keydown', ({ code, repeat }) => {
     if (code === 'Escape') pause();
-    if (code === 'KeyP' && !repeat) paused ? resume() : pause();
+    if (code === `Key${keys.pause}` && !repeat) paused ? resume() : pause();
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.state.result ? game.pause() : pause(); });

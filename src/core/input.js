@@ -1,5 +1,6 @@
 import { MathUtils } from 'three';
 import { guns } from '../config/guns.js';
+import { keys } from '../config/keys.js';
 import { zoom } from '../config/scene.js';
 import { touch } from './device.js';
 import { settings } from './settings.js';
@@ -85,12 +86,11 @@ export const bindInput = canvas => {
     state.firing = false;
   });
   bindZoom(canvas, zoomBy);
-  addEventListener('keydown', event => {
-    const gun = Object.keys(guns)[Number(event.key) - 1];
+  const actions = { sensor: switchSensor, follow: followSquad, polarity: togglePolarity, zoom: resetZoom };
+  addEventListener('keydown', ({ code, key, repeat }) => {
+    if (repeat || document.querySelector('#screen:not([hidden])')) return;
+    const gun = Object.keys(guns)[Number(key) - 1];
     if (gun) selectGun(gun);
-    if (event.code === 'KeyT') togglePolarity();
-    if (event.code === 'KeyC') switchSensor();
-    if (event.code === 'KeyF') followSquad();
-    if (event.code === 'KeyZ') resetZoom();
+    for (const [name, act] of Object.entries(actions)) if (code === `Key${keys[name]}`) act();
   });
 };

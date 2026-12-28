@@ -1,4 +1,5 @@
 import { guns } from '../config/guns.js';
+import { keys } from '../config/keys.js';
 import { radar } from '../config/scene.js';
 import { touch } from '../core/device.js';
 import { emit } from '../core/events.js';
@@ -14,10 +15,10 @@ const cross = '<circle r="3"/><path d="M-70 0H-18M18 0H70M0 18V54"/><path d="M-4
 const threatMarks = 12;
 const blinkTime = 0.3;
 const tools = {
-  sensor: { key: 'C', icon: icons.sensor },
-  follow: { key: 'F', icon: '<circle cx="12" cy="12" r="7"/><path d="M12 2V7M12 17V22M2 12H7M17 12H22"/>' },
-  polarity: { key: 'T', icon: icons.polarity },
-  pause: { key: 'P', icon: '<path d="M8 5V19M16 5V19" stroke-width="4"/>' },
+  sensor: icons.sensor,
+  follow: '<circle cx="12" cy="12" r="7"/><path d="M12 2V7M12 17V22M2 12H7M17 12H22"/>',
+  polarity: icons.polarity,
+  pause: '<path d="M8 5V19M16 5V19" stroke-width="4"/>',
 };
 const degrees = angle => (angle * 180 / Math.PI).toFixed(0);
 const written = new WeakMap();
@@ -30,7 +31,7 @@ const set = (element, name, value) => {
   else element.setAttribute(name, value);
 };
 
-const toolButton = ([id, { key, icon }]) => `<button data-tool="${id}" data-key="${key}"><svg viewBox="0 0 24 24">${icon}</svg><span></span></button>`;
+const toolButton = ([id, icon]) => `<button data-tool="${id}" data-key="${keys[id]}"><svg viewBox="0 0 24 24">${icon}</svg><span></span></button>`;
 
 const gunButton = ([id, { name }], i) => {
   const [caliber, unit] = name.split(' ');
