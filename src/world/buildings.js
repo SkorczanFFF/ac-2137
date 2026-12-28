@@ -2,7 +2,7 @@ import { Matrix4, Quaternion, Ray, Vector3 } from 'three';
 import { blastDamage } from '../combat/blast.js';
 import { armor, buildings as kinds, rubble as rules } from '../config/destruction.js';
 import { isVisible, moveInstance } from '../render/visibility.js';
-import { grounded, heightAt } from './terrain.js';
+import { footing, grounded, heightAt } from './terrain.js';
 
 const hidden = new Matrix4().makeScale(0, 0, 0);
 const longestShadow = 2;
@@ -40,7 +40,7 @@ export const createBuildings = (list, rubble, effects) => {
     const share = (fall.age / rules.fall) ** 2;
     if (share < 1) {
       tilt.setFromAxisAngle(axis, rules.lean * share).multiply(yaw.setFromAxisAngle(up, turn));
-      moveInstance(building, matrix.compose(spot.set(x, heightAt(x, z) - box.max.y * (1 - walls) * share, z), tilt, one));
+      moveInstance(building, matrix.compose(spot.set(x, footing(x, z) - box.max.y * (1 - walls) * share, z), tilt, one));
       return;
     }
     falling.delete(fall);

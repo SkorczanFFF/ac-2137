@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { trees } from '../config/destruction.js';
-import { heightAt } from '../world/terrain.js';
+import { footing } from '../world/terrain.js';
 
 const up = new Vector3(0, 1, 0);
 
@@ -20,7 +20,7 @@ export const createSolids = (RAPIER, world, library, group) => {
   const raise = thing => {
     const { x, z, turn } = thing;
     const { shape, lift } = shapeOf(thing);
-    shape.setTranslation(x, heightAt(x, z) + lift, z).setRotation(new Quaternion().setFromAxisAngle(up, turn)).setFriction(0.9).setCollisionGroups(group);
+    shape.setTranslation(x, footing(x, z) + lift, z).setRotation(new Quaternion().setFromAxisAngle(up, turn)).setFriction(0.9).setCollisionGroups(group);
     colliders.set(thing, world.createCollider(shape));
   };
 

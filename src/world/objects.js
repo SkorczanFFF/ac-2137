@@ -6,7 +6,7 @@ import { createRandom } from '../core/random.js';
 import { addLod, addSectors } from '../render/visibility.js';
 import { createCover } from './cover.js';
 import { modelMaterial } from './library.js';
-import { forestAt, heightAt, isWater, roadGap } from './terrain.js';
+import { footing, forestAt, isWater, roadGap } from './terrain.js';
 
 const sectorSize = 140;
 const holder = new Object3D();
@@ -17,7 +17,7 @@ const toSectors = (placements, reach) => {
     const sector = { matrices: new Float32Array(group.length * 16), visible: false, moved: false };
     const points = group.map((placement, i) => {
       const { x, z, turn, scale } = placement;
-      holder.position.set(x, heightAt(x, z) - 0.15, z);
+      holder.position.set(x, footing(x, z), z);
       holder.rotation.y = turn;
       holder.scale.setScalar(scale);
       holder.updateMatrix();

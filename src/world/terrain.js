@@ -67,6 +67,8 @@ export const normalAt = (x, z) => new Vector3(heightAt(x - 1, z) - heightAt(x + 
 
 export const grounded = (x, z) => new Vector3(x, heightAt(x, z), z);
 
+export const footing = (x, z) => heightAt(x, z) - 0.15;
+
 export const roadGap = (x, z) => {
   const { gaps, cells, cell, half, roads } = terrain;
   const rough = gaps[clamp(Math.round((z + half) / cell), 0, cells) * (cells + 1) + clamp(Math.round((x + half) / cell), 0, cells)];
