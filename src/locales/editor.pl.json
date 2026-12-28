@@ -105,7 +105,7 @@
   "vehicleRow": "{name}",
   "convoyRow": "{name}, w kolumnie {offset} m",
   "goalName": "Rodzaj celu",
-  "victims": "Dozwolone ofiary",
+  "victims": "Tyle ofiar oznacza porażkę",
   "addObjective": "Wskaż punkt celu",
   "moveObjective": "Przenieś punkt celu",
   "escortTitle": "Eskorta",

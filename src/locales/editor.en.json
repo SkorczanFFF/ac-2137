@@ -105,7 +105,7 @@
   "vehicleRow": "{name}",
   "convoyRow": "{name}, in convoy {offset} m",
   "goalName": "Goal type",
-  "victims": "Victims allowed",
+  "victims": "Victims that lose the mission",
   "addObjective": "Place the objective",
   "moveObjective": "Move the objective",
   "escortTitle": "Escort",
