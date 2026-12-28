@@ -1,10 +1,14 @@
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { mkdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { MeshoptSimplifier } from 'meshoptimizer';
+import { BoxGeometry } from 'three';
 import { models } from '../src/config/assets.js';
 
+const target = 'public/models.glb';
+const source = file => 'assets-src/' + file;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+const previous = await io.read(target);
 const output = new Document();
 const buffer = output.createBuffer();
 const scene = output.createScene();
@@ -36,14 +40,23 @@ const collect = document => document.getRoot().listNodes().filter(node => node.g
   });
 });
 
-const prepare = (document, { fit, warm, sunk = 0 }) => {
-  const corners = collect(document);
+const boxCorners = ([x, y, z, width, height, depth]) => {
+  const corners = new BoxGeometry(width, height, depth).translate(x, y + height / 2, z).toNonIndexed().getAttribute('position');
+  return Array.from({ length: corners.count }, (_, i) => ({ node: '', at: [corners.getX(i), corners.getY(i), corners.getZ(i)] }));
+};
+
+const load = async ({ file, boxes }) => {
+  if (boxes) return { corners: boxes.flatMap(boxCorners), direction: 1 };
+  const document = await io.read(source(file));
+  const wheel = document.getRoot().listNodes().find(node => node.getName().startsWith('wheel-front'));
+  return { corners: collect(document), direction: Math.sign(wheel?.getWorldTranslation()[2] ?? 1) };
+};
+
+const prepare = ({ corners, direction }, { fit, warm, sunk = 0 }) => {
   const min = [0, 1, 2].map(k => corners.reduce((n, c) => Math.min(n, c.at[k]), Infinity));
   const max = [0, 1, 2].map(k => corners.reduce((n, c) => Math.max(n, c.at[k]), -Infinity));
-  const [[axis, meters]] = Object.entries(fit);
-  const scale = meters / (max['xyz'.indexOf(axis)] - min['xyz'.indexOf(axis)]);
-  const wheel = document.getRoot().listNodes().find(node => node.getName().startsWith('wheel-front'));
-  const direction = Math.sign(wheel?.getWorldTranslation()[2] ?? 1);
+  const [[axis, meters] = []] = Object.entries(fit ?? {});
+  const scale = axis ? meters / (max['xyz'.indexOf(axis)] - min['xyz'.indexOf(axis)]) : 1;
   const positions = [];
   const heats = [];
   const known = new Map();
@@ -83,13 +96,23 @@ const store = (name, { positions, heats, indices }) => {
   scene.addChild(output.createNode(name).setMesh(output.createMesh(name).addPrimitive(primitive)));
 };
 
+const keep = name => {
+  const [primitive] = previous.getRoot().listNodes().find(node => node.getName() === name).getMesh().listPrimitives();
+  const [positions, heats, indices] = [primitive.getAttribute('POSITION'), primitive.getAttribute('_HEAT'), primitive.getIndices()].map(accessor => accessor.getArray());
+  return { positions, heats, indices };
+};
+
+const build = async model => {
+  const full = prepare(await load(model), model);
+  return model.triangles.map(triangles => simplify(full, triangles));
+};
+
 await MeshoptSimplifier.ready;
 for (const [id, model] of Object.entries(models)) {
-  const full = prepare(await io.read('assets-src/' + model.file), model);
-  const levels = model.triangles.map(triangles => simplify(full, triangles));
-  store(id + '_near', levels[0]);
-  store(id + '_far', levels[1]);
-  console.log(id, full.indices.length / 3, '->', levels.map(level => level.indices.length / 3).join(' / '));
+  const names = ['near', 'far'].map(level => `${id}_${level}`);
+  const isKept = !model.boxes && !existsSync(source(model.file));
+  const levels = isKept ? names.map(keep) : await build(model);
+  levels.forEach((level, i) => store(names[i], level));
+  console.log(id, isKept ? 'kept' : 'built', levels.map(level => level.indices.length / 3).join(' / '));
 }
-mkdirSync('public', { recursive: true });
-await io.write('public/models.glb', output);
+await io.write(target, output);

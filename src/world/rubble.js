@@ -42,7 +42,7 @@ const roofSlabs = (size, height, piece) => {
 const stubs = size => Array.from({ length: rules.stubs }, (_, i) => {
   const [length, depth] = i % 2 ? [size.z, size.x] : [size.x, size.z];
   const width = length * (0.12 + Math.random() * 0.25);
-  const height = 0.6 + Math.random() * 1.8;
+  const height = Math.min(0.6 + Math.random() * 1.8, size.y);
   const along = jitter(length - width);
   const across = (i % 4 < 2 ? 1 : -1) * depth * 0.48;
   return i % 2 ? { at: [across, height / 2, along], extent: [0.4, height, width] } : { at: [along, height / 2, across], extent: [width, height, 0.4] };
@@ -50,7 +50,7 @@ const stubs = size => Array.from({ length: rules.stubs }, (_, i) => {
 
 const bricks = size => Array.from({ length: rules.bricks }, () => ({
   at: [jitter(size.x), 0.2, jitter(size.z)],
-  extent: [part(2.4), part(1.4), part(1.8)],
+  extent: [part(Math.min(2.4, size.x)), part(Math.min(1.4, size.y)), part(Math.min(1.8, size.z))],
   lean: 3,
 }));
 

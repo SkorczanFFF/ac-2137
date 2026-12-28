@@ -38,5 +38,21 @@ export const models = {
   lorry: { file: car('delivery'), fit: { z: 7 }, triangles: [900, 160], detail: 3, warm: 'engine', warmer: [5, 86], albedo: 0.34 },
   prisonLorry: { file: car('delivery'), fit: { z: 7 }, triangles: [900, 160], detail: 3, warm: 'crowd', warmer: [5, 86], albedo: 0.34 },
   firetruck: { file: car('firetruck'), fit: { z: 8 }, triangles: [900, 160], detail: 3, warm: 'engine', warmer: [5, 86], albedo: 0.6 },
+  car: {
+    boxes: [[0, 0.35, 0, 1.8, 0.55, 4.4], [0, 0.9, -0.2, 1.6, 0.55, 2.2], ...[-0.78, 0.78].flatMap(x => [-1.35, 1.35].map(z => [x, 0, z, 0.25, 0.65, 0.65]))],
+    triangles: [80, 80], detail: 3, warm: 'none', warmer: [-2, -2], albedo: 0.55,
+  },
+  barrier: {
+    boxes: [-2.05, 0, 2.05].flatMap(x => [[x, 0, 0, 1.9, 0.45, 0.9], [x, 0.45, 0, 1.9, 0.75, 0.4]]),
+    triangles: [80, 80], detail: 2, warm: 'none', warmer: [5, 5], albedo: 0.55,
+  },
+  station: {
+    boxes: [
+      [0, 4.4, 3, 13, 0.7, 8], [0, 0, -5, 11, 3.6, 5], [0, 3.6, -5, 11.6, 0.3, 5.6], [7, 0, 7.6, 0.25, 6, 0.25], [7, 3.6, 7.6, 0.3, 2.4, 1.6],
+      ...[-3.5, 3.5].flatMap(x => [[x, 0, 3, 1.1, 0.2, 5], [x, 0.2, 3, 0.4, 4.2, 0.4], [x, 0.2, 1.4, 0.6, 1.6, 0.9], [x, 0.2, 4.6, 0.6, 1.6, 0.9]]),
+    ],
+    triangles: [160, 160], detail: 6, warm: 'ground', warmer: [-1, 11], albedo: 0.55,
+  },
+  brazier: { boxes: [[0, 0, 0, 0.65, 0.95, 0.65]], triangles: [12, 12], detail: 2, warm: 'top', warmer: [10, 90], albedo: 0.3 },
   container: { file: water('cargo-container-a'), fit: { z: 6 }, triangles: [160, 60], detail: 3, warm: 'none', warmer: [-3, -3], albedo: 0.15 },
 };

@@ -73,9 +73,9 @@ The `when` trigger is `{ "time": 45 }`, a second of the mission that comes soone
 
 ## A new model
 
-1. Unpack the pack into `assets-src`. The licence must allow use in a game.
+1. Unpack the pack into `assets-src`. The licence must allow use in a game. A simple shape needs no pack: list its boxes in `boxes` instead of `file` and `fit`, each as the middle `x`, the bottom `y`, the middle `z`, width, height and depth in metres, with the front towards +z.
 2. Add an entry to `src/config/assets.js`: the file, size in metres (`fit`), triangle count up close and far away, the warm spot (`warm`), its range (`warmer`) and brightness (`albedo`). Optionally `cover` is the radius of cover for people and `sunk` how deep the model sits in the ground.
-3. Run `npm run assets`.
+3. Run `npm run assets`. Models whose pack is not in `assets-src` stay as they are in `public/models.glb`.
 4. Add the name to `model` in `src/locales/editor.pl.json` and `editor.en.json`.
 
 Add a tree that should fall over in an explosion to `trees.models` in `src/config/destruction.js`. A building that should collapse needs an entry in `buildings` in the same file:
@@ -86,6 +86,7 @@ Add a tree that should fall over in an explosion to `trees.models` in `src/confi
 | `shelter` | civilians hide inside, and squads with `arrival` can step out |
 | `charge` | explodes when destroyed and sets off nearby charges |
 | `fire`, `blaze` | burns from the start, and how big the fire is |
+| `low` | people see and shoot over it, but still walk around it |
 | `deck`, `cover` | a bridge span: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |
 
 ## A new vehicle

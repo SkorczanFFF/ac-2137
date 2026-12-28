@@ -8,9 +8,9 @@ const cornerRadius = 3;
 const cellKey = (column, row) => column + ':' + row;
 const cellOf = value => Math.floor(value / cellSize);
 
-const standBehind = ({ x, z, radius }, dx, dz, position) => {
+const standBehind = ({ x, z, radius, low }, dx, dz, position) => {
   const reach = radius + 0.6;
-  if (radius < cornerRadius) return { x: x + dx * reach, z: z + dz * reach };
+  if (low || radius < cornerRadius) return { x: x + dx * reach, z: z + dz * reach };
   const side = Math.sign((position.x - x) * -dz + (position.z - z) * dx) || 1;
   return { x: x - dz * side * reach, z: z + dx * side * reach };
 };

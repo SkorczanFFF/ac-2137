@@ -18,6 +18,10 @@ export const buildings = {
   waterTower: { health: 260, walls: 0.5 },
   bridge: { health: 420, walls: 1, deck: true, cover: 2 },
   tent: { health: 30, walls: 0.4, shelter: true },
+  station: { health: 160, walls: 0.4, charge: { blast: 18, push: 10, damage: 300 } },
+  car: { health: 60, walls: 0.7, low: true },
+  barrier: { health: 320, walls: 1, low: true },
+  brazier: { health: 20, walls: 1, low: true },
 };
 
 export const rubble = { thickness: [0.3, 0.7], smallest: 1.5, share: 12, stubs: 6, bricks: 10, cover: 0.6, fall: 1.6, lean: 0.22, albedo: 0.4, warmth: [0, 9], glow: 45, cooling: 14, fire: 50, smoke: 0.16 };

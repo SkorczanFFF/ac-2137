@@ -38,7 +38,7 @@ updateHud          texts and buttons, only what has changed
 | `vehicles.js` | vehicles, boats, the ferry, vehicle explosions and wrecks |
 | `tactics.js` | all tactics: distances, times, retreat thresholds, treating the wounded, convoy, pickups, boats |
 | `destruction.js` | strength and traits of buildings, tank explosions, rubble, craters and how they cool, falling trees |
-| `assets.js` | models: source file, size, triangle count, temperature, brightness |
+| `assets.js` | models: source file or boxes, size, triangle count, temperature, brightness |
 | `goals.js` | mission goal types and their starting numbers |
 | `modes.js` | arcade and realistic mode: how much the sight sways (`sway`), spread, reloading, wind, ammunition |
 | `quality.js` | low and high quality |
@@ -143,7 +143,7 @@ Fire suppresses: the closer the shells land, the worse a person shoots and the l
 
 Waves do not have to stand on the map from the first second. A squad with `arrival` waits inside a truck or a building and cannot be seen or hit there, but it dies with its hiding place. Friendly squads can arrive too: they take up a guard at the end of their road, near the objective, or where they meet the enemy. While no enemy is active, the clock for `time` triggers runs faster (`rush`), so a player who clears the field early does not wait for the next wave.
 
-People avoid obstacles with `solid: true`. A bridge span becomes an obstacle only once destroyed, and a collapsed house stops being one for people. Pickups avoid rubble too.
+People avoid obstacles with `solid: true`, and only those without `low` block fire and sight. A bridge span becomes an obstacle only once destroyed, and a collapsed house stops being one for people. Pickups avoid rubble too.
 
 ## How vehicles drive
 
