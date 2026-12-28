@@ -25,7 +25,7 @@ Five things have to be added in the JSON file: the route of the evacuation truck
 | `squares` | optional round squares: the middle, `radius`, and optionally the radius of the `island` in the middle and `lamps` |
 | `stamps` | hills and flat areas of fixed height |
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
-| `vegetation` | layers of plants: the whole map, a strip along the roads (`near`) or a circle (`zone`) |
+| `vegetation` | layers of plants: the whole map, a strip along the roads (`near`) or a circle (`zone`); new layers and roads go to the end of their lists, because their place there decides where plants grow |
 | `objects` | buildings and other models: position and rotation |
 
 People and vehicles keep 6 m away from an outline and stand on the ground, not on a model. A bridge is therefore a strip of land between two outlines, hidden by its spans:

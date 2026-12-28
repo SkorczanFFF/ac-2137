@@ -156,6 +156,11 @@
     { "model": "container", "x": -843, "z": 281, "turn": -0.35 },
     { "model": "barrier", "x": -804, "z": 292, "turn": 1.28 },
     { "model": "barrier", "x": -806, "z": 283, "turn": 1.52 },
-    { "model": "jeep", "x": -822, "z": 288, "turn": 2.4 }
+    { "model": "jeep", "x": -822, "z": 288, "turn": 2.4 },
+    { "model": "tent", "x": 656, "z": 558, "turn": 0.6 },
+    { "model": "container", "x": 666, "z": 566, "turn": 1.1 },
+    { "model": "waterTower", "x": 672, "z": 578, "turn": 0 },
+    { "model": "tent", "x": 528, "z": -716, "turn": 2.2 },
+    { "model": "container", "x": 518, "z": -724, "turn": 0.4 }
   ]
 }

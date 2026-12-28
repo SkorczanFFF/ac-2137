@@ -43,36 +43,37 @@ const place = (scene, { near, far, detail, material }, placements) => {
   addSectors(mesh, toSectors(placements, (center.length() + radius) * largest));
 };
 
-const areas = ({ near, zone }, { size, roads }, random) => {
+const areas = ({ near, zone }, { size, roads }) => {
   if (zone) {
     const [x, z, radius] = zone;
-    return [[Math.PI * radius ** 2, () => {
+    return [[Math.PI * radius ** 2, random => {
       const angle = random() * Math.PI * 2;
       const distance = Math.sqrt(random()) * radius;
       return { x: x + Math.cos(angle) * distance, z: z + Math.sin(angle) * distance };
     }]];
   }
-  if (near) return Object.values(roads).map(road => [road.length * near * 2, () => road.at(random() * road.length, (random() - 0.5) * 2 * near)]);
-  return [[size ** 2, () => ({ x: (random() - 0.5) * size, z: (random() - 0.5) * size })]];
+  if (near) return Object.values(roads).map(road => [road.length * near * 2, random => road.at(random() * road.length, (random() - 0.5) * 2 * near)]);
+  return [[size ** 2, random => ({ x: (random() - 0.5) * size, z: (random() - 0.5) * size })]];
 };
 
-const scatter = (layer, terrain, obstacles, random) => areas(layer, terrain, random).flatMap(([area, pick]) => {
+const scatter = (layer, terrain, obstacles, seed) => areas(layer, terrain).flatMap(([area, pick], i) => {
+  const random = createRandom(seed + i * 7919);
   const placements = [];
   const wild = !layer.near && !layer.zone;
   const count = Math.round(layer.density * area / 10000);
   for (let tries = count * 12; tries > 0 && placements.length < count; tries--) {
-    const { x, z } = pick();
-    if (wild && forestAt(x, z) < random() * 0.9 - 0.15) continue;
+    const { x, z } = pick(random);
+    const [luck, turn, size] = [random(), random(), random()];
+    if (wild && forestAt(x, z) < luck * 0.9 - 0.15) continue;
     if (roadGap(x, z) < layer.clear || isWater(x, z)) continue;
     if (obstacles.some(obstacle => (x - obstacle.x) ** 2 + (z - obstacle.z) ** 2 < (obstacle.radius + 5) ** 2)) continue;
-    placements.push({ x, z, turn: random() * 6.28, scale: 0.55 + random() ** 2 * 0.95 });
+    placements.push({ x, z, turn: turn * 6.28, scale: 0.55 + size ** 2 * 0.95 });
   }
   return placements;
 });
 
 export const createObjects = (scene, library, terrain, map) => {
   const { seed, objects, vegetation } = map;
-  const random = createRandom(seed);
   const obstacles = objects.map(object => {
     const box = library[object.model].near.boundingBox;
     return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, solid: !buildings[object.model]?.deck };
@@ -81,11 +82,11 @@ export const createObjects = (scene, library, terrain, map) => {
   const posts = lampPosts(terrain, map);
   if (posts.length) place(scene, library.lamp, posts);
   const covers = [...obstacles];
-  for (const layer of vegetation) {
+  for (const [i, layer] of vegetation.entries()) {
     const { model } = layer;
     const { cover = 0 } = models[model];
     const box = library[model].near.boundingBox;
-    const placements = scatter(layer, terrain, obstacles, random).map(spot => ({ ...spot, model, box, radius: cover * spot.scale, solid: true }));
+    const placements = scatter(layer, terrain, obstacles, seed + i * 101).map(spot => ({ ...spot, model, box, radius: cover * spot.scale, solid: true }));
     place(scene, library[model], placements);
     if (cover) placements.forEach(placement => covers.push(placement));
   }
