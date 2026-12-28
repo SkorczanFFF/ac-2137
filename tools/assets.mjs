@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { models } from '../src/config/assets.js';
 import { buildModel, createMesh } from '../src/models/geometry.js';
+import { fingerprint } from './fingerprint.mjs';
 
 const target = 'public/models.glb';
 const source = file => 'assets-src/' + file;
@@ -73,4 +74,5 @@ for (const [id, model] of Object.entries(models)) {
   const warnings = model.shapes ? levels.flatMap(({ drawn, isTorn }, i) => isTorn ? [`${names[i]} has ${drawn} triangles instead of ${model.triangles[i]} and gets torn: mark small shapes as fine`] : []) : [];
   console.log(id, isKept ? 'kept' : 'built', levels.map(level => level.indices.length / 3).join(' / '), ...warnings);
 }
+output.getRoot().setExtras({ inputs: fingerprint() });
 await io.write(target, output);

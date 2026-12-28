@@ -209,7 +209,7 @@ Models are plain data in `src/models/models.json`, and `npm run assets` draws th
 ```
 
 2. Add its name to `model` in `src/locales/editor.pl.json` and `editor.en.json`.
-3. Run `npm run assets`, then `npm run check`, which reports every wrong field.
+3. Run `npm run assets`, then `npm run check`, which reports every wrong field, and also a `public/models.glb` built before the last change of the models or of the code that draws them.
 
 The front looks towards +z. Keep the order walls, floors, roof, small parts.
 
@@ -349,7 +349,7 @@ A new place for a trigger goes to `triggersOf` in the same file, because the che
 1. Add the starting numbers to `src/config/goals.js` and their range to `limits.goal` in `src/config/limits.js`.
 2. Add the logic to `src/missions/goals.js`: the `status` counters, `update()` and `outcome()` with the reason for the result. A goal is created when its stage begins, so measure time from then.
 3. In `src/missions/validate.js` add to `available` what a mission can offer for these numbers, and other conditions to `goalSense`.
-4. Add the texts of the counters, reasons and briefing conditions (`limit`) to `pl.json` and `en.json`, and the names of the goal and its numbers to the editor files.
+4. Add the texts of the counters, reasons and briefing conditions (`limit`) to `pl.json` and `en.json`, and the names of the goal and its numbers to the editor files. The check reports a counter, a reason or a radio message in the code that has no text.
 
 ## A new squad behaviour
 
@@ -357,7 +357,7 @@ An order is one function in the `orders` object in `src/units/squads.js`. If mis
 
 ## Texts and languages
 
-The keys are the same in both languages, and `npm run check` makes sure none is missing. A new language needs two files in `src/locales`, for the game and the editor, its name under `settings` in every game file, an entry in `src/core/i18n.js`, `src/editor/texts.js` and `tools/check.mjs`, and in `src/core/settings.js` a place in `choices.language` and a rule for the browsers that start in it (`defaults`).
+The keys are the same in both languages, and `npm run check` makes sure none is missing. A new language needs two files in `src/locales`, for the game and the editor, its name under `settings` in every game file, an entry in `src/core/i18n.js` and `src/editor/texts.js`, and in `src/core/settings.js` a place in `choices.language` and a rule for the browsers that start in it (`defaults`).
 
 ## Difficulty
 
