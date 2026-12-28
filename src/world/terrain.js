@@ -7,6 +7,8 @@ import { bank, waterDepth } from './polygon.js';
 const { clamp, lerp, smoothstep } = MathUtils;
 const valley = [30, 480];
 const cells = 512;
+const smallest = 4;
+const quarters = [[0, 0], [1, 0], [0, 1], [1, 1]];
 const noise = new ImprovedNoise();
 let terrain;
 
@@ -16,27 +18,46 @@ export const forestAt = (x, z) => layer(x, z, 420, terrain.seed + 31) * 0.7 + la
 
 const measureWays = (ways, line, cell, half) => {
   const gaps = new Float32Array(line * line).fill(valley[1] ** 2);
-  const reach = Math.ceil(valley[1] / cell);
-  for (const { samples } of ways) {
-    for (let i = 0; i < samples.length; i += 3) {
-      const { x, z } = samples[i];
-      const [column, row] = [Math.round((x + half) / cell), Math.round((z + half) / cell)];
-      for (let r = Math.max(row - reach, 0); r <= Math.min(row + reach, line - 1); r++) {
-        for (let c = Math.max(column - reach, 0); c <= Math.min(column + reach, line - 1); c++) {
+  const measure = (spots, left, top, size) => {
+    if (left >= line || top >= line) return;
+    if (size > smallest) {
+      const [midX, midZ] = [left, top].map(start => (start + size / 2) * cell - half);
+      const far = spots.map(({ x, z }) => Math.sqrt((x - midX) ** 2 + (z - midZ) ** 2));
+      const reach = Math.min(...far) + size * cell * Math.SQRT2;
+      const near = spots.filter((_, i) => far[i] <= reach);
+      for (const [right, down] of quarters) measure(near, left + right * size / 2, top + down * size / 2, size / 2);
+      return;
+    }
+    for (let r = top; r < Math.min(top + size, line); r++) {
+      for (let c = left; c < Math.min(left + size, line); c++) {
+        for (const { x, z } of spots) {
           const gap = (c * cell - half - x) ** 2 + (r * cell - half - z) ** 2;
           if (gap < gaps[r * line + c]) gaps[r * line + c] = gap;
         }
       }
     }
-  }
+  };
+  measure(ways.flatMap(({ samples }) => samples.filter((_, i) => i % 3 === 0)), 0, 0, cells * 2);
   return gaps.map(Math.sqrt);
 };
 
-const sculpt = ({ seed, relief, stamps, sea }, x, z, gap) => {
+// Depth changes no faster than the distance walked, so away from the banks the last one still tells land from water.
+const depthFinder = sea => {
+  let [depth, lastX, lastZ] = [0, 0, 0];
+  return (x, z) => {
+    if (Math.abs(depth) - Math.hypot(x - lastX, z - lastZ) < bank) [depth, lastX, lastZ] = [waterDepth(sea, x, z), x, z];
+    return depth;
+  };
+};
+
+const sculpt = ({ seed, relief, stamps, sea }, x, z, gap, depthAt) => {
   const hills = layer(x, z, 1100, seed + 41) * 120 + layer(x, z, 420, seed + 1) * 80 + layer(x, z, 130, seed + 7) * 22 + 90;
   let height = (sea?.shore ?? 0) + hills * relief * smoothstep(gap, ...valley) + layer(x, z, 28, seed + 3) * smoothstep(gap, 8, 30);
-  for (const stamp of stamps) height = lerp(stamp.height, height, smoothstep(Math.hypot(x - stamp.x, z - stamp.z), stamp.radius * 0.5, stamp.radius));
-  return sea ? lerp(height, -sea.depth, smoothstep(waterDepth(sea, x, z), -bank, bank)) : height;
+  for (const stamp of stamps) {
+    if (Math.max(Math.abs(x - stamp.x), Math.abs(z - stamp.z)) > stamp.radius) continue;
+    height = lerp(stamp.height, height, smoothstep(Math.hypot(x - stamp.x, z - stamp.z), stamp.radius * 0.5, stamp.radius));
+  }
+  return sea ? lerp(height, -sea.depth, smoothstep(depthAt(x, z), -bank, bank)) : height;
 };
 
 export const buildTerrain = map => {
@@ -48,7 +69,8 @@ export const buildTerrain = map => {
   const waterways = Object.fromEntries(Object.entries(map.waterways ?? {}).map(([id, points]) => [id, createPath(points)]));
   const ways = [...Object.values(roads), ...Object.values(rails)];
   const gaps = measureWays(ways, line, cell, half);
-  const heights = gaps.map((gap, i) => sculpt(map, i % line * cell - half, Math.floor(i / line) * cell - half, gap));
+  const depthAt = depthFinder(map.sea);
+  const heights = gaps.map((gap, i) => sculpt(map, i % line * cell - half, Math.floor(i / line) * cell - half, gap, depthAt));
   terrain = { heights, gaps, cells, cell, half, size: map.size, seed: map.seed, sea: map.sea, roads, rails, waterways, ways, spans: [] };
   return terrain;
 };
