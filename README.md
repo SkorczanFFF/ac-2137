@@ -24,12 +24,12 @@ npm install
 npm run dev
 ```
 
-The game runs at http://localhost:5173 and the map and mission editor at http://localhost:5173/editor.html.
+The game runs at http://localhost:5173 and the map and mission editor at http://localhost:5173/editor.html. Players find the editor at the end of the menu once no mission is locked.
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | development server with live preview and saving from the editor to the project |
-| `npm run phone` | the same, but visible in the home network; the console prints the address for the phone |
+| `npm run phone` | the same, but visible in the home network; the console prints the address for the phone, which cannot save to the project |
 | `npm run check` | checks maps, missions, texts and models |
 | `npm run build` | builds the production version into `dist` |
 | `npm run preview` | serves the built version from `dist` |
@@ -55,6 +55,26 @@ Useful addresses:
 | Pause | P or Esc | icon at the top left |
 
 The aircraft flies an uneven oval around the target, and the sight moves with it, so the ground slides under the crosshair. Keep correcting your aim, and fire in short bursts, because recoil lifts the sight too. The sway is stronger in realistic mode and gentler on touch screens.
+
+On a phone you play missions in landscape, and only the menu and its settings also work in portrait. Turning the phone to portrait during a mission pauses the game and asks you to turn it back. On Android, turning the phone switches to full screen. On iPhone, add the page to the home screen (Share, Add to Home Screen) and start the game from there. Low quality is chosen automatically on touch screens, and you can change it in the settings. High quality gives a sharper image with moon shadows and richer fire and smoke, and needs a faster graphics card.
+
+## Map editor
+
+The editor opens the last draft, or the first mission. The seven steps on its left lead from the map and terrain to the units and the goal, and "Help" explains them. It works on a phone in landscape too.
+
+| Action | Mouse and keyboard | Phone |
+|---|---|---|
+| Move the map | drag an empty place | one finger |
+| Zoom | wheel, or pinch on a touchpad | two fingers |
+| Pick | click | tap |
+| Move what lies on the map | drag it | pick it, then drag it |
+| Add a point to a road or a shore | click or drag a plus | tap a plus |
+| Duplicate, delete | Ctrl+D, Del | buttons at the bottom |
+| Undo, redo | Ctrl+Z, Ctrl+Y | buttons at the top |
+| Save | Ctrl+S | "File" at the top |
+| Stop adding, deselect | Esc | "Finish", the cross |
+
+The "Errors" button lists what has to be corrected, and picking an error shows the place. "Play" starts only a mission without errors. The draft saves itself in the browser, but there is only one, so a new, opened or imported mission replaces it. To keep a mission, use "Export file" in the "File" menu and later "Import file".
 
 ## Stack
 
@@ -84,9 +104,7 @@ npx vercel --prod
 
 The first command asks you to log in and gives a preview address, the second one deploys to production.
 
-The editor works on Vercel too, but it cannot save to the project. You can still try a mission there and download it as a file.
-
-On a phone you play in landscape, while the menu, briefing, pause and result also work in portrait. Turning the phone to portrait stops the game. On Android, turning the phone switches to full screen. On iPhone, add the page to the home screen (Share, Add to Home Screen) and start the game from there. Low quality is chosen automatically on touch screens, and you can change it in the settings.
+The editor works on Vercel too, but it cannot save to the project. You can still play your own mission there, save it to a file and load it back.
 
 ## Documentation
 

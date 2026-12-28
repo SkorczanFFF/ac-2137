@@ -4,17 +4,15 @@ Run `npm run check` after every change to the data. It lists, in Polish, what is
 
 ## A new mission and map in the editor
 
-1. Run `npm run dev` and open http://localhost:5173/editor.html.
-2. "New" creates an empty map with a road, and "Duplicate" copies the open mission.
+1. Run `npm run dev` and open http://localhost:5173/editor.html. The menu also leads there once no mission is locked, so always with `/?unlocked`.
+2. "New" in the "File" menu creates an empty map with a road, and "Duplicate" copies the open mission.
 3. The layers on the left are the steps to follow: map, terrain, roads, objects, plants, units, mission.
-4. "Play" opens the mission in a new tab without saving it to the project.
-5. "Save to project" creates `src/maps/<name>.json` and `src/missions/<name>.json`.
-6. Add the name, place and briefing to `mission.<name>` in `src/locales/pl.json` and `en.json`.
+4. "Play" opens the mission in the same tab without saving it to the project. "Editor" in the pause and on the result screen leads back to it.
+5. "Save to project", which only the development server has, creates `src/maps/<map>.json` and `src/missions/<name>.json`, named under "File names" in the map layer. Players keep their missions as files on their own disk ("Export file" and "Import file").
+6. Add the name, place and briefing to `mission.<name>` in `src/locales/pl.json` and `en.json`. A new radio message needs a key that starts with `radio` in both files.
 7. The `campaign` list in `src/missions/index.js` sets the place in the campaign. A mission that is not on the list goes to the end.
 
-Three things have to be added in the JSON file: the route of the evacuation truck (`voyage`), the direction of defence and the second line (`sector`, `inner`), and the angle of the light (`climate.light.from`). The editor keeps them, and the points of the route and the defence can then be moved on the map. A ferry gets its route as soon as it is placed.
-
-The quickest way to open a new mission is `/?mission=<name>`, and `/?unlocked` unlocks the whole campaign in the menu.
+Four things have to be added in the JSON file: the route of the evacuation truck (`voyage`), the direction of defence and the second line (`sector`, `inner`), the angle of the light (`climate.light.from`), and the place (`at`) of a friendly vehicle that stands on the map of an escort mission. The editor keeps them, and the points of the route and the defence can then be moved on the map. A ferry gets its route as soon as it is placed.
 
 ## Map fields
 
@@ -47,7 +45,7 @@ Goal types (`goal.type`):
 | Goal | Won when | Numbers |
 |---|---|---|
 | `escort` | the squad has reached the end of the section, or the enemy is beaten | `squad`, `vehicles`: how many must survive |
-| `evacuation` | the transport with civilians has left, or the enemy is beaten | `civilians`, `defenders` |
+| `evacuation` | the transport with civilians has reached the end of its route, or the enemy is beaten | `civilians`, `defenders` |
 | `defense` | the time has passed, or the enemy is beaten | `seconds`, `defenders`, `vehicles` |
 | `demolition` | every building with a `charge` is destroyed | `seconds`, `defenders` |
 | `intercept` | no enemy truck is on its way any more | `escaped`: how many escapes lose the mission |
@@ -65,33 +63,33 @@ A group that advances (`"order": "advance"`) can have an `arrival`:
 | `truck` | by a truck that starts at `at` and follows `road`, which has to run towards the target; `transports` in `src/config/vehicles.js` picks the truck by side |
 | `building` | out of the shelter nearest to `at` |
 
-Start trucks, pickups and later squads on foot at least 150 m outside `area`, so that the player cannot shoot or wake them while they wait, and keep trucks on one road 45 m apart, the first to leave in front. Leave the first wave on the map, so that there is something to do at once.
+Start trucks, pickups and later squads on foot at least 150 m outside `area`, so that the player cannot shoot or wake them while they wait, and keep trucks on one road 45 m apart, the first to leave in front. The column of an `intercept` mission may start closer. Leave the first wave on the map, so that there is something to do at once.
 
 Give enemies who wait a place that explains them: a roadblock, a camp, a fuel station, or a yard next to a column on the road. An ambush is the exception. It stays between trees and rocks or in ruins that were there anyway, because a new camp gives it away. Three rules for such places:
 
 - Everything stands at least 7.5 m from the middle of the road, because trucks only follow the road and do not avoid objects. Pickups leave the road, so neighbouring barriers on their way need 10 m between their middles.
 - Of the car models only `car` is scenery, and it is cold in infrared. The others are units, so as objects they would mislead the player.
-- `station` and `tank` explode. Civilians, friendlies and the roads they use have to lie a few metres outside their `blast`. A `demolition` mission counts each of them as a target.
+- `station` and `tank` explode. Civilians, friendlies and the roads they use have to lie a few metres outside their `blast`, unless that danger is the point of the mission, as in Industrial Zone. A `demolition` mission counts each of them as a target.
 
-Posts of friendly squads with their radius, friendly vehicles and the section walked by the whole escort have to lie at least 140 m (`contactRange` in `src/config/tactics.js`) inside `area`. Otherwise the enemy could attack them from a place where the player cannot aim, and the check reports it.
+Posts of friendly squads with their radius, friendly vehicles and the section walked by the whole escort have to lie at least 140 m (`contactRange` in `src/config/tactics.js`) inside `area`. Otherwise the enemy could attack them from a place where the player cannot aim, and the check reports it. It leaves out the evacuation transport.
 
 The `when` trigger is `{ "time": 45 }`, a second of the mission that comes sooner while no enemy is active, or `{ "route": 2392 }`, the metre of the road the escort has reached. In an evacuation, `when` on civilians says when they set off for the transport.
 
 ## A new model
 
 1. Unpack the pack into `assets-src`. The licence must allow use in a game. A simple shape needs no pack: list its boxes in `boxes` instead of `file` and `fit`, each as the middle `x`, the bottom `y`, the middle `z`, width, height and depth in metres, with the front towards +z.
-2. Add an entry to `src/config/assets.js`: the file, size in metres (`fit`), triangle count up close and far away, the warm spot (`warm`), its range (`warmer`) and brightness (`albedo`). Optionally `cover` is the radius of cover for people and `sunk` how deep the model sits in the ground.
+2. Add an entry to `src/config/assets.js`: the file, size in metres (`fit`), triangle count up close and far away (`triangles`), how far the full model is used (`detail`, larger is further), the warm spot (`warm`, one of `warmth` in `tools/assets.mjs`), its range (`warmer`) and brightness (`albedo`). Optionally `cover` is the radius of cover for people, `sunk` how deep the model sits in the ground, `afloat` marks a model that stands only on water, and `skin` its kind of surface on high quality, one of `skins` in the same file (`building` when missing).
 3. Run `npm run assets`. Models whose pack is not in `assets-src` stay as they are in `public/models.glb`.
 4. Add the name to `model` in `src/locales/editor.pl.json` and `editor.en.json`.
 
-Add a tree that should fall over in an explosion to `trees.models` in `src/config/destruction.js`. A building that should collapse needs an entry in `buildings` in the same file:
+Add a tree that should sway and fall over in an explosion to `trees.models` in `src/config/destruction.js`, and give it a `cover` in `assets.js`. A building that should collapse needs an entry in `buildings` in the same file:
 
 | Field | Meaning |
 |---|---|
 | `health`, `walls` | strength, and the part of the height left standing as walls at the moment of collapse |
 | `shelter` | civilians hide inside, and squads with `arrival` can step out |
 | `charge` | explodes when destroyed and sets off nearby charges |
-| `fire`, `blaze` | burns from the start, and how big the fire is |
+| `fire`, `blaze` | for how many seconds it burns from the start, and how big the fire is |
 | `low` | people see and shoot over it, but still walk around it |
 | `deck`, `cover` | a bridge span: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |
 
@@ -101,22 +99,22 @@ Add a tree that should fall over in an explosion to `trees.models` in `src/confi
 2. Add an entry to `src/config/vehicles.js`: model, side, strength, speed and optionally a weapon. The speed is used by every vehicle that drives outside a convoy.
 3. Add the name to `vehicle` in both editor files.
 
-A vehicle with a weapon finds targets and changes position by itself. A vehicle without one drives in the convoy (`offset`) or along its own road (`at` and `road`), carries civilians (`at` and `voyage`) or stands still. With `afloat: true` it floats.
+Outside a convoy, a vehicle with a weapon finds targets and changes position by itself. A vehicle without one drives in the convoy (`offset`) or along its own road (`at` and `road`), carries civilians (`at` and `voyage`) or stands still. With `afloat: true` and its `draft` in metres it floats.
 
 ## A new mission goal
 
-1. Add the starting numbers to `src/config/goals.js` and their range to `limits.goal` in `src/editor/validate.js`.
+1. Add the starting numbers to `src/config/goals.js` and their range to `limits.goal` in `src/config/limits.js`.
 2. Add the logic to `src/missions/goals.js`: the `status` counters, `update()` and `outcome()` with the reason for the result.
-3. Add the conditions of a sensible mission to `src/editor/validate.js`.
+3. In `src/missions/validate.js` add to `available` what a mission can offer for these numbers, and other conditions to `goalSense`.
 4. Add the texts of the counters, reasons and briefing conditions (`limit`) to `pl.json` and `en.json`, and the names of the goal and its numbers to the editor files.
 
 ## A new squad behaviour
 
-An order is one function in the `orders` object in `src/units/squads.js`. If missions should be able to use it, also add it to `startOrders` in `src/config/tactics.js` and name it in the editor files. Keep the numbers in `tactics.js`.
+An order is one function in the `orders` object in `src/units/squads.js`. If missions should be able to use it, also add it to `startOrders` in `src/config/tactics.js`, with `true` when it needs a trigger, and name it in the editor files. Keep the numbers in `tactics.js`.
 
 ## Texts and languages
 
-The keys are the same in both languages, and `npm run check` makes sure none is missing. A new language needs a file in `src/locales`, an entry in `src/core/i18n.js`, `src/editor/texts.js` and `tools/check.mjs`, and a place in `choices.language` in `src/core/settings.js`.
+The keys are the same in both languages, and `npm run check` makes sure none is missing. A new language needs two files in `src/locales`, for the game and the editor, its name under `settings` in every game file, an entry in `src/core/i18n.js`, `src/editor/texts.js` and `tools/check.mjs`, and in `src/core/settings.js` a place in `choices.language` and a rule for the browsers that start in it (`defaults`).
 
 ## Difficulty
 
@@ -130,8 +128,9 @@ HUNT=1 node tools/study.mjs port good,ace 5
 node tools/simulate.mjs pass good arcade desktop verbose
 ```
 
-- The arguments are missions, players and games for each pair. Players from weakest to strongest: `novice`, `slow`, `fair`, `good`, `ace`; `none` does not shoot.
+- `study.mjs` takes missions, players, games for each pair and the mode. `simulate.mjs` plays one game: mission, player, mode, `desktop` or `touch`, and `verbose` for a log.
+- Players from weakest to strongest: `novice`, `slow`, `fair`, `good`, `ace`; `none` does not shoot.
 - With `HUNT=1` the player also shoots enemies who are still waiting. In PowerShell set it with `$env:HUNT = '1'`.
-- `SIM_ROOT` points at another copy of the project, for comparing versions.
-- On The Crossing the bridge blows up at a fixed second (`SIM_BRIDGE`), even with people on it, so weak players always lose there.
+- `SIM_ROOT` points at another copy of the project with its own `node_modules`, for comparing versions. `SIM_UNTIL` ends a game after that many seconds.
+- In `study.mjs` the bridge on The Crossing is shot down from second 250 (`SIM_BRIDGE` changes it), even with people on it, so weak players always lose there. In `simulate.mjs` that happens only when `SIM_BRIDGE` is set.
 - It runs the game code without graphics, so it says nothing about looks, frame rate or how aiming feels.
