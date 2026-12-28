@@ -10,7 +10,7 @@ Run `npm run check` after every change to the data. It lists, in Polish, what is
 4. "Play" opens the mission in the same tab without saving it to the project. "Editor" in the pause and on the result screen leads back to it.
 5. "Save to project", which only the development server has, creates `src/maps/<map>.json` and `src/missions/<name>.json`, named under "File names" in the map layer. Players keep their missions as files on their own disk ("Export file" and "Import file").
 6. Add the name, place and briefing to `mission.<name>` in `src/locales/pl.json` and `en.json`. A new radio message needs a key that starts with `radio` in both files.
-7. The `campaign` list in `src/missions/index.js` sets the place in the campaign. A mission that is not on the list stands below the editor in the menu, by file name, and unlocks after the one before it. It never delays the editor.
+7. The `campaign` list in `src/missions/index.js` sets the place in the campaign. A mission that is not on that list stands below the editor in the menu, in the place that the `order` list gives it or else at the end, and unlocks after the one before it. It never delays the editor.
 
 Five things have to be added in the JSON file: the route of the evacuation truck (`voyage`), the direction of defence and the second line (`sector`, `inner`), the angle of the light (`climate.light.from`), the place (`at`) of a friendly vehicle that stands on the map of an escort mission, and stages with everything that depends on them (`stages`, `marks` and their conditions). The editor keeps them, and the points of the route and the defence can then be moved on the map. A ferry gets its route as soon as it is placed.
 

@@ -1,6 +1,6 @@
 import { t } from '../core/i18n.js';
 import { choices, settings } from '../core/settings.js';
-import { missionIds } from '../missions/index.js';
+import { campaign, missionIds } from '../missions/index.js';
 import { bestTime, missionState, wonCount } from '../missions/progress.js';
 import { clock, missionTitle } from './format.js';
 import { needsInstall } from './fullscreen.js';
@@ -13,6 +13,7 @@ const icons = {
   next: '<path d="M6 4L20 12L6 20Z"/>',
   open: '<circle cx="12" cy="12" r="8"/>',
   done: '<path d="M4 12L10 18L20 6"/>',
+  editor: '<path d="M12 3L14.6 9.2L21.3 9.8L16.2 14.2L17.8 20.8L12 17.3L6.2 20.8L7.8 14.2L2.7 9.8L9.4 9.2Z"/>',
 };
 
 const author = 'https://github.com/SkorczanFFF';
@@ -39,9 +40,16 @@ const editorCard = () => `
   <button class="card editor" data-action="editor">
     <span class="map"><svg class="terrain" viewBox="-60 -40 120 80"><polyline points="-60,30 -30,14 18,-12 60,-26"/><path d="M-34 10h8v8h-8zM14 -16h8v8h-8zM-6 -5v12M-12 1h12"/></svg></span>
     <strong>${t('editorTitle')}</strong>
+    <svg viewBox="0 0 24 24">${icons.editor}</svg>
     <span>${t('editorAbout')}</span>
   </button>
 `;
+
+const cards = () => [
+  ...campaign.map(card),
+  campaign.some(id => missionState(id) === 'locked') ? '' : editorCard(),
+  ...missionIds.filter(id => !campaign.includes(id)).map(card),
+].join('');
 
 const featured = () => {
   const next = missionIds.find(id => missionState(id) === 'next');
@@ -70,7 +78,7 @@ const draw = () => `
     ${featured()}
     <section>
       <p class="plate">${t('completed')} ${wonCount()}/${missionIds.length}</p>
-      <div class="cards">${missionIds.map(card).join('')}${missionIds.some(id => missionState(id) === 'locked') ? '' : editorCard()}</div>
+      <div class="cards">${cards()}</div>
     </section>
   </div>
 `;
