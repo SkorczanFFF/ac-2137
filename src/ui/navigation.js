@@ -15,4 +15,7 @@ export const openMission = id => open('.', id);
 export const openMenu = () => open('.');
 export const openEditor = () => open('editor.html');
 export const restart = () => location.reload();
+
+addEventListener('pageshow', ({ persisted }) => { if (persisted && !missionId) location.reload(); });
+
 export const exit = missionId === localId ? { name: 'editor', open: openEditor } : { name: 'menu', open: openMenu };

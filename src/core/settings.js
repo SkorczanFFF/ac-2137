@@ -19,6 +19,7 @@ const isValid = (key, value) => key in choices ? choices[key].includes(value) : 
 export const settings = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, isValid(key, saved[key]) ? saved[key] : value]));
 
 export const saveSettings = changes => {
-  write('settings', Object.assign(settings, changes));
+  Object.assign(settings, changes);
+  write('settings', { ...read('settings'), ...changes });
   emit('settings', settings);
 };
