@@ -48,7 +48,7 @@
   "vehicles": [
     { "kind": "technical", "at": [-105, -767], "when": { "time": 56 }, "road": "north" },
     { "kind": "technical", "at": [772, -84], "when": { "time": 135 } },
-    { "kind": "technical", "at": [-813, -83], "when": { "time": 196 }, "road": "avenue" },
+    { "kind": "technical", "at": [-813, -83], "when": { "time": 196 }, "road": "avenue", "turn": 1.62 },
     { "kind": "technical", "at": [115, 768], "when": { "time": 296 } }
   ]
 }

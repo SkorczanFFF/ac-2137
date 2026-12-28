@@ -31,7 +31,7 @@
     { "kind": "civilian", "count": 8, "at": [152, -67], "radius": 22 },
     { "kind": "civilian", "count": 10, "at": [-164, -148], "radius": 26 },
     { "kind": "hostile", "count": 7, "at": [147, 94], "radius": 14, "when": { "route": 1435 } },
-    { "kind": "hostile", "count": 11, "at": [55, 15], "radius": 36, "when": { "route": 1582 } },
+    { "kind": "hostile", "count": 11, "at": [78, -31], "radius": 12, "when": { "route": 1582 } },
     { "kind": "hostile", "count": 10, "at": [128, -840], "radius": 14, "order": "advance", "when": { "route": 1496 } },
     { "kind": "hostile", "count": 11, "at": [-202, -22], "radius": 14, "when": { "route": 1817 } },
     { "kind": "hostile", "count": 5, "at": [-207, -204], "radius": 14, "when": { "route": 1962 } },
@@ -39,8 +39,8 @@
   ],
   "vehicles": [
     { "kind": "technical", "at": [507, -695], "when": { "route": 1420 } },
-    { "kind": "technical", "at": [-808, 325], "when": { "route": 1660 } },
-    { "kind": "technical", "at": [-831, 250], "when": { "route": 1670 } },
-    { "kind": "technical", "at": [173, -853], "when": { "route": 1860 } }
+    { "kind": "technical", "at": [-810, 306], "when": { "route": 1660 } },
+    { "kind": "technical", "at": [-826, 270], "when": { "route": 1670 } },
+    { "kind": "technical", "at": [155, -849], "when": { "route": 1860 } }
   ]
 }

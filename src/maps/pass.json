@@ -138,6 +138,14 @@
     { "model": "house", "x": 217, "z": 823, "turn": 0.16 },
     { "model": "house", "x": 159, "z": 847, "turn": 3.13 },
     { "model": "workshop", "x": 209, "z": 846, "turn": -0.12 },
-    { "model": "depot", "x": 123, "z": 867, "turn": 3.28 }
+    { "model": "depot", "x": 123, "z": 867, "turn": 3.28 },
+    { "model": "car", "x": -211.2, "z": -806.3, "turn": 3 },
+    { "model": "car", "x": -235.4, "z": -753.8, "turn": -1.5 },
+    { "model": "car", "x": -199.8, "z": -742.3, "turn": 0.2 },
+    { "model": "car", "x": 17.8, "z": 83.5, "turn": -3.08 },
+    { "model": "car", "x": 94.4, "z": 98.2, "turn": -0.1 },
+    { "model": "car", "x": 192.9, "z": 763.4, "turn": 3.1 },
+    { "model": "car", "x": 181.5, "z": 790.5, "turn": -1.4 },
+    { "model": "car", "x": 207.1, "z": 824.6, "turn": 0.05 }
   ]
 }

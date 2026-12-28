@@ -67,6 +67,12 @@ A group that advances (`"order": "advance"`) can have an `arrival`:
 
 Start trucks, pickups and later squads on foot at least 150 m outside `area`, so that the player cannot shoot or wake them while they wait, and keep trucks on one road 45 m apart, the first to leave in front. Leave the first wave on the map, so that there is something to do at once.
 
+Give enemies who wait a place that explains them: a roadblock, a camp, a fuel station, or a yard next to a column on the road. An ambush is the exception. It stays between trees and rocks or in ruins that were there anyway, because a new camp gives it away. Three rules for such places:
+
+- Everything stands at least 7.5 m from the middle of the road, because trucks only follow the road and do not avoid objects. Pickups leave the road, so neighbouring barriers on their way need 10 m between their middles.
+- Of the car models only `car` is scenery, and it is cold in infrared. The others are units, so as objects they would mislead the player.
+- `station` and `tank` explode. Civilians, friendlies and the roads they use have to lie a few metres outside their `blast`. A `demolition` mission counts each of them as a target.
+
 Posts of friendly squads with their radius, friendly vehicles and the section walked by the whole escort have to lie at least 140 m (`contactRange` in `src/config/tactics.js`) inside `area`. Otherwise the enemy could attack them from a place where the player cannot aim, and the check reports it.
 
 The `when` trigger is `{ "time": 45 }`, a second of the mission that comes sooner while no enemy is active, or `{ "route": 2392 }`, the metre of the road the escort has reached. In an evacuation, `when` on civilians says when they set off for the transport.

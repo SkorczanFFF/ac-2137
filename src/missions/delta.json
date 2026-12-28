@@ -17,8 +17,8 @@
     { "kind": "civilian", "count": 6, "at": [165, -525], "radius": 20 },
     { "kind": "friendly", "count": 4, "at": [-61, -66], "radius": 10 },
     { "kind": "hostile", "count": 5, "at": [-392, -42], "radius": 10, "order": "advance", "when": { "time": 14 }, "road": "middle" },
-    { "kind": "hostile", "count": 5, "at": [-469, 400], "radius": 10, "order": "advance", "when": { "time": 120 }, "road": "south" },
-    { "kind": "hostile", "count": 6, "at": [-422, -37], "radius": 10, "order": "advance", "when": { "time": 184 }, "road": "middle" }
+    { "kind": "hostile", "count": 5, "at": [-467, 396], "radius": 10, "order": "advance", "when": { "time": 120 }, "road": "south" },
+    { "kind": "hostile", "count": 6, "at": [-424, -49], "radius": 10, "order": "advance", "when": { "time": 184 }, "road": "middle" }
   ],
   "vehicles": [
     { "kind": "hauler", "at": [-842, -209], "when": { "time": 6 }, "road": "middle" },

@@ -28,7 +28,7 @@
     { "kind": "hostile", "count": 7, "at": [160, -30], "radius": 12, "order": "ambush", "when": { "time": 155 } },
     { "kind": "hostile", "count": 5, "at": [-787, 218], "radius": 15, "order": "advance", "when": { "time": 92 }, "road": "west", "arrival": "truck" },
     { "kind": "hostile", "count": 5, "at": [-828, 237], "radius": 15, "order": "advance", "when": { "time": 92 }, "road": "west", "arrival": "truck" },
-    { "kind": "hostile", "count": 10, "at": [-82, 766], "radius": 16, "order": "advance", "when": { "time": 90 } },
+    { "kind": "hostile", "count": 10, "at": [-104, 764], "radius": 16, "order": "advance", "when": { "time": 90 } },
     { "kind": "hostile", "count": 5, "at": [733, 456], "radius": 16, "order": "advance", "when": { "time": 142 }, "road": "smoke", "arrival": "truck" },
     { "kind": "hostile", "count": 5, "at": [770, 482], "radius": 16, "order": "advance", "when": { "time": 142 }, "road": "smoke", "arrival": "truck" },
     { "kind": "hostile", "count": 5, "at": [302, -856], "radius": 15, "order": "advance", "when": { "time": 210 }, "road": "north", "arrival": "truck" },
@@ -41,10 +41,10 @@
     { "kind": "firetruck", "at": [-19, 15], "turn": 2.2 },
     { "kind": "firetruck", "at": [15, 21], "turn": 3.8 },
     { "kind": "firetruck", "at": [18, -19], "turn": -0.7 },
-    { "kind": "technical", "at": [283, -768], "when": { "time": 76 }, "road": "north" },
-    { "kind": "technical", "at": [-746, 198], "when": { "time": 122 }, "road": "west" },
-    { "kind": "technical", "at": [-213, 747], "when": { "time": 184 } },
-    { "kind": "technical", "at": [806, 510], "when": { "time": 188 }, "road": "smoke" },
+    { "kind": "technical", "at": [269, -773], "turn": -0.38, "when": { "time": 76 }, "road": "north" },
+    { "kind": "technical", "at": [-746, 181], "turn": 2.14, "when": { "time": 122 }, "road": "west" },
+    { "kind": "technical", "at": [-189, 751], "when": { "time": 184 } },
+    { "kind": "technical", "at": [801, 489], "turn": -2.1, "when": { "time": 188 }, "road": "smoke" },
     { "kind": "technical", "at": [-911, 270], "when": { "time": 259 }, "road": "west" },
     { "kind": "technical", "at": [325, -943], "when": { "time": 285 }, "road": "north" }
   ]
