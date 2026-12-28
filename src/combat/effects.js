@@ -1,11 +1,12 @@
 import { BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { heavyBlast } from '../config/destruction.js';
-import { lights, plume } from '../config/scene.js';
+import { lights, plume, splash as water } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { glowing } from '../render/blending.js';
 import { showInstances } from '../render/visibility.js';
-import { heightAt, normalAt } from '../world/terrain.js';
+import { heightAt, normalAt, onWater } from '../world/terrain.js';
 import { createBlaze } from './blaze.js';
+import { churn, throwWater } from './splash.js';
 
 const up = new Vector3(0, 1, 0);
 const holder = new Object3D();
@@ -39,7 +40,7 @@ const createPool = (scene, geometry, material, size) => {
   scene.add(mesh);
   return {
     add(values) {
-      const item = items[next];
+      const item = items.find(({ age, life }) => age >= life) ?? items[next];
       next = (next + 1) % size;
       item.velocity.set(0, 0, 0);
       item.quaternion.identity();
@@ -114,6 +115,7 @@ export const createEffects = scene => {
     explode(at, radius) {
       const position = at.clone().setY(at.y + radius * 0.1);
       puffs.add({ position, from: radius * 0.3, to: radius * 0.75, heat: 1.4, light: lights.flash, life: 0.16 + radius * 0.012 });
+      if (onWater(at)) return throwWater(at, radius, drop => smoke.add({ ...drop, light: water.albedo }));
       for (let i = 0; i < 3 + radius; i++) {
         const velocity = new Vector3(random(), Math.random() * 0.7, random()).multiplyScalar(radius * 3);
         smoke.add({ position, velocity, drag: 3, from: radius * 0.15, to: radius * 0.6, heat: 0.4, smoke: 1.2, life: 0.7 + Math.random() * radius * 0.12 });
@@ -145,8 +147,7 @@ export const createEffects = scene => {
       if (size > 1) smoke.add({ position, velocity: new Vector3(...plume.drift).multiplyScalar(0.6 + Math.random() * 0.8), from: size, to: plume.spread * size * Math.random(), smoke: plume.density * Math.random(), life: plume.life });
     },
     wake(at, width) {
-      const position = new Vector3(at.x, 0.2, at.z);
-      smoke.add({ position, velocity: new Vector3(random(), 0, random()), drag: 1, from: width * 0.35, to: width * 1.3, heat: 0.025, light: 0.2, life: 4 });
+      churn(at, width, drop => smoke.add({ ...drop, light: 0.2 }));
     },
     update(dt) {
       puffs.update(dt);

@@ -1,12 +1,13 @@
 import { PointLight, Vector3 } from 'three';
 import { heavyBlast } from '../config/destruction.js';
-import { fuelFire, glare, lights, soot } from '../config/scene.js';
+import { fuelFire, glare, lights, soot, splash as water } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { state } from '../core/state.js';
 import { signal } from '../render/thermal.js';
+import { onWater } from '../world/terrain.js';
 import { createBillows } from './billows.js';
+import { between, churn, outward, throwWater } from './splash.js';
 
-const between = (low, high) => low + Math.random() * (high - low);
 const upward = (least = 0) => new Vector3().randomDirection().setY(between(least, 1)).normalize();
 
 const createLamps = scene => {
@@ -36,6 +37,13 @@ export const createBlaze = scene => {
   const wind = (share, rise) => new Vector3(state.wind.x * share, rise, state.wind.z * share);
   const somewhere = () => new Vector3().randomDirection().multiplyScalar(200);
 
+  const splash = (at, radius) => {
+    const spray = { offset: somewhere(), heat: water.heat, cooling: 9, albedo: water.albedo, scale: 1 + radius * 0.5 };
+    throwWater(at, radius, drop => smoke({ ...spray, ...drop, blur: 0.2, density: 0.8 }));
+    if (radius <= heavyBlast) return;
+    for (let i = 0; i < 2 + radius * 0.3; i++) smoke({ ...spray, position: at.clone().setY(radius * between(0.1, 0.8)), velocity: outward().multiplyScalar(radius * 0.15), drag: 0.8, drift: wind(0.5, -0.5), from: radius * 0.15, to: radius * between(0.35, 0.6), density: 0.25, life: between(2, 5) });
+  };
+
   return {
     explode(at, radius) {
       const position = at.clone().setY(at.y + radius * 0.12);
@@ -43,6 +51,7 @@ export const createBlaze = scene => {
       const linger = radius > fuelFire.radius ? fuelFire.linger : 1;
       lamps.shine(position.clone().setY(at.y + radius * 0.5), glare.blast * radius ** 2.5, (0.04 + radius * 0.004) * linger);
       fire({ position, offset: somewhere(), from: radius * 0.4, to: radius * 0.65, heat: 4, glow: lights.flash, scale, life: 0.06 + radius * 0.002 });
+      if (onWater(at)) return splash(at, radius);
       for (let i = 0; i < 3 + radius * 0.4; i++) {
         fire({ position, velocity: upward().multiplyScalar(radius * between(5, 11)), drag: 9, blur: 0.08, offset: somewhere(), from: radius * 0.08, to: radius * 0.02, heat: 3, glow: lights.flash, scale, life: between(0.06, 0.15) });
       }
@@ -69,8 +78,7 @@ export const createBlaze = scene => {
       const heart = somewhere();
       const drift = wind(0.4, 0.8);
       for (let i = 0; i < 6 + radius; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const out = new Vector3(Math.cos(angle), 0, Math.sin(angle));
+        const out = outward();
         const spread = out.clone().multiplyScalar(radius * 0.3).setY(Math.random() * radius * 0.4);
         smoke({ position: at.clone().add(spread), velocity: out.multiplyScalar(radius * between(0.3, 0.6)), drag: 0.9, drift, offset: heart.clone().add(spread), from: radius * 0.25, to: radius * between(0.5, 0.85), heat: 0.025, density: 0.8, albedo: 0.55, scale: 1 + radius * 0.7, life: between(2.5, 5.5) });
       }
@@ -89,7 +97,7 @@ export const createBlaze = scene => {
       smoke({ position: position.clone().setY(position.y + 1.5 * size), velocity, drag: 0.5, drift: lift, offset: lift.clone().multiplyScalar(-state.time), from: 0.8 * size, to: 4.5 * size, heat: 0.02, cooling: 1.5 * pace, glow: 1, fading: 0.35 * size ** 1.3, density: soot.density * Math.max(breadth, 0.25) * size ** 0.5, albedo: soot.albedo, scale: 7 * size, life: between(5, 8) * pace });
     },
     wake(at, width) {
-      smoke({ position: new Vector3(at.x, 0.2, at.z), velocity: new Vector3(between(-0.5, 0.5), 0, between(-0.5, 0.5)), drag: 1, offset: somewhere(), from: width * 0.35, to: width * 1.3, heat: 0.025, density: 0.6, albedo: 0.7, scale: width * 2, life: 4 });
+      churn(at, width, drop => smoke({ ...drop, offset: somewhere(), density: 0.6, albedo: 0.7, scale: width * 2 }));
     },
     update(dt) {
       update(dt);

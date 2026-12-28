@@ -3,6 +3,7 @@ import { emit } from '../core/events.js';
 import { createTriggers } from '../core/triggers.js';
 import { createPeople } from '../units/people.js';
 import { createRoster } from '../units/roster.js';
+import { hullGap } from '../units/targets.js';
 import { createVehicles } from '../units/vehicles.js';
 import { createBuildings } from '../world/buildings.js';
 import { createCraters } from '../world/craters.js';
@@ -17,7 +18,7 @@ import { createWeapons } from './weapons.js';
 const impactShake = 0.4;
 
 export const createBattle = ({ state, scene, camera, library, map, terrain, ground, obstacles, cover, physics }, mission) => {
-  const craters = createCraters(scene, map.climate, ground.clock);
+  const craters = createCraters(scene, map, ground.clock);
   const effects = createEffects(scene);
   const tracers = createTracers(scene);
   const buildings = createBuildings(obstacles, createRubble(scene, physics, map.climate), effects);
@@ -30,8 +31,10 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const field = { units: [], obstacles, cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, objective, isDue };
 
   const detonate = (at, charge) => {
-    craters.dig(at, charge.blast);
-    effects.explode(at, charge.blast);
+    const boat = vehicles.list.find(vehicle => vehicle.afloat && !hullGap(vehicle, at));
+    const burst = boat ? at.clone().setY(boat.position.y + boat.size.y / 2) : at;
+    craters.dig(burst, charge.blast);
+    effects.explode(burst, charge.blast);
     emit('exploded', { at, blast: charge.blast });
     trees.fell(at, charge);
     const fallen = buildings.blast(at, charge);

@@ -12,9 +12,11 @@ export const glare = { lamps: 3, reach: 8, blast: 15, fire: 25 };
 
 export const fuelFire = { radius: 17, linger: 4 };
 
+export const splash = { height: 1.6, gravity: 9.8, heat: 0.01, albedo: 0.9, foam: { size: 0.65, life: 4, warmth: 1.5, albedo: 0.5 } };
+
 export const soot = { density: 0.11, albedo: 0.06 };
 
-export const groundOrder = { road: -3, crater: -2, sea: -1 };
+export const groundOrder = { road: -4, crater: -3, sea: -2, foam: -1 };
 
 export const flight = {
   radius: 1200,

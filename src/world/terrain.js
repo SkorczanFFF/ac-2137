@@ -75,6 +75,8 @@ export const roadGap = (x, z) => {
 
 export const surfaceAt = (x, z) => terrain.sea ? Math.max(heightAt(x, z), 0) : heightAt(x, z);
 
+export const onWater = ({ x, y, z }) => y === 0 && heightAt(x, z) < -0.3;
+
 export const seaDepth = (x, z) => terrain.sea ? depthInside(terrain.sea.points, x, z) : -Infinity;
 
 export const isWater = (x, z) => seaDepth(x, z) > -bank;
