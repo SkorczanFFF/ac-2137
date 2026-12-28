@@ -4,7 +4,7 @@ import { armor, buildings as kinds, falls, rooms, rubble as rules } from '../con
 import { isVisible, moveInstance } from '../render/visibility.js';
 import { intoHull } from './hull.js';
 import { createRuins } from './ruins.js';
-import { footing, grounded, heightAt } from './terrain.js';
+import { grounded, sunken } from './terrain.js';
 
 const hidden = new Matrix4().makeScale(0, 0, 0);
 const longestShadow = 2;
@@ -20,10 +20,12 @@ const chipped = new Vector3(3, 3, 3);
 
 const toLocal = (building, point, target) => {
   const [across, along] = intoHull(building, point);
-  return target.set(across, point.y - heightAt(building.x, building.z), along);
+  return target.set(across, point.y - building.level, along);
 };
 
-const toWorld = ({ x, z, turn }, point) => point.applyAxisAngle(up, turn).add(grounded(x, z));
+const baseOf = ({ x, level, z }) => new Vector3(x, level, z);
+
+const toWorld = (building, point) => point.applyAxisAngle(up, building.turn).add(baseOf(building));
 
 const heapsIn = (building, { min, max }) => {
   const box = new Box3(new Vector3(), new Vector3(0, falls.lying, 0));
@@ -41,7 +43,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
   const veils = [];
   const ruins = createRuins(scene, library, list, { rubble, effects, climate, events: { sweep: event => sweep(event), land: event => land(event) } });
 
-  const dust = ({ x, z, box }) => effects.dust(grounded(x, z), box.max.x + box.max.z);
+  const dust = building => effects.dust(baseOf(building), building.box.max.x + building.box.max.z);
 
   const lose = building => {
     Object.assign(building, { alive: false, fallen: true, left: 0, solid: Boolean(building.deck || building.long), radius: building.radius * (building.cover ?? rules.cover), fire: rules.fire });
@@ -71,7 +73,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
       if (!building.alive || building.health === Infinity || Math.hypot(building.x - source.x, building.z - source.z) > reach + building.radius) return [];
       const hits = points.map(point => toLocal(building, point, new Vector3())).filter(point => building.box.containsPoint(point));
       if (!hits.length) return [];
-      return [building.frame ? { house: building, share: ruins.smash(building, hits, guilty, building === source ? part : null) } : flatten(building, grounded(building.x, building.z))];
+      return [building.frame ? { house: building, share: ruins.smash(building, hits, guilty, building === source ? part : null) } : flatten(building, baseOf(building))];
     });
     if (losses.length) crush({ losses, guilty });
   };
@@ -122,15 +124,15 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
     if (fall.age < rules.burst) return;
     falling.delete(fall);
     moveInstance(building, hidden);
-    rubble.collapse(building, grounded(building.x, building.z), building.charge.push, 0, { squash: 1, apart: true });
+    rubble.collapse(building, baseOf(building), building.charge.push, 0, { squash: 1, apart: true });
   };
 
   const topple = (fall, dt) => {
     const { building, at, push, away, axis } = fall;
-    const { x, z, turn, box } = building;
+    const { x, z, turn, box, level } = building;
     fall.speed += 1.5 * rules.topple.gravity / box.max.y * Math.sin(fall.angle) * dt;
     fall.angle = Math.min(fall.angle + fall.speed * dt, Math.PI / 2);
-    const edge = new Vector3(x, footing(x, z), z).addScaledVector(away, box.max.x);
+    const edge = new Vector3(x, level - sunken, z).addScaledVector(away, box.max.x);
     const pose = new Matrix4().makeRotationAxis(axis, fall.angle).setPosition(edge).multiply(matrix.makeRotationY(turn).setPosition(away.x * -box.max.x, 0, away.z * -box.max.x));
     if (fall.angle < Math.PI / 2) {
       moveInstance(building, pose);
@@ -149,12 +151,12 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
 
   const settle = (fall, dt) => {
     const { building, at, push, axis } = fall;
-    const { x, z, turn, box, walls, long } = building;
+    const { x, z, turn, box, walls, long, level } = building;
     fall.age += dt;
     const share = Math.min((fall.age / rules.fall) ** 2, 1);
     if (share < 1 || long) {
       tilt.setFromAxisAngle(axis, (long ? rules.tip : rules.lean) * share).multiply(yaw.setFromAxisAngle(up, turn));
-      moveInstance(building, matrix.compose(spot.set(x, footing(x, z) - box.max.y * (1 - walls) * share, z), tilt, one));
+      moveInstance(building, matrix.compose(spot.set(x, level - sunken - box.max.y * (1 - walls) * share, z), tilt, one));
     }
     if (share < 1) return;
     falling.delete(fall);
@@ -166,10 +168,10 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
   };
 
   const burn = building => {
-    const { x, z, box, alive, ruin, blaze = 1 } = building;
+    const { x, z, box, alive, ruin, level, blaze = 1 } = building;
     building.smoke = rules.smoke;
     if (ruin?.burning.length && alive) ruins.hearth(building, spot);
-    else spot.set(x + (Math.random() - 0.5) * box.max.x, heightAt(x, z) + (alive ? box.max.y * 0.6 : 0), z + (Math.random() - 0.5) * box.max.z);
+    else spot.set(x + (Math.random() - 0.5) * box.max.x, level + (alive ? box.max.y * 0.6 : 0), z + (Math.random() - 0.5) * box.max.z);
     if (isVisible(spot, 25 * blaze)) effects.burn(spot, blaze);
   };
 
@@ -180,7 +182,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
       const flight = from.distanceTo(to);
       let nearest = flight;
       for (const building of list) {
-        if (!building.alive || Math.hypot(building.x - to.x, building.z - to.z) > building.radius + building.box.max.y * longestShadow) continue;
+        if (!building.alive || Math.hypot(building.x - to.x, building.z - to.z) > building.radius + (building.box.max.y + (building.rises ?? 0)) * longestShadow) continue;
         toLocal(building, from, ray.origin);
         toLocal(building, to, ray.direction).sub(ray.origin).normalize();
         if (ray.intersectBox(building.box, local)) nearest = Math.min(nearest, building.frame ? ruins.meet(building, ray, local) : local.distanceTo(ray.origin));

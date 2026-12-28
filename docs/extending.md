@@ -24,6 +24,7 @@ Five things have to be added in the JSON file: the route of the evacuation truck
 | `roads` | roads: width and points, for city streets also `surface`, `tram` and `lamps` (below); a road that joins another ends on its axis, because the menu thumbnail shows every gap, and the check reports one that stops just short; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
 | `squares` | optional round squares: the middle, `radius`, and optionally the radius of the `island` in the middle and `lamps` |
 | `rails` | optional railway tracks: a name and points each, with their own limit; where tracks cross or meet, each keeps its own line, and a track that leaves another begins on it and in its direction, so that the rails part as at a turnout |
+| `waterways` | optional lines on the water that boats and ships follow: a name and points each, as `rails`; the whole line has to lie on the water |
 | `stamps` | hills and flat areas of fixed height |
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
 | `fields` | optional farmland: the `crop`, the direction of the rows and the outline of each field, see [below](#fields) |
@@ -34,6 +35,9 @@ People and vehicles keep 6 m (`bank` in `src/world/polygon.js`) away from an out
 
 - An 8 m road needs a strip 22 m wide and a `bridge` every 10 m, as in Crossing.
 - A 26 m avenue needs a strip 44 m wide, a `depth` of 10 m, a `shore` of 2 m and a `wideBridge` every 12 m, from 5 m before the water to 5 m behind it. A narrower strip lets the ground show through the edges of the road. The `turn` of a span is the direction of the road, `atan2(dx, dz)`.
+- A lift bridge is a `liftSpan`, 42 m long and 12 m wide with the road along its z, and a `liftTower` 4.5 m behind each end of it, its front towards the span. Both have y 0 at the road. The span fits between the legs of a tower and can rise 24 m. The pier of a tower goes 9 m down, so the outline of the water runs 6.5 m in front of the middle of the tower, across a strip up to 22 m wide. The water between the two outlines is as long as the span, and a road runs straight across it. The span carries people and vehicles while it is down. Without an entry in `lifts` of the mission, described below, it stays down.
+
+A `crane` runs along its z on rails 10 m apart, with the jib over +z. It topples when destroyed, so leave 30 m for it.
 
 A slab of flats is a row of `flats` or `tower` 13 m apart, each at `x + 13 * cos(turn)`, `z - 13 * sin(turn)` from the last one. Every section stands and collapses on its own. At `turn` 0 the balconies look towards +z and the entrances towards -z.
 
@@ -43,7 +47,7 @@ A building with a `frame` in `src/config/destruction.js` can start the mission d
 { "model": "highrise", "x": -4, "z": 90, "turn": 0, "scars": { "side": 1.57, "rooms": 14 } }
 ```
 
-`rooms` is how many rooms are already open and `side` the direction they face, measured like `turn`: 0 is +z, 1.57 is +x. They lie between the second and the fourth storey, the rooms around them are weaker, and the building is always left standing. It falls more easily towards that side. Fourteen rooms halve the number of shells a `highrise` takes.
+`rooms` is how many rooms are already open and `side` the direction they face, measured like `turn`: 0 is +z, 1.57 is +x. They lie between the second and the fourth storey, the rooms around them are weaker, and the building is always left standing. It falls more easily towards that side. Fourteen rooms halve the number of shells a `highrise` takes. An `elevator` is one part and falls as a whole, up to 58 m beyond its wall; with sixteen rooms it takes about 8 good hits of 105 mm.
 
 A closed quarter of prewar tenements is a ring of `rowhouse` and `gablehouse`, 13 m apart, with a `cornerhouse` in each corner, 12.5 m from the next section. The front of a section looks towards +z at `turn` 0, the two fronts of a corner towards +z and +x. With `n` sections along x and `m` along z, the rows and corners lie `6.5 * n + 6` and `6.5 * m + 6` from the middle of the yard.
 
@@ -97,10 +101,11 @@ Windows appear on models that people can shelter in (`shelter` in `src/config/de
 | `escort` | road, section, pace and teams of the escort |
 | `objective` | the point of the goal when there is no escort |
 | `groups` | groups of people: kind, count, place, order, trigger; `road` is the road of an attack, `until` the metre to which it keeps to that road, `sector` and `inner` are the direction of defence and the second line, `ride` puts the group in a wagon of a train |
-| `vehicles` | vehicles in the convoy (`offset`) or on the map (`at`), there with a road (`road`) or a transport route (`voyage`) |
+| `vehicles` | vehicles in the convoy (`offset`) or on the map (`at`), there with a road (`road`), a transport route (`voyage`) or, on the water, a line of the map (`waterway`) |
 | `radio` | messages and their triggers |
 | `trains` | optional trains on the tracks, described below |
 | `losses` | optional: what loses the mission at once, described below |
+| `lifts` | optional spans of lift bridges that go up, described below |
 | `marks` | named circles for the conditions that ask about a place: `{ "north-gate": { "at": [-84, -32], "radius": 8 } }` |
 | `stages` | what comes after the first goal, see "Stages" |
 
@@ -142,7 +147,7 @@ A group that advances (`"order": "advance"`) can have an `arrival`:
 
 | `arrival` | How the squad arrives |
 |---|---|
-| `truck` | by a truck that starts at `at` and follows `road`, which has to run towards the target, at most to its metre nearest to the target; `transports` in `src/config/vehicles.js` picks the truck by side |
+| `truck` | by a truck that starts at `at` and follows `road`, which has to run towards the target, at most to its metre nearest to the target; `transports` in `src/config/vehicles.js` picks the truck by side. It lets the squad out near the target or its enemies. With `stop`, a metre of the road, it does so only there, for a target that moves on, such as a ship |
 | `building` | out of the shelter nearest to `at` |
 
 A squad that advances leaves its road once a foe is near and attacks straight ahead, so water or a wall can stop it. Where the only way leads over a causeway or through a gate, give it `"until"`: up to that metre of its `road` it walks in file and does not turn aside, and only then attacks.
@@ -156,6 +161,30 @@ Give enemies who wait a place that explains them: a roadblock, a camp, a fuel st
 - `station`, `tank` and `tankWagon` explode. Civilians, friendlies and the roads they use have to lie a few metres outside their `blast`, unless that danger is the point of the mission, as in Industrial Zone. A `demolition` mission counts each of them as a target.
 
 Posts of friendly squads with their radius, friendly vehicles and the section walked by the whole escort have to lie at least 140 m (`contactRange` in `src/config/tactics.js`) inside `area`. Otherwise the enemy could attack them from a place where the player cannot aim, and the check reports it. It leaves out the evacuation transport.
+
+A boat on a river or in a port needs a `waterway`, or it gets stuck behind the first pier:
+
+```json
+"waterways": { "channel": [[620, -60], [300, -80], [-500, 40]] }
+{ "kind": "speedboat", "at": [610, -58], "turn": -1.57, "when": { "stage": "port" }, "waterway": "channel" }
+```
+
+The first line belongs in the map, the second in `vehicles` of the mission. The boat keeps to the line in both directions, takes its firing places on it and goes back along it when badly damaged. It waits in front of the span of a lift bridge that is not up, rubble, a sunken ship or a ship that stands on the line, and fires from there. Without a `waterway` it looks for its own way over open water.
+
+An enemy `freighter` can close the way of the evacuation ship:
+
+```json
+"waterways": { "dock": [[-210, -260], [-210, -40]] }
+"marks": { "narrows": { "at": [-210, -40], "radius": 12 } }
+{ "kind": "freighter", "at": [-210, -250], "when": { "stage": "run" }, "waterway": "dock" }
+"detour": { "when": { "blocked": "narrows" }, "from": 310, "until": 380, "course": [[-250, -120], [-300, -200]] }
+```
+
+The freighter starts at the point of the line nearest to `at`, sails to the end of the line at its `when` and stays there, so let the line end across the channel. It has no weapon and does not count for the enemy being beaten. Sunk on the way it lies on the bottom, and where the water is shallower than its height it closes the channel there. `blocked` is met once it stands or lies at the mark.
+
+The evacuation ship stops by itself in front of a ship on its route. A ship that has arrived, is sunk or never sails closes the route for good, one still sailing does not. The evacuation ship then takes its `detour`, so put `until` a little behind the place where it stops: 60 m before the freighter for a `ferry`. A smaller `until` can lose the mission with `lostChannel` while the ship still waits there.
+
+A ship without a `waterway` or a `voyage` lies where `at` puts it: a `freighter` in a dock or a `barge` people live on. A `barge` destroyed by the player is a victim. Keep them off the lines on the water, because they close them.
 
 A train is a locomotive with `wagons` behind it:
 
@@ -175,6 +204,17 @@ A friendly train evacuates people like a ferry when it has a `voyage` instead of
 
 The people are safe once it reaches the end of the track, or the metre `to` of its `voyage`. Either place has to lie outside `area`.
 
+A lift bridge goes up when a mission says so:
+
+```json
+"marks": { "span": { "at": [300, -80], "radius": 10 }, "tower": { "at": [300, -55], "radius": 8 } },
+"lifts": [{ "span": "span", "when": { "stage": "raise" }, "seconds": 100 }]
+```
+
+`span` is a mark with the span in it and `seconds` the time of the way up, in seconds of play. At `when` the road closes, and the span starts once nobody is on it, at the latest after `lifts.patience` seconds (`src/config/destruction.js`). It never comes down by itself. When either of its two towers is destroyed it drops, crushes the boats under it and stays down for good, and a span that has not risen yet stays down too. Destroyed towers count for `fallen`, half destroyed ones for `damaged`, so a message can warn the player.
+
+While the span is not down, trucks, pickups and the convoy wait in front of it and people stop at the edge. While it is not all the way up, the ferry stops in front of it. The mission is lost with `lostChannel` as soon as the rest of the ship's route is closed for good, by a span that is down and has lost a tower or by a ship, see above, and no `detour` is left: there is none, the ship is past its `until`, or it is closed as well. Before `until` the ship takes the `detour` by itself.
+
 The mission can have one such train and one such vehicle. People go to the train first. A stage with `"transport": "vehicle"` sends them to the vehicle instead, and those aboard get off.
 
 The `when` trigger needs all its conditions at once. In an evacuation, `when` on civilians says when they set off for the transport.
@@ -189,7 +229,10 @@ The `when` trigger needs all its conditions at once. In an evacuation, `when` on
 | `"fallen": "north-gate"` | an object at this mark has been destroyed; a building with a `frame` counts once no part of it is higher than half of its storeys |
 | `"standing": "tower"` | nothing at this mark has been destroyed or leans yet |
 | `"leaning": "highrise"` | a high building at this mark is about to fall: it leans for 6 to 10 seconds first |
-| `"blocked": "avenue"` | the rubble of a toppled building lies in this mark; give a road a mark as wide as the road |
+| `"blocked": "avenue"` | the rubble of a toppled building lies in this mark, or an enemy ship without weapons stands or is sunk there; give a road a mark as wide as the road |
+| `"damaged": "tower"` | an object at this mark has lost half its strength but still stands; a building with a `frame` as soon as a part of it is gone |
+| `"raised": "span"` | the span of a lift bridge at this mark is all the way up |
+| `"lowered": "span"` | the span at this mark lies down, as it does from the start; neither this nor `raised` is met while it moves |
 | `"cleared": "square"` | no active enemy is at this mark; one who still waits for a trigger does not count, so name a `stage` or `route` too |
 | `"halted": "joint"` | an enemy train that has set off stands on this mark |
 | `"short": "joint"` | an enemy train that has set off stands before this mark |
@@ -293,6 +336,8 @@ Add a tree that should sway and fall over in an explosion to `trees.models` in `
 | `low` | people see and shoot over it, but still walk around it |
 | `long` | people, vehicles and sight treat it as a turned box instead of a circle, so they pass between neighbours; destroyed it tips over and stays, so give it `cover: 1`; one of the `rail` kind can also be a wagon of a train |
 | `deck`, `cover` | a bridge span or a gate: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |
+| `rises` | the span of a lift bridge and how many metres it goes up |
+| `hoist` | a tower that holds the nearest span; people and vehicles pass through it |
 
 ### What is left of a destroyed model
 
@@ -340,7 +385,7 @@ Each storey carries the rooms above it. When a room is open, its load moves to t
 A building stands and falls by halves, or by the parts from `splits` in its model, and each part carries only itself. A house so loses one half first and the other after more hits. When a storey of a part no longer holds:
 
 - a low part comes down on the spot, and the storeys below the broken one stay standing,
-- a part higher than `falls.high` leans for a while, then topples towards the side with the most holes, or comes straight down when it is damaged evenly. It crushes people, vehicles and buildings where it lands. Its rubble blocks the road and gives cover, and the dust stops aimed fire for `falls.veil.lasts` seconds. When the player caused the fall, its victims count as theirs.
+- a part higher than `falls.high` leans for a while, then topples towards the side with the most holes, or comes straight down when it is damaged evenly. It crushes people, vehicles and buildings where it lands. Its rubble blocks the road and gives cover, and the dust stops aimed fire for `falls.veil.lasts` seconds. Over water it sinks the boats and ships under it, and the rubble starts at most `falls.shoal` metres below the surface, so it shows and closes the channel for good. When the player caused the fall, its victims count as theirs.
 
 Everything here is plain data in `src/config/destruction.js`:
 
@@ -375,7 +420,7 @@ Conditions read two facts from every building, with a `frame` or without: `falle
 2. Add an entry to `src/config/vehicles.js`: model, side, strength, speed and optionally a weapon. The speed is used by every vehicle that drives outside a convoy.
 3. Add the name to `vehicle` in both editor files.
 
-Outside a convoy, a vehicle with a weapon finds targets and changes position by itself. A vehicle without one drives in the convoy (`offset`) or along its own road (`at` and `road`), carries civilians (`at` and `voyage`) or stands still. With `afloat: true` and its `draft` in metres it floats.
+Outside a convoy, a vehicle with a weapon finds targets and changes position by itself. A vehicle without one drives in the convoy (`offset`) or along its own road (`at` and `road`) or line on the water (`at` and `waterway`), carries civilians (`at` and `voyage`) or stands still. With `afloat: true` and its `draft` in metres it floats: 3 for the `ferry` and the `freighter`, 1 for the `barge`.
 
 ## A new condition
 

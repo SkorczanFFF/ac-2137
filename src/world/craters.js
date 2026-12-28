@@ -3,7 +3,7 @@ import { craters as rules, heavyBlast } from '../config/destruction.js';
 import { groundOrder, splash } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { surfaceMaterial } from './surface.js';
-import { heightAt, normalAt, onWater } from './terrain.js';
+import { heightAt, normalAt, onWater, spanAt } from './terrain.js';
 
 const lift = 0.08;
 const up = new Vector3(0, 1, 0);
@@ -88,7 +88,7 @@ export const createCraters = (scene, { climate, sea: water }, clock) => {
   return {
     dig(at, blast) {
       if (onWater(at)) return foam(at, blast * splash.foam.size, { born: clock.value, cooling: splash.foam.life * Math.sqrt(blast), seed: Math.random() * 100 });
-      if (at.y - heightAt(at.x, at.z) > blast * rules.reach) return;
+      if (spanAt(at.x, at.z) || at.y - heightAt(at.x, at.z) > blast * rules.reach) return;
       const add = blast > heavyBlast ? heavy : light;
       add(at, blast * rules.size, { born: clock.value, cooling: rules.cooling * Math.sqrt(blast), seed: Math.random() * 100 });
     },

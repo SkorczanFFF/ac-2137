@@ -62,7 +62,14 @@ export const buildings = {
   abutment: { health: Infinity, walls: 1, long: true },
   barrier: { health: 320, walls: 1, low: true },
   brazier: { health: 20, walls: 1, low: true },
+  liftTower: { health: 700, walls: 0.4, hoist: true },
+  liftSpan: { health: Infinity, walls: 1, deck: true, rises: 24 },
+  crane: { health: 260, walls: 0.5 },
+  lighthouse: { health: 330, walls: 0.5 },
+  elevator: { health: 600, frame: 'core', walls: 0.5 },
 };
+
+export const lifts = { reach: 40, patience: 30, gravity: 9.8, slack: 0.3 };
 
 export const blasts = {
   speed: 5, reach: 1.5, lift: 0.6, stray: 0.25, luck: [0.6, 1.3], weight: 90, smoke: 250, body: 110, still: 0.7,
@@ -102,7 +109,7 @@ export const loads = { taper: 0.4, edge: 0.5, open: 0.6, near: 2, fire: { weaken
 
 export const falls = {
   high: 25, piece: 16, warning: [6, 10], cracks: [0.35, 0.9], lean: 0.07, settling: 0.6, gravity: 9.8, haste: 1.6, lag: 0.16, bends: [0.3, 1], slips: 0.8, slides: 4, furthest: 1.9,
-  lying: 4.5, flattens: 0.35, breaks: 0.35, stride: 5, sweep: 0.1, push: 8, spray: 4, margin: 2, wind: { blast: 12, push: 8 }, dust: 0.7, lingers: 3,
+  lying: 4.5, shoal: 2, flattens: 0.35, breaks: 0.35, stride: 5, sweep: 0.1, push: 8, spray: 4, margin: 2, wind: { blast: 12, push: 8 }, dust: 0.7, lingers: 3,
   heap: { spacing: 8, radius: 5 }, veil: { size: 0.7, lasts: 15 },
 };
 

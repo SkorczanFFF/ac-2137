@@ -10,10 +10,10 @@ import { signal } from '../render/thermal.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { isNear, roundsOf } from '../world/hull.js';
 import { createModelMaterial } from '../world/library.js';
-import { grounded, heightAt, isWater, normalAt } from '../world/terrain.js';
+import { grounded, heightAt, isOnSpan, isWater, normalAt } from '../world/terrain.js';
 import { hide } from './arrivals.js';
-import { drift, float, isOpenSea, isShallow, isSunk, openCourse, sink } from './boats.js';
-import { moor, sail } from './ferry.js';
+import { createClosures, drift, float, isOpenSea, isShallow, isSunk, openCourse, pointsOf, sink } from './boats.js';
+import { moor, sail, steam } from './ferry.js';
 import { avoid, keepAshore, skirt } from './movement.js';
 import { angleTo, between, findFoe, flatDistance, hullGap, isAwake, isBlocked, isFoe, turnTo } from './targets.js';
 import { createTracks } from './tracks.js';
@@ -36,9 +36,9 @@ const stand = vehicle => {
 
 const settle = vehicle => vehicle.afloat ? float(vehicle) : stand(vehicle);
 
-const commission = ({ kind, offset, when, road, troops, ...spec }, { x, z, heading = 0 }, along, library) => {
+const commission = ({ kind, offset, when, road, stop, troops, ...spec }, { x, z, heading = 0 }, along, library) => {
   const vehicle = {
-    ...kinds[kind], kind, vehicle: true, convoy: offset !== undefined, offset, along, lane: tactics.convoy.lane, slant: 0, road, troops,
+    ...kinds[kind], kind, vehicle: true, convoy: offset !== undefined, offset, along, lane: tactics.convoy.lane, slant: 0, road, stop, troops,
     size: library[kinds[kind].model].near.boundingBox.getSize(new Vector3()), strength: kinds[kind].health,
     squad: { awake: !when, when }, goal: new Vector3(), reposition: 0,
     position: grounded(x, z), base: new Vector3(x, 0, z), quaternion: new Quaternion(), heading,
@@ -51,15 +51,21 @@ const commission = ({ kind, offset, when, road, troops, ...spec }, { x, z, headi
 };
 
 export const createVehicles = (scene, library, mission, field) => {
-  const { physics, effects, units, route, roads, objective } = field;
+  const { physics, effects, units, route, roads, waterways, objective, spans } = field;
   const list = mission.vehicles.map(spec => {
     const [x, z] = spec.at ?? [];
     const road = spec.at ? !kinds[spec.kind].arms && roads[spec.road] : route;
-    if (!road) return commission(spec, { x, z, heading: spec.turn }, 0, library);
+    const way = waterways[spec.waterway];
+    if (way && !kinds[spec.kind].arms) {
+      const { along } = way.nearest({ x, z });
+      return Object.assign(commission(spec, way.at(along), along, library), { way });
+    }
+    if (!road) return Object.assign(commission(spec, { x, z, heading: spec.turn }, 0, library), { way });
     const along = spec.at ? road.nearest({ x, z }).along : mission.escort.from + spec.offset;
     return commission(spec, road.at(along, tactics.convoy.lane), along, library);
   });
   const trains = createTrains(library, mission, field);
+  const closures = field.closures = createClosures(field, list);
   const all = [...list, ...trains.cars];
   const blocks = trains.cars.map(({ block }) => block);
   field.obstacles.push(...blocks);
@@ -101,7 +107,7 @@ export const createVehicles = (scene, library, mission, field) => {
   const findLane = (vehicle, road, direction, blocks) => {
     const { lane, detours, berth, clearance, sight, shoulder, steepest, wreckGap } = tactics.convoy;
     const here = road.at(vehicle.along);
-    const wrecks = list.filter(other => other !== vehicle && !other.escaped && blocks(other)).map(({ position }) => ({ position, girth: 0 }));
+    const wrecks = list.filter(other => other !== vehicle && !other.afloat && !other.escaped && blocks(other)).map(({ position }) => ({ position, girth: 0 }));
     const hurdles = [...wrecks, ...heaps().map(heap => ({ position: heap, girth: heap.radius - vehicle.size.x }))].filter(({ position }) => flatDistance(position, here) < sight).map(({ position, girth }) => {
       const along = vehicle.along + (position.x - here.x) * Math.sin(here.heading) + (position.z - here.z) * Math.cos(here.heading);
       const { x, z, heading } = road.at(along);
@@ -116,19 +122,25 @@ export const createVehicles = (scene, library, mission, field) => {
     return [...detours.flatMap(detour => [detour, -detour].sort((a, b) => strain(a) - strain(b))), lane].find(side => room(side) > clearance && (side === lane || isOpen(side)));
   };
 
-  const isBroken = ahead => field.obstacles.some(thing => thing.deck && !thing.alive && flatDistance(thing, ahead) < tactics.convoy.wreckGap || thing.hull && !thing.isRolling && isNear(thing, ahead));
+  const isBroken = ahead => field.obstacles.some(thing => thing.deck && !thing.alive && flatDistance(thing, ahead) < tactics.convoy.wreckGap || thing.hull && !thing.deck && !thing.isRolling && isNear(thing, ahead));
 
-  const waitsForTrain = (vehicle, placeAt) => trains.list.length > 0 && trains.isComing(tactics.convoy.crossing.map(shift => placeAt(shift + vehicle.pace / 2)));
+  const isGapAhead = ({ position }, points) => spans.some(span => (span.isShut || !span.alive) && !isOnSpan(span, position) && points.some(point => isOnSpan(span, point)));
+
+  const waitsAhead = (vehicle, placeAt) => {
+    if (!trains.list.length && !spans.length) return false;
+    const points = tactics.convoy.crossing.map(shift => placeAt(shift + vehicle.pace / 2));
+    return trains.isComing(points) || isGapAhead(vehicle, points);
+  };
 
   const driveConvoy = (vehicle, dt) => {
     const gap = objective.anchor + vehicle.offset - (objective.contact ? tactics.backOff : 0) - vehicle.along;
     const lane = findLane(vehicle, route, Math.sign(gap), other => !other.alive || !other.convoy && !other.arms);
     const isBehind = list.some(other => other.convoy && other.alive && other.isStuck && other.along > vehicle.along && other.along - vehicle.along < tactics.convoy.wreckGap);
-    vehicle.isStuck = gap > 0 && (isBehind || isBuried(vehicle, route) || waitsForTrain(vehicle, shift => route.at(vehicle.along + shift)));
+    vehicle.isStuck = gap > 0 && (isBehind || isBuried(vehicle, route) || waitsAhead(vehicle, shift => route.at(vehicle.along + shift)));
     follow(vehicle, route, vehicle.isStuck ? 0 : MathUtils.clamp(gap * 0.6, ...tactics.convoy.speed), lane ?? vehicle.lane, dt);
   };
 
-  const isDelivered = ({ position, side, along }, road) => Math.min(road.nearest(objective.center).along - along, flatDistance(position, objective.center)) < tactics.arrival.objective
+  const isDelivered = ({ position, side, along, stop }, road) => stop ? along >= stop : Math.min(road.nearest(objective.center).along - along, flatDistance(position, objective.center)) < tactics.arrival.objective
     || units.some(unit => !unit.vehicle && isFoe(side, unit) && flatDistance(unit.position, position) < tactics.arrival.foe);
 
   const retire = vehicle => { vehicle.squad = { awake: false, order: 'scattered' }; };
@@ -136,12 +148,12 @@ export const createVehicles = (scene, library, mission, field) => {
   const haul = (vehicle, dt) => {
     const road = roads[vehicle.road];
     const ahead = road.at(vehicle.along + tactics.convoy.lookAhead);
-    const barriers = list.filter(other => other !== vehicle && !other.escaped && flatDistance(other.position, ahead) < tactics.convoy.wreckGap);
+    const barriers = list.filter(other => other !== vehicle && !other.afloat && !other.escaped && flatDistance(other.position, ahead) < tactics.convoy.wreckGap);
     const leads = other => other.alive && other.road === vehicle.road && other.along > vehicle.along;
     const lane = findLane(vehicle, road, 1, other => !leads(other));
     const isStuck = isBroken(ahead) || isBuried(vehicle, road) || (vehicle.troops ? lane === undefined : barriers.some(other => !other.alive && other.deadFor < tactics.convoy.clearing));
     const unloads = Boolean(vehicle.troops) && (isStuck || isDelivered(vehicle, road));
-    follow(vehicle, road, isStuck || unloads || barriers.some(leads) || waitsForTrain(vehicle, shift => road.at(vehicle.along + shift)) ? 0 : vehicle.speed, lane ?? vehicle.lane, dt);
+    follow(vehicle, road, isStuck || unloads || barriers.some(leads) || waitsAhead(vehicle, shift => road.at(vehicle.along + shift)) ? 0 : vehicle.speed, lane ?? vehicle.lane, dt);
     if (unloads && vehicle.pace < 0.5) {
       vehicle.troops.awake = true;
       Object.assign(vehicle, { troops: null, road: null });
@@ -162,7 +174,33 @@ export const createVehicles = (scene, library, mission, field) => {
     vehicle.goal.copy(vehicle.afloat ? vehicle.position : vehicle.foe.position);
   };
 
-  const destination = ({ road: name, foe, arms, goal, position }) => {
+  const patrol = (boat, { standoff, reposition, ends }) => {
+    boat.reposition = between(reposition);
+    const { along, gap } = boat.way.nearest(boat.foe.position);
+    const reach = Math.sqrt(Math.max((boat.arms.range * standoff) ** 2 - gap ** 2, 0)) * between(ends);
+    const { x, z } = boat.way.at(MathUtils.clamp(along + (boat.way.nearest(boat.position).along < along ? -reach : reach), 0, boat.way.length));
+    boat.goal.set(x, 0, z);
+  };
+
+  const legOf = ({ way, position, goal }) => {
+    const [from, to] = [position, goal].map(place => way.nearest(place).along);
+    return { from, distance: Math.abs(to - from), side: Math.sign(to - from) };
+  };
+
+  const waitsAfloat = boat => {
+    if (!boat.way) return false;
+    const { from, distance, side } = legOf(boat);
+    return closures.roomAhead(boat, boat.way, from, side) < Math.min(tactics.boat.lookAhead, distance);
+  };
+
+  const buoyOf = boat => {
+    const { from, distance, side } = legOf(boat);
+    return distance > tactics.boat.lookAhead ? boat.way.at(from + side * tactics.boat.lookAhead) : boat.goal;
+  };
+
+  const destination = vehicle => {
+    if (vehicle.way) return buoyOf(vehicle);
+    const { road: name, foe, arms, goal, position } = vehicle;
     const road = roads[name];
     if (!road || flatDistance(position, foe.position) <= arms.range) return goal;
     const { along, gap } = road.nearest(position);
@@ -193,7 +231,7 @@ export const createVehicles = (scene, library, mission, field) => {
     const { clearance, sharp, slow, lookAhead, margin } = rules;
     const { radius, sideways } = tactics.steering;
     const { x: fromX, z: fromZ } = vehicle.position;
-    const near = field.obstacles.filter(thing => (thing.solid || !thing.alive) && flatDistance(thing, vehicle.position) < thing.radius + lookAhead + clearance + margin);
+    const near = field.obstacles.filter(thing => (thing.solid || !thing.alive && !thing.hoist) && flatDistance(thing, vehicle.position) < thing.radius + lookAhead + clearance + margin);
     const turn = angleTo(vehicle, findCourse(vehicle, course, path.length(), near, rules));
     if (Math.abs(turn) > sharp) vehicle.pace = MathUtils.damp(vehicle.pace, vehicle.speed * slow, 3, dt);
     const bend = vehicle.pace * dt / Math.max(radius, vehicle.pace ** 2 / sideways);
@@ -201,13 +239,13 @@ export const createVehicles = (scene, library, mission, field) => {
     vehicle.position.x += Math.sin(vehicle.heading) * vehicle.pace * dt;
     vehicle.position.z += Math.cos(vehicle.heading) * vehicle.pace * dt;
     for (const obstacle of near) avoid(vehicle.position, obstacle, clearance, vehicle.heading, { x: fromX, z: fromZ }, vehicle.goal, vehicle.pace * dt);
-    for (const other of list) if (other.alive && !other.arms) skirt(vehicle.position, other.position, other.size.z / 2 + clearance, vehicle.heading, vehicle.pace * dt);
+    for (const other of list) if (other !== vehicle && other.alive && (other.waits || !other.arms)) skirt(vehicle.position, other.position, other.size.z / 2 + clearance, vehicle.heading, vehicle.pace * dt);
     keepAshore(vehicle.position, fromX, fromZ);
   };
 
   const cruise = (boat, course, { helm }, dt) => {
     const { x, z } = boat.position;
-    turnTo(boat, openCourse(boat, course, list), dt * helm);
+    if (!boat.waits) turnTo(boat, openCourse(boat, course, list), dt * helm);
     boat.position.x += Math.sin(boat.heading) * boat.pace * dt;
     boat.position.z += Math.cos(boat.heading) * boat.pace * dt;
     drift(boat, list);
@@ -225,7 +263,7 @@ export const createVehicles = (scene, library, mission, field) => {
     if (!vehicle.foe) return;
     const beaten = vehicle.health < vehicle.strength * rules.retreat;
     if (beaten) vehicle.goal.copy(vehicle.base);
-    else if (vehicle.reposition <= 0) choosePosition(vehicle, rules);
+    else if (vehicle.reposition <= 0) (vehicle.way ? patrol : choosePosition)(vehicle, rules);
     path.subVectors(destination(vehicle), vehicle.position).setY(0);
     const arrived = path.length() < rules.arrival;
     if (arrived && beaten) {
@@ -234,8 +272,8 @@ export const createVehicles = (scene, library, mission, field) => {
     }
     if (arrived && vehicle.afloat) vehicle.reposition = 0;
     const { position: { x, z }, heading } = vehicle;
-    const waits = !vehicle.afloat && waitsForTrain(vehicle, shift => ({ x: x + Math.sin(heading) * shift, z: z + Math.cos(heading) * shift }));
-    vehicle.pace = MathUtils.damp(vehicle.pace, waits ? 0 : arrived ? rules.idle : vehicle.speed, waits ? 3 : 1.5, dt);
+    vehicle.waits = vehicle.afloat ? waitsAfloat(vehicle) : waitsAhead(vehicle, shift => ({ x: x + Math.sin(heading) * shift, z: z + Math.cos(heading) * shift }));
+    vehicle.pace = MathUtils.damp(vehicle.pace, vehicle.waits ? 0 : arrived ? rules.idle : vehicle.speed, vehicle.waits ? 3 : 1.5, dt);
     (vehicle.afloat ? cruise : drive)(vehicle, Math.atan2(path.x, path.z), rules, dt);
     if (vehicle.position.distanceTo(vehicle.foe.position) < vehicle.arms.range && !isBlocked(vehicle.position, vehicle.foe.position, field.obstacles)) field.fire(vehicle, vehicle.foe, vehicle.arms, dt);
   };
@@ -296,8 +334,10 @@ export const createVehicles = (scene, library, mission, field) => {
         return gap < charge.blast && hurt(vehicle, blastDamage(gap, charge));
       });
     },
-    crush: isUnder => all.filter(vehicle => !vehicle.afloat && !vehicle.escaped && isUnder(vehicle.position) && hurt(vehicle, Infinity)),
+    closures,
+    crush: isUnder => all.filter(vehicle => !vehicle.escaped && (vehicle.afloat ? pointsOf(vehicle) : [vehicle.position]).some(isUnder) && hurt(vehicle, Infinity)),
     update(dt) {
+      closures.update(dt);
       for (const vehicle of list) {
         if (!vehicle.alive) {
           burn(vehicle, dt);
@@ -307,6 +347,9 @@ export const createVehicles = (scene, library, mission, field) => {
         alert(vehicle);
         if (vehicle.convoy) driveConvoy(vehicle, dt);
         else if (vehicle.path) sail(vehicle, field, dt);
+        else if (vehicle.way && !vehicle.arms) {
+          if (isAwake(vehicle)) steam(vehicle, field, dt);
+        }
         else if (isAwake(vehicle) && (vehicle.arms || roads[vehicle.road])) (vehicle.arms ? hunt : haul)(vehicle, dt);
         settle(vehicle);
         blink(vehicle, dt);

@@ -13,6 +13,7 @@ const groups = { ground: 0x0001ffff, ragdoll: 0x00020011, solid: 0x00100002, wre
 const vector = ([x, y, z]) => ({ x, y, z });
 const indexOf = Object.fromEntries(body.map((part, i) => [part.name, i]));
 const direction = new Vector3();
+const up = new Vector3(0, 1, 0);
 const spin = () => (Math.random() - 0.5) * 8;
 
 const groundCollider = (RAPIER, { heights, cells, size }) => {
@@ -31,6 +32,7 @@ export const createPhysics = async (terrain, library) => {
   const solids = createSolids(RAPIER, world, library, groups.solid);
   const ragdolls = [];
   const loose = new Map();
+  const decks = new Map();
   const center = new Vector3();
   const gust = new Vector3();
   let pending = 0;
@@ -68,6 +70,16 @@ export const createPhysics = async (terrain, library) => {
 
   return {
     ragdolls,
+    lay(span) {
+      const { x, z, turn, level, hull } = span;
+      if (!decks.has(span)) decks.set(span, world.createCollider(RAPIER.ColliderDesc.cuboid(hull.x, 0.5, hull.z).setRotation(new Quaternion().setFromAxisAngle(up, turn)).setFriction(1).setCollisionGroups(groups.ground)));
+      decks.get(span).setTranslation({ x, y: level - 0.5, z });
+    },
+    clear(span) {
+      if (!decks.has(span)) return;
+      world.removeCollider(decks.get(span), true);
+      decks.delete(span);
+    },
     moves: owner => loose.has(owner),
     launch(owner, material) {
       if (loose.size >= quality.loose) return false;

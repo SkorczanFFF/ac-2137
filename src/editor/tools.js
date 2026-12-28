@@ -59,7 +59,7 @@ export const placeVehicle = kind => start(`vehicle.${kind}`, t('hint.place', { n
   const { departs, shore, course } = defaults.voyage;
   const place = convoy
     ? { offset: Math.round(bound(route.nearest({ x, z }).along - doc.data.mission.escort.from, limits.offset)) }
-    : { at: [x, z], ...side === 'hostile' ? { when: startTrigger(x, z) } : afloat && { voyage: { departs, gangway: [x, z - shore], course: [[x, z + course]] } } };
+    : { at: [x, z], ...side === 'hostile' ? { when: startTrigger(x, z) } : side === 'friendly' && afloat && { voyage: { departs, gangway: [x, z - shore], course: [[x, z + course]] } } };
   return add('vehicles', doc.data.mission.vehicles, { kind, ...place });
 }, true);
 
@@ -179,20 +179,20 @@ export const removeEscort = () => {
 export const setGoal = type => { doc.data.mission.goal = { type, ...goalNumbers[type] }; };
 
 export const setOrder = (group, order) => {
-  const { when, road, until, arrival, ride } = group;
-  const known = { ...past.get(group), ...when && { when }, [group.order ?? defaultOrder(when)]: { road, until, arrival, ride } };
+  const { when, road, until, arrival, stop, ride } = group;
+  const known = { ...past.get(group), ...when && { when }, [group.order ?? defaultOrder(when)]: { road, until, arrival, stop, ride } };
   past.set(group, known);
   const trigger = startOrders[order] ? known.when ?? startTrigger(...group.at) : undefined;
   const march = known[order] ?? (order === 'advance' ? { road, ride } : {});
-  Object.assign(group, { order: order === defaultOrder(trigger) ? undefined : order, when: trigger, road: undefined, until: undefined, arrival: undefined, ride: undefined, ...march });
-  for (const key of ['order', 'when', 'road', 'until', 'arrival', 'ride']) if (group[key] === undefined) delete group[key];
+  Object.assign(group, { order: order === defaultOrder(trigger) ? undefined : order, when: trigger, road: undefined, until: undefined, arrival: undefined, stop: undefined, ride: undefined, ...march });
+  for (const key of ['order', 'when', 'road', 'until', 'arrival', 'stop', 'ride']) if (group[key] === undefined) delete group[key];
 };
 
 export const setKind = (group, kind) => {
   group.kind = kind;
   if (people[kind].arms) return;
   setOrder(group, defaultOrder(group.when));
-  for (const key of ['road', 'until', 'arrival', 'ride']) delete group[key];
+  for (const key of ['road', 'until', 'arrival', 'stop', 'ride']) delete group[key];
 };
 
 export const conditionNames = () => Object.keys(conditionTypes).filter(name => conditionTypes[name].editable && (name !== 'route' || doc.data.mission.escort));

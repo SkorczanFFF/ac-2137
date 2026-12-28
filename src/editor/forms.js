@@ -124,7 +124,7 @@ const forms = {
   vehicles: car => [
     choiceField(t('kindName'), car.kind, named('vehicle', Object.keys(vehicles)), value => {
       car.kind = value;
-      if (vehicles[value].afloat) delete car.road;
+      delete car[vehicles[value].afloat ? 'road' : 'waterway'];
     }),
     car.at ? [
       numberField(t('turn'), car, 'turn', limits.turn, angle),

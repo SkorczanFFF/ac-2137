@@ -10,6 +10,7 @@ import { createVehicles } from '../units/vehicles.js';
 import { createBuildings } from '../world/buildings.js';
 import { createCraters } from '../world/craters.js';
 import { isNear } from '../world/hull.js';
+import { createLifts } from '../world/lifts.js';
 import { createRubble } from '../world/rubble.js';
 import { grounded } from '../world/terrain.js';
 import { createTrees } from '../world/trees.js';
@@ -33,7 +34,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const route = roads[mission.escort?.road];
   const roster = createRoster(mission, route, roads, { obstacles, cover });
   const objective = roster.escort ?? { center: grounded(...mission.objective) };
-  const field = { units: [], obstacles, cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, rails: terrain.rails, objective, marks: mission.marks };
+  const field = { units: [], obstacles, spans: obstacles.filter(({ rises }) => rises), cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, rails: terrain.rails, waterways: terrain.waterways, objective, marks: mission.marks };
   field.isDue = createTriggers(field);
 
   const detonate = (at, charge, guilty) => {
@@ -66,6 +67,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   });
 
   const vehicles = createVehicles(scene, library, { ...mission, vehicles: [...mission.vehicles, ...roster.carriers], riders: roster.riders }, field);
+  const lifts = createLifts(mission, field, crush);
   const transports = { train: vehicles.trains.cars.find(car => car.gangway), vehicle: vehicles.list.find(vehicle => vehicle.path) };
   field.ferry = transports.train ?? transports.vehicle;
   field.trains = vehicles.trains.list;
@@ -90,7 +92,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
       Object.assign(objective, { order: 'escort', anchor: from, to, boards });
     },
     update(dt) {
-      for (const layer of [weapons, tracers, physics, buildings, trees, vehicles]) layer.update(dt);
+      for (const layer of [weapons, tracers, physics, buildings, lifts, trees, vehicles]) layer.update(dt);
       vehicles.trains.leads().forEach(collide);
       for (const layer of [crowd, effects]) layer.update(dt);
     },

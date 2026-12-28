@@ -9,7 +9,7 @@ import { createCover } from './cover.js';
 import { hullOf } from './hull.js';
 import { depthInside } from './polygon.js';
 import { lampPosts } from './streets.js';
-import { footing, forestAt, isWater, roadGap } from './terrain.js';
+import { footing, forestAt, heightAt, isWater, laySpans, roadGap } from './terrain.js';
 
 const sectorSize = 140;
 const verge = 2;
@@ -45,7 +45,7 @@ const place = (scene, { near, far, detail, material }, placements) => {
   mesh.visible = false;
   scene.add(mesh);
   addLod(mesh, near, far, detail);
-  addSectors(mesh, toSectors(placements, (center.length() + radius) * largest));
+  addSectors(mesh, toSectors(placements, (center.length() + radius) * largest + (placements[0]?.rises ?? 0)));
 };
 
 const areas = ({ near, zone }, { size, roads }) => {
@@ -99,8 +99,11 @@ export const createObjects = (scene, library, terrain, map) => {
   const { seed, objects, vegetation, fields = [] } = map;
   const obstacles = objects.map(object => {
     const box = library[object.model].near.boundingBox;
-    return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, left: 1, solid: !buildings[object.model]?.deck, ...buildings[object.model]?.long && hullOf(box) };
+    const { deck, hoist, long, rises } = buildings[object.model] ?? {};
+    return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, left: 1, solid: !deck && !hoist, ...(long || rises) && hullOf(box) };
   });
+  laySpans(obstacles.filter(({ rises }) => rises));
+  for (const obstacle of obstacles) obstacle.level = heightAt(obstacle.x, obstacle.z);
   for (const [model, placements] of groupBy(obstacles, object => object.model)) place(scene, library[model], placements);
   const posts = placePosts(scene, library.lamp, lampPosts(terrain, map));
   const covers = [...obstacles];

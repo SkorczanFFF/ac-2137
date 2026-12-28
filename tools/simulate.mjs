@@ -44,7 +44,7 @@ const choices = () => {
   return mark ? battle.obstacles.filter(o => o.alive && o.health < Infinity && flat(o, { x: mark.at[0], z: mark.at[1] }) < mark.radius) : [];
 };
 const isInside = ({ position }) => Math.hypot(position.x, position.z) < state.area + 5;
-const isEnemy = u => u.alive && u.side === 'hostile' && (!u.vehicle || u.arms || u.troops || goalType === 'intercept');
+const isEnemy = u => u.alive && u.side === 'hostile' && (!u.vehicle || u.arms || u.troops || u.way || goalType === 'intercept');
 const scared = new Map();
 const choose = () => {
   const friends = battle.units.filter(u => u.alive && u.side !== 'hostile' && !u.aboard);

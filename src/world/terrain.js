@@ -1,5 +1,6 @@
 import { MathUtils, Vector3 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
+import { intoHull, outOfHull } from './hull.js';
 import { createPath } from './paths.js';
 import { bank, waterDepth } from './polygon.js';
 
@@ -44,14 +45,15 @@ export const buildTerrain = map => {
   const half = map.size / 2;
   const roads = Object.fromEntries(Object.entries(map.roads).map(([id, { width, points }]) => [id, { width, ...createPath(points) }]));
   const rails = Object.fromEntries(Object.entries(map.rails ?? {}).map(([id, points]) => [id, createPath(points)]));
+  const waterways = Object.fromEntries(Object.entries(map.waterways ?? {}).map(([id, points]) => [id, createPath(points)]));
   const ways = [...Object.values(roads), ...Object.values(rails)];
   const gaps = measureWays(ways, line, cell, half);
   const heights = gaps.map((gap, i) => sculpt(map, i % line * cell - half, Math.floor(i / line) * cell - half, gap));
-  terrain = { heights, gaps, cells, cell, half, size: map.size, seed: map.seed, sea: map.sea, roads, rails, ways };
+  terrain = { heights, gaps, cells, cell, half, size: map.size, seed: map.seed, sea: map.sea, roads, rails, waterways, ways, spans: [] };
   return terrain;
 };
 
-export const heightAt = (x, z) => {
+export const landAt = (x, z) => {
   const { heights, cells, cell, half } = terrain;
   const u = (x + half) / cell;
   const v = (z + half) / cell;
@@ -64,11 +66,30 @@ export const heightAt = (x, z) => {
   return fx + fz <= 1 ? a + (d - a) * fx + (b - a) * fz : c + (b - c) * (1 - fx) + (d - c) * (1 - fz);
 };
 
+export const isOnSpan = (span, point) => {
+  const [across, along] = intoHull(span, point);
+  return Math.abs(across) < span.hull.x && Math.abs(along) < span.hull.z + bank;
+};
+
+export const spanAt = (x, z) => terrain.spans.find(span => span.isDown && span.alive && Math.abs(span.x - x) < span.radius + bank && isOnSpan(span, { x, z }));
+
+export const laySpans = spans => {
+  for (const span of spans) {
+    span.base = Math.max(...[-1, 1].map(end => outOfHull(span, [0, end * (span.hull.z + bank)])).map(({ x, z }) => landAt(x, z)));
+    Object.assign(span, { level: span.base, isDown: true });
+  }
+  terrain.spans = spans;
+};
+
+export const heightAt = (x, z) => spanAt(x, z)?.level ?? landAt(x, z);
+
 export const normalAt = (x, z) => new Vector3(heightAt(x - 1, z) - heightAt(x + 1, z), 2, heightAt(x, z - 1) - heightAt(x, z + 1)).normalize();
 
 export const grounded = (x, z) => new Vector3(x, heightAt(x, z), z);
 
-export const footing = (x, z) => heightAt(x, z) - 0.15;
+export const sunken = 0.15;
+
+export const footing = (x, z) => heightAt(x, z) - sunken;
 
 export const roadGap = (x, z) => {
   const { gaps, cells, cell, half, ways } = terrain;
@@ -76,10 +97,10 @@ export const roadGap = (x, z) => {
   return rough > cell * 3 ? rough : ways.reduce((least, way) => Math.min(least, way.nearest({ x, z }).gap), Infinity);
 };
 
-export const surfaceAt = (x, z) => terrain.sea ? Math.max(heightAt(x, z), 0) : heightAt(x, z);
+export const surfaceAt = (x, z, depth = 0) => terrain.sea ? Math.max(heightAt(x, z), -depth) : heightAt(x, z);
 
 export const onWater = ({ x, y, z }) => y === 0 && heightAt(x, z) < -0.3;
 
-export const seaDepth = (x, z) => terrain.sea ? waterDepth(terrain.sea, x, z) : -Infinity;
+export const seaDepth = (x, z) => terrain.sea && !spanAt(x, z) ? waterDepth(terrain.sea, x, z) : -Infinity;
 
 export const isWater = (x, z) => seaDepth(x, z) > -bank;

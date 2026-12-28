@@ -1,11 +1,15 @@
+import { buildings } from '../config/destruction.js';
+import { hullGap } from '../units/targets.js';
 import { haltOf } from '../units/trains.js';
 import { state } from './state.js';
 
 export const clock = () => state.time + state.rush;
 
 const begun = id => state.stages.findLast(stage => !id || stage.id === id);
-const isAt = ({ at: [x, z], radius }, place) => Math.hypot(place.x - x, place.z - z) < radius;
+export const isAt = ({ at: [x, z], radius }, place) => Math.hypot(place.x - x, place.z - z) < radius;
 const hasHalted = (id, place, { marks, trains }) => trains.some(train => train.side === 'hostile' && haltOf(train, marks[id]) === place);
+const isAcross = (ship, { at: [x, z], radius }) => ship.side === 'hostile' && ship.afloat && !ship.arms && (!ship.alive || ship.sailed) && hullGap(ship, { x, y: ship.position.y, z }) < radius;
+const isDamaged = ({ alive, veil, health, left, model }) => alive && !veil && (left < 1 || health < buildings[model]?.health / 2);
 const isActive = ({ side, alive, squad }) => side === 'hostile' && alive && squad.awake;
 
 export const conditions = {
@@ -17,10 +21,13 @@ export const conditions = {
   fallen: (id, { marks, obstacles }) => obstacles.some(thing => thing.fallen && isAt(marks[id], thing)),
   standing: (id, { marks, obstacles }) => !obstacles.some(thing => (thing.fallen || thing.leaning) && isAt(marks[id], thing)),
   leaning: (id, { marks, obstacles }) => obstacles.some(thing => thing.leaning && isAt(marks[id], thing)),
-  blocked: (id, { marks, obstacles }) => obstacles.some(thing => thing.heap && isAt(marks[id], thing)),
+  damaged: (id, { marks, obstacles }) => obstacles.some(thing => isDamaged(thing) && isAt(marks[id], thing)),
+  blocked: (id, { marks, obstacles, units }) => obstacles.some(thing => thing.heap && isAt(marks[id], thing)) || units.some(unit => isAcross(unit, marks[id])),
   cleared: (id, { marks, units }) => !units.some(unit => isActive(unit) && isAt(marks[id], unit.position)),
   halted: (id, field) => hasHalted(id, 'at', field),
   short: (id, field) => hasHalted(id, 'before', field),
+  raised: (id, { marks, spans }) => spans.some(span => span.isUp && isAt(marks[id], span)),
+  lowered: (id, { marks, spans }) => spans.some(span => span.isDown && span.alive && isAt(marks[id], span)),
 };
 
 export const conditionTypes = {
@@ -32,10 +39,13 @@ export const conditionTypes = {
   fallen: { takes: 'mark' },
   standing: { takes: 'mark' },
   leaning: { takes: 'mark' },
+  damaged: { takes: 'mark' },
   blocked: { takes: 'mark' },
   cleared: { takes: 'mark' },
   halted: { takes: 'mark' },
   short: { takes: 'mark' },
+  raised: { takes: 'mark' },
+  lowered: { takes: 'mark' },
 };
 
 export const createTriggers = field => when => Object.entries(when).every(([name, value]) => conditions[name](value, field, when));

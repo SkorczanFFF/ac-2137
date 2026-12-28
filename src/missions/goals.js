@@ -79,7 +79,6 @@ export const goals = {
       outcome() {
         const waiting = boarding ? passengers.filter(person => person.alive && !person.aboard) : [];
         const isEnough = coming => aboard.value + coming.length >= goal.civilians;
-        if (!ferry.alive) return { won: false, reason: 'lostFerry' };
         if (defenders.value < goal.defenders) return { won: false, reason: 'lostDefenders' };
         if (squad.value < goal.squad) return { won: false, reason: 'lostSquad' };
         if (!boarding && riders.filter(person => person.alive && person.aboard).length < goal.squad) return { won: false, reason: 'lostBehind' };

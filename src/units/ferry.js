@@ -32,19 +32,36 @@ export const load = (ferry, { units, objective, isDue }) => {
   ferry.lastCall = ferry.wait > 0 && ferry.boarding && state.time > ferry.departs - tactics.ferry.lastCall;
 };
 
+const moveTo = (ship, path, along, helm, dt) => {
+  const { x, z, heading } = path.at(along);
+  ship.position.set(x, 0, z);
+  turnTo(ship, heading, dt * helm);
+};
+
+const paceWithin = ({ speed, size }, room) => Math.min(speed, Math.sqrt(2 * tactics.ferry.brake * Math.max(room - size.z / 2 - tactics.ferry.margin, 0)));
+
 export const sail = (ferry, field, dt) => {
   load(ferry, field);
-  const { isDue } = field;
+  const { isDue, closures } = field;
   const { detour, along: before } = ferry;
-  ferry.diverted ||= Boolean(detour) && before < detour.until && isDue(detour.when);
+  const place = before - ferry.joined;
+  ferry.diverted ||= Boolean(detour) && before < detour.until && (isDue(detour.when) || closures.isClosed(ferry, ferry.path, place));
   if (ferry.boarding) return;
   const isPast = ferry.diverted && before > detour?.from;
-  ferry.pace = MathUtils.damp(ferry.pace, ferry.speed * (isPast ? -tactics.ferry.reverse : 1), tactics.ferry.ease, dt);
+  ferry.pace = MathUtils.damp(ferry.pace, isPast ? -tactics.ferry.reverse * ferry.speed : paceWithin(ferry, closures.roomAhead(ferry, ferry.path, place)), tactics.ferry.ease, dt);
   ferry.along = Math.min(before + ferry.pace * dt, ferry.joined + ferry.path.length);
   if (ferry.diverted && detour) turnOff(ferry, before);
   const { path, joined, along } = ferry;
   ferry.sailed = along === joined + path.length;
-  const { x, z, heading } = path.at(along - joined);
-  ferry.position.set(x, 0, z);
-  turnTo(ferry, heading, dt * (ferry.afloat ? tactics.ferry.helm : tactics.ferry.wheel));
+  moveTo(ferry, path, along - joined, ferry.afloat ? tactics.ferry.helm : tactics.ferry.wheel, dt);
+};
+
+export const steam = (ship, { closures }, dt) => {
+  const { way, along, size } = ship;
+  const { ease, helm, margin } = tactics.ferry;
+  const berth = way.length - along + size.z / 2 + margin;
+  ship.pace = MathUtils.damp(ship.pace, paceWithin(ship, Math.min(closures.roomAhead(ship, way, along), berth)), ease, dt);
+  ship.along = Math.min(along + ship.pace * dt, way.length);
+  ship.sailed = ship.along === way.length;
+  moveTo(ship, way, ship.along, helm, dt);
 };

@@ -12,7 +12,7 @@ import { assess, measureStrengths } from './loads.js';
 import { bare, cap, lay, pile } from './masonry.js';
 import { createPlan } from './plans.js';
 import { chooseScars } from './scars.js';
-import { footing, heightAt } from './terrain.js';
+import { footing, surfaceAt } from './terrain.js';
 
 const between = ([low, high]) => MathUtils.lerp(low, high, Math.random());
 
@@ -257,7 +257,7 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
     const height = base.elements[13];
     const landed = moveFall(fall, dt, point => {
       const { x, z } = toWorld(ruin, spot.copy(point));
-      return heightAt(x, z) - height;
+      return surfaceAt(x, z, falls.shoal) - height;
     });
     if (isLeaning(fall)) {
       warn(ruin, body, dt);

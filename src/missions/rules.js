@@ -95,20 +95,33 @@ export const createRules = (mission, battle) => {
     return gap < span.radius && along > start && along - span.radius < end;
   });
 
+  const isShutOff = ({ path, joined, detour, diverted, along }, isShut) => {
+    const place = along - joined;
+    if (!isShut(path, place)) return false;
+    return !detour || !diverted && along >= detour.until || isShut(path, place, detour.from) || isShut(detour.path, 0);
+  };
+
   const isWayCut = () => {
     const { route, ferry } = battle;
     const { anchor, to, members } = objective;
     const walking = anchor < to ? members.filter(({ alive, aboard }) => alive && !aboard) : [];
     if (walking.length && isCut(route, Math.min(...walking.map(({ position }) => route.nearest(position).along)), to)) return true;
-    if (!ferry?.path || !isCut(ferry.path, ferry.along - ferry.joined)) return false;
-    const { detour, diverted, along } = ferry;
-    return !detour || !diverted && along >= detour.until || isCut(detour.path, 0);
+    return Boolean(ferry?.path) && isShutOff(ferry, isCut);
   };
+
+  const isChannelClosed = () => {
+    const { ferry, vehicles: { closures } } = battle;
+    return Boolean(ferry?.afloat) && isShutOff(ferry, (...way) => closures.isClosed(ferry, ...way));
+  };
+
+  const isStranded = () => battle.ferry?.alive === false && [stage, ...ahead.flat()].some(({ goal: { type } = {} }) => type === 'evacuation');
 
   const outcome = () => {
     if (victims.value >= victims.total) return { won: false, reason: 'lostVictims' };
     const loss = losses.find(({ when, until }) => isDue(when) && !(until && isDue(until)));
     if (loss) return { won: false, reason: loss.say };
+    if (isStranded()) return { won: false, reason: 'lostFerry' };
+    if (isChannelClosed()) return { won: false, reason: 'lostChannel' };
     return isWayCut() ? { won: false, reason: 'lostBridge' } : goal.outcome();
   };
 

@@ -41,7 +41,7 @@ export const createRoster = (mission, route, roads, { obstacles, cover }) => {
   const people = squads.flatMap(squad => squad.members);
   const carriers = [];
   const riders = [];
-  for (const { at, when, order = defaultOrder(when), sector, inner, road, until, arrival, ride, ...group } of mission.groups) {
+  for (const { at, when, order = defaultOrder(when), sector, inner, road, until, arrival, stop, ride, ...group } of mission.groups) {
     const home = grounded(...at);
     const members = groupMembers(group, home, cover);
     people.push(...members);
@@ -51,7 +51,7 @@ export const createRoster = (mission, route, roads, { obstacles, cover }) => {
       const squad = enlist(createSquad({ side, order, awake: !when, when, home, radius: group.radius, members, ...posts }));
       squads.push(squad);
       if (arrival === 'building') hide(squad, nearestShelter(home, obstacles));
-      if (arrival === 'truck') carriers.push({ kind: transports[side], at, when, road, troops: squad });
+      if (arrival === 'truck') carriers.push({ kind: transports[side], at, when, road, stop, troops: squad });
       if (ride) riders.push({ ride, squad });
     } else if (when) {
       members.forEach(member => Object.assign(member, { boards: when, mates: members }));

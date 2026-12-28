@@ -80,6 +80,7 @@ updateHud          texts and buttons, only what has changed
 | `library.js` | loads `models.glb` and gives the models the temperature of the map and, on high quality, their kind of surface |
 | `objects.js` | places buildings and lamp posts and plants vegetation |
 | `cover.js` | what stands near a point, and free cover for people |
+| `lifts.js` | the span of a lift bridge: the way up, the drop, and who is on it or under it |
 | `buildings.js`, `rubble.js`, `trees.js` | destruction and fires: a building sinks in dust, topples or bursts and turns into rubble, which later explosions move again, trees and lamp posts near a blast fall over, the posts go dark, and trees further out sway |
 | `debris.js` | what a model breaks into, worked out from its shapes and materials without drawing anything |
 | `plans.js`, `loads.js`, `scars.js` | big buildings as plain rooms: which rooms a model has, what each storey carries and when it gives way, damage from before the mission |
@@ -100,7 +101,7 @@ updateHud          texts and buttons, only what has changed
 | `people.js`, `pose.js` | hits, death, drawing, body position and steps |
 | `vehicles.js` | convoy, pickups, escaping trucks, vehicle hits |
 | `tracks.js` | warm tyre tracks, high quality only |
-| `boats.js`, `ferry.js` | floating, boat courses, departure of the ferry and the evacuation truck |
+| `boats.js`, `ferry.js` | floating, boat courses, what closes a line on the water, departure of the ferry and the evacuation truck, and ships on a waterway |
 | `trains.js` | trains on their tracks: start, braking, cut off wagons, where a train stopped |
 
 ### The rest
@@ -111,7 +112,7 @@ updateHud          texts and buttons, only what has changed
 | `physics` | the Rapier world (`physics.js`): ragdolls, wrecks, rubble; `solids.js` makes the trunks, rocks and buildings around a fresh ragdoll solid until it comes to rest |
 | `render` | `thermal.js` draws both cameras, `scene.js` sets the sky and moon, `shadows.js` casts the moon shadows, `skin.js` adds surface detail to the models, `windows.js` lights the windows, `holes.js` cuts open rooms out of a model, `visibility.js` hides what cannot be seen, `flight.js` flies the aircraft and moves the sight, `blending.js` says how glowing and solid things mix with the smoke behind them, `hash.js` gives noise to the shaders and `noise.js` to the textures |
 | `models` | `models.json` holds every model as shapes and numbers, `geometry.js` draws them near and far without files or Node, so the build and a page can both use it, `validate.js` says what a correct model is |
-| `missions` | mission data, campaign order (`index.js`), goals (`goals.js`), common rules, a bridge down on the way and the change of stages (`rules.js`), stages of a mission as one list (`stages.js`), player progress and the state of each mission (`progress.js`), what a correct map and mission is (`validate.js`, also for `npm run check` and saving) |
+| `missions` | mission data, campaign order (`index.js`), goals (`goals.js`), common rules, a bridge down or a channel closed on the way and the change of stages (`rules.js`), stages of a mission as one list (`stages.js`), player progress and the state of each mission (`progress.js`), what a correct map and mission is (`validate.js`, also for `npm run check` and saving) |
 | `maps` | map data |
 | `ui` | campaign menu with map thumbnails (`minimap.js`), briefing (`loader.js`), HUD, pause, result, settings, moving between missions, the menu and the editor (`navigation.js`), full screen and the notice to turn the phone (`fullscreen.js`), icons shared with the editor (`icons.js`); `screen.js` shows one screen at a time, and the screens share the dial with its legend (`dial.js`), the mission counters (`report.js`) and numbers as text (`format.js`) |
 | `audio` | sound synthesis, mixer, aircraft engines |
@@ -174,8 +175,10 @@ A heavy shell or an exploding vehicle close by can tear limbs off a soldier or c
 - **A truck with a squad** follows its road, drives around wrecks and parked trucks, and lets the squad out near the enemy, near the objective or where its road passes nearest to it, or when there is no way around, a bridge is destroyed or rubble lies across the road.
 - **On a road** a vehicle turns like one with front wheels (`tactics.steering`): it moves where it points, turns more tightly when slow and picks a free side of the road before it reaches a wreck.
 - **An armed pickup** steers by the same rules off the road: it looks for an open course around buildings, parked vehicles and wrecks, gives a burning wreck more room than a burnt-out one, slows down for a sharp turn and turns back out of a dead end.
-- **The evacuation ferry or truck** waits at its `gangway` until `departs`, and with `wait` a little longer for those still on their way, who run for it at the last moment, then follows its own `course`. When its `detour` is due, it goes to the turning, backwards if it has passed it, and takes the other way.
-- **A pickup or motorboat** heads for the nearest target, even across the whole map, and changes position within firing range every few seconds. A pickup that finds no free place to fire from drives at the target. One with a `road` field stays on that road until the target is in range or the road leads no nearer to it, and the further it had to leave the road, the more directly it goes back. A badly damaged motorboat goes back to where it started and then counts as one that has fled.
+- **The evacuation ferry or truck** waits at its `gangway` until `departs`, and with `wait` a little longer for those still on their way, who run for it at the last moment, then follows its own `course`. When its `detour` is due, it goes to the turning, backwards if it has passed it, and takes the other way. The ferry stops in front of whatever closes its route: a span that is not up or another ship.
+- **A freighter** sails along its `waterway` to the end and stays there. Sunk it lies on the bottom.
+- **At a lift bridge** every vehicle on land waits until the span is down, and people stop at the edge. A span that is down counts as ground (`spanAt` in `terrain.js`), so everything else needs no rule for it.
+- **A pickup or motorboat** heads for the nearest target, even across the whole map, and changes position within firing range every few seconds. A pickup that finds no free place to fire from drives at the target. One with a `road` field stays on that road until the target is in range or the road leads no nearer to it, and the further it had to leave the road, the more directly it goes back. A motorboat with a `waterway` does the same along that line and waits in front of whatever closes it. A badly damaged motorboat goes back to where it started and then counts as one that has fled.
 
 ## The camera image
 

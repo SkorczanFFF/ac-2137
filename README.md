@@ -14,6 +14,7 @@ A browser game built with three.js. You fly a circling aircraft above a battlefi
 | The Crossing | Get the residents over the bridge and destroy it at the right moment. |
 | City Centre | Get a squad through an occupied city to the hospital and drive its people out. |
 | The Last Train | Cover the people on their way to the last train and choose where to stop the enemy one. |
+| The Drawbridge | Raise a lift bridge for a ship full of people and guard it down the river to the sea. |
 
 Missions unlock one after another. The briefing lists the conditions of each one. Killing too many civilians or friendlies yourself always means defeat.
 

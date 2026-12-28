@@ -14,6 +14,8 @@ export const vehicles = {
     arms: { range: 140, interval: 0.14, burst: 8, pause: 2.8, damage: 2.2, muzzle: 2.4, accuracy: { person: 0.014, vehicle: 0.35 } },
   },
   ferry: { model: 'ferry', side: 'friendly', health: 600, speed: 5, strobe: 1.1, lamp: 20, afloat: true, draft: 3 },
+  freighter: { model: 'freighter', side: 'hostile', health: 1800, speed: 2.5, afloat: true, draft: 3 },
+  barge: { model: 'barge', side: 'neutral', health: 300, speed: 2, afloat: true, draft: 1 },
 };
 
 export const transports = { hostile: 'hauler', friendly: 'truck' };
