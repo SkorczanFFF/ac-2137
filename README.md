@@ -114,4 +114,4 @@ The editor works on Vercel too, but it cannot save to the project. You can still
 
 ## Assets
 
-The models come from the [Kenney](https://kenney.nl) packs under the CC0 licence: Car Kit, City Kit Commercial, City Kit Industrial, City Kit Suburban, Nature Kit and Watercraft Kit. A few simple ones are boxes described in `src/config/assets.js`. The source packs are not in the repository. To change the models, unpack them into `assets-src` as the paths in `src/config/assets.js` show.
+The cars come from the [Kenney](https://kenney.nl) Car Kit under the CC0 licence. Everything else is our own: buildings, trees, rocks, boats and industry, drawn from the shapes listed in `src/config/assets.js`. The source pack is not in the repository. To change the cars, unpack it into `assets-src` as the paths in `src/config/assets.js` show.

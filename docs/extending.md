@@ -33,7 +33,7 @@ People and vehicles keep 6 m away from an outline and stand on the ground, not o
 - An 8 m road needs a strip 22 m wide and a `bridge` every 10 m, as in Crossing.
 - A 26 m avenue needs a strip 44 m wide, a `depth` of 10 m, a `shore` of 2 m and a `wideBridge` every 12 m, from 5 m before the water to 5 m behind it. A narrower strip lets the ground show through the edges of the road. The `turn` of a span is the direction of the road, `atan2(dx, dz)`.
 
-A slab of flats is a row of `flats` or `tower` 13 m apart, each at `x + 13 * cos(turn)`, `z - 13 * sin(turn)` from the last one. Every section stands and collapses on its own.
+A slab of flats is a row of `flats` or `tower` 13 m apart, each at `x + 13 * cos(turn)`, `z - 13 * sin(turn)` from the last one. Every section stands and collapses on its own. At `turn` 0 the balconies look towards +z and the entrances towards -z.
 
 A closed quarter of prewar tenements is a ring of `rowhouse` and `gablehouse`, 13 m apart, with a `cornerhouse` in each corner, 12.5 m from the next section. The front of a section looks towards +z at `turn` 0, the two fronts of a corner towards +z and +x. With `n` sections along x and `m` along z, the rows and corners lie `6.5 * n + 6` and `6.5 * m + 6` from the middle of the yard.
 
@@ -143,7 +143,9 @@ An ambush by a road the escort does not start on needs that `road`, so that it l
 
 ## A new model
 
-1. Unpack the pack into `assets-src`. The licence must allow use in a game. A simple shape needs no pack: list its boxes in `boxes` instead of `file` and `fit`, each as the middle `x`, the bottom `y`, the middle `z`, width, height and depth in metres and, if needed, the turn and a pair that narrows the top: `[1, 0]` makes a roof with its ridge along x, `[0, 0]` a spire. The front looks towards +z.
+1. Unpack the pack into `assets-src`. The licence must allow use in a game. A simple shape needs no pack: list its boxes in `boxes` instead of `file` and `fit`, each as the middle `x`, the bottom `y`, the middle `z`, width, height and depth in metres and, if needed, the turn, a pair that narrows the top (`[1, 0]` makes a roof with its ridge along x, `[0, 0]` a spire, more than 1 leans the sides out) and a shape that takes the place of the box and fits in it. A number of sides makes a column with a corner towards +z, or a cone when its top is narrowed to a point; a long column half hidden in a box makes the bow of a boat. `'lump'` makes an uneven ball for crowns, bushes and rocks: its place in the list decides its shape, which stays the same at every build. The front looks towards +z.
+   - `chill` makes a box colder than the rest, where 0.5 is half of `warmer`. Colder parts stand out in infrared, while night TV shows only the slope of a face, so a balcony that should be seen on low quality leans out.
+   - Faces hidden inside another box are left out. The far model has no boxes from `trim` and no faces too small to see from where it is used.
 2. Add an entry to `src/config/assets.js`: the file, size in metres (`fit`), triangle count up close and far away (`triangles`), how far the full model is used (`detail`, larger is further), the warm spot (`warm`, one of `warmth` in `tools/assets.mjs`), its range (`warmer`) and brightness (`albedo`). Optionally `cover` is the radius of the trunk or rock, which gives cover and which people walk around, `sunk` how deep the model sits in the ground, `afloat` marks a model that stands only on water, and `skin` its kind of surface on high quality, one of `skins` in the same file (`building` when missing).
 3. Run `npm run assets`. Models whose pack is not in `assets-src` stay as they are in `public/models.glb`.
 4. Add the name to `model` in `src/locales/editor.pl.json` and `editor.en.json`.

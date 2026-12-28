@@ -2,8 +2,8 @@ import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { existsSync } from 'node:fs';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import { BoxGeometry } from 'three';
 import { models } from '../src/config/assets.js';
+import { buildModel, createMesh } from '../src/models/geometry.js';
 
 const target = 'public/models.glb';
 const source = file => 'assets-src/' + file;
@@ -12,21 +12,6 @@ const previous = await io.read(target);
 const output = new Document();
 const buffer = output.createBuffer();
 const scene = output.createScene();
-
-const smooth = (from, to, value) => {
-  const k = Math.min(Math.max((value - from) / (to - from), 0), 1);
-  return k * k * (3 - 2 * k);
-};
-
-const warmth = {
-  none: () => 0,
-  ground: ({ y }) => 1 - y,
-  stern: ({ y, front }) => smooth(0.3, 0.45, -front) * smooth(0.2, 0.45, y),
-  funnel: ({ y, front }) => (1 - smooth(0.2, 0.26, Math.abs(front))) * (smooth(0.45, 0.55, y) * 0.15 + smooth(0.62, 0.76, y) * (1 - smooth(0.88, 0.92, y)) * 0.85),
-  top: ({ y }) => y,
-  engine: ({ node, y, front }) => node.startsWith('wheel') ? 0.3 : smooth(0.15, 0.42, front) * (1 - smooth(0.55, 0.8, y)) + 0.04,
-};
-warmth.crowd = spot => Math.max(warmth.engine(spot), smooth(0.05, 0.2, -spot.front) * smooth(0.35, 0.6, spot.y) * 0.3);
 
 const collect = document => document.getRoot().listNodes().filter(node => node.getMesh()).flatMap(node => {
   const m = node.getWorldMatrix();
@@ -40,50 +25,21 @@ const collect = document => document.getRoot().listNodes().filter(node => node.g
   });
 });
 
-const boxCorners = ([x, y, z, width, height, depth, turn = 0, [wide, deep] = [1, 1]]) => {
-  const box = new BoxGeometry(width, height, depth);
-  const { position } = box.attributes;
-  for (let i = 0; i < position.count; i++) if (position.getY(i) > 0) position.setX(i, position.getX(i) * wide).setZ(i, position.getZ(i) * deep);
-  const corners = box.rotateY(turn).translate(x, y + height / 2, z).toNonIndexed().getAttribute('position');
-  return Array.from({ length: corners.count }, (_, i) => ({ node: '', at: [corners.getX(i), corners.getY(i), corners.getZ(i)] }));
-};
-
-const load = async ({ file, boxes }) => {
-  if (boxes) return { corners: boxes.flatMap(boxCorners), direction: 1 };
-  const document = await io.read(source(file));
+const loadPack = async model => {
+  const document = await io.read(source(model.file));
   const wheel = document.getRoot().listNodes().find(node => node.getName().startsWith('wheel-front'));
-  return { corners: collect(document), direction: Math.sign(wheel?.getWorldTranslation()[2] ?? 1) };
-};
-
-const prepare = ({ corners, direction }, { fit, warm, sunk = 0 }) => {
-  const min = [0, 1, 2].map(k => corners.reduce((n, c) => Math.min(n, c.at[k]), Infinity));
-  const max = [0, 1, 2].map(k => corners.reduce((n, c) => Math.max(n, c.at[k]), -Infinity));
-  const [[axis, meters] = []] = Object.entries(fit ?? {});
-  const scale = axis ? meters / (max['xyz'.indexOf(axis)] - min['xyz'.indexOf(axis)]) : 1;
-  const positions = [];
-  const heats = [];
-  const known = new Map();
-  const indices = corners.map(({ node, at }) => {
-    const point = [(at[0] - (min[0] + max[0]) / 2) * scale * direction, (at[1] - min[1]) * scale - sunk, (at[2] - (min[2] + max[2]) / 2) * scale * direction];
-    const key = point.map(v => v.toFixed(3)).join();
-    if (!known.has(key)) {
-      known.set(key, heats.length);
-      positions.push(...point);
-      heats.push(warmth[warm]({ node, y: (at[1] - min[1]) / (max[1] - min[1]), front: point[2] / ((max[2] - min[2]) * scale) }));
-    }
-    return known.get(key);
-  });
-  const solid = indices.filter((_, i) => new Set(indices.slice(i - i % 3, i - i % 3 + 3)).size === 3);
-  return { positions: new Float32Array(positions), heats: new Float32Array(heats), indices: new Uint32Array(solid) };
+  const mesh = createMesh(collect(document), model, { direction: Math.sign(wheel?.getWorldTranslation()[2] ?? 1) });
+  return [mesh, mesh];
 };
 
 const simplify = ({ positions, heats, indices }, triangles) => {
   let reduced = indices.slice();
-  if (reduced.length > triangles * 3) [reduced] = MeshoptSimplifier.simplify(indices, positions, 3, triangles * 3, 0.08);
-  if (reduced.length > triangles * 3.6) [reduced] = MeshoptSimplifier.simplifySloppy(indices, positions, 3, null, triangles * 3, 0.3);
+  if (reduced.length > triangles * 3) [reduced] = MeshoptSimplifier.simplify(indices, positions, 3, triangles * 3, 0.3);
+  const isTorn = reduced.length > triangles * 3.6;
+  if (isTorn) [reduced] = MeshoptSimplifier.simplifySloppy(indices, positions, 3, null, triangles * 3, 0.3);
   reduced = reduced.slice();
   const [remap, count] = MeshoptSimplifier.compactMesh(reduced);
-  const result = { positions: new Float32Array(count * 3), heats: new Float32Array(count), indices: reduced };
+  const result = { positions: new Float32Array(count * 3), heats: new Float32Array(count), indices: reduced, drawn: indices.length / 3, isTorn };
   remap.forEach((target, i) => {
     if (target === 0xffffffff) return;
     result.positions.set(positions.subarray(i * 3, i * 3 + 3), target * 3);
@@ -106,17 +62,15 @@ const keep = name => {
   return { positions, heats, indices };
 };
 
-const build = async model => {
-  const full = prepare(await load(model), model);
-  return model.triangles.map(triangles => simplify(full, triangles));
-};
+const build = async model => (model.shapes ? buildModel(model) : await loadPack(model)).map((mesh, i) => simplify(mesh, model.triangles[i]));
 
 await MeshoptSimplifier.ready;
 for (const [id, model] of Object.entries(models)) {
   const names = ['near', 'far'].map(level => `${id}_${level}`);
-  const isKept = !model.boxes && !existsSync(source(model.file));
+  const isKept = !model.shapes && !existsSync(source(model.file));
   const levels = isKept ? names.map(keep) : await build(model);
   levels.forEach((level, i) => store(names[i], level));
-  console.log(id, isKept ? 'kept' : 'built', levels.map(level => level.indices.length / 3).join(' / '));
+  const warnings = model.shapes ? levels.flatMap(({ drawn, isTorn }, i) => isTorn ? [`${names[i]} has ${drawn} triangles instead of ${model.triangles[i]} and gets torn: mark small shapes as fine`] : []) : [];
+  console.log(id, isKept ? 'kept' : 'built', levels.map(level => level.indices.length / 3).join(' / '), ...warnings);
 }
 await io.write(target, output);
