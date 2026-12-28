@@ -30,4 +30,4 @@ export const heavyBlast = 5;
 
 export const craters = { count: 300, size: 0.5, reach: 0.15, heat: 90, cooling: 6 };
 
-export const trees = { models: ['pine', 'pineRound', 'palm', 'oak'], reach: 0.05, gravity: 14, bounce: 0.25, shock: 40 };
+export const trees = { models: ['pine', 'pineRound', 'palm', 'oak'], reach: 0.05, gravity: 14, bounce: 0.25, shock: 40, sway: { reach: 3, lean: 0.009, stiffness: 250, damping: 0.3, still: 0.002 } };

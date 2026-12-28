@@ -36,7 +36,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
     craters.dig(burst, charge.blast);
     effects.explode(burst, charge.blast);
     emit('exploded', { at, blast: charge.blast });
-    trees.fell(at, charge);
+    trees.blast(at, charge);
     const fallen = buildings.blast(at, charge);
     const people = [...crowd.blast(at, charge), ...crowd.bury(fallen, charge.push)];
     const destroyed = vehicles.blast(at, charge);
