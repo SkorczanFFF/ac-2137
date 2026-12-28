@@ -63,6 +63,7 @@ body:has(#screen:not([hidden])) #hud { visibility: hidden; }
   #hud .wind { top: var(--top); right: calc(var(--right) + 92px); flex-direction: column; gap: 2px; width: 48px; padding: 6px 0; border-radius: 12px; font-size: 12px; text-align: center; white-space: normal; }
   .radio { top: auto; bottom: calc(var(--bottom) + 34px); max-width: 40vw; padding: 4px 12px; font-size: 13px; line-height: 1.25; border-radius: 12px; }
 }
+@media (pointer: coarse) and (max-width: 699px) { #hud .wind { top: calc(var(--top) + 52px); } }
 @media (pointer: coarse) and (max-width: 639px) {
   .status { gap: 8px; padding: 0 8px; }
   #hud .status small { font-size: 11px; }
