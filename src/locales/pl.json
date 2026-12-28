@@ -173,6 +173,7 @@
       ["Mysz", "celowanie"],
       ["Lewy przycisk", "ogień, można przytrzymać"],
       ["Kółko", "przybliżenie"],
+      ["Z", "domyślne przybliżenie działa"],
       ["1 2 3", "wybór działa"],
       ["C", "kamera: termowizja lub telewizja nocna"],
       ["T, F", "kolory termowizji, śledzenie swoich"],
@@ -181,6 +182,7 @@
     "touch": [
       ["Jeden palec", "celowanie"],
       ["Dwa palce", "przybliżenie"],
+      ["Dwa stuknięcia", "domyślne przybliżenie działa"],
       ["OGIEŃ", "strzał, można przytrzymać"],
       ["Przyciski", "działa wokół przycisku OGIEŃ; na dole po lewej kamera, śledzenie swoich i kolory; pauza u góry"]
     ]

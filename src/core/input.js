@@ -7,10 +7,13 @@ import { state } from './state.js';
 import { bindZoom } from './zoom.js';
 
 const closeUp = touch ? zoom.touch : 1;
+const tap = { time: 200, slip: 10, pause: 300 };
+
+const resetZoom = () => { state.fov = guns[state.gun].fov * closeUp; };
 
 export const selectGun = id => {
   state.gun = id;
-  state.fov = guns[id].fov * closeUp;
+  if (!state.fov) resetZoom();
 };
 export const togglePolarity = () => { state.whiteHot = !state.whiteHot; };
 export const switchSensor = () => { state.sensor = state.sensor === 'infrared' ? 'television' : 'infrared'; };
@@ -28,6 +31,8 @@ export const lockPointer = canvas => {
 
 export const bindInput = canvas => {
   const touches = new Map();
+  let press = null;
+  let lastTap = null;
   const spread = () => {
     const [a, b] = [...touches.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -40,6 +45,7 @@ export const bindInput = canvas => {
       return;
     }
     touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    press = touches.size === 1 ? { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp } : null;
   });
 
   canvas.addEventListener('pointermove', event => {
@@ -64,6 +70,14 @@ export const bindInput = canvas => {
     touches.delete(pointerId);
     if (pointerType === 'mouse') state.firing = false;
   };
+  const countTap = ({ pointerId, clientX, clientY, timeStamp }) => {
+    if (pointerId !== press?.id) return;
+    const isTap = timeStamp - press.time < tap.time && Math.hypot(clientX - press.x, clientY - press.y) < tap.slip;
+    const isDouble = isTap && press.time - lastTap < tap.pause;
+    if (isDouble) resetZoom();
+    lastTap = isTap && !isDouble ? timeStamp : null;
+  };
+  addEventListener('pointerup', countTap);
   addEventListener('pointerup', release);
   addEventListener('pointercancel', release);
   addEventListener('blur', () => {
@@ -77,5 +91,6 @@ export const bindInput = canvas => {
     if (event.code === 'KeyT') togglePolarity();
     if (event.code === 'KeyC') switchSensor();
     if (event.code === 'KeyF') followSquad();
+    if (event.code === 'KeyZ') resetZoom();
   });
 };

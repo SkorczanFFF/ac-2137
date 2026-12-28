@@ -173,6 +173,7 @@
       ["Mouse", "aim"],
       ["Left button", "fire, can be held"],
       ["Wheel", "zoom"],
+      ["Z", "default zoom of the gun"],
       ["1 2 3", "choose a gun"],
       ["C", "camera: infrared or night TV"],
       ["T, F", "thermal colours, track friendlies"],
@@ -181,6 +182,7 @@
     "touch": [
       ["One finger", "aim"],
       ["Two fingers", "zoom"],
+      ["Double tap", "default zoom of the gun"],
       ["FIRE", "shoot, can be held"],
       ["Buttons", "guns around FIRE; camera, friendly tracking and colours at the bottom left; pause at the top"]
     ]

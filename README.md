@@ -48,6 +48,7 @@ Useful addresses:
 | Aim | move the mouse | one finger |
 | Fire | left button, can be held | FIRE |
 | Zoom | wheel, or pinch on a touchpad | two fingers |
+| Default zoom of the gun | Z | double tap |
 | 25, 40, 105 mm gun | 1, 2, 3 | circles around FIRE |
 | Camera | C | icon at the bottom left |
 | White or black hot | T | icon at the bottom left |
