@@ -3,7 +3,7 @@ import { t } from './texts.js';
 
 const names = {
   stamps: ({ radius, height }) => t('stampRow', { radius, height }),
-  sea: () => t('sea'),
+  sea: (_, key) => t(key === 'ponds' ? 'pond' : 'sea'),
   roads: (road, name) => t('roadRow', { name, length: lengthOf(road) }),
   objects: ({ model }) => t(`model.${model}`),
   vegetation: ({ model, density, zone, near }) => t(`plantRow.${zone ? 'zone' : near ? 'near' : 'all'}`, { name: t(`model.${model}`), density }),

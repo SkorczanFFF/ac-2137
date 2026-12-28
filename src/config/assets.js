@@ -2,6 +2,8 @@ const car = name => `car-kit/files/Models/GLB format/${name}.glb`;
 const nature = name => `nature-kit/files/Models/GLTF format/${name}.glb`;
 const water = name => `watercraft-kit/files/Models/GLB format/${name}.glb`;
 const city = name => `city-kit-industrial/files/Models/GLB format/${name}.glb`;
+const commercial = name => `city-kit-commercial/files/Models/GLB format/${name}.glb`;
+const suburban = name => `city-kit-suburban/files/Models/GLB format/${name}.glb`;
 const parked = (name, albedo, length = 4.4) => ({ file: car(name), fit: { z: length }, triangles: [900, 160], detail: 3, warm: 'none', warmer: [-2, -2], albedo, skin: 'vehicle' });
 
 export const skins = {
@@ -67,5 +69,72 @@ export const models = {
     triangles: [160, 160], detail: 6, warm: 'ground', warmer: [-1, 11], albedo: 0.55,
   },
   brazier: { boxes: [[0, 0, 0, 0.65, 0.95, 0.65]], triangles: [12, 12], detail: 2, warm: 'top', warmer: [10, 90], albedo: 0.3, skin: 'metal' },
+  flats: {
+    boxes: [
+      [0, 0, 0, 13, 14.4, 12], ...[-5.85, 5.85].map(z => [0, 14.4, z, 13, 0.6, 0.3]), ...[-6.35, 6.35].map(x => [x, 14.4, 0, 0.3, 0.6, 11.4]),
+      [-3, 14.4, -1.6, 3, 2.2, 4], [3.2, 14.4, 1.2, 2.4, 1.2, 0.8], [3.2, 14.4, -2.8, 2.4, 1.2, 0.8],
+    ],
+    triangles: [96, 24], detail: 4, warm: 'ground', warmer: [2, 12], albedo: 0.5,
+  },
+  tower: {
+    boxes: [
+      [0, 0, 0, 13, 26.4, 12], ...[-5.85, 5.85].map(z => [0, 26.4, z, 13, 0.6, 0.3]), ...[-6.35, 6.35].map(x => [x, 26.4, 0, 0.3, 0.6, 11.4]),
+      [-1.5, 26.4, -0.8, 6, 3, 4.6], [4, 26.4, 2.4, 1.2, 1.2, 2.4], [4, 26.4, -2.8, 1.2, 1.2, 2.4],
+    ],
+    triangles: [96, 24], detail: 4, warm: 'ground', warmer: [2, 12], albedo: 0.55,
+  },
+  tenement: { file: suburban('building-type-e'), fit: { y: 13 }, triangles: [700, 160], detail: 6, warm: 'ground', warmer: [2, 14], albedo: 0.42 },
+  townhouse: { file: commercial('building-a'), fit: { y: 13 }, triangles: [700, 160], detail: 6, warm: 'ground', warmer: [2, 14], albedo: 0.46 },
+  villa: { file: suburban('building-type-s'), fit: { y: 10 }, triangles: [700, 160], detail: 6, warm: 'ground', warmer: [2, 14], albedo: 0.5 },
+  shop: { file: commercial('building-e'), fit: { y: 8.5 }, triangles: [700, 160], detail: 6, warm: 'ground', warmer: [2, 14], albedo: 0.5 },
+  hospital: { file: commercial('building-n'), fit: { y: 18 }, triangles: [1200, 240], detail: 8, warm: 'ground', warmer: [4, 16], albedo: 0.7 },
+  cathedral: {
+    boxes: [
+      ...[[-1, [12, 13, 9, 5, 11]], [1, [13, 12.5, 10, 4, 7]]].flatMap(([side, heights]) => heights.flatMap((height, i) => [
+        [side * 6.6, 0, i * 4 - 10, 1.6, height, 1.3],
+        [side * 6.2, 0, i * 4 - 8, 0.9, Math.min(height, 4), 2.7],
+        ...height > 11 ? [[side * 6.2, height - 2.5, i * 4 - 8, 0.9, 2.5, 2.7]] : [],
+      ])),
+      ...[-2.8, 2.8].flatMap(x => [[-7, 7], [-3, 2.4], [1, 5.5], [5, 1.2]].map(([z, height]) => [x, 0, z, 1.1, height, 1.1])),
+      [0, 0, -14.2, 6, 11, 0.9], ...[-1, 1].map(side => [side * 4.6, 0, -12.5, 0.9, 8.5, 4.6, side * 0.75]),
+      [-4.6, 0, 12, 1.3, 21, 5.6], [4.6, 0, 12, 1.3, 15, 5.6], [-2.9, 0, 14.4, 2.2, 23, 1.2], [2.9, 0, 14.4, 2.2, 17, 1.2], [0, 7, 14.4, 3.6, 5, 1.2], [0, 0, 9.4, 8, 12, 1.2], [-2.6, 12, 9.4, 2.8, 5, 1.2],
+      [2, 0, 3, 2.6, 0.9, 2, 0.6], [-1.6, 0, -4.4, 3.2, 1.1, 2.2, 1.1], [0.6, 0, -8.4, 2, 0.8, 2.8, 0.3],
+    ],
+    triangles: [600, 240], detail: 8, warm: 'ground', warmer: [2, 8], albedo: 0.36, skin: 'stone',
+  },
+  helicopter: {
+    boxes: [
+      [0, 0.3, 2.4, 2.5, 2.1, 6.6], [0, 0.3, 6.4, 2, 1.3, 1.6], [0, 1.6, 6, 2.1, 0.7, 1], ...[-1, 1].map(side => [side * 1.5, 0.1, 1.4, 0.7, 0.9, 2.8]),
+      ...[-0.65, 0.65].map(x => [x, 2.4, 0.6, 0.95, 0.9, 3.2]), [0, 2.4, 1, 0.5, 1.4, 0.5],
+      [0.9, 1.2, -3.6, 1, 1.1, 6, -0.3], [2.3, 1.1, -7.9, 0.4, 2.9, 1.8, -0.3], [2, 1.5, -7, 3.6, 0.15, 0.9, -0.3], [2.75, 2.4, -8.1, 0.15, 0.25, 2.6, -0.3],
+      [2.8, 3.7, 3.7, 0.65, 0.12, 7.6, 0.8], [-2.8, 3.7, -1.7, 0.65, 0.12, 7.6, 0.8], [2.9, 3.7, -1.6, 0.65, 0.12, 7.6, -0.85], [-4.6, 0, 5.2, 0.65, 0.12, 5.4, -0.4],
+      [-3, 0, -2.6, 1.4, 0.3, 1.8, 0.7], [3.4, 0, 6.2, 1, 0.4, 0.8, 0.4], [-2.6, 0, 8.2, 0.8, 0.25, 1.4, 1.2],
+    ],
+    triangles: [240, 180], detail: 4, warm: 'funnel', warmer: [-4, 46], albedo: 0.4, skin: 'metal',
+  },
+  tram: {
+    boxes: [
+      ...[-4, 4].map(z => [0, 0, z, 1.9, 0.5, 2.8]), [0, 0.5, 0, 2.4, 1.2, 13], [0, 1.7, 0, 2.2, 0.8, 12.8], [0, 2.5, 0, 2.4, 0.35, 13], ...[-6.8, 6.8].map(z => [0, 0.5, z, 1.8, 2, 0.8]),
+      [0, 2.85, -3.4, 1.4, 0.4, 2.4], [0, 2.85, 3, 1.2, 0.2, 1.6], ...[-0.5, 0.5].map(x => [x, 3.05, 3, 0.12, 0.9, 0.12]), [0, 3.95, 3, 1.7, 0.12, 0.5],
+    ],
+    triangles: [144, 96], detail: 3, warm: 'none', warmer: [-2, -2], albedo: 0.5, skin: 'vehicle',
+  },
+  lamp: { boxes: [[0, 0, 0, 0.3, 8.4, 0.3], [0, 8.4, 0, 0.45, 0.25, 2.2]], triangles: [24, 24], detail: 2, warm: 'top', warmer: [2, 34], albedo: 0.4, skin: 'metal' },
+  barricade: {
+    boxes: [
+      [-2.9, 0, 0.1, 4.4, 1.9, 2, 0.25], [-2.6, 1.9, 0, 1.6, 0.5, 1.4, 0.7], ...[0.4, 2.4, 4.4].map((x, i) => [x, 0, (i % 2) * 0.5 - 0.2, 1.8, 0.9, 1, i * 0.3 - 0.2]), [1.4, 0.9, 0, 1.8, 0.8, 0.9, 0.15], [3.3, 0.9, 0.1, 1.5, 0.7, 0.9, -0.3],
+      [0.6, 1.6, 0.2, 5.2, 0.2, 0.3, 0.35], [2.6, 1.5, -0.3, 4, 0.2, 0.3, -0.5], [-4.9, 0, -0.9, 1, 0.8, 1, 0.5], [-0.8, 0, 1.4, 1.1, 0.6, 1.1, 0.4], [4.6, 0, -1.2, 1.2, 0.6, 0.9, 0.9], [2, 0, -1.4, 3.4, 0.25, 0.35, 0.3],
+    ],
+    triangles: [168, 96], detail: 3, warm: 'none', warmer: [4, 4], albedo: 0.42, skin: 'stone',
+  },
+  wideBridge: {
+    boxes: [
+      ...[-1, 1].flatMap(side => [
+        [side * 16, 4.8, 0, 6, 1.6, 12], [side * 18.8, 6.4, 0, 0.4, 0.9, 12], [side * 13.2, 6.4, 0, 0.3, 0.3, 12],
+        [side * 17, 0, 0, 2, 4.8, 12], [side * 18, 0, 0, 2, 5.4, 2.4], [side * 18.65, 6.4, 0, 0.7, 1.4, 0.7],
+      ]),
+    ],
+    sunk: 6, triangles: [144, 72], detail: 4, warm: 'none', warmer: [5, 5], albedo: 0.42, skin: 'stone',
+  },
   container: { file: water('cargo-container-a'), fit: { z: 6 }, triangles: [160, 60], detail: 3, warm: 'none', warmer: [-3, -3], albedo: 0.15, skin: 'metal' },
 };

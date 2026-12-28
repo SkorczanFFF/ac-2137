@@ -13,3 +13,7 @@ export const depthInside = (polygon, x, z) => {
   }
   return Math.sqrt(gap) * (inside ? 1 : -1);
 };
+
+export const outlinesOf = ({ points, ponds = [] }) => [points, ...ponds];
+
+export const waterDepth = (sea, x, z) => Math.max(...outlinesOf(sea).map(outline => depthInside(outline, x, z)));

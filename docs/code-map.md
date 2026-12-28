@@ -68,7 +68,7 @@ updateHud          texts and buttons, only what has changed
 | File | Role |
 |---|---|
 | `terrain.js` | heights from map data, questions about height, water and road |
-| `paths.js`, `polygon.js` | roads as curves, inside of the sea outline |
+| `paths.js`, `polygon.js` | roads as curves, distance from the outlines of the sea and ponds |
 | `ground.js`, `surface.js` | meshes of the ground, roads and sea, and their material |
 | `detail.js`, `soil.js` | close look of land, roads and water on high quality, and the textures it is painted with |
 | `library.js` | loads `models.glb` and gives the models the temperature of the map and, on high quality, their kind of surface |

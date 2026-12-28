@@ -110,12 +110,28 @@ export const newRoad = () => {
   updateSession({ tool: session.tool?.key === 'road' ? null : { key: 'road', hint: t('hint.newRoad'), place } });
 };
 
-export const addSea = () => {
-  const { map } = doc.data;
+const square = () => {
   const reach = Math.round(Math.min(view.width, view.height) * view.scale / 4);
   const [x, z] = [view.x, view.z].map(Math.round);
-  map.sea = { ...defaults.sea, points: [[x - reach, z - reach], [x + reach, z - reach], [x + reach, z + reach], [x - reach, z + reach]] };
+  return [[x - reach, z - reach], [x + reach, z - reach], [x + reach, z + reach], [x - reach, z + reach]];
+};
+
+export const addSea = () => {
+  doc.data.map.sea = { ...defaults.sea, points: square() };
   updateSession({ selected: 'sea.points.0' });
+  commit();
+};
+
+export const addPond = () => {
+  const { sea } = doc.data.map;
+  sea.ponds ??= [];
+  updateSession({ selected: `${add('sea.ponds', sea.ponds, square())}.0` });
+  commit();
+};
+
+export const removePond = i => {
+  doc.data.map.sea.ponds.splice(i, 1);
+  updateSession({ selected: null });
   commit();
 };
 

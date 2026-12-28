@@ -17,14 +17,15 @@ dt { color: var(--soft); }
 
 .terrain { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 3; }
 .terrain * { vector-effect: non-scaling-stroke; }
-.terrain polygon { fill: var(--night); stroke: var(--dim); stroke-width: 1; }
+.terrain polygon { fill: var(--night); stroke: none; }
+.terrain .shore polygon { stroke: var(--dim); stroke-width: 2; }
 .terrain polyline { stroke: var(--soft); stroke-width: 1.5; }
 .map { position: relative; display: block; overflow: hidden; background: var(--tint); }
 
 .dial { position: relative; width: 100%; aspect-ratio: 1; }
 .dial > svg:not(.terrain) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 2; }
 .dial > svg * { vector-effect: non-scaling-stroke; }
-.dial g > * { scale: .5; }
+.dial > svg:not(.terrain) g > * { scale: .5; }
 .threat { stroke: var(--alert); }
 .convoy, .plane { fill: var(--ink); stroke: none; }
 .dial .terrain { inset: 8%; width: 84%; height: 84%; clip-path: circle(); opacity: .5; background: var(--tint); }

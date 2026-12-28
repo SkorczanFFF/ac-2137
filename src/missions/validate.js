@@ -7,7 +7,7 @@ import { arrivals, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { conditions } from '../core/triggers.js';
 import { createPath } from '../world/paths.js';
-import { depthInside } from '../world/polygon.js';
+import { waterDepth } from '../world/polygon.js';
 import { escortsOf } from './stages.js';
 
 export const idPattern = /^(?!(?:con|prn|aux|nul|com\d|lpt\d|local)$)[a-z][a-z0-9-]{0,23}$/;
@@ -56,13 +56,14 @@ const climate = shape({
 
 const coordinate = number([-limits.size[1], limits.size[1]]);
 const point = tuple(coordinate, coordinate);
+const shoreline = list(point, limits.seaPoints);
 const model = oneOf(Object.keys(models));
 
 const mapShape = shape({
   size: number(limits.size), seed: whole(limits.seed), area: number(limits.area), relief: number(limits.relief), climate,
   roads: record(shape({ width: number(limits.roadWidth), points: list(point, limits.roadPoints) }), limits.roads),
   stamps: list(shape({ x: coordinate, z: coordinate, radius: number(limits.stampRadius), height: number(limits.stampHeight) }), limits.stamps),
-  sea: nullable(shape({ depth: number(limits.seaDepth), shore: number(limits.shore), points: list(point, limits.seaPoints) })),
+  sea: nullable(shape({ depth: number(limits.seaDepth), shore: number(limits.shore), points: shoreline }, { ponds: list(shoreline, limits.ponds) })),
   vegetation: list(shape({ model, density: number(limits.density), clear: number(limits.clear) }, { near: number(limits.near), zone: tuple(coordinate, coordinate, number(limits.zoneRadius)) }), limits.layers),
   objects: list(shape({ model, x: coordinate, z: coordinate, turn: number(limits.turn) }), limits.objects),
 });
@@ -120,7 +121,7 @@ const mapBudget = map => [
 
 const placed = ({ size, sea }, [x, z], path, { margin = 0, afloat = false } = {}) => {
   if (Math.max(Math.abs(x), Math.abs(z)) > size / 2 + margin) return problem('outside', path);
-  const wet = Boolean(sea) && depthInside(sea.points, x, z) > 0;
+  const wet = Boolean(sea) && waterDepth(sea, x, z) > 0;
   if (afloat && !wet) return problem('ashore', path);
   return !afloat && wet ? problem('inSea', path) : [];
 };

@@ -1,7 +1,7 @@
 import { MathUtils, Vector3 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { createPath } from './paths.js';
-import { depthInside } from './polygon.js';
+import { waterDepth } from './polygon.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const valley = [30, 480];
@@ -36,7 +36,7 @@ const sculpt = ({ seed, relief, stamps, sea }, x, z, gap) => {
   const hills = layer(x, z, 1100, seed + 41) * 120 + layer(x, z, 420, seed + 1) * 80 + layer(x, z, 130, seed + 7) * 22 + 90;
   let height = (sea?.shore ?? 0) + hills * relief * smoothstep(gap, ...valley) + layer(x, z, 28, seed + 3) * smoothstep(gap, 8, 30);
   for (const stamp of stamps) height = lerp(stamp.height, height, smoothstep(Math.hypot(x - stamp.x, z - stamp.z), stamp.radius * 0.5, stamp.radius));
-  return sea ? lerp(height, -sea.depth, smoothstep(depthInside(sea.points, x, z), -bank, bank)) : height;
+  return sea ? lerp(height, -sea.depth, smoothstep(waterDepth(sea, x, z), -bank, bank)) : height;
 };
 
 export const buildTerrain = map => {
@@ -79,6 +79,6 @@ export const surfaceAt = (x, z) => terrain.sea ? Math.max(heightAt(x, z), 0) : h
 
 export const onWater = ({ x, y, z }) => y === 0 && heightAt(x, z) < -0.3;
 
-export const seaDepth = (x, z) => terrain.sea ? depthInside(terrain.sea.points, x, z) : -Infinity;
+export const seaDepth = (x, z) => terrain.sea ? waterDepth(terrain.sea, x, z) : -Infinity;
 
 export const isWater = (x, z) => seaDepth(x, z) > -bank;

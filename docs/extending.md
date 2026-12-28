@@ -23,9 +23,16 @@ Five things have to be added in the JSON file: the route of the evacuation truck
 | `climate` | temperatures, the infrared window, and the brightness and light of night TV |
 | `roads` | roads: width and points; a road that joins another ends on its axis, because the menu thumbnail shows every gap, and the check reports one that stops just short; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
 | `stamps` | hills and flat areas of fixed height |
-| `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea, or `null` |
+| `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
 | `vegetation` | layers of plants: the whole map, a strip along the roads (`near`) or a circle (`zone`) |
 | `objects` | buildings and other models: position and rotation |
+
+People and vehicles keep 6 m away from an outline and stand on the ground, not on a model. A bridge is therefore a strip of land between two outlines, hidden by its spans:
+
+- An 8 m road needs a strip 22 m wide and a `bridge` every 10 m, as in Crossing.
+- A 26 m avenue needs a strip 44 m wide, a `depth` of 10 m, a `shore` of 2 m and a `wideBridge` every 12 m, from 5 m before the water to 5 m behind it. A narrower strip lets the ground show through the edges of the road. The `turn` of a span is the direction of the road, `atan2(dx, dz)`.
+
+A slab of flats is a row of `flats` or `tower` 13 m apart, each at `x + 13 * cos(turn)`, `z - 13 * sin(turn)` from the last one. Every section stands and collapses on its own.
 
 ## Mission fields
 
@@ -70,7 +77,7 @@ Start trucks, pickups and later squads on foot at least 150 m outside `area`, so
 Give enemies who wait a place that explains them: a roadblock, a camp, a fuel station, or a yard next to a column on the road. An ambush is the exception. It stays between trees and rocks or in ruins that were there anyway, because a new camp gives it away. Three rules for such places:
 
 - Everything stands at least 7.5 m from the middle of the road, because trucks only follow the road and do not avoid objects. Pickups leave the road, so neighbouring barriers on their way need 10 m between their middles.
-- Of the vehicle models only `car`, `hatchback`, `jeep`, `taxi`, `tractor` and `garbageTruck` are scenery, and they are cold in infrared. The others are units, so as objects they would mislead the player.
+- Of the vehicle models only `car`, `hatchback`, `jeep`, `taxi`, `tractor`, `garbageTruck`, `tram` and `helicopter` are scenery, and they are cold in infrared except for the engine of the `helicopter` wreck. The others are units, so as objects they would mislead the player.
 - `station` and `tank` explode. Civilians, friendlies and the roads they use have to lie a few metres outside their `blast`, unless that danger is the point of the mission, as in Industrial Zone. A `demolition` mission counts each of them as a target.
 
 Posts of friendly squads with their radius, friendly vehicles and the section walked by the whole escort have to lie at least 140 m (`contactRange` in `src/config/tactics.js`) inside `area`. Otherwise the enemy could attack them from a place where the player cannot aim, and the check reports it. It leaves out the evacuation transport.
@@ -118,7 +125,7 @@ An ambush by a road the escort does not start on needs that `road`, so that it l
 
 ## A new model
 
-1. Unpack the pack into `assets-src`. The licence must allow use in a game. A simple shape needs no pack: list its boxes in `boxes` instead of `file` and `fit`, each as the middle `x`, the bottom `y`, the middle `z`, width, height and depth in metres, with the front towards +z.
+1. Unpack the pack into `assets-src`. The licence must allow use in a game. A simple shape needs no pack: list its boxes in `boxes` instead of `file` and `fit`, each as the middle `x`, the bottom `y`, the middle `z`, width, height and depth in metres and, if needed, the turn, with the front towards +z.
 2. Add an entry to `src/config/assets.js`: the file, size in metres (`fit`), triangle count up close and far away (`triangles`), how far the full model is used (`detail`, larger is further), the warm spot (`warm`, one of `warmth` in `tools/assets.mjs`), its range (`warmer`) and brightness (`albedo`). Optionally `cover` is the radius of the trunk or rock, which gives cover and which people walk around, `sunk` how deep the model sits in the ground, `afloat` marks a model that stands only on water, and `skin` its kind of surface on high quality, one of `skins` in the same file (`building` when missing).
 3. Run `npm run assets`. Models whose pack is not in `assets-src` stay as they are in `public/models.glb`.
 4. Add the name to `model` in `src/locales/editor.pl.json` and `editor.en.json`.

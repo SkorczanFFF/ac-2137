@@ -12,7 +12,7 @@ import { radioKeys } from './problems.js';
 import { createSelection, select } from './selection.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
-import { addPlants, addSea, newRoad, placeGroup, placeObject, placeObjective, placeStamp, placeVehicle, removeEscort, setEscort, setGoal } from './tools.js';
+import { addPlants, addPond, addSea, newRoad, placeGroup, placeObject, placeObjective, placeStamp, placeVehicle, removeEscort, setEscort, setGoal } from './tools.js';
 
 const precise = { step: 0.01 };
 const teamStart = { name: 'team', count: 3, ahead: 0, lateral: 4 };
@@ -58,6 +58,8 @@ const sections = {
     map.sea ? [
       row(numberField(t('depth'), map.sea, 'depth', limits.seaDepth), numberField(t('shore'), map.sea, 'shore', limits.shore)),
       button(t('removeSea'), change(() => { map.sea = null; }), { className: 'risky' }),
+      button(t('addPond'), addPond, { disabled: map.sea.ponds?.length >= limits.ponds[1] }),
+      list((map.sea.ponds ?? []).map((_, i) => `sea.ponds.${i}.0`)),
     ] : button(t('addSea'), addSea),
   ],
 

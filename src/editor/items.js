@@ -27,7 +27,7 @@ export const removeItem = (data, id) => {
   const { holder, key, value } = locate(data, id);
   if (value === undefined || needed.test(id)) return false;
   if (!Array.isArray(holder)) return delete holder[key];
-  if (/\.(points|course)\./.test(id) && holder.length <= shortest[id.split('.')[0]]) return false;
+  if (/\.(points|course|ponds)\./.test(id) && holder.length <= shortest[id.split('.')[0]]) return false;
   holder.splice(Number(key), 1);
   return true;
 };
@@ -106,6 +106,7 @@ const collect = {
       ];
     }),
     ...map.sea ? chain('sea.points', map.sea.points, true, tints.water) : [],
+    ...(map.sea?.ponds ?? []).flatMap((points, i) => chain(`sea.ponds.${i}`, points, true, tints.water)),
   ],
 
   roads: ({ map }) => Object.entries(map.roads).flatMap(([name, { points }]) => chain(`roads.${name}.points`, points, false)),

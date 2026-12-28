@@ -40,8 +40,8 @@ const collect = document => document.getRoot().listNodes().filter(node => node.g
   });
 });
 
-const boxCorners = ([x, y, z, width, height, depth]) => {
-  const corners = new BoxGeometry(width, height, depth).translate(x, y + height / 2, z).toNonIndexed().getAttribute('position');
+const boxCorners = ([x, y, z, width, height, depth, turn = 0]) => {
+  const corners = new BoxGeometry(width, height, depth).rotateY(turn).translate(x, y + height / 2, z).toNonIndexed().getAttribute('position');
   return Array.from({ length: corners.count }, (_, i) => ({ node: '', at: [corners.getX(i), corners.getY(i), corners.getZ(i)] }));
 };
 

@@ -13,7 +13,7 @@ import { partOf } from './names.js';
 import { radioKeys } from './problems.js';
 import { session } from './session.js';
 import { t } from './texts.js';
-import { conditionNames, defaults, extendRoad, plantCircle, removeRoad, renameRoad, setKind, setOrder, startTrigger } from './tools.js';
+import { conditionNames, defaults, extendRoad, plantCircle, removePond, removeRoad, renameRoad, setKind, setOrder, startTrigger } from './tools.js';
 import { view } from './view.js';
 
 const angle = { step: 1, factor: 180 / Math.PI, nudge: 15 };
@@ -52,7 +52,10 @@ const modelField = item => choiceField(t('modelName'), item.model, named('model'
 const forms = {
   stamps: stamp => [row(numberField(t('radius'), stamp, 'radius', limits.stampRadius), numberField(t('height'), stamp, 'height', limits.stampHeight)), place(stamp, 'x', 'z')],
 
-  sea: () => place(locate(doc.data, session.selected).value, 0, 1),
+  sea: (_, key) => [
+    place(locate(doc.data, session.selected).value, 0, 1),
+    key === 'ponds' && button(t('removePond'), () => removePond(Number(session.selected.split('.')[2])), { className: 'risky' }),
+  ],
 
   roads(road, name) {
     const { map, mission } = doc.data;
