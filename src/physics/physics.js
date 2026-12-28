@@ -3,6 +3,7 @@ import { shove } from '../combat/blast.js';
 import { blasts, rubble } from '../config/destruction.js';
 import { body, mostRagdolls } from '../config/people.js';
 import { quality } from '../core/profile.js';
+import { grounded } from '../world/terrain.js';
 import { createSolids } from './solids.js';
 
 const loading = import('@dimforge/rapier3d-compat');
@@ -138,6 +139,12 @@ export const createPhysics = async (terrain, library) => {
       });
       ragdolls.push({ owner, bodies, near: new Set(near), age: 0 });
       return true;
+    },
+    rehearse(near) {
+      const position = grounded(near.x + near.radius, near.z);
+      this.drop(null, body.map(() => ({ position, quaternion: new Quaternion() })), position, 1, [near], 0);
+      ragdolls[0].age = Infinity;
+      this.update(step);
     },
     update(dt) {
       clearSolids();

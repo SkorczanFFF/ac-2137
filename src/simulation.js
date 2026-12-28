@@ -30,7 +30,10 @@ export const worldOrder = [
     game.library = await loadLibrary(game.map.climate);
     Object.assign(game, createObjects(game.scene, game.library, game.terrain, game.map));
   }],
-  ['loadPhysics', async game => { game.physics = await createPhysics(game.terrain, game.library); }],
+  ['loadPhysics', async game => {
+    game.physics = await createPhysics(game.terrain, game.library);
+    game.physics.rehearse(game.obstacles.find(({ solid, radius }) => solid && radius > 0) ?? { x: 0, z: 0, radius: 0 });
+  }],
   ['loadUnits', game => {
     game.battle = createBattle(game, game.mission);
     game.rules = createRules(game.mission, game.battle);
