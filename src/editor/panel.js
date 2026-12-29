@@ -3,7 +3,8 @@ import { goalNumbers } from '../config/goals.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { vehicles } from '../config/vehicles.js';
-import { isContract } from '../missions/order.js';
+import { furnish } from '../maps/furnish.js';
+import { isContract, isFree } from '../missions/order.js';
 import { stagesOf } from '../missions/stages.js';
 import { escorts, needs, sides } from '../missions/validate.js';
 import { watersOf } from '../world/polygon.js';
@@ -52,13 +53,36 @@ const radioSection = ({ radio }) => [
   button(t('addRadio'), () => finish(add('radio', { when: { time: 0 }, say: radioKeys()[0] })), { disabled: radio.length >= limits.radio[1] }),
 ];
 
+const eventSections = data => {
+  const { map, mission } = data;
+  const { lifts = [], losses = [] } = mission;
+  const spans = spanMarks(data);
+  return [
+    !isFree(mission) && [
+      title(t('losses')),
+      list(idsOf('losses', losses)),
+      button(t('addLoss'), addLoss, { disabled: losses.length >= limits.losses[1] }),
+    ],
+    (needs.span.isMet(mission, furnish(map, mission)) || lifts.length > 0) && [
+      title(t('lifts')),
+      list(idsOf('lifts', lifts)),
+      spans.length ? button(t('addLift'), addLift, { disabled: lifts.length >= limits.lifts[1] }) : note(t('needSpan')),
+    ],
+    breakSection(data, list),
+    floodSection(data, list),
+    grainSection(data, list),
+    radioSection(mission),
+  ];
+};
+
 const contractSection = data => [
   fold('cardTitle', ...cardFields()),
   nameField(),
   ...contractFields(data),
+  windFields(data.mission, t('anyWind')),
   button(t('moveObjective'), placeObjective),
   markSection(data.mission),
-  radioSection(data.mission),
+  eventSections(data),
 ];
 
 const sections = {
@@ -136,8 +160,7 @@ const sections = {
 
   mission({ map, mission }) {
     if (isContract(mission)) return contractSection(doc.data);
-    const { goal, escort, objective, lifts = [], losses = [] } = mission;
-    const spans = spanMarks(doc.data);
+    const { goal, escort, objective } = mission;
     const roads = Object.keys(map.roads);
     const isLedOn = stagesOf(mission).some(stage => stage.escort);
     return [
@@ -165,18 +188,7 @@ const sections = {
           button(t('removeTeam'), change(() => escort.teams.splice(i, 1)), { className: 'risky', disabled: escort.teams.length <= limits.teams[0] }))),
         button(t('addTeam'), change(() => escort.teams.push({ ...teamStart, name: freeName(teamStart.name, escort.teams.map(({ name }) => name)) })), { disabled: escort.teams.length >= limits.teams[1] }),
       ],
-      title(t('losses')),
-      list(idsOf('losses', losses)),
-      button(t('addLoss'), addLoss, { disabled: losses.length >= limits.losses[1] }),
-      (needs.span.isMet(mission, map) || lifts.length > 0) && [
-        title(t('lifts')),
-        list(idsOf('lifts', lifts)),
-        spans.length ? button(t('addLift'), addLift, { disabled: lifts.length >= limits.lifts[1] }) : note(t('needSpan')),
-      ],
-      breakSection(doc.data, list),
-      floodSection(doc.data, list),
-      grainSection(doc.data, list),
-      radioSection(mission),
+      eventSections(doc.data),
     ];
   },
 };

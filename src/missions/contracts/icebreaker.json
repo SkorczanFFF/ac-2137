@@ -1,0 +1,13 @@
+{
+  "map": "thinice",
+  "objects": [],
+  "objective": [-256, 131],
+  "goal": { "type": "contract", "wins": { "fallen": "silo", "blocked": "basin" }, "spares": ["works", "store"], "unbreakable": ["crane"], "shells": { "g40": 52, "g105": 18 }, "thrifty": 9 },
+  "marks": {
+    "silo": { "at": [-262, 131], "radius": 8 },
+    "basin": { "at": [-212, 131], "radius": 26 },
+    "works": { "at": [-316, 118], "radius": 10 },
+    "store": { "at": [-270, 74], "radius": 10 }
+  },
+  "radio": [{ "when": { "leaning": "silo" }, "say": "radioSiloLeans" }]
+}

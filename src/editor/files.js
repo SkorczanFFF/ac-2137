@@ -5,7 +5,7 @@ import { missionIds, readMission } from '../missions/index.js';
 import { fileOf, isContract } from '../missions/order.js';
 import { validateTexts } from '../missions/validate.js';
 import { ask } from './dialog.js';
-import { doc, keepSource, openDocument } from './document.js';
+import { doc, keepSource, openDocument, renewed } from './document.js';
 import { make } from './dom.js';
 import { pretty } from './format.js';
 import { agree, inform, problemsOf, refuse, structureOf, tell } from './problems.js';
@@ -76,7 +76,7 @@ const readFile = async file => {
   if (file.size > limits.bytes) return { problems: [{ code: 'tooBigFile', path: file.name, max: limits.bytes / 1000000 }] };
   try {
     const { game, version, name, map, mission, texts, after } = JSON.parse(await file.text());
-    const data = { name, map, mission, texts, after };
+    const data = renewed({ name, map, mission, texts, after });
     if (game !== stamp.game || version !== stamp.version) return { problems: [{ code: 'foreign', path: file.name }] };
     return { problems: structureOf(data), data };
   } catch {

@@ -3,6 +3,7 @@ import { touch } from '../core/device.js';
 import { on } from '../core/events.js';
 import { t } from '../core/i18n.js';
 import { modeId } from '../core/profile.js';
+import { firedShells } from '../missions/order.js';
 import { isContract, isFree, isOrder } from './contract.js';
 import { field } from './dial.js';
 import { clock, controls, rows } from './format.js';
@@ -31,8 +32,6 @@ const question = key => `
     <button class="action risky" data-action="confirm">${t(key)}</button>
   </nav>
 `;
-
-const firedShells = ({ shells }, { g105: { rounds, stock } }) => shells.g105 - rounds - stock;
 
 const draw = ({ state: { status, time, kills, radio, center, ammo }, mission: { goal } }, menu) => `
   <section>

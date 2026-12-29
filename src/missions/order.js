@@ -1,5 +1,10 @@
+import { flight } from '../config/scene.js';
+
 export const isContract = ({ goal }) => goal.type === 'contract';
 export const isFree = mission => isContract(mission) && !mission.goal.wins;
+export const firedShells = ({ shells }, { g105: { rounds, stock } }) => shells.g105 - rounds - stock;
+// How far from the middle of the map the player can aim. To hit the upper storeys the sight has to go past a building, so a contract at the edge keeps room on every side.
+export const areaOf = (mission, map) => isContract(mission) ? Math.max(map.area, Math.hypot(...mission.objective) + flight.site) : map.area;
 export const fileOf = (name, isOrder) => `src/missions/${isOrder ? 'contracts/' : ''}${name}.json`;
 
 export const listOf = ({ name, mission }, { campaign }) => {

@@ -1,6 +1,7 @@
 import { t } from '../core/i18n.js';
 import { modeId } from '../core/profile.js';
 import { missionIds } from '../missions/index.js';
+import { firedShells } from '../missions/order.js';
 import { missionState, nextMission, saveTicks, saveWin, ticksOf, wonCount } from '../missions/progress.js';
 import { earned, hasAll, isContract, score, tickList } from './contract.js';
 import { field } from './dial.js';
@@ -9,7 +10,7 @@ import { exit, missionId, openMission, restart } from './navigation.js';
 import { report } from './report.js';
 import { openScreen } from './screen.js';
 
-const showContract = ({ state: { result: { won, reason, ticks, shells }, center }, mission: { goal } }) => {
+const showContract = ({ state: { result: { won, reason, ticks }, ammo, center }, mission: { goal } }) => {
   const { isLost } = saveTicks(missionId, ticks);
   const best = ticksOf(missionId);
   const isPerfect = hasAll(ticks);
@@ -29,7 +30,7 @@ const showContract = ({ state: { result: { won, reason, ticks, shells }, center 
       <p class="plate">${t('contract.report')}</p>
       <p class="score"><b>${score(ticks)}</b> ${best ? t('contract.best') : ''}${earned(best) > earned(ticks) ? ` ${score(best)}` : ''}</p>
       ${isLost ? `<p>${t('notSaved')}</p>` : ''}
-      ${tickList(ticks, goal.thrifty, shells)}
+      ${tickList(ticks, goal.thrifty, firedShells(goal, ammo))}
     </section>
     ${field({ center })}
   `;

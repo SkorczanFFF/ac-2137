@@ -1,4 +1,5 @@
 import { limits } from '../config/limits.js';
+import { isContract } from '../missions/order.js';
 import { depthInside } from '../world/polygon.js';
 import { doc } from './document.js';
 import { button } from './dom.js';
@@ -85,7 +86,7 @@ export const floodForm = (flood, key) => {
     flood.from && placeFields(flood.from, 0, 1),
     markField(t('floodBursts'), flood, 'bursts', t('no')),
     pourFields(flood, key, lake),
-    triggerFields(flood, true, { key: 'alarm', label: t('floodAlarm'), none: t('noAlarm') }),
+    !isContract(doc.data.mission) && triggerFields(flood, true, { key: 'alarm', label: t('floodAlarm'), none: t('noAlarm') }),
     (flood.alarm || flood.people) && choiceField(t('atRisk'), flood.people ?? '', [['', t('no')], ...riskKeys().map(key => [key, lineText(key)])], value => put(flood, 'people', value)),
   ];
 };

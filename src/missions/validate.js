@@ -10,12 +10,12 @@ import { surfaces } from '../config/scene.js';
 import { arrivals, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { weathers } from '../config/weather.js';
-import { housesAt, isAt, isBreakable, isHouse, isMarked, targetsOf } from '../core/marks.js';
+import { housesAt, isAt, isBreakable, isHouse, isMarked, isProp, targetsOf } from '../core/marks.js';
 import { furnish } from '../maps/furnish.js';
 import { createPath } from '../world/paths.js';
 import { bank, depthInside, iceDepth, outlinesOf, waterDepth, watersOf } from '../world/polygon.js';
 import { heightAlong } from '../world/slopes.js';
-import { isContract, isFree } from './order.js';
+import { areaOf, isContract, isFree } from './order.js';
 import { escortsOf } from './stages.js';
 import { isOwnLine } from './texts.js';
 
@@ -101,10 +101,12 @@ const mapShape = shape({
 
 const markConditions = Object.keys(conditionTypes).filter(name => conditionTypes[name].takes === 'mark');
 const valueChecks = { seconds: number(limits.trigger), metres: number(limits.trigger), stage: id, mark: id };
-const trigger = (value, path) => [
-  ...shape({}, Object.fromEntries(Object.entries(conditionTypes).map(([name, { takes }]) => [name, valueChecks[takes]])))(value, path),
-  ...isObject(value) && !Object.keys(value).length ? problem('emptyTrigger', path) : [],
+const triggerOf = (types, empty) => (value, path) => [
+  ...shape({}, Object.fromEntries(types.map(([name, { takes }]) => [name, valueChecks[takes]])))(value, path),
+  ...isObject(value) && !Object.keys(value).length ? problem(empty, path) : [],
 ];
+const trigger = triggerOf(Object.entries(conditionTypes), 'emptyTrigger');
+const wrecking = triggerOf(Object.entries(conditionTypes).filter(([, { wrecks }]) => wrecks), 'alreadyMet');
 
 const goalShape = keys => Object.fromEntries(keys.map(key => [key, number(limits.goal[key])]));
 const goal = (value, path) => {
@@ -114,9 +116,9 @@ const goal = (value, path) => {
 };
 const freeFire = shape({ type: () => [] });
 const wreckingOrder = shape({
-  type: () => [], wins: trigger, spares: list(id, limits.spares), thrifty: whole(limits.shells),
+  type: () => [], wins: wrecking, spares: list(id, limits.spares), thrifty: whole(limits.shells),
   shells: shape({ g105: whole(limits.shells) }, { g40: whole(limits.shells) }),
-});
+}, { unbreakable: list(oneOf(Object.keys(models).filter(name => isProp({ model: name }))), limits.unbreakable) });
 
 const on = oneOf([true]);
 const wind = tuple(number(limits.wind), number(limits.wind));
@@ -128,10 +130,26 @@ const step = (value, path) => (Array.isArray(value) ? list(stage, limits.branche
 const messages = texts => list(shape({ when: trigger, say: oneOf(radioKeysOf(texts)) }), limits.radio);
 const marked = record(shape({ at: point, radius: number(limits.radius) }, { models: list(model, limits.markModels) }), limits.marks);
 
-const contractShape = texts => shape({
-  map: id, objects: list(thing, limits.extras), objective: point, radio: messages(texts),
-  goal: (value, path) => (Object.keys(value).length > 1 ? wreckingOrder : freeFire)(value, path),
-}, { marks: marked });
+// What can happen to a place. Missions and contracts take the same, so a new field belongs here once.
+const events = texts => ({
+  marks: marked,
+  wind,
+  grain: whole(limits.grain),
+  fires: list(shape({ when: trigger, at: point, radius: number(limits.fireRadius) }), limits.fires),
+  losses: list(shape({ when: trigger, say: oneOf(lossKeysOf(texts)) }, { until: trigger }), limits.losses),
+  lifts: list(shape({ span: id, when: trigger, seconds: number(limits.liftTime) }), limits.lifts),
+  floods: list(shape({ lake: id, when: trigger, to: number(limits.lakeLevel), seconds: number(limits.floodTime) }, { from: point, alarm: trigger, people: oneOf(riskKeysOf(texts)), bursts: id, pours: shape({ width: number(limits.pourWidth), points: list(tuple(coordinate, coordinate, number(limits.wayHeight)), limits.pourPoints) }) }), limits.floods),
+  breaks: list(shape({ when: trigger, points: list(point, limits.breakPoints), width: number(limits.breakWidth), speed: number(limits.breakSpeed) }), limits.breaks),
+});
+
+// Free fire has no end, so nothing in it can be lost.
+const contractShape = texts => (contract, path) => {
+  const { losses, grain, ...harmless } = events(texts);
+  const isOrder = Object.keys(contract.goal).length > 1;
+  return shape({
+    map: id, objects: list(thing, limits.extras), objective: point, radio: messages(texts), goal: isOrder ? wreckingOrder : freeFire,
+  }, { ...harmless, ...isOrder && { losses, grain } })(contract, path);
+};
 
 const missionShape = texts => shape({
   map: id, victims: whole(limits.victims), goal, radio: messages(texts),
@@ -148,20 +166,13 @@ const missionShape = texts => shape({
     road: id, from: number(limits.trigger), to: number(limits.trigger), pace: number(limits.pace), kind: oneOf(escorts),
     teams: list(shape({ name: id, count: whole(limits.teamCount), ahead: number(limits.ahead), lateral: number(limits.lateral) }, { needed: whole(limits.teamCount) }), limits.teams),
   }),
+  ...events(texts),
   objective: point,
-  wind,
-  grain: whole(limits.grain),
-  fires: list(shape({ when: trigger, at: point, radius: number(limits.fireRadius) }), limits.fires),
   trains: list(shape(
     { id, side: oneOf(sides), rail: id, at: number(limits.trigger), speed: number(limits.trainSpeed), wagons: list(oneOf(wagons), limits.wagons) },
     { stop: number(limits.trigger), to: number(limits.trigger), when: trigger, brakes: on, voyage: shape({ departs: departure, gangway: point }, { wait: number(limits.trigger), to: number(limits.trigger) }) },
   ), limits.trains),
-  losses: list(shape({ when: trigger, say: oneOf(lossKeysOf(texts)) }, { until: trigger }), limits.losses),
   haven: id,
-  marks: marked,
-  lifts: list(shape({ span: id, when: trigger, seconds: number(limits.liftTime) }), limits.lifts),
-  floods: list(shape({ lake: id, when: trigger, to: number(limits.lakeLevel), seconds: number(limits.floodTime) }, { from: point, alarm: trigger, people: oneOf(riskKeysOf(texts)), bursts: id, pours: shape({ width: number(limits.pourWidth), points: list(tuple(coordinate, coordinate, number(limits.wayHeight)), limits.pourPoints) }) }), limits.floods),
-  breaks: list(shape({ when: trigger, points: list(point, limits.breakPoints), width: number(limits.breakWidth), speed: number(limits.breakSpeed) }), limits.breaks),
   stages: list(step, limits.stages),
 });
 
@@ -230,12 +241,12 @@ const hasTransport = ({ vehicles: cars = [], trains = [] }) => {
 
 const orderSense = (mission, { objects }) => {
   if (isFree(mission)) return [];
-  const { goal: { wins, spares, shells, thrifty }, marks = {} } = mission;
+  const { goal: { spares, shells, thrifty, unbreakable = [] }, marks = {} } = mission;
   const targets = targetsOf(mission, objects);
   return [
-    ...Object.keys(wins).some(name => conditionTypes[name].wrecks) ? [] : problem('alreadyMet', 'goal.wins'),
     ...thrifty > shells.g105 ? problem('tooThrifty', 'goal.thrifty', { max: shells.g105 }) : [],
     ...spares.flatMap((name, i) => oneOf(Object.keys(marks))(name, `goal.spares[${i}]`)),
+    ...unbreakable.flatMap((name, i) => oneOf([...new Set(objects.map(({ model }) => model))])(name, `goal.unbreakable[${i}]`)),
     ...spares.flatMap((name, i) => Object.hasOwn(marks, name) && targets.some(house => isMarked(marks[name], house)) ? problem('sparedTarget', `goal.spares[${i}]`) : []),
   ];
 };
@@ -570,11 +581,25 @@ const lineOnWater = (car, { haven, marks = {}, floods = [] }, map, path) => {
 
 const sailsOnIce = (car, map) => createPath([car.at, ...waterwayOf(map, car) ?? [], ...car.voyage.course]).samples.some(({ x, z }) => iceDepth(map, x, z) > 0);
 
-const breakSense = ({ breaks = [], vehicles: cars }, map) => [
+const breakSense = ({ breaks = [], vehicles: cars = [] }, map) => [
   ...breaks.flatMap(({ points }, i) => map.ice?.length && createPath(points).samples.some(({ x, z }) => iceDepth(map, x, z) > 0) ? [] : problem('noIce', `breaks[${i}]`)),
   ...cars.flatMap(({ kind, cuts }, i) => cuts === undefined ? [] : !vehicles[kind].afloat ? problem('cutsOnLand', `vehicles[${i}].cuts`) : map.ice?.length ? [] : problem('noIce', `vehicles[${i}].cuts`)),
   ...cars.some(({ cuts }) => cuts) ? [] : cars.flatMap((car, i) => vehicles[car.kind].afloat && car.voyage && sailsOnIce(car, map) ? problem('needCuts', `vehicles[${i}].cuts`) : []),
 ];
+
+const eventSense = (mission, map) => {
+  const { floods = [], lifts = [], marks = {} } = mission;
+  const isMark = oneOf(Object.keys(marks));
+  return [
+    ...triggerSense(mission, map),
+    ...markSense(mission, map),
+    ...grainSense(mission, map),
+    ...lifts.flatMap(({ span }, i) => isMark(span, `lifts[${i}].span`)),
+    ...floods.flatMap((flood, i) => floodSense(flood, i, map)),
+    ...floods.flatMap(({ bursts }, i) => bursts ? isMark(bursts, `floods[${i}].bursts`) : []),
+    ...breakSense(mission, map),
+  ];
+};
 
 const missionSense = (mission, map) => {
   const { escort, objective, groups, trains = [], floods = [], haven, marks = {} } = mission;
@@ -583,18 +608,12 @@ const missionSense = (mission, map) => {
   return [
     ...!escort && !objective ? problem('noObjective', 'objective') : [],
     ...escort ? [...sectionSense(mission, map), ...teamSense(escort)] : [],
-    ...triggerSense(mission, map),
+    ...eventSense(mission, map),
     ...objective ? placed(map, objective, 'objective') : [],
     ...goalSense(mission, map),
     ...haven ? Object.hasOwn(marks, haven) ? manned(map, marks[haven].at, `marks.${haven}.at`) : oneOf(Object.keys(marks))(haven, 'haven') : [],
     ...trains.flatMap((train, i) => trainSense(train, i, mission, map)),
     ...stageSense(mission, map),
-    ...floods.flatMap((flood, i) => floodSense(flood, i, map)),
-    ...markSense(mission, map),
-    ...breakSense(mission, map),
-    ...grainSense(mission, map),
-    ...(mission.lifts ?? []).flatMap(({ span }, i) => oneOf(Object.keys(mission.marks ?? {}))(span, `lifts[${i}].span`)),
-    ...floods.flatMap(({ bursts }, i) => bursts ? oneOf(Object.keys(marks))(bursts, `floods[${i}].bursts`) : []),
     ...groups.flatMap(({ kind, at, radius, order, when, road: along, inner, retreat }, i) => [
       ...manned(map, at, `groups[${i}].at`),
       ...isPosted(groups[i]) && order !== 'advance' ? Object.entries({ at, ...inner && { inner } }).flatMap(([name, post]) => inReach(map, [post], `groups[${i}].${name}`, radius)) : [],
@@ -637,9 +656,9 @@ const contractSense = (contract, map) => {
     ...thingSense(map, contract.objects),
     ...spanSense(contract),
     ...placed(map, contract.objective, 'objective'),
-    ...triggerSense(contract, site),
+    ...areaOf(contract, map) > map.size / 2 ? problem('areaTooBig', 'objective', { max: map.size / 2 }) : [],
+    ...eventSense(contract, site),
     ...orderSense(contract, site),
-    ...markSense(contract, site),
   ];
 };
 
@@ -650,7 +669,7 @@ const mapStructure = map => orElse(mapShape(map, ''), () => mapBudget(map));
 const missionStructure = (mission, texts) => mission?.goal && isContract(mission) ? contractShape(texts)(mission, '') : orElse(missionShape(texts)(mission, ''), () => sum(mission.groups, group => group.count) > limits.people ? problem('tooManyPeople', 'groups', { max: limits.people }) : []);
 
 const text = ([, max]) => (value, path) => typeof value === 'string' && value.length <= max && !value.includes('<') ? [] : problem('text', path, { max });
-const card = shape({ name: text(limits.texts.name), place: text(limits.texts.place), briefing: text(limits.texts.briefing) });
+export const card = shape({ name: text(limits.texts.name), place: text(limits.texts.place), briefing: text(limits.texts.briefing) });
 const eachLanguage = check => Object.fromEntries(languages.map(language => [language, check]));
 const line = shape(eachLanguage(text(limits.texts.line)));
 const linesOf = name => (value, path) => {

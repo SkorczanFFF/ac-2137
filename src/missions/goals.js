@@ -5,7 +5,7 @@ import { state } from '../core/state.js';
 import { conditions } from '../core/triggers.js';
 import { isServed } from '../units/lifeboats.js';
 import { hasStopped } from '../units/trains.js';
-import { isFree } from './order.js';
+import { firedShells, isFree } from './order.js';
 
 const castOffTime = 6;
 const living = units => units.filter(unit => unit.alive).length;
@@ -207,7 +207,7 @@ export const goals = {
     };
   },
 
-  contract(mission, { obstacles, isDue, isStill }) {
+  contract(mission, { obstacles, wildfire, isDue, isStill }) {
     if (isFree(mission)) return { status: [], waits: true, update() {}, outcome() {} };
     const { goal: { wins, spares, shells, thrifty }, marks } = mission;
     const housesOf = id => housesAt(marks[id], obstacles);
@@ -221,13 +221,12 @@ export const goals = {
     const destroyed = counter('destroyed', targets.length, 0);
     const spared = counter('spared', kept.length);
     const fallen = houses => houses.filter(house => house.fallen).length;
-    const isWon = () => isDue(others) && (!felled || fallen(prey) > 0);
-    const isBurning = () => flammable.some(({ alive, fire }) => alive && fire > 0);
-    const leftOf = id => state.ammo[id].rounds + state.ammo[id].stock;
+    const isWrecked = () => isDue(others) && (!felled || fallen(prey) > 0);
+    const isBurning = () => flammable.some(house => house.alive && (house.fire > 0 || wildfire?.isNear(house)));
+    const isEmpty = () => Object.keys(shells).every(id => !(state.ammo[id].rounds + state.ammo[id].stock));
     const close = (won, reason) => {
-      const used = shells.g105 - leftOf('g105');
       const isClean = kept.every(({ left }, i) => left === whole[i]);
-      return { won, reason, ticks: { done: won, clean: won && isClean, thrifty: won && used <= thrifty }, shells: used };
+      return { won, reason, ticks: { done: won, clean: won && isClean, thrifty: won && firedShells(mission.goal, state.ammo) <= thrifty } };
     };
     let told = false;
     return {
@@ -243,15 +242,13 @@ export const goals = {
         if (!isStill()) return null;
         if (spared.value < spared.total) return close(false, 'lostSpared');
         if (streets.some(blocked => isDue({ blocked }))) return close(false, 'lostTarget');
-        if (isWon()) return close(true, 'wonContract');
-        const isDown = targets.length > 0 && destroyed.value === destroyed.total;
-        const isEmpty = !Object.keys(shells).some(leftOf);
-        if (!isDown && !isEmpty) return null;
+        if (isWrecked()) return close(true, 'wonContract');
         if (isBurning()) {
-          if (isEmpty) told ||= say('radioBurning');
+          if (isEmpty()) told ||= say('radioBurning');
           return null;
         }
-        return close(false, isDown ? 'lostTarget' : 'lostShells');
+        if (targets.length > 0 && destroyed.value === destroyed.total) return close(false, 'lostTarget');
+        return isEmpty() && close(false, 'lostShells');
       },
     };
   },

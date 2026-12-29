@@ -1,5 +1,6 @@
 import { emit } from '../core/events.js';
 import { read, write } from '../core/storage.js';
+import { isContract } from '../missions/order.js';
 import { keepMarks } from './marks.js';
 import { refuse, structureOf } from './problems.js';
 import { withWords } from './words.js';
@@ -60,7 +61,15 @@ export const travel = step => {
   show();
 };
 
+// A contract used to be a mission with nobody in it. Files and drafts from that time still open.
+export const renewed = data => {
+  const { mission } = data;
+  if (!mission?.goal || !isContract(mission) || mission.objects) return data;
+  const { victims, groups, vehicles, ...rest } = mission;
+  return groups?.length || vehicles?.length ? data : { ...data, mission: { objects: [], ...rest } };
+};
+
 export const readDraft = () => {
   const { source, ...data } = stores.map(store => read('draft', store)).find(({ map }) => map) ?? {};
-  return { data, source };
+  return { data: renewed(data), source };
 };

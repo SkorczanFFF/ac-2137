@@ -46,6 +46,7 @@ export const flight = {
   swings: [{ time: 2, size: 0.015 }, { time: 0.5, size: 0.006 }, { time: 0.05, size: 0.0008 }],
   touch: 0.5,
   reach: 600,
+  site: 150,
   slack: 160,
   drift: 75,
 };

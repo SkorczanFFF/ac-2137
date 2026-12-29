@@ -1,3 +1,4 @@
+import { flight } from '../config/scene.js';
 import { on } from '../core/events.js';
 import { blockPageZoom } from '../core/zoom.js';
 import { furnish } from '../maps/furnish.js';
@@ -17,7 +18,6 @@ import { t } from './texts.js';
 import { fitView, view } from './view.js';
 import { createWorld } from './world.js';
 
-const siteReach = 150;
 const find = selector => document.querySelector(selector);
 const [cover, stage, ground, marks] = ['#cover', '#stage', '#ground', '#marks'].map(find);
 const world = createWorld(ground);
@@ -68,7 +68,7 @@ on('document', data => {
 on('opened', ({ map, mission }) => {
   const layers = layersOf(mission);
   updateSession({ layer: layers.includes(session.layer) ? session.layer : layers.at(-1), selected: null, tool: null });
-  fitView(...isContract(mission) ? [mission.objective, siteReach] : [[0, 0], map.area]);
+  fitView(...isContract(mission) ? [mission.objective, flight.site] : [[0, 0], map.area]);
 });
 on('session', ({ moved }) => {
   session.moved = false;

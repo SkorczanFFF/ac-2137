@@ -2,5 +2,5 @@
   "campaign": ["pass", "port", "delta", "saltpan", "well", "works", "station", "crossing"],
   "later": ["city", "junction", "fort", "drawbridge", "thinice", "dam", "highwater", "harvest"],
   "free": ["freefire"],
-  "contracts": ["lonetower", "betweenblocks", "passhotel", "middlesections", "foundryhalls", "boulevardshut", "boulevardopen", "domino"]
+  "contracts": ["lonetower", "betweenblocks", "passhotel", "middlesections", "foundryhalls", "boulevardshut", "boulevardopen", "domino", "icebreaker", "closedcanal", "drysummer"]
 }

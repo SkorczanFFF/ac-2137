@@ -1,6 +1,7 @@
 import { people } from '../config/people.js';
 import { defaultOrder, startOrders } from '../config/tactics.js';
 import { isAt } from '../core/marks.js';
+import { furnish } from '../maps/furnish.js';
 import { berthOf, isSpan, mayJoinConvoy } from '../missions/validate.js';
 import { bank, waterDepth } from '../world/polygon.js';
 import { commit, doc } from './document.js';
@@ -177,7 +178,7 @@ export const setWagon = (train, i, model) => {
 };
 
 export const spanMarks = ({ map, mission }) => Object.entries(mission.marks ?? {})
-  .filter(([, mark]) => map.objects.some(item => isSpan(item) && isAt(mark, item)))
+  .filter(([, mark]) => furnish(map, mission).objects.some(item => isSpan(item) && isAt(mark, item)))
   .map(([name]) => name);
 
 export const addLift = () => finish(add('lifts', { span: spanMarks(doc.data)[0], when: { time: defaults.time }, seconds: newLift }));

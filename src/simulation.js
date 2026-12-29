@@ -4,7 +4,7 @@ import { startGun } from './config/guns.js';
 import { flight } from './config/scene.js';
 import { selectGun } from './core/input.js';
 import { state } from './core/state.js';
-import { isContract } from './missions/order.js';
+import { areaOf, isContract } from './missions/order.js';
 import { createRules } from './missions/rules.js';
 import { createPhysics } from './physics/physics.js';
 import { updateFlight } from './render/flight.js';
@@ -26,7 +26,7 @@ export const worldOrder = [
     game.terrain = buildTerrain(game.map);
     game.ground = createGround(game.terrain, game.map);
     game.scene.add(game.ground.group);
-    state.area = game.map.area;
+    state.area = areaOf(game.mission, game.map);
   }],
   ['loadModels', async game => {
     game.library = await loadLibrary(game.map.climate, isContract(game.mission));

@@ -1,0 +1,18 @@
+{
+  "map": "harvest",
+  "objects": [
+    { "model": "mill", "x": 204, "z": 180, "turn": 1.57 },
+    { "model": "tenement", "x": 178, "z": 181, "turn": 0 },
+    { "model": "house", "x": 154, "z": 181, "turn": 0 }
+  ],
+  "objective": [190, 176],
+  "goal": { "type": "contract", "wins": { "razed": "mill" }, "spares": ["house"], "shells": { "g40": 12, "g105": 18 }, "thrifty": 11 },
+  "marks": {
+    "mill": { "at": [191, 180], "radius": 16 },
+    "house": { "at": [154, 181], "radius": 6 },
+    "field": { "at": [88, 0], "radius": 230 }
+  },
+  "wind": [0, 0],
+  "losses": [{ "when": { "burnt": "field" }, "say": "lostField" }],
+  "radio": []
+}

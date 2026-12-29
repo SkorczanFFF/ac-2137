@@ -13,7 +13,7 @@ export const limits = {
   wind: [-12, 12], grain: [1, 99], fires: [0, 12], fireRadius: [4, 40],
   victims: [1, 50], groups: [0, 40], count: [1, 60], people: 400, radius: [1, 300],
   goal: { squad: [0, 72], vehicles: [0, 30], civilians: [0, 400], defenders: [0, 400], seconds: [1, 1200], escaped: [1, 30] },
-  shells: [1, 500], spares: [1, 12],
+  shells: [1, 500], spares: [1, 12], unbreakable: [1, 8],
   texts: { name: [1, 30], place: [1, 80], briefing: [1, 500], line: [1, 90] }, lines: [0, 60],
   vehicles: [0, 30], course: [1, 24], offset: [-300, 300], teams: [1, 6], teamCount: [1, 12], ahead: [-200, 200], lateral: [0, 60], pace: [0.5, 6],
   lifts: [0, 4], liftTime: [1, 600], breaks: [0, 4], breakPoints: [2, 24], breakWidth: [6, 3000], breakSpeed: [0.5, 40], cuts: [6, 40],

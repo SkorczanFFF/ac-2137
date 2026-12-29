@@ -88,6 +88,8 @@
   "lostTrain": "Pociąg z paliwem uciekł.",
   "wonContract": "Cel zburzony, chronione budynki stoją.",
   "lostSpared": "Runął chroniony budynek.",
+  "lostFlooded": "Woda doszła do spichlerza, zanim runął.",
+  "lostField": "Pole stanęło w ogniu.",
   "lostShells": "Skończyły się pociski, a cel nadal stoi.",
   "radioWest": "Ruch na zachodzie! Wychodzą ze swojego posterunku przy drodze!",
   "radioNorth": "Duża grupa od północy! Zaraz tu będą!",
@@ -242,7 +244,7 @@
   "radioCityLeans": "Wieżowiec się przechyla, zaraz runie!",
   "radioSiloLeans": "Silos się przechyla, zaraz runie!",
   "radioHotelLeans": "Hotel się przechyla, zaraz runie!",
-  "radioBurning": "Pociski się skończyły, ale cel jeszcze płonie. Czekamy, czy runie!",
+  "radioBurning": "Pociski się skończyły, ale ogień jeszcze pracuje. Czekamy, czy cel runie!",
   "radioCityBlocked": "Wieżowiec leży w poprzek bulwaru! Tamtędy nikt już nie przejedzie!",
   "radioJunction": "Zwrotnice nie mają prądu. Idziemy przez tory do lokomotywowni, osłaniajcie nas!",
   "radioJunctionWagons": "Między wagonami ktoś się rusza! Wagony są zimne, człowieka widać w termowizji.",
@@ -689,6 +691,21 @@
       "name": "Domino",
       "place": "Zwal silos na halę: oba budynki mają runąć.",
       "briefing": "Pocisków starczy najwyżej na jeden budynek, więc halę ma zmiażdżyć padający silos. Hala stoi na północ od niego: osłab tylko tę ścianę silosu, która na nią patrzy. Z dwóch stron są drogi, które mają zostać przejezdne, a od wschodu stoi magazyn."
+    },
+    "icebreaker": {
+      "name": "Lodołamacz",
+      "place": "Zwal elewator na lód, żeby zamknąć nim basen portu.",
+      "briefing": "Port zamarzł, ale wróg czeka na lodołamacz, który go otworzy. Osłab ścianę elewatora od strony wody: gruz spadnie na lód przy nabrzeżu i żaden statek stąd nie wypłynie. Fabryka i magazyn mają zostać."
+    },
+    "closedcanal": {
+      "name": "Zanim przyjdzie woda",
+      "place": "Zawal spichlerz do kanału, zanim zaleje go woda ze śluzy.",
+      "briefing": "Śluza puści po trzech minutach. Zalany spichlerz jest już stracony, więc nie zwlekaj. Osłab ścianę od strony kanału, a gruz go zagrodzi. Magazyn obok i domy przy ulicy mają stać."
+    },
+    "drysummer": {
+      "name": "Suche lato",
+      "place": "Zburz młyn i kamienicę na skraju pola, ale nie podpal zboża.",
+      "briefing": "Zaraz za domami zaczyna się suche zboże. Jeden pocisk za blisko i pole stanie w ogniu, a wtedy zlecenie przepada. Gdy przy celowniku widać płomień, wstrzymaj ogień. Pocisków 40 mm jest mało: domy ma zburzyć działo 105 mm. Dom obok zostaje."
     }
   }
 }

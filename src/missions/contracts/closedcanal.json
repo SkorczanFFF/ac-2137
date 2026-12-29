@@ -1,0 +1,18 @@
+{
+  "map": "highwater",
+  "objects": [{ "model": "elevator", "x": 122, "z": -25.6, "turn": 0 }, { "model": "warehouse", "x": 152, "z": -24, "turn": 1.57 }],
+  "objective": [122, -30],
+  "goal": { "type": "contract", "wins": { "fallen": "granary", "blocked": "canal" }, "spares": ["store", "street"], "shells": { "g40": 48, "g105": 18 }, "thrifty": 11 },
+  "marks": {
+    "granary": { "at": [122, -26], "radius": 8 },
+    "canal": { "at": [122, -56], "radius": 16 },
+    "store": { "at": [152, -24], "radius": 8 },
+    "street": { "at": [169, -20], "radius": 12 },
+    "sluice": { "at": [280, -92], "radius": 8, "models": ["damWall"] }
+  },
+  "floods": [
+    { "lake": "town", "when": { "time": 200 }, "to": 3.6, "seconds": 95, "from": [280, -84], "bursts": "sluice" }
+  ],
+  "losses": [{ "when": { "flooded": "granary" }, "say": "lostFlooded" }],
+  "radio": [{ "when": { "leaning": "granary" }, "say": "radioSiloLeans" }]
+}

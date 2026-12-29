@@ -10,7 +10,7 @@ import { conditions } from '../src/core/triggers.js';
 import { describe } from '../src/editor/describe.js';
 import { goals } from '../src/missions/goals.js';
 import { listOf } from '../src/missions/order.js';
-import { idPattern, validateMap, validateMission } from '../src/missions/validate.js';
+import { card, idPattern, validateMap, validateMission } from '../src/missions/validate.js';
 import { clashesOf } from '../src/models/geometry.js';
 import { validateModel } from '../src/models/validate.js';
 import { fingerprint } from './fingerprint.mjs';
@@ -77,7 +77,7 @@ for (const [name, mission] of [...Object.entries(missions), ...Object.entries(co
   if (!Object.hasOwn(maps, mission.map)) report(place, `nie ma mapy ${mission.map}`);
   else validateMission({ name, map: maps[mission.map], mission }, texts.pl ?? {}).filter(item => !item.path.startsWith('map.')).forEach(item => report(place, tell(item)));
   for (const language of languages) {
-    for (const key of ['name', 'place', 'briefing']) if (!texts[language]?.mission?.[name]?.[key]) report(`locales/${language}.json`, `brak tekstu mission.${name}.${key}`);
+    card(texts[language]?.mission?.[name] ?? {}, `mission.${name}`).forEach(item => report(`locales/${language}.json`, tell(item)));
   }
 }
 

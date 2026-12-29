@@ -1,4 +1,5 @@
 import { limits } from '../config/limits.js';
+import { isFree } from '../missions/order.js';
 import { needs } from '../missions/validate.js';
 import { button } from './dom.js';
 import { angle, choiceField, fine, note, numberField, placeFields, put, row, title } from './fields.js';
@@ -53,7 +54,7 @@ export const grainSection = ({ map, mission }, list) => {
   if (!isRipe && !fires.length && !mission.grain) return null;
   return [
     title(t('fires')),
-    numberField(t('grain'), mission, 'grain', limits.grain, { start: 35 }),
+    !isFree(mission) && numberField(t('grain'), mission, 'grain', limits.grain, { start: 35 }),
     list(fires.map((_, i) => `fires.${i}`)),
     isRipe ? button(t('addFire'), placeFire, { chosen: session.tool?.key === 'fire', disabled: fires.length >= limits.fires[1] }) : note(t('needGrain')),
   ];

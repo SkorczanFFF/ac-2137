@@ -1,3 +1,4 @@
+import { areaOf } from '../missions/order.js';
 import { watersOf } from '../world/polygon.js';
 import { lakeOf } from './floods.js';
 import { tints } from './items.js';
@@ -115,7 +116,7 @@ export const createOverlay = canvas => {
     style(ink, 0.6);
     trace([[-half, -half], [half, -half], [half, half], [-half, half]], true);
     style(ink, layer === 'map' ? 1 : 0.5, [8, 8]);
-    circle([0, 0], map.area);
+    circle([0, 0], areaOf(mission, map));
     style(ink, strength('roads'));
     for (const { points } of Object.values(map.roads)) traceLine(points);
     style(ink, strength('roads'), [2, 4]);

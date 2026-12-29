@@ -204,6 +204,7 @@ export const createWildfire = ({ fields = [] }, { ways }, clock) => {
     isDoomed,
     dispose: () => texture.dispose(),
     left: () => 1 - burnt / grown,
+    isNear: building => Boolean(exposed?.some(({ house, cells }) => house === building && !house.caught && cells.some(i => isRipe(i) && dues[i] < Infinity))),
     roar: () => Math.min(front.length / rules.roar.cells, 1) * rules.roar.loud,
     kindles: (at, blast, scatter = 0) => blast >= rules.least && cellsAround(at, Math.max(blast / 2, cell) + scatter).some(isRipe),
     hasBurnt: ({ at: [x, z], radius }) => cellsAround({ x, z }, radius).some(i => !isRipe(i)),
