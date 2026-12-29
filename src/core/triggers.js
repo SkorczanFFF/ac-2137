@@ -18,7 +18,7 @@ const isHeld = (id, { marks, units }) => units.some(unit => isActive(unit) && is
 export const conditions = {
   time: seconds => clock() >= seconds,
   route: (meters, { objective }) => objective.anchor >= meters,
-  voyage: (meters, { ferry }) => ferry.along >= meters,
+  voyage: (meters, { ferry }) => !ferry.fetching && ferry.along >= meters,
   stage: id => Boolean(begun(id)),
   after: (seconds, _, { stage }) => clock() >= begun(stage)?.since + seconds,
   fallen: (id, { marks, obstacles }) => obstacles.some(thing => thing.fallen && isAt(marks[id], thing)),
@@ -34,6 +34,8 @@ export const conditions = {
   raised: (id, { marks, spans }) => spans.some(span => span.isUp && isAt(marks[id], span)),
   lowered: (id, { marks, spans }) => spans.some(span => span.isDown && span.alive && isAt(marks[id], span)),
   flooded: (id, { marks: { [id]: { at: [x, z] } } }) => isFlooded({ x, z }),
+  broken: (id, { marks, ice }) => Boolean(ice?.hasHole(marks[id])),
+  whole: (id, { marks, ice }) => Boolean(ice) && !ice.hasHole(marks[id]),
 };
 
 export const conditionTypes = {
@@ -55,6 +57,8 @@ export const conditionTypes = {
   raised: { takes: 'mark' },
   lowered: { takes: 'mark' },
   flooded: { takes: 'mark' },
+  broken: { takes: 'mark' },
+  whole: { takes: 'mark' },
 };
 
 export const createTriggers = field => when => Object.entries(when).every(([name, value]) => conditions[name](value, field, when));

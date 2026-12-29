@@ -10,6 +10,11 @@ const bypass = (path, { course, ...detour }) => {
   return { ...detour, path: createPath([[x, z], ...course]) };
 };
 
+export const createHaven = ({ at }) => {
+  const gangway = grounded(...at);
+  return { gangway, position: gangway, radius: 0, alive: true, boarding: true, along: 0 };
+};
+
 export const moor = ({ at, voyage: { departs, wait = 0, gangway, course, detour } }) => {
   const path = course && createPath([at, ...course]);
   return {
@@ -56,6 +61,8 @@ export const sail = (ferry, field, dt) => {
   moveTo(ferry, path, along - joined, ferry.afloat ? tactics.ferry.helm : tactics.ferry.wheel, dt);
 };
 
+const arrive = ship => Object.assign(ship, { way: null, fetching: false, boarding: true, sailed: false, along: 0, pace: 0 });
+
 export const steam = (ship, { closures }, dt) => {
   const { way, along, size } = ship;
   const { ease, helm, margin } = tactics.ferry;
@@ -64,4 +71,5 @@ export const steam = (ship, { closures }, dt) => {
   ship.along = Math.min(along + ship.pace * dt, way.length);
   ship.sailed = ship.along === way.length;
   moveTo(ship, way, ship.along, helm, dt);
+  if (ship.fetching && ship.sailed) arrive(ship);
 };

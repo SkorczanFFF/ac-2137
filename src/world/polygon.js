@@ -34,3 +34,17 @@ export const outlinesOf = ({ points, ponds = [] }) => [points, ...ponds];
 export const watersOf = ({ sea, lakes = {} }) => [...sea ? outlinesOf(sea) : [], ...Object.values(lakes).flatMap(({ depth, points }) => depth ? [points] : [])];
 
 export const waterDepth = (sea, x, z) => Math.max(...outlinesOf(sea).map(outline => depthInside(outline, x, z)));
+
+// Depth changes no faster than the distance walked, so further than the margin from an edge the last one still tells its side.
+export const lazily = (measure, margin) => {
+  let [depth, lastX, lastZ] = [0, 0, 0];
+  return (x, z) => {
+    if (Math.abs(depth) - Math.hypot(x - lastX, z - lastZ) < margin) [depth, lastX, lastZ] = [measure(x, z), x, z];
+    return depth;
+  };
+};
+
+// A sheet holds fast to the shore, so one drawn along the shore reaches the bank.
+export const frozenDepth = (depth, water) => depth + clamp(bank - water, 0, bank * 2);
+
+export const iceDepth = ({ sea, ice = [] }, x, z) => (sea ? ice : []).reduce((most, { points }) => Math.max(most, frozenDepth(depthInside(points, x, z), waterDepth(sea, x, z))), -Infinity);

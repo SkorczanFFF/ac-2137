@@ -44,11 +44,11 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
   const veils = [];
   const ruins = createRuins(scene, library, list, { rubble, effects, climate, isSteady, events: { sweep: event => sweep(event), land: event => land(event) } });
 
-  const dust = building => effects.dust(baseOf(building), building.box.max.x + building.box.max.z);
+  const dust = building => effects.dust(baseOf(building), building.box.max.x + building.box.max.z, 1, building.cold);
 
   const lose = building => {
     if (building.frame) building.hull = undefined;
-    Object.assign(building, { alive: false, fallen: true, left: 0, solid: Boolean(building.deck || building.long), radius: building.radius * (building.cover ?? rules.cover), fire: rules.fire });
+    Object.assign(building, { alive: false, fallen: true, left: 0, solid: Boolean(building.deck || building.long), radius: building.radius * (building.cover ?? rules.cover), fire: building.cold ? 0 : rules.fire });
   };
 
   const collapse = (building, at, push) => {
@@ -220,8 +220,8 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
         const isWhole = building.health >= kinds[building.model]?.health / 2;
         building.health -= Math.max(blastDamage(gap, charge) - (building.armor ?? armor), 0);
         if (building.health < kinds[building.model]?.health / 2) {
-          if (!building.armor) building.fire = rules.fire;
-          else if (isWhole) crack(building, at);
+          if (building.armor && isWhole) crack(building, at);
+          if (!building.cold) building.fire = rules.fire;
         }
         if (building.health > 0) return [];
         collapse(building, at, charge.push);

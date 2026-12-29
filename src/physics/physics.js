@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { shove } from '../combat/blast.js';
 import { blasts, rubble } from '../config/destruction.js';
+import { ice as frost } from '../config/ice.js';
 import { body, mostRagdolls } from '../config/people.js';
 import { quality } from '../core/profile.js';
 import { grounded } from '../world/terrain.js';
@@ -9,7 +10,8 @@ import { createSolids } from './solids.js';
 const loading = import('@dimforge/rapier3d-compat');
 const step = 1 / 60;
 const settleTime = 2.5;
-const groups = { ground: 0x0001ffff, ragdoll: 0x00020011, solid: 0x00100002, wreck: 0x00040001, rubble: 0x00080009, flying: 0x00080001 };
+const onIce = 0x20;
+const groups = { ground: 0x0001ffff, ice: 0x0020ffff, ragdoll: 0x00020011, solid: 0x00100002, wreck: 0x00040001, rubble: 0x00080009, flying: 0x00080001 };
 const vector = ([x, y, z]) => ({ x, y, z });
 const indexOf = Object.fromEntries(body.map((part, i) => [part.name, i]));
 const direction = new Vector3();
@@ -28,6 +30,7 @@ export const createPhysics = async (terrain, library) => {
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   world.timestep = step;
   world.createCollider(groundCollider(RAPIER, terrain).setFriction(1).setCollisionGroups(groups.ground));
+  if (terrain.ice) world.createCollider(RAPIER.ColliderDesc.cuboid(terrain.size / 2, 1, terrain.size / 2).setTranslation(0, frost.level - 1, 0).setFriction(0.6).setCollisionGroups(groups.ice));
   world.step();
   const solids = createSolids(RAPIER, world, library, groups.solid);
   const ragdolls = [];
@@ -40,6 +43,19 @@ export const createPhysics = async (terrain, library) => {
   const freeze = ragdoll => {
     ragdoll.bodies.forEach(item => world.removeRigidBody(item));
     ragdolls.splice(ragdolls.indexOf(ragdoll), 1);
+  };
+
+  // The ice is one slab with no holes in it, so a body over open water stops touching it instead.
+  const restOnIce = item => {
+    const { x, y, z } = item.translation();
+    const collider = item.collider(0);
+    const group = collider.collisionGroups();
+    const holds = y > -frost.underfoot && terrain.ice.solidAt(x, z) > 0;
+    if (!holds && y < 0) item.setLinearDamping(frost.sinking.drag);
+    const next = holds ? group | onIce : group & ~onIce;
+    if (next === group) return;
+    collider.setCollisionGroups(next);
+    item.wakeUp();
   };
 
   const clearSolids = () => solids.clear(thing => ragdolls.some(({ near }) => near.has(thing)));
@@ -160,6 +176,7 @@ export const createPhysics = async (terrain, library) => {
     },
     update(dt) {
       clearSolids();
+      if (terrain.ice) for (const item of [...ragdolls.flatMap(({ bodies }) => bodies), ...[...loose.values()].map(({ item }) => item)]) restOnIce(item);
       pending = Math.min(pending + dt, step * 3);
       while (pending >= step) {
         world.step();

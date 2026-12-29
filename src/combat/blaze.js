@@ -75,13 +75,13 @@ export const createBlaze = scene => {
         smoke({ position, velocity: direction.clone().multiplyScalar(radius * between(0.2, 1.5)), drag: 1.8, drift, offset: heart, from: radius * 0.2, to: radius * between(0.35, 0.7), heat: 0.016, cooling: 1.4, glow: 8, fading: (0.04 + radius * 0.006) * linger, density: Math.min(0.4 + radius * 0.1, 1), albedo: 0.25 / linger * (1 + 0.7 * direction.dot(moon)), scale, life: (0.3 + radius * 0.47) * between(0.8, 1.2) });
       }
     },
-    dust(at, radius, linger = 1) {
+    dust(at, radius, linger = 1, cold = false) {
       const heart = somewhere();
       const drift = wind(0.4, 0.8);
       for (let i = 0; i < 6 + radius; i++) {
         const out = outward();
         const spread = out.clone().multiplyScalar(radius * 0.3).setY(Math.random() * radius * 0.4);
-        smoke({ position: at.clone().add(spread), velocity: out.multiplyScalar(radius * between(0.3, 0.6)), drag: 0.9, drift, offset: heart.clone().add(spread), from: radius * 0.25, to: radius * between(0.5, 0.85), heat: 0.025 / Math.sqrt(linger), density: 0.8, albedo: 0.55, scale: 1 + radius * 0.7, life: between(2.5, 5.5) * linger });
+        smoke({ position: at.clone().add(spread), velocity: out.multiplyScalar(radius * between(0.3, 0.6)), drag: 0.9, drift, offset: heart.clone().add(spread), from: radius * 0.25, to: radius * between(0.5, 0.85), heat: cold ? 0 : 0.025 / Math.sqrt(linger), density: 0.8, albedo: 0.55, scale: 1 + radius * 0.7, life: between(2.5, 5.5) * linger });
       }
     },
     burn(at, size = 1) {

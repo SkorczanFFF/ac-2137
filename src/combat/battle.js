@@ -1,8 +1,10 @@
 import { Vector3 } from 'three';
-import { falls, floods as flooding } from '../config/destruction.js';
+import { craters as pits, falls, floods as flooding } from '../config/destruction.js';
+import { ice as frost } from '../config/ice.js';
 import { trains as rails, vehicleCharge } from '../config/vehicles.js';
 import { emit } from '../core/events.js';
 import { createTriggers } from '../core/triggers.js';
+import { createHaven } from '../units/ferry.js';
 import { createFloods } from '../units/floods.js';
 import { createPeople } from '../units/people.js';
 import { createRoster } from '../units/roster.js';
@@ -13,7 +15,8 @@ import { createCraters } from '../world/craters.js';
 import { isNear } from '../world/hull.js';
 import { createLifts } from '../world/lifts.js';
 import { createRubble } from '../world/rubble.js';
-import { grounded } from '../world/terrain.js';
+import { grounded, isIce } from '../world/terrain.js';
+import { createThaw } from '../world/thaw.js';
 import { createTrees } from '../world/trees.js';
 import { createEffects } from './effects.js';
 import { createFirefight } from './firefight.js';
@@ -23,7 +26,7 @@ import { createWeapons } from './weapons.js';
 const impactShake = 0.4;
 
 export const createBattle = ({ state, scene, camera, library, map, terrain, ground, obstacles, cover, posts, physics, weather }, mission) => {
-  const craters = createCraters(scene, map, ground.clock);
+  const craters = createCraters(scene, map, terrain, ground.clock);
   const effects = createEffects(scene);
   const tracers = createTracers(scene);
   const buildings = createBuildings(scene, library, obstacles, { rubble: createRubble(scene, physics, map.climate), effects, climate: map.climate, cover, isSteady: mission.goal.type === 'contract', crush: event => crush(event) });
@@ -35,10 +38,16 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const route = roads[mission.escort?.road];
   const roster = createRoster(mission, route, roads, { obstacles, cover });
   const objective = roster.escort ?? { center: grounded(...mission.objective) };
-  const field = { units: [], obstacles, spans: obstacles.filter(({ rises }) => rises), cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, rails: terrain.rails, waterways: terrain.waterways, objective, marks: mission.marks };
+  const field = { units: [], obstacles, spans: obstacles.filter(({ rises }) => rises), cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, rails: terrain.rails, waterways: terrain.waterways, objective, marks: mission.marks, ice: terrain.ice };
   field.isDue = createTriggers(field);
 
-  const detonate = (at, charge, guilty) => {
+  const shatter = (at, { blast }) => {
+    if (blast < frost.breaks.blast || !isIce(at.x, at.z) || at.y - frost.level > blast * pits.reach) return at;
+    field.thaw.open(at, blast * frost.breaks.size);
+    return at.clone().setY(0);
+  };
+  const detonate = (place, charge, guilty) => {
+    const at = shatter(place, charge);
     const boat = vehicles.list.find(vehicle => vehicle.afloat && !hullGap(vehicle, at));
     const burst = boat ? at.clone().setY(boat.position.y + boat.size.y / 2) : at;
     craters.dig(burst, charge.blast);
@@ -55,6 +64,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const crush = ({ losses, isUnder = () => false, at, heaps = [], guilty }) => {
     const destroyed = vehicles.crush(isUnder);
     heaps.forEach(({ x, z }) => trees.blast(grounded(x, z), falls.wind));
+    if (terrain.ice) heaps.forEach(heap => terrain.ice.strain(heap, heap.radius + frost.strain, 1));
     const killed = [...crowd.crush(isUnder, at, falls.push), ...crowd.bury(losses, falls.push), ...destroyed, ...wreck(destroyed, guilty), ...ignite(losses, guilty)];
     if (guilty) battle.playerKills.push(...killed);
   };
@@ -75,13 +85,14 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
 
   const vehicles = createVehicles(scene, library, { ...mission, vehicles: [...mission.vehicles, ...roster.carriers], riders: roster.riders }, field);
   const lifts = createLifts(mission, field, crush);
-  const transports = { train: vehicles.trains.cars.find(car => car.gangway), vehicle: vehicles.list.find(vehicle => vehicle.path) };
-  field.ferry = transports.train ?? transports.vehicle;
+  const transports = { train: vehicles.trains.cars.find(car => car.gangway), vehicle: vehicles.list.find(vehicle => vehicle.path), foot: mission.haven && createHaven(mission.marks[mission.haven]) };
+  field.ferry = transports.train ?? transports.vehicle ?? transports.foot;
   field.trains = vehicles.trains.list;
   const crowd = createPeople(scene, roster, field);
   field.units.push(...crowd.list, ...vehicles.list, ...vehicles.trains.cars);
+  if (terrain.ice) field.thaw = createThaw(terrain.ice, mission, field);
   const floods = createFloods(mission, terrain, field, drown);
-  const battle = { units: field.units, objective, route, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
+  const battle = { units: field.units, objective, route, thaw: field.thaw, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
   const weapons = createWeapons(state, camera, tracers, mission.goal, (from, to, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
     battle.playerKills.push(...detonate(buildings.intercept(from, to), gun, true));
@@ -104,6 +115,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
     update(dt) {
       for (const layer of [weapons, tracers, physics, buildings, lifts, trees, vehicles]) layer.update(dt);
       vehicles.trains.leads().forEach(collide);
+      if (field.thaw) crowd.bury([...field.thaw.update(dt), ...vehicles.drowned.splice(0)].map(house => ({ house, share: 1 })), 0);
       for (const layer of [floods, crowd, effects]) layer.update(dt);
     },
     draw() {

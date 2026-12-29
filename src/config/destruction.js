@@ -37,7 +37,7 @@ export const buildings = {
   gateTower: { health: 330, frame: 'brick', walls: 0.7 },
   theatre: { health: 330, frame: 'brick', reserve: 2.2, walls: 0.7, shelter: true },
   church: { health: 330, frame: 'brick', reserve: 2.2, walls: 0.4 },
-  monument: { health: 200, walls: 0.8, low: true },
+  monument: { health: 200, walls: 0.8, low: true, cold: true },
   rowhouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
   gablehouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
   cornerhouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
@@ -60,14 +60,17 @@ export const buildings = {
   wideBridge: { health: 1000, walls: 1, deck: true, cover: 1 },
   roadViaduct: { health: 2100, walls: 0.4, deck: true, cover: 0.8 },
   abutment: { health: Infinity, walls: 1, long: true },
-  barrier: { health: 320, walls: 1, low: true },
+  barrier: { health: 320, walls: 1, low: true, cold: true },
   brazier: { health: 20, walls: 1, low: true },
   liftTower: { health: 700, walls: 0.4, hoist: true },
   liftSpan: { health: Infinity, walls: 1, deck: true, rises: 24 },
   crane: { health: 260, walls: 0.5 },
   lighthouse: { health: 330, walls: 0.5 },
   elevator: { health: 600, frame: 'core', walls: 0.5 },
-  damWall: { health: 1100, armor: 100, walls: 0.3, deck: true, cover: 0.4 },
+  damWall: { health: 1100, armor: 100, walls: 0.3, deck: true, cover: 0.4, cold: true },
+  cutter: { health: 220, walls: 0.7, shelter: true, cover: 1, long: true },
+  ferry: { health: 600, walls: 0.7, shelter: true, cover: 1, long: true },
+  iceRidge: { health: 320, walls: 1, low: true, cold: true },
 };
 
 export const lifts = { reach: 40, patience: 30, gravity: 9.8, slack: 0.3 };
@@ -87,6 +90,7 @@ export const materials = {
   stone: { density: 2400, friction: 0.7, bounce: 0.05, albedo: 0.36, thickness: 0.7, standing: 0.3, pieces: { lump: 5, slab: 1 }, roof: 'wood' },
   steel: { density: 250, friction: 0.35, bounce: 0.25, albedo: 0.5, thickness: 0.3, standing: 0.35, pieces: { sheet: 4, beam: 1 }, lid: true },
   wood: { density: 500, friction: 0.5, bounce: 0.15, albedo: 0.32, thickness: 0.15, standing: 0.15, pieces: { board: 3, beam: 1 } },
+  ice: { density: 900, friction: 0.2, bounce: 0.05, albedo: 0.8, thickness: 0.5, standing: 0.2, pieces: { lump: 3, slab: 3 } },
   cloth: { density: 40, friction: 0.6, bounce: 0, albedo: 0.45, thickness: 0.2, standing: 0, pieces: { sheet: 3, beam: 1 } },
 };
 

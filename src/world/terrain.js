@@ -2,10 +2,12 @@ import { MathUtils, Vector3 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { floods as flooding } from '../config/destruction.js';
 import { slopes } from '../config/ground.js';
+import { ice as frost } from '../config/ice.js';
 import { intoHull, outOfHull } from './hull.js';
+import { createIce } from './ice.js';
 import { createLakes, insideLake, levelOf } from './lakes.js';
 import { createPath } from './paths.js';
-import { bank, createArea, depthInside, waterDepth } from './polygon.js';
+import { bank, createArea, depthInside, lazily, waterDepth } from './polygon.js';
 import { shapeSlopes } from './slopes.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
@@ -45,15 +47,6 @@ const measureWays = (ways, line, cell, half) => {
   return gaps.map(Math.sqrt);
 };
 
-// Depth changes no faster than the distance walked, so away from the banks the last one still tells land from water.
-const depthFinder = sea => {
-  let [depth, lastX, lastZ] = [0, 0, 0];
-  return (x, z) => {
-    if (Math.abs(depth) - Math.hypot(x - lastX, z - lastZ) < bank) [depth, lastX, lastZ] = [waterDepth(sea, x, z), x, z];
-    return depth;
-  };
-};
-
 const sculpt = ({ seed, relief, stamps, sea }, x, z, gap, depthAt) => {
   const hills = layer(x, z, 1100, seed + 41) * 120 + layer(x, z, 420, seed + 1) * 80 + layer(x, z, 130, seed + 7) * 22 + 90;
   let height = (sea?.shore ?? 0) + hills * relief * smoothstep(gap, ...valley) + layer(x, z, 28, seed + 3) * smoothstep(gap, 8, 30);
@@ -73,11 +66,11 @@ export const buildTerrain = map => {
   const waterways = Object.fromEntries(Object.entries(map.waterways ?? {}).map(([id, points]) => [id, createPath(points)]));
   const ways = [...Object.values(roads), ...Object.values(rails), ...(map.yards ?? []).map(({ points }) => createArea(points))];
   const gaps = measureWays(ways, line, cell, half);
-  const depthAt = depthFinder(map.sea);
+  const depthAt = lazily((x, z) => waterDepth(map.sea, x, z), bank);
   const heights = gaps.map((gap, i) => sculpt(map, i % line * cell - half, Math.floor(i / line) * cell - half, gap, depthAt));
   const slabs = (map.yards ?? []).filter(({ height }) => height !== undefined).map(({ points, height }) => ({ points, level: height }));
   const lakes = createLakes(map.lakes);
-  terrain = { heights, gaps, cells, cell, half, size: map.size, seed: map.seed, sea: map.sea, roads, rails, waterways, ways, spans: [], slabs, lakes };
+  terrain = { heights, gaps, cells, cell, half, size: map.size, seed: map.seed, sea: map.sea, ice: createIce(map), roads, rails, waterways, ways, spans: [], slabs, lakes };
   shapeSlopes(terrain, { roads: Object.values(roads), slabs, lakes });
   return terrain;
 };
@@ -112,7 +105,9 @@ export const laySpans = spans => {
 
 const slabAt = (x, z) => terrain.slabs.find(({ points }) => depthInside(points, x, z) > 0);
 
-export const heightAt = (x, z) => spanAt(x, z)?.level ?? slabAt(x, z)?.level ?? landAt(x, z);
+export const isIce = (x, z) => Boolean(terrain.ice) && landAt(x, z) < frost.level && terrain.ice.solidAt(x, z) > 0 && terrain.ice.waterAt(x, z) > -bank;
+
+export const heightAt = (x, z) => spanAt(x, z)?.level ?? slabAt(x, z)?.level ?? (isIce(x, z) ? frost.level : landAt(x, z));
 
 export const normalAt = (x, z) => new Vector3(heightAt(x - 1, z) - heightAt(x + 1, z), 2, heightAt(x, z - 1) - heightAt(x, z + 1)).normalize();
 
@@ -142,8 +137,21 @@ export const isFlooded = ({ x, z }) => floodAt(x, z) > flooding.ford;
 
 const lakeDepth = (x, z) => terrain.lakes.reduce((most, lake) => lake.depth ? Math.max(most, insideLake(lake, x, z)) : most, isFlooded({ x, z }) ? 0 : -Infinity);
 
-export const seaDepth = (x, z) => spanAt(x, z) || slabAt(x, z) ? -Infinity : Math.max(terrain.sea ? waterDepth(terrain.sea, x, z) : -Infinity, lakeDepth(x, z));
+const openDepth = (x, z) => {
+  const depth = terrain.sea ? waterDepth(terrain.sea, x, z) : -Infinity;
+  return terrain.ice ? Math.min(depth, terrain.ice.openDepth(x, z)) : depth;
+};
 
-export const isWater = (x, z) => seaDepth(x, z) > -bank;
+const isBridged = (x, z) => Boolean(spanAt(x, z) || slabAt(x, z));
+
+export const seaDepth = (x, z) => isBridged(x, z) ? -Infinity : Math.max(openDepth(x, z), lakeDepth(x, z));
+
+export const isSea = (x, z) => !isBridged(x, z) && Math.max(terrain.sea ? waterDepth(terrain.sea, x, z) : -Infinity, lakeDepth(x, z)) > -bank;
+
+export const isWater = (x, z) => terrain.ice ? !isBridged(x, z) && (terrain.ice.solidAt(x, z) <= 0 || lakeDepth(x, z) > -bank) : isSea(x, z);
+
+export const isBroken = (x, z) => Boolean(terrain.ice?.isBroken(x, z));
 
 export const isCliff = (from, to) => terrain.slabs.length > 0 && Math.abs(heightAt(from.x, from.z) - heightAt(to.x, to.z)) > slopes.climb * Math.hypot(from.x - to.x, from.z - to.z);
+
+export const isAfloat = ({ x, z }) => Boolean(terrain.ice) && heightAt(x, z) < -frost.underfoot;

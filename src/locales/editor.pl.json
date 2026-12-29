@@ -435,7 +435,10 @@
     "barge": "Barka mieszkalna",
     "coalHeap": "Hałda węgla",
     "lighthouse": "Latarnia morska",
-    "elevator": "Elewator zbożowy"
+    "elevator": "Elewator zbożowy",
+    "tug": "Holownik",
+    "cutter": "Stary kuter",
+    "iceRidge": "Spiętrzony lód"
   },
   "kind": {
     "hostile": "Wróg",
@@ -451,6 +454,7 @@
     "freighter": "Frachtowiec",
     "barge": "Barka mieszkalna",
     "ferry": "Prom",
+    "tug": "Holownik",
     "firetruck": "Wóz strażacki",
     "hauler": "Wroga ciężarówka",
     "prison": "Ciężarówka z jeńcami"
@@ -486,7 +490,9 @@
     "short": "Pociąg wroga stanął wcześniej",
     "raised": "Przęsło w górze",
     "lowered": "Przęsło na dole",
-    "flooded": "Pod wodą"
+    "flooded": "Pod wodą",
+    "broken": "Dziura w lodzie w tym miejscu",
+    "whole": "Brak dziury w lodzie w tym miejscu"
   },
   "takes": {
     "seconds": "Sekundy",
@@ -505,7 +511,8 @@
   },
   "transport": {
     "vehicle": "pojazdu lub statku",
-    "train": "pociągu"
+    "train": "pociągu",
+    "foot": "schronienia, pieszo"
   },
   "place": {
     "all": "Cała mapa",
@@ -520,6 +527,7 @@
   "goal": {
     "escort": "Doprowadź oddział",
     "evacuation": "Ewakuacja cywilów",
+    "rescue": "Powrót ludzi do domu",
     "defense": "Obrona do końca czasu",
     "demolition": "Zniszczenie zbiorników",
     "intercept": "Zatrzymanie kolumny",
@@ -594,6 +602,7 @@
     "missingTrigger": "Ten rozkaz potrzebuje wyzwalacza.",
     "needlessTrigger": "Ten rozkaz nie używa wyzwalacza.",
     "noFerry": "Ten cel wymaga jednego transportu z trasą, miejscem wsiadania i czasem odjazdu.",
+    "noHaven": "Ludzie nie mają dokąd wracać: potrzebne jest miejsce haven albo transport z trasą.",
     "ashore": "To miejsce musi leżeć na wodzie.",
     "narrow": "Najciemniejsze musi być mniejsze od najjaśniejszego.",
     "foreignConvoy": "W kolumnie mogą jechać tylko swoje pojazdy lądowe.",
@@ -643,6 +652,11 @@
     "sameFlood": "To jezioro ma już swoją powódź.",
     "fallingFlood": "Woda musi podnieść się powyżej {min} m.",
     "floodOutside": "Woda musi zacząć płynąć wewnątrz obrysu jeziora.",
-    "dryMark": "Tego miejsca nie zalewa żadna powódź."
+    "dryMark": "Tego miejsca nie zalewa żadna powódź.",
+    "iceWithoutSea": "Lód wymaga morza albo stawu.",
+    "dryIce": "Ten lód nie leży na wodzie.",
+    "noIce": "W tym miejscu nie ma lodu.",
+    "cutsOnLand": "Lód może kruszyć tylko łódź albo statek.",
+    "needCuts": "Ten statek płynie po ludzi przez lód, a żaden statek go nie kruszy. Ustaw mu kruszenie lodu."
   }
 }

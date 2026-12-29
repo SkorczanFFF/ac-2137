@@ -20,6 +20,7 @@ dt { color: var(--soft); }
 .terrain polygon { fill: var(--night); stroke: none; }
 .terrain .shore polygon { stroke: var(--dim); stroke-width: 2; }
 .terrain .flood { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.terrain .ice { fill: var(--tint); fill-opacity: .45; stroke: var(--dim); stroke-width: 1; stroke-dasharray: 5 4; }
 .terrain .yard { fill: none; stroke: var(--soft); stroke-width: 1.5; }
 .terrain polyline { stroke: var(--soft); stroke-width: 1.5; }
 .terrain .rail { stroke: var(--dim); stroke-width: 1; }

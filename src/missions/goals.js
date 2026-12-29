@@ -48,7 +48,7 @@ export const goals = {
     };
   },
 
-  evacuation({ goal }, { ferry, people, objective, obstacles, units }) {
+  evacuation({ goal }, { ferry, people, objective, obstacles, units, thaw }) {
     const isBeaten = defeatOf(units);
     const riders = goal.squad ? objective.members : [];
     const guards = friendly(people).filter(person => !riders.includes(person));
@@ -69,11 +69,12 @@ export const goals = {
       update() {
         const health = Math.max(Math.ceil(ferry.health / ferry.strength * 100), 0);
         if (hull.value > 50 && health <= 50) say('radioFerry', true);
-        if (boarding && !ferry.boarding) {
+        const isIn = ferry.boarding || ferry.fetching;
+        if (boarding && !isIn) {
           castOff = state.time;
           say('radioCastOff', true);
         }
-        boarding = ferry.boarding;
+        boarding = isIn;
         if (!diverted && ferry.diverted && state.time > castOff + castOffTime) {
           diverted = true;
           say('radioDetour', true);
@@ -93,8 +94,38 @@ export const goals = {
         if (!boarding && riders.filter(person => person.alive && person.aboard).length < goal.squad) return { won: false, reason: 'lostBehind' };
         if (!isEnough(waiting)) return { won: false, reason: 'lostCivilians' };
         if (!isEnough(waiting.filter(person => !isCutOff(person)))) return { won: false, reason: 'lostBridge' };
+        const lost = thaw ? thaw.cutOff(waiting.map(({ position }) => position), ferry.gangway) : [];
+        if (lost.length && !isEnough(waiting.filter(({ position }) => !lost.includes(position)))) return { won: false, reason: 'lostIce' };
         if (isBeaten()) return { won: true, reason: 'wonClear' };
         return ferry.sailed && { won: true, reason: 'wonEvacuation' };
+      },
+    };
+  },
+
+  rescue({ goal }, { ferry, people, objective, thaw }) {
+    const passengers = people.list.filter(person => person.boards);
+    const safe = new Set();
+    const home = counter('home', goal.civilians, 0);
+    const squad = { ...counter('squad', objective.members.length), lost: goal.squad - 1 };
+    const hull = { ...counter('ferry', 100), percent: true, lost: 0 };
+    const isComing = person => person.alive && !safe.has(person) && (person.aboard || ferry.boarding || ferry.fetching);
+    return {
+      status: [home, squad, ...ferry.path ? [hull] : []],
+      update() {
+        if (!ferry.path || ferry.sailed) for (const person of passengers) if (person.alive && person.aboard) safe.add(person);
+        home.value = safe.size;
+        squad.value = living(objective.members);
+        if (ferry.path) hull.value = Math.max(Math.ceil(ferry.health / ferry.strength * 100), 0);
+      },
+      outcome() {
+        if (!ferry.alive && !ferry.sailed) return { won: false, reason: 'lostFerry' };
+        if (squad.value < goal.squad) return { won: false, reason: 'lostSquad' };
+        const coming = passengers.filter(isComing);
+        if (safe.size + coming.length < goal.civilians) return { won: false, reason: 'lostRescue' };
+        const walking = coming.filter(person => !person.aboard).map(({ position }) => position);
+        const cutOff = thaw && walking.length ? thaw.cutOff(walking, ferry.gangway).length : 0;
+        if (safe.size + coming.length - cutOff < goal.civilians) return { won: false, reason: 'lostIce' };
+        return objective.anchor >= objective.to && coming.length === cutOff && { won: true, reason: 'wonRescue' };
       },
     };
   },

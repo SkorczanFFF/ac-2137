@@ -2,13 +2,15 @@ import { Quaternion, Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
 import { wreck } from '../config/vehicles.js';
 import { outOfHull, roundsOf } from '../world/hull.js';
-import { isFlooded, isOnSpan, landAt, levelAt, seaDepth } from '../world/terrain.js';
+import { isBroken, isFlooded, isIce, isOnSpan, landAt, levelAt, seaDepth } from '../world/terrain.js';
 import { hullGap } from './targets.js';
 
 const { offing, shallows, lookAhead, detours, berth, trim, watch } = tactics.boat;
 const up = new Vector3(0, 1, 0);
 const across = new Vector3(1, 0, 0);
 const along = new Vector3(0, 0, 1);
+const iceSight = 100;
+const iceStep = 4;
 const probe = new Vector3();
 const tilt = new Quaternion();
 
@@ -44,7 +46,7 @@ export const sink = (boat, dt) => {
   boat.quaternion.multiply(tilt.setFromAxisAngle(along, lean * speed / boat.size.y * dt));
 };
 
-export const isSunk = boat => boat.afloat && boat.position.y < levelAt(boat.position.x, boat.position.z) - boat.size.y;
+export const isSunk = ({ afloat, drowned, position, size }) => (afloat || drowned) && position.y < levelAt(position.x, position.z) - size.y;
 
 export const drift = (boat, others) => {
   for (const other of others) {
@@ -56,7 +58,19 @@ export const drift = (boat, others) => {
   }
 };
 
-export const createClosures = ({ obstacles, spans }, vehicles) => {
+const iceAhead = ({ afloat, cuts }, path, from, way) => {
+  if (cuts) return Infinity;
+  const stops = afloat ? isIce : isBroken;
+  for (let shift = 0; shift < iceSight; shift += iceStep) {
+    const along = from + shift * way;
+    if (along < 0 || along > path.length) return Infinity;
+    const { x, z } = path.at(along);
+    if (stops(x, z)) return shift;
+  }
+  return Infinity;
+};
+
+export const createClosures = ({ obstacles, spans, ice }, vehicles) => {
   const places = new Map();
   let closures = [];
   let left = 0;
@@ -81,7 +95,7 @@ export const createClosures = ({ obstacles, spans }, vehicles) => {
   };
 
   return {
-    roomAhead: (vehicle, path, from, way = 1) => Math.min(Infinity, ...ahead(vehicle, path, from, way).map(({ room }) => room)),
+    roomAhead: (vehicle, path, from, way = 1) => Math.min(ice ? iceAhead(vehicle, path, from, way) : Infinity, ...ahead(vehicle, path, from, way).map(({ room }) => room)),
     isClosed: (vehicle, path, from, to = Infinity) => ahead(vehicle, path, from, 1).some(({ isLasting, room }) => isLasting && from + room < to),
     update(dt) {
       left -= dt;

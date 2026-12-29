@@ -435,7 +435,10 @@
     "barge": "Houseboat barge",
     "coalHeap": "Coal heap",
     "lighthouse": "Lighthouse",
-    "elevator": "Grain elevator"
+    "elevator": "Grain elevator",
+    "tug": "Tug",
+    "cutter": "Old cutter",
+    "iceRidge": "Ice ridge"
   },
   "kind": {
     "hostile": "Hostile",
@@ -451,6 +454,7 @@
     "freighter": "Freighter",
     "barge": "Houseboat barge",
     "ferry": "Ferry",
+    "tug": "Tug",
     "firetruck": "Fire engine",
     "hauler": "Enemy truck",
     "prison": "Prisoner truck"
@@ -486,7 +490,9 @@
     "short": "Enemy train stopped before",
     "raised": "Span is up",
     "lowered": "Span is down",
-    "flooded": "Under water"
+    "flooded": "Under water",
+    "broken": "Hole in the ice here",
+    "whole": "No hole in the ice here"
   },
   "takes": {
     "seconds": "Seconds",
@@ -505,7 +511,8 @@
   },
   "transport": {
     "vehicle": "the vehicle or ship",
-    "train": "the train"
+    "train": "the train",
+    "foot": "nothing, they walk to the haven"
   },
   "place": {
     "all": "Whole map",
@@ -520,6 +527,7 @@
   "goal": {
     "escort": "Bring the squad through",
     "evacuation": "Civilian evacuation",
+    "rescue": "Bring people home",
     "defense": "Hold until time runs out",
     "demolition": "Destroy the fuel tanks",
     "intercept": "Stop the column",
@@ -594,6 +602,7 @@
     "missingTrigger": "This order needs a trigger.",
     "needlessTrigger": "This order does not use a trigger.",
     "noFerry": "This goal needs one transport with a route, a boarding point and a departure time.",
+    "noHaven": "The people have nowhere to go: this needs a haven or a transport with a route.",
     "ashore": "This place must be on the water.",
     "narrow": "Darkest must be lower than brightest.",
     "foreignConvoy": "Only friendly land vehicles can drive in the convoy.",
@@ -643,6 +652,11 @@
     "sameFlood": "This lake already has a flood.",
     "fallingFlood": "The water has to rise above {min} m.",
     "floodOutside": "The water has to start inside the outline of the lake.",
-    "dryMark": "No flood covers this place."
+    "dryMark": "No flood covers this place.",
+    "iceWithoutSea": "Ice needs a sea or a pond.",
+    "dryIce": "This ice lies on no water.",
+    "noIce": "There is no ice here.",
+    "cutsOnLand": "Only a boat or a ship can cut ice.",
+    "needCuts": "This ship fetches people through ice and no ship opens it. Let it cut the ice."
   }
 }

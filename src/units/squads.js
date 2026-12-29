@@ -1,10 +1,11 @@
 import { MathUtils, Vector3 } from 'three';
+import { ice as frost } from '../config/ice.js';
 import { tactics } from '../config/tactics.js';
 import { groupBy } from '../core/group.js';
 import { say } from '../core/radio.js';
-import { grounded, isWater } from '../world/terrain.js';
+import { grounded, isBroken, isWater } from '../world/terrain.js';
 import { board, stepOut } from './arrivals.js';
-import { headingTo } from './movement.js';
+import { headingTo, isSkirting } from './movement.js';
 import { between, flatDistance, isBlocked, isFoe, isWalled, nearestTo, openSpot, spot } from './targets.js';
 import { hasStopped } from './trains.js';
 
@@ -19,6 +20,11 @@ const foesOf = (squad, field) => field.units.filter(unit => isFoe(squad.side, un
 const gapTo = (squad, position) => squad.members.reduce((least, member) => member.alive ? Math.min(least, flatDistance(member.position, position)) : least, Infinity);
 
 const sees = (squad, { position }, obstacles) => squad.members.some(member => member.alive && !member.aboard && flatDistance(member.position, position) < tactics.contactRange && !isBlocked(member.position, position, obstacles));
+
+const firmAt = (road, along, side) => {
+  const place = road.at(along, side);
+  return isBroken(place.x, place.z) && along < road.length ? firmAt(road, along + 4) : place;
+};
 
 const goOpen = (person, near) => {
   person.cover = null;
@@ -192,7 +198,7 @@ const loiter = (squad, { obstacles, cover }) => {
 const walkInFile = (squad, along) => {
   const { gap, side } = tactics.file;
   able(squad).forEach((member, i) => {
-    const { x, z, heading } = squad.road.at(along + tactics.leap - Math.floor(i / 2) * gap, i % 2 ? side : -side);
+    const { x, z, heading } = firmAt(squad.road, along + tactics.leap - Math.floor(i / 2) * gap, i % 2 ? side : -side);
     Object.assign(member, { task: 'advance', cover: null, watch: heading });
     member.goal.set(x, 0, z);
   });
@@ -242,7 +248,8 @@ const orders = {
       boardAll(members, ferry);
       return;
     }
-    if (squad.contact) {
+    const isFleeing = Boolean(field.thaw?.isDoomed(squad.center));
+    if (squad.contact && !isFleeing) {
       if (!foes.length) return;
       const bold = members.length >= foes.length * tactics.superiority;
       if (bold || members.length >= foes.length * tactics.advantage && calmness(members) > tactics.steady) alternateBounds(squad, field, foes[0].position, dt);
@@ -254,19 +261,19 @@ const orders = {
       else stay(squad);
       return;
     }
-    let gathered = !squad.members.some(member => member.alive && member.down);
+    let gathered = isFleeing || !squad.members.some(member => member.alive && member.down);
     for (const member of members) {
       if (member.task === 'aid') continue;
       const { ahead, lateral } = member.slot;
-      const place = field.route.at(squad.anchor + ahead, lateral);
+      const place = firmAt(field.route, squad.anchor + ahead, lateral);
       const { x, z, heading } = isWalled(place, field.cover) ? field.route.at(squad.anchor + ahead) : place;
       member.task = 'march';
       member.cover = null;
       member.watch = heading + (sectors[member.team] ?? Math.sign(lateral) * Math.PI / 2);
       member.goal.set(x, 0, z);
-      gathered &&= flatDistance(member.position, member.goal) < tactics.gathered;
+      gathered &&= flatDistance(member.position, member.goal) < (isSkirting(member) ? tactics.shore.slack : tactics.gathered) || isFleeing || Boolean(field.thaw?.cutOff([member.position], place).length);
     }
-    squad.speed = gathered ? squad.pace : 0;
+    squad.speed = gathered ? isFleeing ? Math.max(squad.pace, frost.flight) : squad.pace : 0;
   },
 
   guard(squad, field, dt) {

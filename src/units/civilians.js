@@ -65,7 +65,7 @@ export const civilian = (person, field, dt) => {
     person.house = null;
     board(person, field.ferry);
     holdPosture(person, 0, 0, dt);
-    advance(person, isCalledLast || person.freed ? run : brisk, headingTo(person.position, person.goal), field, dt);
+    advance(person, isCalledLast || person.freed || field.thaw?.isDoomed(person.position) ? run : brisk, headingTo(person.position, person.goal), field, dt);
     return;
   }
 

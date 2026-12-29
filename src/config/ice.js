@@ -1,0 +1,16 @@
+export const ice = {
+  level: 0.12,
+  holds: 20,
+  still: 3,
+  warns: 0.35,
+  strain: 9,
+  breaks: { blast: 10, size: 0.44 },
+  ahead: [1, 4, 7, 10],
+  underfoot: 0.5,
+  floe: 18,
+  late: 24,
+  cracks: 40,
+  flight: 4,
+  sinking: { speed: 0.7, lean: 0.55, drag: 4 },
+  look: { least: 0.45, warmth: 0.3, thin: 0.45, cracks: { plates: [1500, 22000], bend: 34, turn: 0.2, widths: [0.1, 0.8], faint: 0.35, dying: 0.5 } },
+};

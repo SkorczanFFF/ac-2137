@@ -1,6 +1,7 @@
 import { BufferAttribute, DynamicDrawUsage, InstancedMesh, Matrix4, Object3D, Sphere } from 'three';
 import { models } from '../config/assets.js';
 import { buildings } from '../config/destruction.js';
+import { vehicles } from '../config/vehicles.js';
 import { groupBy } from '../core/group.js';
 import { createRandom } from '../core/random.js';
 import { addLod, addSectors, moveInstance } from '../render/visibility.js';
@@ -9,12 +10,13 @@ import { createCover } from './cover.js';
 import { hullOf } from './hull.js';
 import { depthInside } from './polygon.js';
 import { lampPosts } from './streets.js';
-import { footing, forestAt, heightAt, isWater, laySpans, roadGap } from './terrain.js';
+import { footing, forestAt, heightAt, isIce, isSea, laySpans, roadGap, sunken } from './terrain.js';
 
 const sectorSize = 140;
 const verge = 2;
 const settling = 0.15;
 const golden = (Math.sqrt(5) - 1) / 2;
+const drafts = Object.fromEntries(Object.values(vehicles).filter(({ afloat }) => afloat).map(({ model, draft }) => [model, draft]));
 const holder = new Object3D();
 const hidden = new Matrix4().makeScale(0, 0, 0);
 
@@ -73,7 +75,7 @@ const scatter = (layer, terrain, obstacles, fields, seed) => areas(layer, terrai
     const { x, z } = pick(random);
     const [luck, turn, size] = [random(), random(), random()];
     if (wild && forestAt(x, z) < luck * 0.9 - 0.15) continue;
-    if (roadGap(x, z) < layer.clear || isWater(x, z) || wide.some(({ width, nearest }) => nearest({ x, z }).gap < width / 2 + verge)) continue;
+    if (roadGap(x, z) < layer.clear || isSea(x, z) || wide.some(({ width, nearest }) => nearest({ x, z }).gap < width / 2 + verge)) continue;
     if (fields.some(({ points }) => depthInside(points, x, z) > 0)) continue;
     if (obstacles.some(obstacle => (x - obstacle.x) ** 2 + (z - obstacle.z) ** 2 < (obstacle.radius + 5) ** 2)) continue;
     placements.push({ x, z, turn: turn * 6.28, scale: 0.55 + size ** 2 * 0.95 });
@@ -97,15 +99,18 @@ const placePosts = (scene, model, lamps) => {
   return posts;
 };
 
+const isFrozenIn = ({ model, x, z }) => drafts[model] && isIce(x, z);
+const moored = ({ model, x, z }, box) => ({ ...hullOf(box), draft: drafts[model], settled: heightAt(x, z) - sunken + drafts[model] });
+
 export const createObjects = (scene, library, terrain, map) => {
   const { seed, objects, vegetation, fields = [] } = map;
   const obstacles = objects.map((object, i) => {
     const box = library[object.model].near.boundingBox;
     const { deck, hoist, long, rises, frame } = buildings[object.model] ?? {};
-    return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, left: 1, solid: !deck && !hoist, ...frame && { hull: hullOf(box).hull, settled: i * golden % 1 * settling }, ...(long || rises) && hullOf(box) };
+    return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, left: 1, solid: !deck && !hoist, ...frame && { hull: hullOf(box).hull, settled: i * golden % 1 * settling }, ...(long || rises) && hullOf(box), ...isFrozenIn(object) && moored(object, box) };
   });
   laySpans(obstacles.filter(({ rises }) => rises));
-  for (const obstacle of obstacles) obstacle.level = heightAt(obstacle.x, obstacle.z);
+  for (const obstacle of obstacles) obstacle.level = obstacle.draft ? -obstacle.draft : heightAt(obstacle.x, obstacle.z);
   for (const [model, placements] of groupBy(obstacles, object => object.model)) place(scene, library[model], placements);
   const posts = placePosts(scene, library.lamp, lampPosts(terrain, map));
   const covers = [...obstacles];

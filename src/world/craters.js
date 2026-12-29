@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, Mesh, PlaneGeometry, Vector3 } from 't
 import { craters as rules, heavyBlast } from '../config/destruction.js';
 import { groundOrder, splash } from '../config/scene.js';
 import { quality } from '../core/profile.js';
+import { cutByHoles } from './frozen.js';
 import { surfaceMaterial } from './surface.js';
 import { heightAt, levelAt, normalAt, onWater, spanAt } from './terrain.js';
 
@@ -19,7 +20,7 @@ const crumbledEdge = ({ water, ground }) => ({
   spread: '1.0 - smoothstep(0.5, 1.0, gap + spray * 0.4 + (grain(at * 2.6) + grain(at * 6.1) * 0.8) * smoothstep(0.4, 0.6, gap))',
 });
 
-const craterMaterial = ({ contrast, albedo }, { buried, spread }, clock) => surfaceMaterial({
+const craterMaterial = ({ contrast, albedo }, { buried, spread }, clock, terrain) => surfaceMaterial(cutByHoles({
   uniforms: { time: clock },
   inputs,
   prepare: `
@@ -37,7 +38,7 @@ const craterMaterial = ({ contrast, albedo }, { buried, spread }, clock) => surf
   albedo: `${albedo.land.toFixed(3)} * (0.7 + 0.9 * rim - 0.4 * pit + fine * 0.12)`,
   alpha: spread,
   slope: 'outward * (1.2 * inside - 0.7 * outside)',
-});
+}, terrain));
 
 const foamMaterial = ({ water, contrast }, clock) => surfaceMaterial({
   uniforms: { time: clock },
@@ -80,8 +81,8 @@ const createLayer = (scene, material, segments, { height, normal, order }) => {
   };
 };
 
-export const createCraters = (scene, { climate, sea: water, lakes }, clock) => {
-  const material = craterMaterial(climate, (quality.detail ? crumbledEdge : plainEdge)(climate), clock);
+export const createCraters = (scene, { climate, sea: water, lakes }, terrain, clock) => {
+  const material = craterMaterial(climate, (quality.detail ? crumbledEdge : plainEdge)(climate), clock, terrain);
   const [light, heavy] = [1, 4].map(segments => createLayer(scene, material, segments, land));
   const foam = (water || lakes) && createLayer(scene, foamMaterial(climate, clock), 1, sea);
 

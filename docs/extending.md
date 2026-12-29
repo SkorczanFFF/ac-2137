@@ -71,6 +71,7 @@ They are under `mission.<name>` in `src/locales/pl.json` and `en.json`, and a ra
 | `fields` | optional farmland: the `crop`, the direction of the rows and the outline of each field, see [below](#fields) |
 | `yards` | optional paved yards and quays: the direction of the slabs and the outline of each, see [below](#yards-and-quays) |
 | `lakes` | optional water at its own level, and ground that a flood can cover, see [below](#lakes-high-roads-and-dams) |
+| `ice` | optional ice on the water: the outline of each sheet and optionally how many seconds it `holds` a standing vehicle, see [below](#ice) |
 | `vegetation` | layers of plants: the `model`, its `density` per hectare and the distance from the middle of a road (`clear`), on the whole map, in a strip along the roads (`near`) or in a circle (`zone`); new layers and roads go to the end of their lists, because their place there decides where plants grow |
 | `objects` | buildings and other models: position and rotation, and optionally `scars` from earlier fighting and `lit`, the share of its windows that shine, from 0 to 1, in place of the `lit` of the climate |
 
@@ -101,6 +102,8 @@ A fort is rows of `casemate` 13 m apart with their front to the yard. Where two 
 A `roadViaduct` carries a road up to 14 m wide over another one. Vehicles use only the lower road, because they stand on the ground. The `turn` of the viaduct is the direction of the upper road, and an `abutment` stands 36 m from its middle on each side, turned away from it: a solid embankment with a ramp that nothing destroys. The lower road passes between them through a gap of 20 m. The fallen viaduct closes this gap, and the way around leads past the ends of the ramps, 62 m from the middle, so put water, a wood or buildings there. All this needs flat ground.
 
 Garages are rows of `garage` 13 m apart, with doors on both sides.
+
+An `iceRidge` is 13 m of pushed-up ice, and a few of them 11 m apart make one long ridge. People walk around it and shoot over it. A `ferry` under `objects` on ice is a ship frozen in, and people near it hide inside when an enemy comes. A `cutter` is an old fishing boat for a slipway or a quay, 17 m long along its z, and a squad with the `arrival` `building` can come out of it.
 
 ### Fields
 
@@ -179,6 +182,23 @@ A yard with a `height` is a slab at that height with a steep drop around it. Peo
 
 A dam is the three together: the yard is its crest, the outline of the lake runs along one side of the yard, and `damWall` segments, 20.6 m wide with y 0 at the crest, stand every 20 m along its middle. A road with `heights` leads over the crest and down.
 
+### Ice
+
+```json
+"ice": [
+  { "points": [[-340, -560], [-330, 560], [560, 660], [1300, -700]] },
+  { "points": [[40, 40], [560, 0], [560, 30], [40, 72]], "holds": 8 }
+]
+```
+
+Ice lies on the `sea` and its `ponds`. Only the part of an outline that covers water freezes, so one outline may run over islands, piers and the edge of the map. It holds fast to every shore it touches. People and land vehicles use it like land, roads run across it, and models and units may stand on it, except fields, yards, squares and buildings with a `frame`. No plants grow on it. Boats and ships stop at it. A ship that starts on it is frozen in, and so is one placed under `objects`.
+
+- **A hole**: a shell of 105 mm, or any blast of at least `breaks.blast` m (`src/config/ice.js`), leaves a hole that stays to the end, about 14 m wide for 105 mm. Smaller guns only mark the ice. A hole is open water for every rule. People go round it, as far as 150 m to the side, and a truck stops in front of it.
+- **Weight**: a land vehicle that stands on ice, wrecks included, breaks through after `holds` seconds, 20 when the outline does not say. The ice cracks and darkens from a third of that time, soldiers near it step back and a truck lets its squad out. Where outlines overlap, the smallest `holds` counts. Use it for a thinner strip, such as the old track of a ship: the smaller the number, the darker the strip.
+- **No way left**: when holes cut off so many people that too few can still reach the end of the escort or the transport, the mission is lost (`lostIce`). So it is when a hole lies on the rest of the route of a transport on wheels and of its `detour`.
+
+A map can have 12 outlines, `holds` is from 3 to 20. `breaks` and `cuts` of a mission, described [below](#breaking-ice), open the ice by plan.
+
 ### City streets
 
 ```json
@@ -201,13 +221,15 @@ Windows appear on models that people can shelter in (`shelter` in `src/config/de
 | `victims` | number of civilians and friendlies killed by the player that ends the mission |
 | `escort` | the `road` of the escort, its section `from` and `to` in metres, its `pace` in metres per second, the `kind` of people and the `teams`: `name`, `count`, and how far `ahead` of the convoy and to its side (`lateral`) each walks |
 | `objective` | the point of the goal when there is no escort |
-| `groups` | groups of people: `kind`, `count`, the place `at` and its `radius`, the trigger `when` and the `order`: `guard`, `ambush` or `advance`, and when missing `ambush` with a trigger and `guard` without one; `road` is the road of an attack, `until` the metre to which it keeps to that road, `sector` and `inner` are the direction of defence and the second line, `retreat` is a trigger at which the squad falls back to `inner` even when nobody forces it to, `ride` puts the group in a wagon of a train |
-| `vehicles` | the `kind` of vehicles in the convoy (`offset`) or on the map (`at`, `turn`, and the trigger `when`), there with a road (`road`), a transport route (`voyage`) or, on the water, a line of the map (`waterway`) |
+| `groups` | groups of people: `kind`, `count`, the place `at` and its `radius`, the trigger `when` and the `order`: `guard`, `ambush` or `advance`, and when missing `ambush` with a trigger and `guard` without one; `road` is the road of an attack, `until` the metre to which it keeps to that road, `sector` and `inner` are the direction of defence and the second line, `retreat` is a trigger at which the squad falls back to `inner` even when nobody forces it to, `ride` puts the group in a wagon of a train, `white` gives soldiers snow clothes: night TV hardly shows them on snow, infrared does |
+| `vehicles` | the `kind` of vehicles in the convoy (`offset`) or on the map (`at`, `turn`, and the trigger `when`), there with a road (`road`), a transport route (`voyage`) or, on the water, a line of the map (`waterway`); a ship with `cuts` breaks the [ice](#ice) |
 | `radio` | messages: the trigger `when` and the text `say`, a key that starts with `radio` |
 | `trains` | optional trains on the tracks, described below |
 | `losses` | optional: what loses the mission at once, described below |
 | `lifts` | optional spans of lift bridges that go up, described below |
 | `floods` | optional water that covers a lake without a `depth`, described below |
+| `breaks` | optional ice that breaks up by plan, see [below](#breaking-ice) |
+| `haven` | optional: the mark where people who go home on foot are safe, see `rescue` below |
 | `marks` | named circles for the conditions that ask about a place: `{ "north-gate": { "at": [-84, -32], "radius": 8 } }` |
 | `stages` | what comes after the first goal, see "Stages" |
 
@@ -219,6 +241,7 @@ Goal types (`goal.type`):
 | `evacuation` | the transport with civilians has reached the end of its route, or the enemy is beaten | `civilians`, `defenders`, and optionally `squad`: how many of the escort must be aboard |
 | `defense` | the time has passed, or the enemy is beaten | `seconds`, `defenders`, `vehicles` |
 | `demolition` | every building with a `charge` is destroyed; the wagons of `trains` do not count | `seconds`, `defenders` |
+| `rescue` | the squad has reached the end of its section and nobody is still on the way home: the people have walked to the `haven`, or the transport that carries them has reached the end of its route | `civilians`: how many must get home, `squad`: how many of the escort must survive |
 | `contract` | what must fall has fallen; only in a [contract](#a-contract) | its own fields |
 | `intercept` | no enemy truck and no enemy train without a `stop` is on its way any more | `escaped`: how many escapes lose the mission, and optionally `squad`: how many of the escort must survive |
 
@@ -226,7 +249,7 @@ The enemy is beaten when only the share given by `beaten` in `src/config/tactics
 
 In an `intercept` mission the escaping vehicles are `hauler`. Each one starts at its `when` and follows its `road` to the end, so the roads have to end outside `area`. `prison` vehicles drive the same way but carry prisoners: they do not count towards the goal, and one destroyed by the player is a victim. The goal leaves out trucks and trains whose `when` names a `stage` that has not begun, so each branch can have its own column. Give that stage a `goal`, because they are counted when a goal begins.
 
-In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck, or a train with one, described below. People board at its `gangway`, and it follows the points of its `course` from `at`. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. So is any mission when a destroyed span lies on the rest of the section the escort still has to walk, or on the rest of the transport's route and of its `detour`; past the metre `until` the `detour` no longer counts. Losing the transport loses the mission at once, also in a stage before the evacuation. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian whose `when` has been met and a squad that `boards` is in. In the last `ferry.lastCall` seconds of that time (`src/config/tactics.js`) they all run for it, even under fire.
+In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry, a tug or a truck, or a train with one, described below. People board at its `gangway`, and it follows the points of its `course` from `at`. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. So is any mission when a destroyed span lies on the rest of the section the escort still has to walk, or on the rest of the transport's route and of its `detour`; past the metre `until` the `detour` no longer counts. Losing the transport loses the mission at once, also in a stage before the evacuation. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian whose `when` has been met and a squad that `boards` is in. In the last `ferry.lastCall` seconds of that time (`src/config/tactics.js`) they all run for it, even under fire.
 
 Whatever else must not happen goes to `losses`. A gate on the only way out must not fall even when the transport has a `detour` further on:
 
@@ -237,6 +260,14 @@ Whatever else must not happen goes to `losses`. A gate on the only way out must 
 `until` is optional: a trigger after which the loss no longer counts, here once the truck is through the gate.
 
 `when` is a trigger like any other, and `say` the text of the result, a key that starts with `lost` in both `src/locales/pl.json` and `en.json`. A loss counts in every stage; add a `stage` to its `when` to start later.
+
+A ship with a `voyage` and a `waterway` first comes for the people: at its `when` it sails along the line to its end, and only there people board and the `course` begins. The metres of the `voyage` count from there too, and `departs` counts at the earliest from its arrival, so with `"departs": { "stage": "tug" }` it waits for the people as long as `wait` says:
+
+```json
+{ "kind": "tug", "at": [-227.5, 100], "waterway": "channel", "when": { "stage": "tug" }, "cuts": 10, "voyage": { "departs": { "stage": "tug" }, "wait": 45, "gangway": [102, 74], "course": [[114, 91], [119, 104], [-10, 72], [-224, 114]] } }
+```
+
+People can also go home on foot. `haven` of the mission names the mark where they are safe, and a stage with `"transport": "foot"` sends them there. Their `when` is the same as for a transport, so one group can wait for either way. A goal of the type `rescue` counts both.
 
 A `voyage` can have a `detour`, so that a closed road does not lose the mission:
 
@@ -350,10 +381,28 @@ The `when` trigger needs all its conditions at once. In an evacuation, `when` on
 | `"raised": "span"` | the span of a lift bridge at this mark is all the way up |
 | `"lowered": "span"` | the span at this mark lies down, as it does from the start; neither this nor `raised` is met while it moves |
 | `"flooded": "low-road"` | the middle of this mark is under more than 0.6 m of a flood |
+| `"broken": "route"` | the [ice](#ice) has a hole in this mark, whoever made it |
+| `"whole": "route"` | the opposite: there is ice and it has no hole in this mark; for a hint that is needed only until the player breaks it |
 | `"cleared": "square"` | no active enemy is at this mark; one who still waits for a trigger does not count, so name a `stage` or `route` too |
 | `"reached": "landing"` | the opposite: at least one active enemy is at this mark |
 | `"halted": "joint"` | an enemy train that has set off stands on this mark |
 | `"short": "joint"` | an enemy train that has set off stands before this mark |
+
+## Breaking ice
+
+`breaks` opens the ice along a line, from its first point to its last:
+
+```json
+"breaks": [{ "when": { "stage": "back" }, "points": [[900, 0], [-300, 0]], "width": 1300, "speed": 12 }]
+```
+
+After `when` the edge of the open water moves along the line at `speed` metres per second, across the whole `width`, floe by floe. A short line with a large `width` breaks up a bay from the sea to the shore, a narrow one opens a channel. Its ends are straight. Cracks run 40 m ahead of the edge. An escort and civilians in the way of it run, at `flight` metres per second, so give them a chance: whoever it catches drowns, and vehicles sink. A mission can have 4 of them, on ice that the line itself crosses.
+
+A ship with `cuts` breaks the ice by itself and leaves a channel that many metres wide wherever it goes, along its `waterway` or `voyage`. The channel ends where the ship stops or sinks, and other ships can follow it. Make it wider than the widest of them. A ship with a `voyage` over ice needs `cuts` of its own or of another ship, and the check says so:
+
+```json
+{ "kind": "freighter", "at": [700, 420], "waterway": "lane", "when": { "time": 30 }, "cuts": 16 }
+```
 
 ## Stages
 
@@ -382,7 +431,7 @@ A list inside the list is a branch: the first stage in it whose `when` is met is
 | `objective` | the new point of the goal, only in a mission without an escort |
 | `area` | the new radius in which the player can aim, for a fight that moves on; whoever waits in the added part can be shot from then on |
 | `escort` | another road for the squad: `road`, `from`, `to`. It walks straight to `from`, so start the stage close to it. At `to` it stops and guards the place, or with `boards` gets into the transport once no enemy is in sight. A squad with a convoy cannot change its road, only go on along the same one |
-| `transport` | `train` or `vehicle`: where people board from now on |
+| `transport` | `train` or `vehicle`: where people board from now on, or `foot`: they walk to the `haven` |
 | `blackout` | `true` turns the city lights off for good |
 | `waits` | `true` keeps the clock from hurrying in this stage while no enemy is active: for a squad that waits for the player's choice, so that its `after` means real seconds |
 | `quench` | a mark where everything that burns goes out, for example a burning `wellhead` |
@@ -505,6 +554,7 @@ Add a tree that should sway and fall over in an explosion to `trees.models` in `
 | `charge` | explodes when destroyed and sets off nearby charges |
 | `fire`, `blaze` | for how many seconds it burns from the start, and how big the fire is |
 | `low` | people see and shoot over it, but still walk around it |
+| `cold` | it never burns, and its pieces and dust are no warmer than the ground: ice, stone or bare concrete |
 | `long` | people, vehicles and sight treat it as a turned box instead of a circle, so they pass between neighbours; destroyed it tips over and stays, so give it `cover: 1`; one of the `rail` kind can also be a wagon of a train |
 | `deck`, `cover` | a bridge span or a gate: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |
 | `rises` | the span of a lift bridge and how many metres it goes up |
@@ -643,5 +693,5 @@ node tools/simulate.mjs pass good arcade desktop verbose
 - With `HUNT=1` the player also shoots enemies who are still waiting. In PowerShell set it with `$env:HUNT = '1'`.
 - `SIM_ROOT` points at another copy of the project with its own `node_modules`, for comparing versions. `SIM_UNTIL` ends a game after that many seconds.
 - `SIM_BRIDGE` is a second from which the player shoots down a bridge, even with people on it.
-- In a mission with stages the player shoots at the first open mark with a `fallen` condition, or at the one named in `SIM_MARK`; `SIM_MARK=none` leaves them all alone. With `SIM_STOP=1` the player stops a moving enemy train inside the area while a stage with a `short` condition can still begin.
+- In a mission with stages the player shoots at the first open mark with a `fallen` or `broken` condition, or at the one named in `SIM_MARK`; `SIM_MARK=none` leaves them all alone. With `SIM_STOP=1` the player stops a moving enemy train inside the area while a stage with a `short` condition can still begin.
 - It runs the game code without graphics, so it says nothing about looks, frame rate or how aiming feels.

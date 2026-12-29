@@ -2,7 +2,9 @@ import { Box3, BufferAttribute, BufferGeometry, DataTexture, Group, LinearFilter
 import { groundOrder, splash, widestDirt } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { concrete, depthsOf, landDetail, roadDetail, seaDetail, shallows } from './detail.js';
+import { createCracks } from './cracks.js';
 import { createField } from './fields.js';
+import { cutByHoles, freeze } from './frozen.js';
 import { drapeLake, swellShader } from './lakes.js';
 import { createRails } from './rails.js';
 import { createStreets } from './streets.js';
@@ -61,9 +63,9 @@ const pavedRoad = (climate, width) => ({
   alpha: 'cover(side, edge, fwidth(side))',
 });
 
-const createRoad = (path, width, climate, streets) => {
+const createRoad = (path, width, climate, streets, terrain) => {
   const edge = width / 2 + (quality.detail ? 1.6 : 1);
-  const paint = width > widestDirt ? pavedRoad(climate, width) : (quality.detail ? roadDetail : plainRoad)(climate, edge);
+  const paint = cutByHoles(width > widestDirt ? pavedRoad(climate, width) : (quality.detail ? roadDetail : plainRoad)(climate, edge), terrain);
   const mesh = new Mesh(createStrip(path, edge, quality.detail ? Math.ceil(edge / 2) : 1), surfaceMaterial(streets ? streets.trim(paint) : paint));
   mesh.renderOrder = groundOrder.road - 1 / width;
   return mesh;
@@ -82,12 +84,14 @@ const createDepths = ({ heights, cells }) => {
 };
 
 const createSea = (terrain, climate, clock) => {
-  const { size } = terrain;
+  const { size, ice } = terrain;
+  const cover = water => ice ? freeze(water, climate, terrain) : water;
   const geometry = new PlaneGeometry(size + seaMargin, size + seaMargin).rotateX(-Math.PI / 2);
-  if (!quality.detail) return new Mesh(geometry, surfaceMaterial(plainSea(climate, clock)));
+  if (!quality.detail) return Object.assign(new Mesh(geometry, surfaceMaterial(cover(plainSea(climate, clock)))), ice && { dispose: ice.texture.dispose.bind(ice.texture) });
   const depths = createDepths(terrain);
-  const mesh = new Mesh(geometry, surfaceMaterial(seaDetail(climate, terrain.sea, clock, depthsOf(depths, terrain.cells / (terrain.cells + 1) / size))));
-  return Object.assign(mesh, { renderOrder: groundOrder.sea, dispose: () => depths.dispose() });
+  const mesh = new Mesh(geometry, surfaceMaterial(cover(seaDetail(climate, terrain.sea, clock, depthsOf(depths, terrain.cells / (terrain.cells + 1) / size)))));
+  if (ice) mesh.material.depthWrite = true;
+  return Object.assign(mesh, { renderOrder: ice ? groundOrder.ice : groundOrder.sea, dispose() { depths.dispose(); ice?.texture.dispose(); } });
 };
 
 const plainLake = (climate, clock) => {
@@ -124,11 +128,12 @@ export const createGround = (terrain, map) => {
   const land = createLand(terrain, climate, streets);
   const group = new Group().add(...land);
   for (const field of fields) group.add(createField(land[0].geometry.attributes, terrain, field, climate, streets));
-  for (const [id, { width, surface }] of Object.entries(roads)) if (!surface) group.add(createRoad(terrain.roads[id], width, climate, streets));
+  for (const [id, { width, surface }] of Object.entries(roads)) if (!surface) group.add(createRoad(terrain.roads[id], width, climate, streets, terrain));
   for (const yard of yards) group.add(createYard(yard, climate, streets));
   if (streets) Object.assign(group.add(...streets.paint), { dispose: streets.dispose });
   if (Object.keys(terrain.rails).length) group.add(createRails(terrain.rails, climate));
   if (sea) group.add(createSea(terrain, climate, clock));
   for (const lake of terrain.lakes) group.add(createLake(land[0].geometry.attributes.position, terrain, lake, climate, clock));
+  if (terrain.ice) group.add(createCracks(terrain, climate));
   return { group, clock, darken: streets?.darken };
 };

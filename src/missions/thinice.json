@@ -1,0 +1,180 @@
+{
+  "map": "thinice",
+  "victims": 5,
+  "goal": { "type": "escort", "squad": 3, "vehicles": 0 },
+  "escort": {
+    "road": "walk",
+    "from": 24,
+    "to": 370,
+    "pace": 3,
+    "kind": "friendly",
+    "teams": [
+      { "name": "point", "count": 3, "ahead": 14, "lateral": 3 },
+      { "name": "main", "count": 3, "ahead": -2, "lateral": 4 },
+      { "name": "rear", "count": 2, "ahead": -16, "lateral": 3 }
+    ]
+  },
+  "haven": "port",
+  "marks": {
+    "port": { "at": [-262, 20], "radius": 10 },
+    "exit": { "at": [-194, 121], "radius": 24 },
+    "path": { "at": [-70, 34], "radius": 42 },
+    "sea": { "at": [570, -20], "radius": 10 }
+  },
+  "breaks": [{ "when": { "stage": "back" }, "points": [[900, 0], [-300, 0]], "width": 1400, "speed": 9 }],
+  "stages": [
+    { "id": "ship", "goal": { "type": "defense", "seconds": 100, "defenders": 3, "vehicles": 0 } },
+    { "id": "choice", "goal": { "type": "rescue", "civilians": 18, "squad": 3 }, "waits": true },
+    [{ "id": "tug", "when": { "broken": "exit" }, "waits": true }, { "id": "foot", "when": { "after": 90 }, "transport": "foot", "waits": true }],
+    [
+      { "id": "loaded", "when": { "stage": "tug", "voyage": 5 }, "waits": true },
+      { "id": "walking", "when": { "stage": "foot", "after": 25 }, "waits": true }
+    ],
+    {
+      "id": "white",
+      "when": { "after": 0 },
+      "escort": { "road": "mole", "from": 0, "to": 210 },
+      "waits": true,
+      "weather": { "kind": "blizzard", "strength": 1, "squall": { "turn": -1.57, "width": 300, "speed": 6, "passes": [75] } }
+    },
+    {
+      "id": "back",
+      "when": { "after": 210 },
+      "escort": { "road": "home", "from": 0, "to": 312 },
+      "waits": true,
+      "weather": { "kind": "blizzard", "strength": 1, "squall": { "turn": -1.57, "width": 300, "speed": 6, "passes": [65] } }
+    }
+  ],
+  "radio": [
+    { "when": { "time": 0 }, "say": "radioIce" },
+    { "when": { "time": 7 }, "say": "radioIceHoles" },
+    { "when": { "time": 15 }, "say": "radioIceHomes" },
+    { "when": { "time": 23 }, "say": "radioIceTrucks" },
+    { "when": { "time": 32 }, "say": "radioIceWeight" },
+    { "when": { "route": 200 }, "say": "radioIceCutter" },
+    { "when": { "stage": "ship" }, "say": "radioIceShip" },
+    { "when": { "time": 145 }, "say": "radioIceSquall" },
+    { "when": { "stage": "ship", "after": 62 }, "say": "radioIceComing" },
+    { "when": { "stage": "choice" }, "say": "radioIceChoice" },
+    { "when": { "stage": "choice", "after": 6, "whole": "exit" }, "say": "radioIceTug" },
+    { "when": { "stage": "choice", "after": 13, "whole": "exit" }, "say": "radioIceFoot" },
+    { "when": { "stage": "choice", "after": 60, "whole": "exit" }, "say": "radioIceAgain" },
+    { "when": { "stage": "foot" }, "say": "radioIceWalk" },
+    { "when": { "stage": "foot", "after": 9 }, "say": "radioIceSouth" },
+    { "when": { "broken": "path", "whole": "sea" }, "say": "radioIcePath" },
+    { "when": { "stage": "tug" }, "say": "radioIceExit" },
+    { "when": { "stage": "tug", "after": 8 }, "say": "radioIceChannel" },
+    { "when": { "stage": "tug", "voyage": 2 }, "say": "radioIceLoaded" },
+    { "when": { "stage": "white" }, "say": "radioIceWhite" },
+    { "when": { "stage": "white", "after": 8 }, "say": "radioIceHidden" },
+    { "when": { "stage": "white", "after": 30 }, "say": "radioIceSquallAgain" },
+    { "when": { "stage": "white", "after": 22 }, "say": "radioIceNorth" },
+    { "when": { "stage": "back" }, "say": "radioIceBreaks" },
+    { "when": { "stage": "back", "after": 8 }, "say": "radioIceLast" },
+    { "when": { "stage": "back", "after": 16 }, "say": "radioIceChase" },
+    { "when": { "stage": "back", "after": 45 }, "say": "radioIceOrder" }
+  ],
+  "groups": [
+    { "kind": "civilian", "count": 9, "at": [108, 52], "radius": 7, "when": { "stage": "choice" } },
+    { "kind": "civilian", "count": 9, "at": [118, 50], "radius": 7, "when": { "stage": "choice" } },
+    { "kind": "civilian", "count": 8, "at": [100, 58], "radius": 7, "when": { "stage": "choice" } },
+    { "kind": "civilian", "count": 3, "at": [-300, -90], "radius": 6 },
+    { "kind": "civilian", "count": 3, "at": [-388, 60], "radius": 6 },
+    { "kind": "civilian", "count": 3, "at": [-388, -312], "radius": 6 },
+    { "kind": "hostile", "count": 5, "at": [98, -394], "radius": 8 },
+    { "kind": "hostile", "count": 5, "at": [262, 430], "radius": 8 },
+    { "kind": "hostile", "count": 5, "at": [770, -208], "radius": 8, "order": "advance", "when": { "time": 6 }, "road": "winter", "arrival": "truck" },
+    { "kind": "hostile", "count": 5, "at": [815, -204], "radius": 8, "order": "advance", "when": { "time": 6 }, "road": "winter", "arrival": "truck" },
+    { "kind": "hostile", "count": 5, "at": [860, -198], "radius": 8, "order": "advance", "when": { "time": 6 }, "road": "winter", "arrival": "truck" },
+    { "kind": "hostile", "count": 6, "at": [78, -120], "radius": 8, "order": "advance", "when": { "route": 200 }, "arrival": "building" },
+    { "kind": "hostile", "count": 7, "at": [220, 427], "radius": 8, "order": "advance", "when": { "stage": "ship" }, "arrival": "building" },
+    { "kind": "hostile", "count": 6, "at": [500, 800], "radius": 8, "order": "advance", "when": { "route": 290 }, "road": "camp", "arrival": "truck" },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [516, 860],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "ship", "after": 25 },
+      "road": "camp",
+      "arrival": "truck"
+    },
+    { "kind": "hostile", "count": 7, "at": [760, -40], "radius": 8, "order": "advance", "when": { "stage": "ship", "after": 60 }, "white": true },
+    { "kind": "hostile", "count": 7, "at": [764, 60], "radius": 8, "order": "advance", "when": { "stage": "ship", "after": 85 }, "white": true },
+    { "kind": "hostile", "count": 6, "at": [758, -120], "radius": 8, "order": "advance", "when": { "stage": "choice", "after": 25 }, "white": true },
+    {
+      "kind": "hostile",
+      "count": 7,
+      "at": [336, 416],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "foot" },
+      "white": true,
+      "arrival": "building"
+    },
+    {
+      "kind": "hostile",
+      "count": 7,
+      "at": [210, 446],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "foot", "after": 25 },
+      "white": true,
+      "arrival": "building"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [945, -176],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "white", "after": 15 },
+      "road": "winter",
+      "arrival": "truck",
+      "white": true
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [990, -157],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "white", "after": 15 },
+      "road": "winter",
+      "arrival": "truck",
+      "white": true
+    },
+    { "kind": "hostile", "count": 7, "at": [755, 180], "radius": 8, "order": "advance", "when": { "stage": "tug", "after": 15 }, "white": true },
+    { "kind": "hostile", "count": 7, "at": [690, -330], "radius": 8, "order": "advance", "when": { "stage": "choice", "after": 65 }, "white": true },
+    { "kind": "hostile", "count": 7, "at": [765, 0], "radius": 8, "order": "advance", "when": { "stage": "white", "after": 10 }, "white": true },
+    { "kind": "hostile", "count": 7, "at": [745, 130], "radius": 8, "order": "advance", "when": { "stage": "white", "after": 95 }, "white": true }
+  ],
+  "vehicles": [
+    {
+      "kind": "tug",
+      "at": [-227.5, 100],
+      "turn": 0,
+      "waterway": "channel",
+      "when": { "stage": "tug" },
+      "cuts": 10,
+      "voyage": {
+        "departs": { "stage": "tug" },
+        "wait": 45,
+        "gangway": [102, 74],
+        "course": [[114, 91], [119, 104], [108, 114], [92, 110], [78, 99], [60, 88], [-10, 72], [-120, 104], [-200, 122], [-224, 114]]
+      }
+    },
+    { "kind": "technical", "at": [430, 790], "when": { "stage": "ship", "after": 5 }, "road": "camp" },
+    { "kind": "technical", "at": [450, 850], "when": { "stage": "ship", "after": 40 }, "road": "camp" },
+    { "kind": "technical", "at": [770, 20], "when": { "stage": "choice", "after": 10 } },
+    { "kind": "technical", "at": [590, 800], "when": { "stage": "foot", "after": 40 }, "road": "camp" },
+    { "kind": "technical", "at": [400, 810], "when": { "stage": "tug", "after": 25 }, "road": "camp" },
+    { "kind": "technical", "at": [610, 850], "when": { "stage": "tug", "after": 70 }, "road": "camp" },
+    { "kind": "technical", "at": [800, -90], "when": { "stage": "white", "after": 85 } },
+    { "kind": "technical", "at": [800, -10], "when": { "stage": "white", "after": 105 } },
+    { "kind": "technical", "at": [800, 70], "when": { "stage": "white", "after": 145 } },
+    { "kind": "technical", "at": [780, -60], "when": { "stage": "back" } },
+    { "kind": "technical", "at": [780, 40], "when": { "stage": "back" } },
+    { "kind": "technical", "at": [780, 100], "when": { "stage": "back" } }
+  ]
+}

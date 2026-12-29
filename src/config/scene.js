@@ -20,7 +20,7 @@ export const splash = { height: 1.6, gravity: 9.8, heat: 0.01, albedo: 0.9, foam
 
 export const soot = { density: 0.11, albedo: 0.06 };
 
-export const groundOrder = { field: -5, road: -4, yard: -3.75, crater: -3, sea: -2, foam: -1 };
+export const groundOrder = { ice: -7, crack: -6, field: -5, road: -4, yard: -3.75, crater: -3, sea: -2, foam: -1 };
 
 export const surfaces = ['asphalt'];
 

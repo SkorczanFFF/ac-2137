@@ -9,7 +9,7 @@ import { clock, isAt } from '../core/triggers.js';
 import { enterOrbit } from '../render/flight.js';
 import { flatDistance, hullGap, isFoe } from '../units/targets.js';
 import { isNear } from '../world/hull.js';
-import { grounded, isFlooded } from '../world/terrain.js';
+import { grounded, isBroken, isFlooded } from '../world/terrain.js';
 import { goals } from './goals.js';
 
 const surveyStep = 0.25;
@@ -34,7 +34,7 @@ export const createRules = (mission, battle, weather) => {
 
   const renewsGoal = ({ goal: fresh, escort, transport }) => {
     const { type } = stage.goal;
-    return fresh || escort && type === 'escort' || transport && type === 'evacuation';
+    return fresh || escort && type === 'escort' || transport && ['evacuation', 'rescue'].includes(type);
   };
 
   const enter = next => {
@@ -108,13 +108,17 @@ export const createRules = (mission, battle, weather) => {
     return gap < span.radius && along > start && along - span.radius < end;
   });
 
-  const isUnderWater = ({ samples, length }, start, end = length) => samples.some((spot, i) => {
-    const along = i / (samples.length - 1) * length;
-    return along > start && along < end && isFlooded(spot);
-  });
+  const between = ({ samples, length }, start, end) => {
+    const [first, last] = [start, end].map(along => along / length * (samples.length - 1));
+    return samples.filter((_, i) => i > first && i < last);
+  };
 
-  const isShutOff = ({ path, joined, detour, diverted, along }, isShut) => {
-    const place = along - joined;
+  const isHoled = (path, start, end = path.length) => between(path, start, end).some(({ x, z }) => isBroken(x, z));
+
+  const isUnderWater = (path, start, end = path.length) => between(path, start, end).some(isFlooded);
+
+  const isShutOff = ({ path, joined, detour, diverted, along, fetching }, isShut) => {
+    const place = fetching ? 0 : along - joined;
     if (!isShut(path, place)) return false;
     return !detour || !diverted && along >= detour.until || isShut(path, place, detour.from) || isShut(detour.path, 0);
   };
@@ -132,7 +136,19 @@ export const createRules = (mission, battle, weather) => {
     return Boolean(ferry?.afloat) && isShutOff(ferry, (...way) => closures.isClosed(ferry, ...way));
   };
 
-  const isStranded = () => battle.ferry?.alive === false && [stage, ...ahead.flat()].some(({ goal: { type } = {} }) => type === 'evacuation');
+  const isAdrift = () => {
+    const { route, ferry, thaw } = battle;
+    if (!thaw) return false;
+    if (ferry?.path && !ferry.afloat && isShutOff(ferry, isHoled)) return true;
+    const { anchor, to, members } = objective;
+    if (!(anchor < to)) return false;
+    const living = members.filter(({ alive }) => alive);
+    const walking = living.filter(({ aboard }) => !aboard).map(({ position }) => position);
+    const lost = thaw.cutOff(walking, route.at(to), between(route, anchor, to));
+    return lost.length > 0 && living.length - lost.length < Math.max(stage.goal.squad ?? 0, 1);
+  };
+
+  const isStranded = () => battle.ferry?.alive === false && [stage, ...ahead.flat()].some(({ goal: { type } = {} }) => ['evacuation', 'rescue'].includes(type));
 
   const outcome = () => {
     if (victims.value >= victims.total) return { won: false, reason: 'lostVictims' };
@@ -140,6 +156,7 @@ export const createRules = (mission, battle, weather) => {
     if (loss) return { won: false, reason: loss.say };
     if (isStranded()) return { won: false, reason: 'lostFerry' };
     if (isChannelClosed()) return { won: false, reason: 'lostChannel' };
+    if (isAdrift()) return { won: false, reason: 'lostIce' };
     if (isWayClosed(isCut)) return { won: false, reason: 'lostBridge' };
     return isWayClosed(isUnderWater, battle.ferry?.afloat ? null : battle.ferry) ? { won: false, reason: 'lostFlood' } : goal.outcome();
   };

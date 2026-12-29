@@ -44,6 +44,7 @@ updateHud          texts and buttons, only what has changed
 | `destruction.js` | strength and traits of buildings, frames, rooms, loads and falls, tank explosions, the push of a blast, materials and rubble, craters and how they cool, falling and swaying trees |
 | `assets.js` | gives the game the models from `src/models`, their groups in the editor (`kinds`) and the kinds of surface on high quality (`skins`) |
 | `ground.js` | kinds of ground on high quality (soil, sand, snow) and how a map gets its own, and the crops of the fields |
+| `ice.js` | ice: how long it holds a vehicle, what breaks it, how things sink, and its look with the cracks |
 | `goals.js` | mission goal types, their starting numbers and the names of the optional ones |
 | `limits.js` | the smallest and largest numbers allowed in maps and missions, and the longest texts |
 | `languages.js` | languages of the texts |
@@ -83,6 +84,8 @@ updateHud          texts and buttons, only what has changed
 | `rails.js` | railway tracks on the ground, all in one mesh |
 | `weather.js` | the weather without drawing: how thick it is at a place and a moment, the band of a squall, changes between stages, flashes, how well people hit in it |
 | `ground.js`, `surface.js` | meshes of the ground, roads and sea, and their material |
+| `ice.js`, `thaw.js` | ice on the water: one map of how near an edge is and how weak the ice is, which the rules and the picture both read; holes, channels and the break-up, who is cut off |
+| `frozen.js`, `cracks.js` | how ice looks: the sea and the ice on it in one material, and long cracks as thin strips, drawn once when the map loads |
 | `streets.js`, `strip.js` | city streets: a texture with the distance to the nearest kerb and the light of the lamps, which the material of the land turns into asphalt and pavements, and strips laid over it with markings and tram tracks; a strip of triangles along a curve, for roads, markings and rails |
 | `facades.js` | divides the walls of buildings into floors and windows |
 | `detail.js`, `soil.js` | close look of land, roads and water on high quality, the concrete of yards and wide roads on both, and the textures it is painted with |
@@ -112,6 +115,7 @@ updateHud          texts and buttons, only what has changed
 | `tracks.js` | warm tyre tracks, high quality only |
 | `floods.js` | when a flood starts, who runs from it and where to, what it drowns |
 | `boats.js`, `ferry.js` | floating, boat courses, what closes a line on the water, departure of the ferry and the evacuation truck, and ships on a waterway |
+| `footing.js` | vehicles on ice: the time they stand, the cracks under them, sinking |
 | `trains.js` | trains on their tracks: start, braking, cut off wagons, where a train stopped |
 
 ### The rest
@@ -189,6 +193,7 @@ A heavy shell or an exploding vehicle close by can tear limbs off a soldier or c
 - **A freighter** sails along its `waterway` to the end and stays there. Sunk it lies on the bottom.
 - **In a flood** people on low ground run for the nearest high ground, and nobody goes back into it. Vehicles stop in front of a road under water. A high yard, such as the crest of a dam, counts as ground (`slabAt` in `terrain.js`), and nobody steps off a cliff (`isCliff`).
 - **At a lift bridge** every vehicle on land waits until the span is down, and people stop at the edge. A span that is down counts as ground (`spanAt` in `terrain.js`), so everything else needs no rule for it.
+- **On ice** people who meet a hole follow its edge to the side where the way opens sooner (`aroundWater` in `movement.js`), and a truck stops in front of it. Nothing here runs on a map without `ice`.
 - **A pickup or motorboat** heads for the nearest target, even across the whole map, and changes position within firing range every few seconds. A pickup that finds no free place to fire from drives at the target. One with a `road` field stays on that road until the target is in range or the road leads no nearer to it, and the further it had to leave the road, the more directly it goes back. A motorboat with a `waterway` does the same along that line and waits in front of whatever closes it. A badly damaged motorboat goes back to where it started and then counts as one that has fled.
 
 ## The camera image
@@ -201,6 +206,7 @@ High quality first shrinks the image into a second one, `lens`, whose ever small
 
 - Objects of one kind are drawn together (InstancedMesh).
 - Craters are computed by the shader from the moment of impact, so they cool without any work for the processor. Small and large ones have separate pools, so that a 25 mm burst does not erase 105 mm craters.
+- The ice is one texture for the whole map, so sixty holes cost as much as one. It is sent again only when the ice changes.
 - The terrain is split into tiles, plants and buildings into sectors, and only those in the frame are drawn.
 - Every model has two levels of detail, chosen for all its copies at once by their size under the sight.
 - The browser compiles the physics when it is first used, so loading rehearses one fallen body and the first hit does not freeze the picture.

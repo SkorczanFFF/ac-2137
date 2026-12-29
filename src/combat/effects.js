@@ -142,12 +142,12 @@ export const createEffects = scene => {
         }
       }
     },
-    dust(at, radius, linger = 1) {
+    dust(at, radius, linger = 1, cold = false) {
       for (let i = 0; i < 6 + radius; i++) {
         const angle = Math.random() * Math.PI * 2;
         const position = new Vector3(at.x + Math.cos(angle) * radius * 0.4, at.y + Math.random() * radius * 0.4, at.z + Math.sin(angle) * radius * 0.4);
         const velocity = new Vector3(Math.cos(angle) * radius * 0.5, 0.6 + Math.random() * 1.6, Math.sin(angle) * radius * 0.5);
-        smoke.add({ position, velocity, drag: 0.9, from: radius * 0.3, to: radius * 0.9, heat: 0.22 / linger ** 2, smoke: 1, life: (2.5 + Math.random() * 3) * linger });
+        smoke.add({ position, velocity, drag: 0.9, from: radius * 0.3, to: radius * 0.9, heat: cold ? 0 : 0.22 / linger ** 2, smoke: 1, life: (2.5 + Math.random() * 3) * linger });
       }
     },
     burn(at, size = 1) {

@@ -11,6 +11,7 @@ export const tactics = {
   personalSpace: 2.2,
   sidestep: { span: 3, slack: 0.35, turn: 1.7, time: [0.9, 2.2] },
   crowdSpace: 0.8,
+  shore: { reach: 9, shares: [0.15, 0.4, 0.7, 1], turns: [0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.2, 2.6, 3], memory: 4, slack: 45, arrival: 12, probes: [6, 12, 18, 26, 36, 50, 70, 100, 140], across: 18 },
   wallGap: 0.35,
   wallMemory: 1.5,
   gathered: 14,

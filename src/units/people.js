@@ -1,11 +1,13 @@
 import { BoxGeometry, CapsuleGeometry, Color, InstancedMesh, Matrix4, Vector3 } from 'three';
 import { heavyBlast } from '../config/destruction.js';
 import { guns } from '../config/guns.js';
+import { ice as frost } from '../config/ice.js';
 import { body, bodyHeat, bullet, corpseCooling, fright, panicRadius, people as kinds, ragdollReach, tearing } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { readBody } from '../physics/physics.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
+import { isAfloat } from '../world/terrain.js';
 import { alight } from './arrivals.js';
 import { civilian } from './civilians.js';
 import { partCount, partMatrix, partPlacements, poseFrames } from './pose.js';
@@ -19,7 +21,7 @@ const away = new Vector3();
 const color = new Color();
 
 export const createPeople = (scene, { people: list, squads }, field) => {
-  const { physics, effects, cover, climate: { ground } } = field;
+  const { physics, effects, cover, climate: { ground, albedo: { land } } } = field;
   const near = new CapsuleGeometry(0.5, 1, 2, 8).scale(1, 0.5, 1);
   const far = new BoxGeometry(0.88, 1, 0.88);
   const mesh = new InstancedMesh(far, sensorMaterial(), list.length * body.length);
@@ -36,8 +38,8 @@ export const createPeople = (scene, { people: list, squads }, field) => {
     const cooling = Math.exp(-person.deadFor / corpseCooling);
     const count = partCount(person.kind);
     for (let k = 0; k < count; k++) {
-      const { warmth, albedo = kinds[person.kind].albedo } = body[k];
-      mesh.setColorAt(start + k, signal(heat(ground + (bodyHeat - ground) * warmth * cooling), albedo, color));
+      const { warmth, loose, albedo = kinds[person.kind].albedo } = body[k];
+      mesh.setColorAt(start + k, signal(heat(ground + (bodyHeat - ground) * warmth * cooling), person.white && !loose ? land : albedo, color));
     }
     mesh.instanceMatrix.array.set(person.matrices.subarray(0, count * 16), start * 16);
     return start + count;
@@ -60,6 +62,20 @@ export const createPeople = (scene, { people: list, squads }, field) => {
     poseFrames(person);
     record(person);
   };
+
+  const sinkBody = (person, dt) => {
+    const drop = frost.sinking.speed * dt;
+    person.position.y -= drop;
+    for (let i = 13; i < person.matrices.length; i += 16) person.matrices[i] -= drop;
+  };
+
+  const drown = person => {
+    effects.wake(person.position, 1.5);
+    kill(person, person.position, 0);
+    if (!physics.ragdolls.some(({ owner }) => owner === person)) sinkBody(person, 100);
+  };
+
+  const isInWater = ({ sheltered, position }) => !sheltered && position.y > -4 && isAfloat(position);
 
   const scare = (person, origin, distance, power) => {
     const closeness = 1 - distance / panicRadius;
@@ -124,6 +140,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
       }
       squads.forEach(squad => commandSquad(squad, field, dt));
       for (const person of list) {
+        if (field.ice && isInWater(person)) (person.alive ? drown : sinkBody)(person, dt);
         if (person.alive) {
           (kinds[person.kind].arms ? soldier : civilian)(person, field, dt);
           blink(person, dt);

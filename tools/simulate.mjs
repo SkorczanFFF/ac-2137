@@ -37,12 +37,15 @@ const stages = (mission.stages ?? []).flat();
 const goalOf = () => (state.stages ?? []).map(({ id }) => stages.find(stage => stage.id === id)?.goal).findLast(Boolean)?.type ?? mission.goal.type;
 let goalType = goalOf();
 const isStore = o => o.alive && o.charge && !('isRolling' in o);
+const holes = {};
 const choices = () => {
   const next = [mission.stages?.[state.stages.length - 1] ?? []].flat();
   if (process.env.SIM_STOP && next.some(({ when }) => when?.short)) return battle.vehicles.trains.leads().filter(({ side, position }) => side === 'hostile' && Math.hypot(position.x, position.z) < state.area);
-  const open = next.flatMap(({ when }) => when?.fallen ?? []);
+  const open = next.flatMap(({ when }) => when?.fallen ?? when?.broken ?? []);
   if (process.env.SIM_MARK === 'none') return [];
-  const mark = mission.marks?.[open.includes(process.env.SIM_MARK) ? process.env.SIM_MARK : open[0]];
+  const name = open.includes(process.env.SIM_MARK) ? process.env.SIM_MARK : open[0];
+  const mark = mission.marks?.[name];
+  if (next.some(({ when }) => when?.broken === name)) return mark ? [holes[name] ??= { alive: true, x: mark.at[0], z: mark.at[1] }] : [];
   return mark ? battle.obstacles.filter(o => o.alive && o.health < Infinity && flat(o, { x: mark.at[0], z: mark.at[1] }) < mark.radius) : [];
 };
 const isInside = ({ position }) => Math.hypot(position.x, position.z) < state.area + 5;

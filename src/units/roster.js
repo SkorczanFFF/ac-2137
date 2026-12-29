@@ -30,9 +30,9 @@ const escortSquad = ({ kind, teams, from, to, pace }, route) => {
   return enlist(createSquad({ side: kinds[kind].side, order: 'escort', voice: true, members, anchor: from, to, pace, radius: tactics.haltRadius }));
 };
 
-const groupMembers = ({ kind, count, radius }, home, cover) => Array.from({ length: count }, (_, i) => {
+const groupMembers = ({ kind, count, radius, white }, home, cover) => Array.from({ length: count }, (_, i) => {
   const team = i >= count * (1 - tactics.flankShare) ? 'flank' : i % 2 ? 'base' : 'support';
-  return createPerson(kind, openSpot(home, radius, cover), { home, radius, team });
+  return createPerson(kind, openSpot(home, radius, cover), { home, radius, team, white });
 });
 
 export const createRoster = (mission, route, roads, { obstacles, cover }) => {

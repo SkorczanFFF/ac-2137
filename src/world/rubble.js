@@ -1,11 +1,12 @@
 import { BoxGeometry, Color, CylinderGeometry, IcosahedronGeometry, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { shove, speedAt } from '../combat/blast.js';
 import { blasts, buildings, materials, rubble as rules } from '../config/destruction.js';
+import { ice as frost } from '../config/ice.js';
 import { quality } from '../core/profile.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
 import { isVisible, showInstances } from '../render/visibility.js';
 import { breakModel, materialOf } from './debris.js';
-import { grounded, heightAt } from './terrain.js';
+import { grounded, heightAt, isAfloat } from './terrain.js';
 
 const up = new Vector3(0, 1, 0);
 const one = new Vector3(1, 1, 1);
@@ -65,13 +66,14 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
     return plans.get(model);
   };
 
-  const add = (material, { form, extent }, position, quaternion) => {
+  const add = ({ model }, material, { form, extent }, position, quaternion) => {
+    const warm = buildings[model].cold ? 0 : 1;
     const { density, thickness } = materials[material];
     const size = new Vector3(...extent);
     const least = Math.min(...extent);
     position.y = Math.max(position.y, heightAt(position.x, position.z) + least / 2);
     if (chunks.length === quality.chunks) physics.forget(chunks.shift());
-    const chunk = { material, form, position, quaternion, size, load: density * (forms[form].hollow ? thickness : least), celsius: ground + contrast * between(rules.warmth), glow: rules.glow * Math.random() ** 3, age: 0 };
+    const chunk = { material, form, position, quaternion, size, load: density * (forms[form].hollow ? thickness : least), celsius: ground + warm * contrast * between(rules.warmth), glow: warm * rules.glow * Math.random() ** 3, age: 0 };
     chunks.push(chunk);
     return chunk;
   };
@@ -103,7 +105,7 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
       const { x, z, turn, box } = building;
       const charge = { push, blast: push * rules.reach };
       const upright = new Matrix4().compose(grounded(x, z), tilt.setFromAxisAngle(up, turn), one);
-      const put = (piece, shape, from, at) => add(piece.material, shape, at.applyMatrix4(from), new Quaternion().setFromRotationMatrix(from).multiply(piece.turn));
+      const put = (piece, shape, from, at) => add(building, piece.material, shape, at.applyMatrix4(from), new Quaternion().setFromRotationMatrix(from).multiply(piece.turn));
       for (const piece of piecesOf(building)) {
         if (within && !within.containsPoint(piece.at)) continue;
         const shape = shapeOf(piece);
@@ -121,13 +123,14 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
         drop(chunk, away.add(local), apart);
       }
     },
-    spill({ x, z, turn, model }, { min, max }, origin, push, times = 1) {
+    spill(building, { min, max }, origin, push, times = 1) {
+      const { x, z, turn, model } = building;
       const material = materialOf(model);
       const charge = { push, blast: push * rules.reach };
       const yaw = tilt.setFromAxisAngle(up, turn).clone();
       for (let i = 0; i < quality.spill * times; i++) {
         const at = new Vector3(...[min.x, min.y, min.z].map((from, axis) => MathUtils.lerp(from, max.getComponent(axis), Math.random()))).applyQuaternion(yaw).add(grounded(x, z));
-        const chunk = add(material, shapeOf({ kind: 'plate', size: [...rules.crumb, 0], material }), at, new Quaternion().random());
+        const chunk = add(building, material, shapeOf({ kind: 'plate', size: [...rules.crumb, 0], material }), at, new Quaternion().random());
         drop(chunk, shove(origin, at, charge, chunk.load, away).add(local.set(jitter(3), 0, jitter(3))));
       }
     },
@@ -136,7 +139,10 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
       physics.blast(at, charge);
     },
     update(dt) {
-      for (const chunk of chunks) chunk.age += dt;
+      for (const chunk of chunks) {
+        chunk.age += dt;
+        if (chunk.position.y > -4 && !physics.moves(chunk) && isAfloat(chunk.position)) chunk.position.y -= frost.sinking.speed * dt;
+      }
     },
     draw() {
       const counts = Object.fromEntries(Object.keys(forms).map(form => [form, 0]));

@@ -54,6 +54,37 @@ export const keepAshore = (position, x, z) => {
   else Object.assign(position, { x, z });
 };
 
+const isDryAhead = ({ x, z }, heading, reach) => tactics.shore.shares.every(share => !isWater(x + Math.sin(heading) * reach * share, z + Math.cos(heading) * reach * share));
+
+// How far along the edge the way ahead opens again.
+const lengthOfEdge = ({ x, z }, facing, hand) => {
+  const { probes, across } = tactics.shore;
+  const aside = facing + hand * Math.PI / 2;
+  return probes.find(along => isDryAhead({ x: x + Math.sin(aside) * along, z: z + Math.cos(aside) * along }, facing, across)) ?? Infinity;
+};
+
+export const isSkirting = person => state.time - person.skirtedAt < tactics.shore.memory;
+
+const aroundWater = (person, facing) => {
+  const { reach, turns, arrival } = tactics.shore;
+  const { position, goal } = person;
+  const gap = flatDistance(position, goal);
+  if (isDryAhead(position, facing, Math.min(reach, gap))) return facing;
+  if (gap < arrival && isWater(goal.x, goal.z)) return null;
+  if (!isSkirting(person)) {
+    const [left, right] = [1, -1].map(hand => lengthOfEdge(position, facing, hand));
+    person.edgeSide = left === right ? Math.random() < 0.5 ? 1 : -1 : left < right ? 1 : -1;
+  }
+  person.skirtedAt = state.time;
+  for (const side of [person.edgeSide, -person.edgeSide]) {
+    const turn = turns.find(angle => isDryAhead(position, facing + side * angle, reach));
+    if (!turn) continue;
+    person.edgeSide = side;
+    return facing + side * turn;
+  }
+  return null;
+};
+
 const sidestep = (person, dt) => {
   const { span, slack, time } = tactics.sidestep;
   person.detour -= dt;
@@ -67,7 +98,9 @@ const sidestep = (person, dt) => {
   person.mark.copy(person.position);
 };
 
-export const advance = (person, pace, facing, field, dt) => {
+export const advance = (person, wanted, ahead, field, dt) => {
+  const course = field.ice && wanted ? aroundWater(person, ahead) : ahead;
+  const [pace, facing] = course === null ? [0, ahead] : [wanted, course];
   person.pace = MathUtils.damp(person.pace, pace, pace ? 5 : 12, dt);
   if (person.pace < 0.05) person.pace = 0;
   turnTo(person, person.detour > 0 ? facing + person.detourSide * tactics.sidestep.turn : facing, dt * 6);
