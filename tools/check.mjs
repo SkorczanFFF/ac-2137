@@ -9,6 +9,7 @@ import { vehicles } from '../src/config/vehicles.js';
 import { conditions, conditionTypes } from '../src/core/triggers.js';
 import { describe } from '../src/editor/describe.js';
 import { goals } from '../src/missions/goals.js';
+import { listOf } from '../src/missions/order.js';
 import { idPattern, validateMap, validateMission } from '../src/missions/validate.js';
 import { clashesOf } from '../src/models/geometry.js';
 import { validateModel } from '../src/models/validate.js';
@@ -50,7 +51,7 @@ for (const key of mentions(scripts.filter(path => !path.startsWith('editor')), /
 for (const key of mentions(scripts, /\bproblem\([^',)]*'(\w+)'(?: : '(\w+)')?|\bcode: '(\w+)'/g)) if (!texts['editor.pl'].problem[key]) report('locales/editor.pl.json', `brak tekstu problem.${key}`);
 const numbers = Object.assign({}, ...Object.values(goalNumbers));
 for (const key of Object.keys(numbers)) if (!texts.pl.limit?.[key]) report('locales/pl.json', `brak tekstu limit.${key}`);
-for (const [group, items] of Object.entries({ model: models, modelKind: kinds, vehicle: vehicles, kind: people, surface: surfaces, order: startOrders, arrival: arrivals, condition: conditions, goal: goalNumbers, goalNumber: numbers })) {
+for (const [group, items] of Object.entries({ model: models, modelKind: kinds, vehicle: vehicles, kind: people, surface: surfaces, order: startOrders, arrival: arrivals, condition: conditions, goal: goalNumbers, goalNumber: numbers, takes: [...new Set(Object.values(conditionTypes).map(({ takes }) => takes))] })) {
   for (const key of Array.isArray(items) ? items : Object.keys(items)) if (!texts['editor.pl'][group]?.[key]) report('locales/editor.pl.json', `brak tekstu ${group}.${key}`);
 }
 
@@ -59,8 +60,13 @@ for (const [name, map] of Object.entries(maps)) {
   if (map) validateMap(map).forEach(item => report(`maps/${name}.json`, tell(item)));
 }
 
-const listed = mentions(['missions/index.js'], /contractIds = \[([^\]]+)\]/g).flatMap(ids => ids.match(/[\w-]+/g));
-for (const name of new Set(Object.keys(contracts)).symmetricDifference(new Set(listed))) report('missions/index.js', `zlecenie ${name} musi być w contractIds i w missions/contracts`);
+const order = load('src/config/order.json') ?? { campaign: [], later: [], free: [], contracts: [] };
+const listed = Object.entries(order).flatMap(([list, names]) => names.map(name => ({ list, name })));
+for (const [i, { list, name }] of listed.entries()) {
+  const mission = contracts[name] ?? missions[name];
+  if (!mission?.goal || listOf({ name, mission }, order) !== list || listed.findIndex(other => other.name === name) < i) report('config/order.json', `${name} nie pasuje do listy ${list}`);
+}
+for (const name of Object.keys(contracts)) if (!listed.some(item => item.name === name)) report('config/order.json', `brak zlecenia ${name} na liście free albo contracts`);
 
 for (const [name, mission] of [...Object.entries(missions), ...Object.entries(contracts)]) {
   const isContract = contracts[name] === mission;

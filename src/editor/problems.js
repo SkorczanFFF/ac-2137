@@ -1,15 +1,14 @@
 import pl from '../locales/pl.json';
-import { checkStructure, radioKeysOf, validateMission } from '../missions/validate.js';
+import { checkStructure, validateMission } from '../missions/validate.js';
 import { describe } from './describe.js';
 import { ask } from './dialog.js';
 import { nameOf, placeOf } from './names.js';
 import { t } from './texts.js';
 
-export const radioKeys = radioKeysOf(pl);
 export const structureOf = data => checkStructure(data, pl);
 export const problemsOf = data => validateMission(data, pl);
 
-const placeName = (data, path) => {
+export const placeName = (data, path) => {
   const { layer, selected, name } = placeOf(data, path);
   return selected ? nameOf(data, selected).replace(/[.!]$/, '') : name ?? t(`layer.${layer}`);
 };

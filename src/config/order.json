@@ -1,0 +1,6 @@
+{
+  "campaign": ["pass", "port", "delta", "saltpan", "well", "works", "station", "crossing"],
+  "later": ["city", "junction", "fort", "drawbridge"],
+  "free": ["freefire"],
+  "contracts": ["lonetower", "betweenblocks", "middlesections", "boulevardshut", "boulevardopen"]
+}

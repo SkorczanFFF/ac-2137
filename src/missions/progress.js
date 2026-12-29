@@ -1,5 +1,5 @@
 import { read, write } from '../core/storage.js';
-import { missionIds } from './index.js';
+import { contractIds, missionIds } from './index.js';
 
 const times = read('progress');
 const contracts = read('contracts');
@@ -18,7 +18,7 @@ export const missionState = id => {
 
 const count = ticks => Object.values(ticks ?? {}).filter(Boolean).length;
 export const saveTicks = (id, ticks) => {
-  if (count(ticks) <= count(ticksOf(id))) return {};
+  if (!contractIds.includes(id) || count(ticks) <= count(ticksOf(id))) return {};
   contracts[id] = ticks;
   return { isLost: !write('contracts', contracts) };
 };

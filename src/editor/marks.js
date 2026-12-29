@@ -22,13 +22,13 @@ export const routeOf = ({ map, mission }) => {
 export const isOnRoute = ({ when }) => when?.route !== undefined && !when.stage;
 
 const transportOf = ({ vehicles }) => vehicles.find(({ at, voyage }) => at && voyage);
-const courseOf = ({ mission }) => {
+export const courseOf = ({ mission }) => {
   const transport = transportOf(mission);
   return transport && [transport.at, ...transport.voyage.course];
 };
 
 export const marksOf = mission => {
-  const { escort, stages = [] } = mission;
+  const { escort, stages = [], trains = [] } = mission;
   const [before, during] = [{}, {}];
   let last = escort?.road;
   for (const step of stages) {
@@ -39,6 +39,7 @@ export const marksOf = mission => {
     }
   }
   const onRoad = (road, holder, key) => ({ road, holder, key, line: ({ map: { roads } }) => Object.hasOwn(roads, road) && roads[road].points });
+  const onRail = (train, holder, key) => ({ holder, key, line: ({ map: { rails = {} } }) => rails[train.rail] });
   const onCourse = (holder, key) => ({ holder, key, line: courseOf });
   const triggers = triggersOf(mission);
   const detour = transportOf(mission)?.voyage.detour;
@@ -48,6 +49,7 @@ export const marksOf = mission => {
     ...triggers.filter(({ when }) => when.voyage !== undefined).map(({ when }) => onCourse(when, 'voyage')),
     ...detour ? ['from', 'until'].map(key => onCourse(detour, key)) : [],
     ...mission.groups.flatMap(group => ['until', 'stop'].filter(key => group[key] !== undefined).map(key => onRoad(group.road, group, key))),
+    ...trains.flatMap(train => [...['at', 'stop', 'to'].map(key => onRail(train, train, key)), ...train.voyage ? [onRail(train, train.voyage, 'to')] : []].filter(({ holder, key }) => holder[key] !== undefined)),
   ];
 };
 

@@ -2,15 +2,28 @@ import { commit, doc } from './document.js';
 import { button, iconButton, make, refill } from './dom.js';
 import { copyItem, locate, removeItem } from './items.js';
 import { nameOf, placeOf } from './names.js';
+import { middleOf } from './outlines.js';
 import { session, updateSession } from './session.js';
+import { mayRemove } from './story.js';
 import { t } from './texts.js';
-import { view } from './view.js';
+import { spotOf } from './unit-handles.js';
+import { fitView, view } from './view.js';
+
+const roomAround = 1.5;
+
+const zoomTo = points => {
+  const { scale } = view;
+  const [x, z] = middleOf(points);
+  fitView([x, z], roomAround * Math.max(...points.map(([a, b]) => Math.hypot(a - x, b - z))));
+  view.scale = Math.min(view.scale, scale);
+};
 
 export const select = id => {
   const { value } = locate(doc.data, id);
   if (value === undefined) return;
-  const at = Array.isArray(value) ? value : value.at ?? value.zone ?? (value.x === undefined ? null : [value.x, value.z]);
+  const at = Array.isArray(value) ? value : spotOf(doc.data, value) ?? value.at ?? value.zone ?? (value.x === undefined ? null : [value.x, value.z]);
   if (at) Object.assign(view, { x: at[0], z: at[1] });
+  if (value.points) zoomTo(value.points);
   updateSession({ selected: id, tool: null, open: true, moved: true });
 };
 
@@ -20,8 +33,8 @@ export const selectPath = path => {
   updateSession({ layer, selected, tool: null, open: true, moved: true });
 };
 
-export const removeSelected = () => {
-  if (!session.selected || !removeItem(doc.data, session.selected)) return;
+export const removeSelected = async () => {
+  if (!session.selected || !await mayRemove(session.selected) || !removeItem(doc.data, session.selected)) return;
   updateSession({ selected: null });
   commit();
 };
@@ -44,7 +57,7 @@ export const createSelection = root => ({
       make('strong', {}, nameOf(doc.data, selected)),
       button(t('edit'), () => selected === session.selected && select(selected), { className: 'edit' }),
       works(copyItem) && button(t('copy'), copySelected, { title: 'Ctrl+D' }),
-      button(t(selected.split('.').length > 2 ? 'removePoint' : 'remove'), removeSelected, { className: 'risky', disabled: !works(removeItem), data: { key: 'Del' } }),
+      button(t(selected.split('.').length > 2 && !selected.startsWith('stages.') ? 'removePoint' : 'remove'), removeSelected, { className: 'risky', disabled: !works(removeItem), data: { key: 'Del' } }),
       iconButton('close', t('deselect'), () => updateSession({ selected: null }), { data: { key: 'Esc' } }),
     );
   },

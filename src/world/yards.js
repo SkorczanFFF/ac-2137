@@ -6,13 +6,14 @@ import { surfaceMaterial } from './surface.js';
 import { landAt } from './terrain.js';
 
 const parts = { slab: 0, rim: 1, wall: 2 };
+const sharpest = 0.05;
 
 const shrink = (points, by) => points.map(([x, z], i) => {
   const [[ax, az], [bx, bz]] = [[points.at(i - 1), [x, z]], [[x, z], points[(i + 1) % points.length]]].map(([[fromX, fromZ], [toX, toZ]]) => {
-    const length = Math.hypot(toX - fromX, toZ - fromZ);
+    const length = Math.hypot(toX - fromX, toZ - fromZ) || 1;
     return [(fromZ - toZ) / length, (toX - fromX) / length];
   });
-  const share = by / (1 + ax * bx + az * bz);
+  const share = by / Math.max(1 + ax * bx + az * bz, sharpest);
   return [x + (ax + bx) * share, z + (az + bz) * share];
 });
 
@@ -28,7 +29,7 @@ const build = (points, level) => {
   outline.forEach((a, i) => {
     const next = (i + 1) % outline.length;
     const b = outline[next];
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     add(parts.rim, up, [a, inner[next], b, a, inner[i], inner[next]].map(top));
     add(parts.wall, [(b[1] - a[1]) / length, 0, (a[0] - b[0]) / length], [top(a), top(b), bottom(b), top(a), bottom(b), bottom(a)]);
   });

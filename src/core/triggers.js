@@ -35,8 +35,8 @@ export const conditions = {
 };
 
 export const conditionTypes = {
-  time: { takes: 'seconds', editable: true },
-  route: { takes: 'metres', editable: true },
+  time: { takes: 'seconds' },
+  route: { takes: 'metres' },
   voyage: { takes: 'metres' },
   stage: { takes: 'stage' },
   after: { takes: 'seconds' },

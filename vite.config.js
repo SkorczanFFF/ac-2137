@@ -1,10 +1,11 @@
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 const machine = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
 const hosts = ['localhost', '127.0.0.1', '[::1]'];
 const quietTime = 3000;
+const orderFile = 'src/config/order.json';
 const written = new Map();
 
 const isTrusted = ({ method, headers, socket }) => {
@@ -35,19 +36,29 @@ const saveMaps = {
       };
       try {
         if (!isTrusted(request)) return answer(403, {});
-        const [{ limits }, { validateMission }, { pretty }, { default: texts }] = await Promise.all(
-          ['/src/config/limits.js', '/src/missions/validate.js', '/src/editor/format.js', '/src/locales/pl.json'].map(path => server.ssrLoadModule(path)),
+        const [{ languages }, { limits }, { validateMission, validateTexts }, { arrange, fileOf, isContract }, { withTexts }, { pretty, prettyTexts }] = await Promise.all(
+          ['config/languages', 'config/limits', 'missions/validate', 'missions/order', 'missions/texts', 'editor/format'].map(path => server.ssrLoadModule(`/src/${path}.js`)),
         );
-        const { name, map, mission } = await readBody(request, limits.bytes);
-        const problems = validateMission({ name, map, mission }, texts);
+        const { name, map, mission, texts, after } = await readBody(request, limits.bytes);
+        const data = { name, map, mission, texts, after };
+        const fileAt = path => resolve(server.config.root, path);
+        const read = path => existsSync(fileAt(path)) ? readFileSync(fileAt(path), 'utf8').replaceAll('\r', '') : '';
+        const locales = languages.map(language => ({ language, path: `src/locales/${language}.json`, locale: JSON.parse(read(`src/locales/${language}.json`)) }));
+        const problems = validateMission(data, locales[0].locale);
+        if (!problems.length) problems.push(...validateTexts(data), ...read(fileOf(name, !isContract(mission))) ? [{ code: 'sameName', path: 'name' }] : []);
         if (problems.length) return answer(422, { problems });
-        const files = { [`src/maps/${mission.map}.json`]: map, [`src/missions/${name}.json`]: mission };
-        for (const [path, data] of Object.entries(files)) {
-          const target = resolve(server.config.root, path);
-          written.set(target.replaceAll('\\', '/'), Date.now());
-          writeFileSync(target, pretty(data) + '\n');
+        const files = {
+          [`src/maps/${mission.map}.json`]: pretty(map),
+          [fileOf(name, isContract(mission))]: pretty(mission),
+          ...Object.fromEntries(locales.map(({ language, path, locale }) => [path, prettyTexts(withTexts(locale, language, data))])),
+          [orderFile]: pretty(arrange(JSON.parse(read(orderFile)), data)),
+        };
+        const changed = Object.keys(files).filter(path => read(path) !== `${files[path]}\n`);
+        for (const path of changed) {
+          written.set(fileAt(path).replaceAll('\\', '/'), Date.now());
+          writeFileSync(fileAt(path), `${files[path]}\n`);
         }
-        return answer(200, { files: Object.keys(files) });
+        return answer(200, { files: changed });
       } catch (error) {
         return answer(400, { message: error.message });
       }

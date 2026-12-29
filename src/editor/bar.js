@@ -5,7 +5,7 @@ import { choices, saveSettings, settings } from '../core/settings.js';
 import { state } from '../core/state.js';
 import { bindRotation, fillScreen } from '../ui/fullscreen.js';
 import { openMenu } from '../ui/navigation.js';
-import { chooseMission, duplicate, openBlank } from './catalog.js';
+import { chooseMission, duplicate, openBlank, openContract } from './catalog.js';
 import { ask } from './dialog.js';
 import { canTravel, doc, readDraft, travel } from './document.js';
 import { button, iconButton, make, refill } from './dom.js';
@@ -18,7 +18,7 @@ import { session, updateSession } from './session.js';
 import { t } from './texts.js';
 import { view } from './view.js';
 
-const fileActions = { new: openBlank, open: chooseMission, duplicate, import: loadFile, export: saveFile, ...canSaveToProject && { save: saveToProject } };
+const fileActions = { new: openBlank, newContract: openContract, open: chooseMission, duplicate, import: loadFile, export: saveFile, ...canSaveToProject && { save: saveToProject } };
 const save = canSaveToProject ? saveToProject : saveFile;
 
 const openFiles = async () => fileActions[await ask({ title: t('file'), actions: [...Object.keys(fileActions).map(name => [name, t(name)]), ['', t('cancel')]] })]?.();
@@ -46,7 +46,7 @@ export const bindKeys = () => {
   addEventListener('keydown', event => {
     if (document.querySelector('dialog[open]')) return;
     const command = (event.ctrlKey || event.metaKey) && commands[event.key.toLowerCase()];
-    const typing = event.target.matches('input, select');
+    const typing = event.target.matches('input, select, textarea');
     if (command && !(typing && event.key.toLowerCase() !== 's')) {
       event.preventDefault();
       if (typing) event.target.blur();

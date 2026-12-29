@@ -1,4 +1,6 @@
 import { emit, on } from './core/events.js';
+import { useTexts } from './core/i18n.js';
+import { localId, readLocal } from './core/local.js';
 import { settings } from './core/settings.js';
 import { blockPageZoom } from './core/zoom.js';
 import { hasMission } from './missions/index.js';
@@ -36,6 +38,7 @@ const play = async () => {
   bindPause(game);
 };
 
+if (missionId === localId) useTexts(readLocal().texts);
 on('settings', applyLanguage);
 applyLanguage();
 blockPageZoom();

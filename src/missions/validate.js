@@ -2,6 +2,7 @@ import { hasWindows, models } from '../config/assets.js';
 import { buildings, lifts as liftRules } from '../config/destruction.js';
 import { goalNumbers, goalOptions } from '../config/goals.js';
 import { crops } from '../config/ground.js';
+import { languages } from '../config/languages.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { surfaces } from '../config/scene.js';
@@ -11,11 +12,12 @@ import { conditionTypes, housesAt } from '../core/triggers.js';
 import { createPath } from '../world/paths.js';
 import { bank, depthInside, waterDepth } from '../world/polygon.js';
 import { escortsOf } from './stages.js';
+import { isOwnLine } from './texts.js';
 
 export const idPattern = /^(?!(?:con|prn|aux|nul|com\d|lpt\d|local)$)[a-z][a-z0-9-]{0,23}$/;
 export const radioKeysOf = texts => Object.keys(texts).filter(key => key.startsWith('radio'));
-const lossKeysOf = texts => Object.keys(texts).filter(key => /^lost[A-Z]/.test(key));
-const escorts = Object.keys(people).filter(kind => people[kind].arms && people[kind].side === 'friendly');
+export const lossKeysOf = texts => Object.keys(texts).filter(key => /^lost[A-Z]/.test(key));
+export const escorts = Object.keys(people).filter(kind => people[kind].arms && people[kind].side === 'friendly');
 
 const problem = (code, path, values) => [{ code, path, ...values }];
 const short = value => String(typeof value === 'object' ? JSON.stringify(value) : value).slice(0, 40);
@@ -64,7 +66,7 @@ const coordinate = number([-limits.size[1], limits.size[1]]);
 const point = tuple(coordinate, coordinate);
 const shoreline = list(point, limits.seaPoints);
 const model = oneOf(Object.keys(models));
-const wagon = oneOf(Object.keys(buildings).filter(key => buildings[key].long && models[key].kind === 'rail'));
+export const wagons = Object.keys(buildings).filter(key => buildings[key].long && models[key].kind === 'rail');
 
 const mapShape = shape({
   size: number(limits.size), seed: whole(limits.seed), area: number(limits.area), relief: number(limits.relief), climate,
@@ -124,7 +126,7 @@ const missionShape = texts => shape({
   }),
   objective: point,
   trains: list(shape(
-    { id, side: oneOf(['friendly', 'hostile']), rail: id, at: number(limits.trigger), speed: number(limits.trainSpeed), wagons: list(wagon, limits.wagons) },
+    { id, side: oneOf(['friendly', 'hostile']), rail: id, at: number(limits.trigger), speed: number(limits.trainSpeed), wagons: list(oneOf(wagons), limits.wagons) },
     { stop: number(limits.trigger), to: number(limits.trigger), when: trigger, brakes: on, voyage: shape({ departs: departure, gangway: point }, { wait: number(limits.trigger), to: number(limits.trigger) }) },
   ), limits.trains),
   losses: list(shape({ when: trigger, say: oneOf(lossKeysOf(texts)) }, { until: trigger }), limits.losses),
@@ -136,7 +138,7 @@ const missionShape = texts => shape({
 const sum = (items, value) => items.reduce((total, item, i) => total + value(item, i), 0);
 
 const lineLength = points => sum(points.slice(1), ([x, z], i) => Math.hypot(x - points[i][0], z - points[i][1]));
-const hectares = points => Math.abs(sum(points, ([x, z], i) => points.at(i - 1)[0] * z - x * points.at(i - 1)[1])) / 20000;
+export const hectares = points => Math.abs(sum(points, ([x, z], i) => points.at(i - 1)[0] * z - x * points.at(i - 1)[1])) / 20000;
 const roadsLength = ({ roads }) => sum(Object.values(roads), ({ points }) => lineLength(points));
 const plantCount = map => sum(map.vegetation, ({ density, near, zone }) => density / 10000 * (zone ? Math.PI * zone[2] ** 2 : near ? roadsLength(map) * near * 2 : map.size ** 2));
 
@@ -185,8 +187,9 @@ const hasTransport = ({ vehicles: cars, trains = [] }) => {
   return Math.max(...counts) === 1;
 };
 
-const contractSense = ({ goal: { wins, spares, shells, thrifty }, marks = {}, stages }, objects) => {
+const contractSense = ({ goal: { wins, spares, shells, thrifty }, marks = {}, escort, stages }, objects) => {
   if (stages) return problem('contractStages', 'stages');
+  if (escort) return problem('contractEscort', 'escort');
   if (!wins) return [];
   const at = name => Object.hasOwn(marks, name) ? housesAt(marks[name], objects) : [];
   const targets = [wins.fallen, wins.razed].flatMap(at);
@@ -471,7 +474,33 @@ const orElse = (problems, next) => problems.length ? problems : next();
 const mapStructure = map => orElse(mapShape(map, ''), () => mapBudget(map));
 const missionStructure = (mission, texts) => orElse(missionShape(texts)(mission, ''), () => sum(mission.groups, group => group.count) > limits.people ? problem('tooManyPeople', 'groups', { max: limits.people }) : []);
 
-export const checkStructure = ({ name, map, mission }, texts) => [...id(name, 'name'), ...under('map', mapStructure(map)), ...under('mission', missionStructure(mission, texts))].slice(0, limits.problems);
-const checkSense = ({ map, mission }) => [...under('map', mapSense(map)), ...under('mission', missionSense(mission, map))].slice(0, limits.problems);
+const text = ([, max]) => (value, path) => typeof value === 'string' && value.length <= max && !value.includes('<') ? [] : problem('text', path, { max });
+const card = shape({ name: text(limits.texts.name), place: text(limits.texts.place), briefing: text(limits.texts.briefing) });
+const eachLanguage = check => Object.fromEntries(languages.map(language => [language, check]));
+const line = shape(eachLanguage(text(limits.texts.line)));
+const linesOf = name => (value, path) => {
+  if (!isObject(value)) return problem('object', path);
+  const entries = Object.entries(value);
+  if (entries.length > limits.lines[1]) return problem('list', path, { min: 0, max: limits.lines[1] });
+  return entries.flatMap(([key, item]) => isOwnLine(key, name) ? line(item, `${path}.${key}`) : problem('foreignLine', `${path}.${short(key)}`));
+};
+const textStructure = (texts, name) => texts === undefined ? [] : shape({ ...eachLanguage(card), lines: linesOf(name) })(texts, '');
+
+const isWritten = value => value.trim().length > 0;
+const speechSense = ({ mission, texts }) => ['radio', 'losses'].flatMap(key => (mission[key] ?? []).flatMap(({ say }, i) => {
+  const words = texts?.lines[say];
+  return !words || languages.every(language => isWritten(words[language])) ? [] : problem('emptyText', `${key}[${i}].say`);
+}));
+export const validateTexts = ({ texts }) => texts
+  ? languages.flatMap(language => Object.entries(texts[language]).flatMap(([key, value]) => isWritten(value) ? [] : problem('emptyText', `texts.${language}.${key}`)))
+  : problem('missing', 'texts');
+
+export const checkStructure = ({ name, map, mission, texts, after = null }, known) => orElse(id(name, 'name'), () => [
+  ...nullable(id)(after, 'after'),
+  ...under('texts', textStructure(texts, name)),
+  ...under('map', mapStructure(map)),
+  ...under('mission', missionStructure(mission, { ...known, ...texts?.lines })),
+]).slice(0, limits.problems);
+const checkSense = ({ map, mission, texts }) => [...under('map', mapSense(map)), ...under('mission', [...missionSense(mission, map), ...speechSense({ mission, texts })])].slice(0, limits.problems);
 export const validateMap = map => orElse(mapStructure(map), () => mapSense(map));
 export const validateMission = (data, texts) => orElse(checkStructure(data, texts), () => checkSense(data));

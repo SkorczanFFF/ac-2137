@@ -5,27 +5,55 @@ Run `npm run check` after every change to the data. It lists, in Polish, what is
 ## A new mission and map in the editor
 
 1. Run `npm run dev` and open http://localhost:5173/editor.html. The menu also leads there once no mission of the campaign is locked, so always with `/?unlocked`.
-2. "New" in the "File" menu creates an empty map with a road, and "Duplicate" copies the open mission.
+2. "New" in the "File" menu creates an empty map with a road, "New contract" starts a [contract](#a-contract) on a map you pick, and "Duplicate" copies the open mission with its map; a copy of a contract stays on the same map.
 3. The layers on the left are the steps to follow: map, terrain, roads, objects, plants, units, mission.
-4. "Play" opens the mission in the same tab without saving it to the project. "Editor" in the pause and on the result screen leads back to it.
-5. "Save to project", which only the development server has, creates `src/maps/<map>.json` and `src/missions/<name>.json`, named under "File names" in the map layer. Players keep their missions as files on their own disk ("Export file" and "Import file"). It asks before it replaces a file that you did not open or that has changed since.
-6. Add the name, place and briefing to `mission.<name>` in `src/locales/pl.json` and `en.json`. A new radio message needs a key that starts with `radio` in both files.
-7. The `campaign` list in `src/missions/index.js` sets the place in the campaign. A mission that is not on that list stands below the editor in the menu, in the place that the `order` list gives it or else at the end, and unlocks after the one before it. It never delays the editor.
+4. The mission layer starts with "Name and briefing": the name, place and briefing in Polish and English, and the place in the menu. In a radio message pick a text that exists, or press "Write your own text" and fill in both languages.
+5. "Play" opens the mission in the same tab without saving it to the project. "Editor" in the pause and on the result screen leads back to it.
+6. "Save to project", which only the development server has, writes everything the menu needs, and the mission is there at once: `src/maps/<map>.json` and `src/missions/<name>.json`, named under "File names" in the map layer, the texts in `src/locales` and the place in `src/config/order.json`. Files without a change stay as they are. Players keep their missions as files on their own disk ("Export file" and "Import file"). It asks before it replaces a file that you did not open or that has changed since.
 
-The editor cannot set everything yet. Add these by hand in the JSON file:
+Roads, tracks and waterways are drawn point by point, fields and yards corner by corner. A corner placed or dragged close to a corner of the water lands exactly on it, so a quay follows the shore. The ring in the middle moves the whole outline. A road of the escort, a track with a train and a waterway with a boat cannot be removed, and a new name goes into the mission too. In the map step the moon stands over the mission area as in the sky seen from its middle: above the head in the middle, low at the edge.
 
-| Where | What |
+The editor sets every field of a map and a mission. Only conditions in `wins` of a contract that do not wreck are shown there and set by hand.
+
+Metres of a road, a track or a `voyage` follow when its points move. A ferry gets its route as soon as it is placed.
+
+Groups, vehicles and `trains` are set in the units step, and `losses` and `lifts` in the mission step. A train needs tracks on the map, and a lift needs a mark with the span in it. A friendly vehicle is placed in the convoy; its field "Place" puts it on the map, where it can stand or take people away. Whatever is a point or a metre can also be dragged on the map once the unit is selected.
+
+Triggers, places and stages:
+
+- A trigger starts with one condition. "And at the same time" adds the next one, and "none" removes one. A condition that cannot be met yet is grey: `route` needs an escort, `voyage` a transport, `stage` a stage. A condition about a place takes the nearest one, or asks for a new one on the map. The metres of the selected item are a flag that can be dragged.
+- "Marked places" in the mission step are the `marks`. A new name follows wherever the old one was used. The form lists what uses the place, and so does the warning before it is deleted.
+- "Stages" in the mission step is the list of `stages` in their order, with the start and the changes of each. "Add another way" turns a stage into a branch, and a branch with one way left becomes a plain stage again. The form of a stage also lists everything that waits for it.
+
+A new kind of outline, a list of `{ "points": [...] }` in the map as `fields` and `yards` are, needs these lines to appear in the editor with its drawing, moving, copying, removing, undo and names:
+
+1. One entry in `outlines` in `src/editor/outlines.js`: `count` and `points` from `limits.js`, the colour of its outline (`tint`) and `start`, the values of a new one besides its points.
+2. Its name under `newOutline`, `outlines` and `outlineRow` in `src/locales/editor.pl.json` and `editor.en.json`.
+3. For a value that no outline has yet, its field in `outlineValues` in `src/editor/forms.js`. `crop` and `turn` are there.
+
+The form of a unit shows only the fields that make sense for its kind and order, and a change of either removes the rest. To add a field:
+
+1. Say in `belongs` in `src/editor/unit-rules.js` when it makes sense, below the fields it depends on. A field that always does needs no entry.
+2. Add its input to `groupForm`, `vehicleForm` or `trainForm` in `src/editor/unit-forms.js`, behind `fits` if it has an entry: `switchField` for `true`, `numberField` for a number (with `start` it may stay empty), `nameField` for a road, track or mark, `signalFields` for an optional trigger.
+3. Add its label to `src/locales/editor.pl.json` and `editor.en.json`.
+4. If it is a point or a metre, add it to `src/editor/unit-handles.js`, and a metre also to `marksOf` in `src/editor/marks.js`.
+
+A new list next to `losses` and `lifts` needs a form in `unitForms`, a name in `names.js`, its place in `homes` in `items.js`, and a title, a list and a button in the mission step of `panel.js`.
+
+### Texts
+
+They are under `mission.<name>` in `src/locales/pl.json` and `en.json`, and a radio message is a key that starts with `radio` in both. The editor names a new message after the mission, for example `radioTestRidgeLine1`, and changes only such keys: `radio` or `lost`, the name of the mission without hyphens and a capital letter. All other messages may be used by the code or by other missions, so there it writes a new one. `texts` in `src/config/limits.js` gives the longest name, place, briefing and message, and `<` is not allowed. The draft, "Play" and "Export file" carry the texts of the mission as `texts`: `pl`, `en` and `lines`. A message or a mission deleted later leaves its texts in the files.
+
+### Order in the menu
+
+| List in `src/config/order.json` | What |
 |---|---|
-| map | `rails`, `waterways`, `fields`, `yards`, `climate.light.from` |
-| `objects` | `scars`, `lit` |
-| mission | `trains`, `losses`, `lifts`, `marks`, `stages` |
-| `goal` | the optional `squad` |
-| `escort` | `kind` |
-| `groups` | `until`, `stop`, `ride`, `sector`, `inner`, `retreat` |
-| `vehicles` | `waterway`, the `voyage` of a truck, the `wait`, the `detour` and a trigger as `departs` of any `voyage`, and the place (`at`) of a friendly vehicle that stands on the map of an escort mission |
-| triggers | every condition except `time` and `route`, and two or more conditions at once |
+| `campaign` | the eight missions that unlock the editor |
+| `later` | missions below the editor. Each one unlocks after the one before it and never delays the editor. A mission on no list stands at the end |
+| `free` | contracts without a goal (free fire) |
+| `contracts` | contracts with a goal |
 
-The editor keeps all of them when it saves. Its mission step names the stages, and the points of a `voyage`, `sector` and `inner` can be moved on the map. Metres of a road or of a `voyage` follow when its points move. A ferry gets its route as soon as it is placed.
+"Place in the menu" moves a mission or contract within its own list. A new one goes to the end of `later`, `free` or `contracts`. To take a mission into the campaign, or to delete one, edit the list by hand.
 
 ## Map fields
 
@@ -337,15 +365,15 @@ A win gives the tick `done`, `clean` when no protected building has lost a room,
 
 To add one:
 
-1. Write the file and add its name to `contractIds` in `src/missions/index.js`, in the order of the menu. It must not have the name of a mission. It counts neither for the campaign nor for the locks. The first name is the free fire.
-2. Add `name`, `place` (the order in one sentence) and `briefing` to `mission.<name>` in `pl.json` and `en.json`.
+1. In the editor press "File", "New contract" and pick a map. The house nearest to its middle must fall and the one next to it is protected. A map without two such buildings gets free fire.
+2. In the mission layer set the texts (the place is the order in one sentence), the place in the menu, which marks must fall, be razed or be blocked, which are protected, the shells and the `thrifty` limit. "Save to project" writes the file to `src/missions/contracts` and the rest where it belongs. A contract must not have the file name of a mission or an escort. It counts neither for the campaign nor for the locks.
 3. Run `npm run check`. Besides the usual things it reports a mark without a building, a building that must fall and is protected too, a `thrifty` above the shells and a goal that is met from the start.
 4. Give the player a way to lose: something protected that the building can reach when it falls, or few shells. A target far from everything needs the tight limit.
-5. Play it at `/?mission=<name>` and measure the shells before you set them. A careful player should have about a third left, and a careless one should win about every second time.
+5. Play it from the editor or at `/?mission=<name>` and measure the shells before you set them. A careful player should have about a third left, and a careless one should win about every second time.
 
 What to know about the buildings: a `tower` or the `highrise` topples to the side with the most holes when one of its two lowest storeys gives way, and reaches about as far as it was tall. Broken higher up it sinks on the spot, like all lower buildings. The aircraft starts in the east and needs 84 s for a lap, so the south wall shows only after about 50 s. Leave 40 mm shells for the edges of a section: a 105 mm shell that strays by 3 m opens the next one.
 
-An editor panel needs only this data: `limits.shells` and `limits.spares` are the ranges, `conditionTypes` the conditions for `wins`, and `validateMission` gives the errors with the path of each field. The editor offers the goal already, as free fire.
+The form (`src/editor/contract.js`) follows the data: `limits.shells` and `limits.spares` are the ranges and `conditionTypes` gives the conditions marked with `wrecks`, so a new one appears by itself.
 
 ## A new model
 
@@ -502,11 +530,21 @@ Outside a convoy, a vehicle with a weapon finds targets and changes position by 
 
 ## A new condition
 
-1. Add its function to `conditions` in `src/core/triggers.js`, and to `conditionTypes` below it what it `takes`: `seconds`, `metres`, a `mark` or a `stage`. The check and the editor read this table. `editable` marks the conditions that the form of a trigger can set, one at a time, and `wrecks` those that can win a [contract](#a-contract), because only destruction meets them.
+1. Add its function to `conditions` in `src/core/triggers.js`, and to `conditionTypes` below it what it `takes`: `seconds`, `metres`, a `mark` or a `stage`. The check and the editor read this table. The form of a trigger in the editor is built from it, so a new condition appears there by itself. `wrecks` marks those that can win a [contract](#a-contract), because only destruction meets them.
 2. Add its name to `condition` in both editor files.
-3. If it needs something else in the mission, such as an escort or a train, add that to `triggerSense` in `src/missions/validate.js`.
+3. If it needs something else in the mission, such as an escort or a train, add that to `triggerSense` in `src/missions/validate.js` and to `needs` in `src/editor/when.js`, which makes it grey until then.
 
 A new place for a trigger goes to `triggersOf` in the same file, because the check and the editor find all triggers there.
+
+## A new field in the editor
+
+First add the field to the check in `src/missions/validate.js` and its range to `limits.js`. Then:
+
+- **A stage:** one line in `stageFields` in `src/editor/story.js` and its name as `stage.<field>` in both editor files. The list of stages then shows it too.
+- **A group or a vehicle:** one line in `groups` or `vehicles` in `src/editor/forms.js`, made of the fields from `fields.js`: `numberField`, with `start` when the number may be missing, `switchField`, `choiceField`, and `markField` from `when.js` for a place.
+- **A trigger** under any name: `triggerFields(item, optional, { key, label, none })` from `when.js`. `none` is the text for no trigger. Add it to `triggersOf` in `validate.js`, or the names in it will not follow when a place or a stage is renamed.
+- **A new list:** its group in `homes` in `src/editor/items.js`, `names` in `names.js` and `forms` in `forms.js`, and a list with an "add" button in `panel.js`. Radio messages are the shortest example.
+- **A field with the name of a place** that is not a trigger: also `linksOf` in `src/editor/links.js`.
 
 ## A new mission goal
 

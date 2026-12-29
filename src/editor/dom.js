@@ -19,6 +19,23 @@ export const iconButton = (name, text, onclick, props) => {
   return node;
 };
 
+export const untilReleased = render => {
+  let pressed = false;
+  let late = false;
+  const show = () => {
+    late = pressed;
+    if (!pressed) render();
+  };
+  addEventListener('pointerdown', ({ target }) => { pressed = !target.matches('canvas'); });
+  for (const name of ['pointerup', 'pointercancel']) {
+    addEventListener(name, () => {
+      pressed = false;
+      if (late) setTimeout(show);
+    });
+  }
+  return show;
+};
+
 export const refill = (root, ...children) => {
   const buttons = () => [...root.querySelectorAll('button')];
   const focused = buttons().indexOf(document.activeElement);

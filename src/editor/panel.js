@@ -1,37 +1,45 @@
 import { kinds, models } from '../config/assets.js';
-import { goalNumbers } from '../config/goals.js';
+import { goalNumbers, goalOptions } from '../config/goals.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { vehicles } from '../config/vehicles.js';
 import { stagesOf } from '../missions/stages.js';
+import { escorts } from '../missions/validate.js';
 import { freeName } from './catalog.js';
+import { contractFields } from './contract.js';
 import { commit, doc } from './document.js';
 import { button, iconButton, make } from './dom.js';
-import { choiceField, fine, idField, named, note, numberField, row, title } from './fields.js';
+import { drawOutline, newLine } from './drawing.js';
+import { angle, choiceField, fine, fold, idField, named, note, numberField, precise, row, title } from './fields.js';
 import { formOf } from './forms.js';
+import { compass, moonHeight, moonOf } from './moon.js';
 import { nameOf } from './names.js';
-import { radioKeys } from './problems.js';
+import { outlines } from './outlines.js';
 import { createSelection, select } from './selection.js';
 import { session, updateSession } from './session.js';
+import { markSection, stageSection } from './story.js';
 import { t } from './texts.js';
-import { addPlants, addPond, addSea, newRoad, placeGroup, placeObject, placeObjective, placeSquare, placeStamp, placeVehicle, removeEscort, setEscort, setGoal } from './tools.js';
+import { addPlants, addPond, addSea, placeGroup, placeObject, placeObjective, placeSquare, placeStamp, placeVehicle, removeEscort, setEscort, setGoal } from './tools.js';
+import { addLift, addLoss, hasSpans, placeTrain, spanMarks } from './units.js';
+import { cardFields, radioKeys, rename } from './words.js';
 
-const precise = { step: 0.01 };
 const teamStart = { name: 'team', count: 3, ahead: 0, lateral: 4 };
-const unfolded = new Set();
 
 const change = action => () => {
   action();
   commit();
 };
-const toolButton = (text, key, start) => button(text, start, { chosen: session.tool?.key === key });
+const toolButton = (text, key, start, props) => button(text, start, { chosen: session.tool?.key === key, ...props });
+const lineButton = kind => toolButton(t(`newLine.${kind}`), kind, () => newLine(kind));
 const palette = (group, tool, keys, start) => make('div', { className: 'palette' }, named(group, keys).map(([key, text]) => toolButton(text, `${tool}.${key}`, () => start(key))));
 const list = ids => ids.length ? make('ol', {}, ids.map(id => make('li', {}, button(nameOf(doc.data, id), () => select(id), { chosen: session.selected === id })))) : null;
 const modelsOf = kind => Object.keys(models).filter(key => models[key].kind === kind);
 const idsOf = (group, items) => items.map((_, i) => `${group}.${i}`);
-const stageName = ({ id, goal }) => `${id} (${t(goal ? `goal.${goal.type}` : 'sameGoal')})`;
-const stagesNote = steps => note(t('fileStages', { count: steps.length, list: steps.map(step => Array.isArray(step) ? t('branch', { list: step.map(stageName).join(', ') }) : stageName(step)).join('; ') }));
-const fold = (name, ...items) => make('details', { open: unfolded.has(name), ontoggle: ({ target }) => unfolded[target.open ? 'add' : 'delete'](name) }, make('summary', { className: 'plate' }, t(name)), ...items);
+const titled = (text, items) => items && [title(text), items];
+const lineList = (kind, lines = {}) => list(Object.entries(lines).map(([name, line]) => {
+  const points = line.points ?? line;
+  return `${kind}.${name}${line.points ? '.points' : ''}.${Math.floor(points.length / 2)}`;
+}));
 
 const sections = {
   map({ map, mission }) {
@@ -40,7 +48,7 @@ const sections = {
       row(numberField(t('size'), map, 'size', limits.size, { step: 100 }), numberField(t('area'), map, 'area', limits.area, { step: 10 })),
       row(numberField(t('relief'), map, 'relief', limits.relief, fine), numberField(t('seed'), map, 'seed', limits.seed)),
       title(t('files')),
-      idField(t('missionFile'), doc.data.name, value => { doc.data.name = value; }),
+      idField(t('missionFile'), doc.data.name, value => rename(doc.data, value)),
       idField(t('mapFile'), mission.map, value => { mission.map = value; }),
       fold('climate',
         row(numberField(t('ground'), climate, 'ground', limits.ground), numberField(t('road'), climate, 'road', limits.celsius)),
@@ -49,6 +57,7 @@ const sections = {
         row(numberField(t('coldest'), climate.window, 0, limits.celsius), numberField(t('hottest'), climate.window, 1, limits.celsius))),
       fold('nightLight',
         row(numberField(t('moon'), climate.light, 'moon', limits.light, precise), numberField(t('sky'), climate.light, 'sky', limits.light, precise)),
+        row(numberField(t('moonHeading'), moonOf(climate.light), 'heading', compass, angle), numberField(t('moonHeight'), moonOf(climate.light), 'height', moonHeight, angle)),
         numberField(t('lit'), climate.light, 'lit', limits.lit, precise),
         row(numberField(t('coldest'), climate.light.window, 0, limits.light, precise), numberField(t('hottest'), climate.light.window, 1, limits.light, precise))),
       fold('brightness',
@@ -58,7 +67,9 @@ const sections = {
   },
 
   terrain: ({ map }) => [
-    toolButton(t('addStamp'), 'stamp', placeStamp),
+    make('div', { className: 'palette' },
+      toolButton(t('addStamp'), 'stamp', placeStamp),
+      Object.entries(outlines).map(([kind, { count }]) => toolButton(t(`newOutline.${kind}`), kind, () => drawOutline(kind), { disabled: map[kind]?.length >= count[1] }))),
     list(idsOf('stamps', map.stamps)),
     title(t('sea')),
     map.sea ? [
@@ -66,14 +77,17 @@ const sections = {
       button(t('removeSea'), change(() => { map.sea = null; }), { className: 'risky' }),
       button(t('addPond'), addPond, { disabled: map.sea.ponds?.length >= limits.ponds[1] }),
       list((map.sea.ponds ?? []).map((_, i) => `sea.ponds.${i}.0`)),
+      lineButton('waterways'),
     ] : button(t('addSea'), addSea),
+    lineList('waterways', map.waterways),
+    Object.keys(outlines).map(kind => titled(t(`outlines.${kind}`), list(idsOf(kind, map[kind] ?? [])))),
   ],
 
   roads: ({ map }) => [
-    toolButton(t('newRoad'), 'road', newRoad),
-    list(Object.entries(map.roads).map(([name, { points }]) => `roads.${name}.points.${Math.floor(points.length / 2)}`)),
-    toolButton(t('newSquare'), 'square', placeSquare),
-    list(idsOf('squares', map.squares ?? [])),
+    make('div', { className: 'palette' }, lineButton('roads'), lineButton('rails'), toolButton(t('newSquare'), 'square', placeSquare)),
+    lineList('roads', map.roads),
+    titled(t('rails'), lineList('rails', map.rails)),
+    titled(t('squares'), list(idsOf('squares', map.squares ?? []))),
   ],
 
   objects: ({ map }) => [
@@ -87,43 +101,59 @@ const sections = {
     palette('model', 'plants', modelsOf('nature'), addPlants),
   ],
 
-  units: ({ mission: { groups, vehicles: cars } }) => [
+  units: ({ map: { rails = {} }, mission: { groups, vehicles: cars, trains = [] } }) => [
     title(t('addGroup')),
     palette('kind', 'group', Object.keys(people), placeGroup),
     title(t('addVehicle')),
     palette('vehicle', 'vehicle', Object.keys(vehicles), placeVehicle),
+    title(t('addTrain')),
+    Object.keys(rails).length ? palette('kind', 'train', ['hostile', 'friendly'], placeTrain) : note(t('needRail')),
     title(t('unitList')),
-    list([...idsOf('groups', groups), ...idsOf('vehicles', cars)]),
+    list([...idsOf('groups', groups), ...idsOf('vehicles', cars), ...idsOf('trains', trains)]),
   ],
 
   mission({ map, mission }) {
-    const { goal, escort, radio, objective, stages } = mission;
+    const { goal, escort, radio, objective, lifts = [], losses = [] } = mission;
+    const spans = spanMarks(doc.data);
     const roads = Object.keys(map.roads);
     const isLedOn = stagesOf(mission).some(stage => stage.escort);
+    const isMarch = goal.type !== 'contract' || escort;
     return [
+      fold('cardTitle', ...cardFields()),
       choiceField(t('goalName'), goal.type, named('goal', Object.keys(goalNumbers)), setGoal),
       ...Object.keys(goalNumbers[goal.type]).map(name => numberField(t(`goalNumber.${name}`), goal, name, limits.goal[name])),
+      ...(goalOptions[goal.type] ?? []).map(name => numberField(t(`goalOption.${name}`), goal, name, limits.goal[name], { start: 1 })),
+      goal.type === 'contract' && contractFields(doc.data),
       numberField(t('victims'), mission, 'victims', limits.victims),
-      stages?.length && stagesNote(stages),
       button(t(objective ? 'moveObjective' : 'addObjective'), () => {
         updateSession({ layer: 'units' });
         placeObjective();
       }),
-      title(t('escortTitle')),
-      roads.length ? choiceField(t('escortRoad'), escort?.road ?? '', [['', t('noEscort'), isLedOn], ...roads.map(name => [name, name])], value => value ? setEscort(value) : removeEscort()) : note(t('needRoad')),
+      (goal.type !== 'contract' || mission.stages) && stageSection(mission),
+      markSection(mission),
+      isMarch && title(t('escortTitle')),
+      isMarch && roads.length ? choiceField(t('escortRoad'), escort?.road ?? '', [['', t('noEscort'), isLedOn], ...roads.map(name => [name, name])], value => value ? setEscort(value) : removeEscort()) : isMarch && note(t('needRoad')),
       isLedOn && note(t('escortInStages')),
       escort && [
         row(numberField(t('escort.from'), escort, 'from', limits.trigger), numberField(t('escort.to'), escort, 'to', limits.trigger)),
-        numberField(t('pace'), escort, 'pace', limits.pace, fine),
+        row(choiceField(t('escortKind'), escort.kind, named('kind', escorts), value => { escort.kind = value; }), numberField(t('pace'), escort, 'pace', limits.pace, fine)),
         ...escort.teams.map((team, i) => make('fieldset', {},
           row(idField(t('teamName'), team.name, value => { team.name = value; }), numberField(t('count'), team, 'count', limits.teamCount)),
           row(numberField(t('ahead'), team, 'ahead', limits.ahead), numberField(t('lateral'), team, 'lateral', limits.lateral)),
           button(t('removeTeam'), change(() => escort.teams.splice(i, 1)), { className: 'risky', disabled: escort.teams.length <= limits.teams[0] }))),
         button(t('addTeam'), change(() => escort.teams.push({ ...teamStart, name: freeName(teamStart.name, escort.teams.map(({ name }) => name)) })), { disabled: escort.teams.length >= limits.teams[1] }),
       ],
+      title(t('losses')),
+      list(idsOf('losses', losses)),
+      button(t('addLoss'), addLoss, { disabled: losses.length >= limits.losses[1] }),
+      (hasSpans(map) || lifts.length > 0) && [
+        title(t('lifts')),
+        list(idsOf('lifts', lifts)),
+        spans.length ? button(t('addLift'), addLift, { disabled: lifts.length >= limits.lifts[1] }) : note(t('needSpan')),
+      ],
       title(t('radio')),
       list(idsOf('radio', radio)),
-      button(t('addRadio'), change(() => updateSession({ selected: `radio.${radio.push({ when: { time: 0 }, say: radioKeys[0] }) - 1}` })), { disabled: radio.length >= limits.radio[1] }),
+      button(t('addRadio'), change(() => updateSession({ selected: `radio.${radio.push({ when: { time: 0 }, say: radioKeys()[0] }) - 1}` })), { disabled: radio.length >= limits.radio[1] }),
     ];
   },
 };
@@ -133,15 +163,11 @@ export const createPanel = root => {
   const header = make('header');
   const content = make('div', { className: 'scroll' });
   root.append(header, content);
-  const controls = () => [...content.querySelectorAll('input, select, button, summary')];
+  const controls = () => [...content.querySelectorAll('input, select, textarea, button, summary')];
   const labelOf = control => control?.closest('.field')?.firstChild.textContent ?? control?.textContent;
-  let pressed = false;
-  let late = false;
   let shown = null;
 
   const render = () => {
-    late = pressed;
-    if (pressed) return;
     const { layer, selected, tool, open } = session;
     session.open = open && !tool;
     document.body.classList.toggle('open', Boolean(session.open));
@@ -151,19 +177,12 @@ export const createPanel = root => {
     const focused = controls().indexOf(document.activeElement);
     const { scrollTop } = content;
     header.replaceChildren(make('h2', {}, chosen ? nameOf(doc.data, chosen) : t(`layer.${layer}`)), iconButton('close', t('close'), () => updateSession({ open: false })));
-    content.replaceChildren(...[chosen ? formOf(chosen) : sections[layer](doc.data)].flat(3).filter(Boolean));
+    content.replaceChildren(...[chosen ? formOf(chosen) : sections[layer](doc.data)].flat(Infinity).filter(Boolean));
     content.scrollTop = shown === `${layer} ${chosen}` ? scrollTop : 0;
     shown = `${layer} ${chosen}`;
     const control = controls()[focused];
     if (control && labelOf(control) === name) control.focus({ preventScroll: true });
   };
 
-  root.addEventListener('pointerdown', () => { pressed = true; });
-  for (const name of ['pointerup', 'pointercancel']) {
-    addEventListener(name, () => {
-      pressed = false;
-      if (late) setTimeout(render);
-    });
-  }
   return { render };
 };

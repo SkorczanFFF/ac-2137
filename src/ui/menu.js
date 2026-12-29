@@ -1,8 +1,8 @@
 import { t } from '../core/i18n.js';
 import { choices, settings } from '../core/settings.js';
-import { campaign, missionIds } from '../missions/index.js';
+import { campaign, contractIds, freeIds, missionIds, orderIds } from '../missions/index.js';
 import { bestTime, missionState, ticksOf, wonCount } from '../missions/progress.js';
-import { freeId, orders, tickRow } from './contract.js';
+import { tickRow } from './contract.js';
 import { clock, missionTitle } from './format.js';
 import { needsInstall } from './fullscreen.js';
 import { icons as common } from './icons.js';
@@ -55,14 +55,14 @@ const cards = () => [
 
 const hasWrecking = () => missionState(missionIds[1]) !== 'locked';
 const wreckingIcon = `<svg class="wreck" viewBox="0 0 24 24">${common.wrecking}</svg>`;
-const wreckingTitle = () => `${wreckingIcon}${t('contract.title')} ${orders.filter(id => ticksOf(id)?.done).length}/${orders.length}`;
+const wreckingTitle = () => `${wreckingIcon}${t('contract.title')} ${orderIds.filter(id => ticksOf(id)?.done).length}/${orderIds.length}`;
 
 const wreckingCard = id => `
   <button class="card" data-action="play" data-value="${id}">
     <span class="map" data-map="${id}"></span>
     <strong>${t(`mission.${id}.name`)}</strong>
     <span>${t(`mission.${id}.place`)}</span>
-    <span class="state">${id === freeId ? wreckingIcon : tickRow(ticksOf(id))}</span>
+    <span class="state">${freeIds.includes(id) ? wreckingIcon : tickRow(ticksOf(id))}</span>
   </button>
 `;
 
@@ -70,7 +70,7 @@ const wrecking = () => `
   <section class="wrecking" id="${sectionId}">
     <h2 class="plate">${wreckingTitle()}</h2>
     <p>${t('contract.about')}</p>
-    <div class="cards">${[freeId, ...orders].map(wreckingCard).join('')}</div>
+    <div class="cards">${contractIds.map(wreckingCard).join('')}</div>
   </section>
 `;
 

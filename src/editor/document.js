@@ -2,6 +2,7 @@ import { emit } from '../core/events.js';
 import { read, write } from '../core/storage.js';
 import { keepMarks } from './marks.js';
 import { refuse, structureOf } from './problems.js';
+import { withWords } from './words.js';
 
 const depth = 100;
 const stores = ['sessionStorage', 'localStorage'];
@@ -17,7 +18,7 @@ const show = () => {
 };
 
 export const openDocument = (data, source = null) => {
-  history = [JSON.stringify(data)];
+  history = [JSON.stringify(withWords(data))];
   index = 0;
   Object.assign(doc, { data: JSON.parse(history[0]), source });
   show();

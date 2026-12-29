@@ -1,7 +1,9 @@
 import { outlinesOf } from '../world/polygon.js';
 import { pathOf } from './marks.js';
 import { tints } from './items.js';
+import { outlines } from './outlines.js';
 import { session } from './session.js';
+import { carsOf, waysOf } from './unit-handles.js';
 import { toScreen, view } from './view.js';
 
 const faint = 0.35;
@@ -40,6 +42,10 @@ const shapes = {
     pen.lineTo(x + size * 2.4, y - size * 3);
     pen.lineTo(x, y - size * 2);
   },
+  moon: (pen, x, y, size) => {
+    pen.arc(x, y, size * 2, 0.8, Math.PI * 2 - 0.8);
+    pen.quadraticCurveTo(x - size, y, x + size * 2 * Math.cos(0.8), y + size * 2 * Math.sin(0.8));
+  },
   start: (pen, x, y, size) => {
     pen.moveTo(x - size, y - size * 1.6);
     pen.lineTo(x + size * 2, y);
@@ -64,6 +70,8 @@ export const createOverlay = canvas => {
     pen.stroke();
   };
 
+  const traceLine = points => trace(pathOf(points).samples.map(({ x, z }) => [x, z]));
+
   const circle = ([x, z], radius) => {
     pen.beginPath();
     pen.arc(...toScreen([x, z]), radius / view.scale, 0, Math.PI * 2);
@@ -85,7 +93,7 @@ export const createOverlay = canvas => {
     pen.setLineDash(dash);
   };
 
-  const base = ({ map }, layer) => {
+  const base = ({ map, mission }, layer) => {
     const strength = name => name === layer ? 1 : faint;
     const half = map.size / 2;
     style(ink, 0.6);
@@ -93,21 +101,37 @@ export const createOverlay = canvas => {
     style(ink, layer === 'map' ? 1 : 0.5, [8, 8]);
     circle([0, 0], map.area);
     style(ink, strength('roads'));
-    for (const { points } of Object.values(map.roads)) trace(pathOf(points).samples.map(({ x, z }) => [x, z]));
+    for (const { points } of Object.values(map.roads)) traceLine(points);
     style(ink, strength('roads'), [2, 4]);
-    for (const points of Object.values(map.rails ?? {})) trace(pathOf(points).samples.map(({ x, z }) => [x, z]));
+    Object.values(map.rails ?? {}).forEach(traceLine);
     style(tints.water, strength('terrain'));
     if (map.sea) outlinesOf(map.sea).forEach(points => trace(points, true));
+    style(tints.water, strength('terrain'), [2, 4]);
+    Object.values(map.waterways ?? {}).forEach(traceLine);
+    for (const [kind, { tint }] of Object.entries(outlines)) {
+      style(tint, strength('terrain'));
+      for (const { points } of map[kind] ?? []) trace(points, true);
+    }
     style(ink, strength('terrain'), [4, 5]);
     if (layer === 'terrain') map.stamps.forEach(({ x, z, radius }) => circle([x, z], radius));
     style(tints.plants, 1, [4, 5]);
     if (layer === 'plants') map.vegetation.forEach(({ zone }) => zone && circle(zone, zone[2]));
+    if (layer !== 'units' && layer !== 'mission') return;
+    for (const [name, { at, radius }] of Object.entries(mission.marks ?? {})) {
+      style(ink, strength('mission'), [2, 3]);
+      circle(at, radius);
+      const [x, y] = toScreen(at);
+      if (layer === 'units' && view.scale < labelScale) write(name, x + 14, y - 8);
+    }
   };
 
-  const outline = ({ at: [x, z], model, turn }, footprint) => {
+  const outline = ({ at: [x, z], model, turn, side }, footprint) => {
     const [left, back, right, front] = footprint(model);
     const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
     trace([[left, back], [right, back], [right, front], [left, front]].map(([a, b]) => [x + a * cos + b * sin, z - a * sin + b * cos]), true);
+    if (side === undefined) return;
+    pen.strokeStyle = tints.hostile;
+    trace([[x, z], [x + Math.sin(side) * front, z + Math.cos(side) * front]]);
   };
 
   const drawHandle = (handle, selected, footprint, owners) => {
@@ -120,6 +144,7 @@ export const createOverlay = canvas => {
     }
     style(tint, 1, [], chosen ? 2.5 : 1.5);
     if (handle.shape === 'footprint') outline(handle, footprint);
+    if (handle.train) carsOf(handle, footprint).forEach(car => outline(car, footprint));
     const tiny = handle.shape === 'footprint';
     pen.beginPath();
     (shapes[handle.shape] ?? shapes.dot)(pen, x, y, tiny ? 2.5 : handle.shape === 'plus' ? 4 : 5);
@@ -170,8 +195,16 @@ export const createOverlay = canvas => {
           style(owners.get(`groups.${i}`).tint, 0.8, [4, 5]);
           circle(at, radius);
         });
+        for (const { path, tint, dash } of waysOf(data, selected)) {
+          style(tint, 0.6, dash);
+          trace(path.samples.map(({ x, z }) => [x, z]));
+        }
       }
-      if (ghost) handles = [...handles, { id: 'ghost', owner: 'ghost', at: ghost, shape: 'square' }];
+      if (ghost) {
+        style(ink);
+        trace(ghost);
+        handles = [...handles, ...ghost.map(at => ({ id: 'ghost', owner: 'ghost', at, shape: 'square' }))];
+      }
       [...handles].reverse().forEach(handle => drawHandle(handle, selected, footprint, owners));
       pen.globalAlpha = 1;
       const held = handles.find(({ id }) => id === session.held);

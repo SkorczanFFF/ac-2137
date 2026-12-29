@@ -3,6 +3,7 @@ import { blockPageZoom } from '../core/zoom.js';
 import { templateId } from '../missions/index.js';
 import { bindKeys, createBar } from './bar.js';
 import { doc, openDocument, readDraft } from './document.js';
+import { untilReleased } from './dom.js';
 import { openBuiltIn, rescueDraft } from './files.js';
 import { handlesOf, locate } from './items.js';
 import { createOverlay } from './overlay.js';
@@ -20,16 +21,17 @@ const world = createWorld(ground);
 const overlay = createOverlay(marks);
 const panel = createPanel(find('#panel'));
 const bar = createBar({ bar: find('#bar'), tabs: find('#layers'), status: find('#status') });
+const showForms = untilReleased(() => {
+  bar.render();
+  panel.render();
+});
 const stale = { frame: 0, ground: false, forms: false };
 
 const draw = () => {
   stale.frame = 0;
   if (!doc.data) return;
   if (session.selected && locate(doc.data, session.selected).value === undefined) session.selected = null;
-  if (stale.forms) {
-    bar.render();
-    panel.render();
-  }
+  if (stale.forms) showForms();
   if (stale.ground) world.render();
   const handles = handlesOf(doc.data, session.layer, session.selected);
   overlay.draw({ data: doc.data, layer: session.layer, selected: session.selected, handles, footprint: world.footprint, ghost: session.tool?.ghost });
@@ -52,8 +54,8 @@ const rebuild = async ({ map }) => {
   if (structureOf(doc.data).some(({ path }) => path.startsWith('map.'))) return;
   await world.show(map);
   if (world.isBusy()) return;
+  redraw(true, !cover.hidden);
   cover.hidden = true;
-  redraw(true, true);
 };
 
 on('document', data => {

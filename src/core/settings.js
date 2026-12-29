@@ -1,10 +1,11 @@
+import { languages } from '../config/languages.js';
 import { modes } from '../config/modes.js';
 import { qualities } from '../config/quality.js';
 import { touch } from './device.js';
 import { emit } from './events.js';
 import { read, write } from './storage.js';
 
-export const choices = { language: ['pl', 'en'], mode: Object.keys(modes), quality: Object.keys(qualities) };
+export const choices = { language: languages, mode: Object.keys(modes), quality: Object.keys(qualities) };
 export const ranges = { volume: { min: 0, max: 1, step: 0.05 }, sensitivity: { min: 0.2, max: 2.5, step: 0.1 } };
 
 const defaults = {
