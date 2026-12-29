@@ -29,7 +29,7 @@ const standBehind = (cover, dx, dz, position) => {
 export const createCover = covers => {
   const grid = groupBy(covers, ({ x, z }) => cellKey(cellOf(x), cellOf(z)));
   const movers = [];
-  let widest = covers.reduce((most, { radius, cover = 1 }) => Math.max(most, radius * Math.max(cover, 1)), 0);
+  let widest = covers.reduce((most, { radius, hull, cover = 1 }) => Math.max(most, hull ? Math.hypot(hull.x, hull.z) : 0, radius * Math.max(cover, 1)), 0);
 
   const nearby = function* ({ x, z }, reach = widest) {
     for (let column = cellOf(x - reach); column <= cellOf(x + reach); column++) {

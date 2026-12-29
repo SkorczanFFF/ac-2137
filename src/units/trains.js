@@ -18,7 +18,7 @@ const createCar = (model, { side }, library) => {
   return {
     model, side, vehicle: true, health, charge, walls, size: box.getSize(new Vector3()), squad: { awake: false },
     position: new Vector3(), quaternion: new Quaternion(), heading: 0, alive: true, deadFor: 0, blink: Math.random(), smoke: 0,
-    block: { model, box, scale: 1, charge, solid: true, alive: true, ...hullOf(box) },
+    block: { model, box, scale: 1, charge, solid: true, alive: true, long: true, ...hullOf(box) },
   };
 };
 

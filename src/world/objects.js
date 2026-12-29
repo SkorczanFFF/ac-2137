@@ -99,8 +99,8 @@ export const createObjects = (scene, library, terrain, map) => {
   const { seed, objects, vegetation, fields = [] } = map;
   const obstacles = objects.map(object => {
     const box = library[object.model].near.boundingBox;
-    const { deck, hoist, long, rises } = buildings[object.model] ?? {};
-    return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, left: 1, solid: !deck && !hoist, ...(long || rises) && hullOf(box) };
+    const { deck, hoist, long, rises, frame } = buildings[object.model] ?? {};
+    return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, left: 1, solid: !deck && !hoist, ...frame && { hull: hullOf(box).hull }, ...(long || rises) && hullOf(box) };
   });
   laySpans(obstacles.filter(({ rises }) => rises));
   for (const obstacle of obstacles) obstacle.level = heightAt(obstacle.x, obstacle.z);

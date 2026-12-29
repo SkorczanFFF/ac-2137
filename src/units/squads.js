@@ -5,7 +5,7 @@ import { say } from '../core/radio.js';
 import { grounded, isWater } from '../world/terrain.js';
 import { board, stepOut } from './arrivals.js';
 import { headingTo } from './movement.js';
-import { between, flatDistance, isBlocked, isFoe, nearestTo, openSpot, spot } from './targets.js';
+import { between, flatDistance, isBlocked, isFoe, isWalled, nearestTo, openSpot, spot } from './targets.js';
 import { hasStopped } from './trains.js';
 
 const sectors = { point: 0, rear: Math.PI };
@@ -258,7 +258,8 @@ const orders = {
     for (const member of members) {
       if (member.task === 'aid') continue;
       const { ahead, lateral } = member.slot;
-      const { x, z, heading } = field.route.at(squad.anchor + ahead, lateral);
+      const place = field.route.at(squad.anchor + ahead, lateral);
+      const { x, z, heading } = isWalled(place, field.cover) ? field.route.at(squad.anchor + ahead) : place;
       member.task = 'march';
       member.cover = null;
       member.watch = heading + (sectors[member.team] ?? Math.sign(lateral) * Math.PI / 2);

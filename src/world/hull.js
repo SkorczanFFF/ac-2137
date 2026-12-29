@@ -10,7 +10,10 @@ export const outOfHull = ({ x, z, turn }, [across, along]) => ({ x: x + across *
 
 export const roundsOf = thing => {
   const { hull } = thing;
-  return hull ? [-1, -0.33, 0.33, 1].map(share => ({ ...outOfHull(thing, [0, share * (hull.z - hull.x)]), radius: hull.x })) : [thing];
+  if (!hull) return [thing];
+  const radius = Math.min(hull.x, hull.z);
+  const shares = hull.x === hull.z ? [0] : [-1, -0.33, 0.33, 1];
+  return shares.map(share => ({ ...outOfHull(thing, [share * (hull.x - radius), share * (hull.z - radius)]), radius }));
 };
 
 export const isNear = (thing, point, margin = 0) => {

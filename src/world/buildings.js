@@ -46,6 +46,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
   const dust = building => effects.dust(baseOf(building), building.box.max.x + building.box.max.z);
 
   const lose = building => {
+    if (building.frame) building.hull = undefined;
     Object.assign(building, { alive: false, fallen: true, left: 0, solid: Boolean(building.deck || building.long), radius: building.radius * (building.cover ?? rules.cover), fire: rules.fire });
   };
 

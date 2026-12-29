@@ -122,7 +122,7 @@ export const createVehicles = (scene, library, mission, field) => {
     return [...detours.flatMap(detour => [detour, -detour].sort((a, b) => strain(a) - strain(b))), lane].find(side => room(side) > clearance && (side === lane || isOpen(side)));
   };
 
-  const isBroken = ({ position }, ahead) => field.obstacles.some(thing => thing.deck && !thing.alive && flatDistance(thing, ahead) < tactics.convoy.wreckGap || thing.hull && !thing.deck && !thing.isRolling && crossesHull(thing, position, ahead));
+  const isBroken = ({ position }, ahead) => field.obstacles.some(thing => thing.deck && !thing.alive && flatDistance(thing, ahead) < tactics.convoy.wreckGap || thing.long && !thing.isRolling && crossesHull(thing, position, ahead));
 
   const isGapAhead = ({ position }, points) => spans.some(span => (span.isShut || !span.alive) && !isOnSpan(span, position) && points.some(point => isOnSpan(span, point)));
 
@@ -238,7 +238,7 @@ export const createVehicles = (scene, library, mission, field) => {
     vehicle.heading += MathUtils.clamp(turn, -bend, bend);
     vehicle.position.x += Math.sin(vehicle.heading) * vehicle.pace * dt;
     vehicle.position.z += Math.cos(vehicle.heading) * vehicle.pace * dt;
-    for (const obstacle of near) avoid(vehicle.position, obstacle, clearance, vehicle.heading, { x: fromX, z: fromZ }, vehicle.goal, vehicle.pace * dt);
+    for (const obstacle of near) avoid(vehicle, obstacle, clearance, { x: fromX, y: 0, z: fromZ }, vehicle.pace * dt);
     for (const other of list) if (other !== vehicle && other.alive && (other.waits || !other.arms)) skirt(vehicle.position, other.position, other.size.z / 2 + clearance, vehicle.heading, vehicle.pace * dt);
     keepAshore(vehicle.position, fromX, fromZ);
   };

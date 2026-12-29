@@ -12,6 +12,7 @@ export const tactics = {
   sidestep: { span: 3, slack: 0.35, turn: 1.7, time: [0.9, 2.2] },
   crowdSpace: 0.8,
   wallGap: 0.35,
+  wallMemory: 1.5,
   gathered: 14,
   haltRadius: 14,
   guardShift: 0.04,

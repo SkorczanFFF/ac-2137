@@ -10,6 +10,8 @@ export const spot = radius => {
   return new Vector3(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
 };
 
+export const isWalled = (point, cover) => [...cover.nearby(point)].some(thing => thing.hull && thing.solid && isNear(thing, point, 1));
+
 export const openSpot = (center, radius, cover) => {
   for (let tries = 0; tries < 12; tries++) {
     const point = spot(radius).add(center);
@@ -59,7 +61,7 @@ export const isBlocked = (from, to, obstacles) => {
     if (!veil && (!solid || low)) return false;
     const k = MathUtils.clamp(((x - from.x) * dx + (z - from.z) * dz) / length, 0, 1);
     const gap = Math.hypot(from.x + dx * k - x, from.z + dz * k - z);
-    return hull ? gap < radius && crossesHull(thing, from, to) : gap < radius * 0.8;
+    return hull ? gap < radius * Math.SQRT2 && crossesHull(thing, from, to) : gap < radius * 0.8;
   });
 };
 
