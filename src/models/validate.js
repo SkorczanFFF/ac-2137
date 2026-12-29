@@ -31,7 +31,7 @@ const { building: most } = limits;
 const strength = shape({ walls: number(most.walls) }, {
   health: number(most.health), frame: oneOf(Object.keys(frames)), reserve: number(most.reserve), roof: number(most.armor), armor: number(most.armor),
   cover: number(most.cover), rises: number(most.rises), blaze: number(most.blaze), charge: shape({ blast: number(most.blast), push: number(most.push), damage: number(most.damage) }),
-  ...Object.fromEntries(['shelter', 'deck', 'long', 'low', 'cold', 'sloped', 'hoist'].map(name => [name, flag])),
+  ...Object.fromEntries(['shelter', 'deck', 'long', 'wreck', 'low', 'cold', 'sloped', 'hoist'].map(name => [name, flag])),
 });
 const required = { kind: oneOf(kinds), triangles: tuple(triangles, triangles), detail: number(limits.model.detail), warm: oneOf(Object.keys(warmth)), warmer: tuple(warmer, warmer), albedo: number(limits.albedo) };
 const optional = { skin: oneOf(Object.keys(skins)), material, cover: number(limits.model.cover), sunk: number(limits.model.sunk), afloat: flag, tree: flag, strength, structure, windows };

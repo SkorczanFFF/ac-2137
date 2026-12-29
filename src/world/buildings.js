@@ -1,12 +1,14 @@
 import { Box3, MathUtils, Matrix4, Mesh, Quaternion, Ray, Raycaster, Vector3 } from 'three';
 import { blastDamage } from '../combat/blast.js';
-import { armor, blasts, falls, floods, leaks, rooms, rubble as rules } from '../config/destruction.js';
+import { armor, blasts, falls, floods, leaks, rubble as rules } from '../config/destruction.js';
+import { wreck } from '../config/vehicles.js';
 import { emit } from '../core/events.js';
 import { isCracked } from '../core/marks.js';
 import { hideInstance, isVisible, moveInstance } from '../render/visibility.js';
 import { hullOf, intoHull, outOfHull } from './hull.js';
 import { createRuins } from './ruins.js';
 import { footing, layRubble, surfaceAt } from './terrain.js';
+import { createWrecks } from './wrecks.js';
 
 const longestShadow = 2;
 const up = new Vector3(0, 1, 0);
@@ -40,8 +42,9 @@ const heapsIn = (building, { min, max }) => {
   });
 };
 
-export const createBuildings = (scene, library, obstacles, { rubble, effects, climate, cover, isSteady, crush }) => {
+export const createBuildings = (scene, library, obstacles, { physics, rubble, effects, climate, cover, isSteady, crush }) => {
   const list = [...obstacles];
+  const wrecks = createWrecks(scene, library, list, { physics, cover });
   const falling = new Set();
   const veils = [];
   const ruins = createRuins(scene, library, list, { rubble, effects, climate, isSteady, events: { sweep: event => sweep(event), land: event => land(event) } });
@@ -55,7 +58,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
 
   const lose = building => {
     if (building.frame) building.hull = undefined;
-    Object.assign(building, { alive: false, fallen: true, left: 0, solid: Boolean(building.deck || building.long), radius: building.radius * (building.cover ?? rules.cover), fire: building.cold ? 0 : rules.fire });
+    Object.assign(building, { alive: false, fallen: true, left: 0, solid: Boolean(building.deck || building.long), radius: building.radius * (building.wreck ? 1 : building.cover ?? rules.cover), fire: building.cold ? 0 : rules.fire });
   };
 
   const collapse = (building, at, push) => {
@@ -65,11 +68,14 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
     if (away.length() < 1) away.setFromCylindricalCoords(1, Math.random() * Math.PI * 2, 0);
     away.normalize();
     lose(building);
-    dust(building);
-    falling.add({ building, at: at.clone(), push, away, axis: long ? new Vector3(Math.sin(turn), 0, Math.cos(turn)) : new Vector3().crossVectors(up, away), age: 0, angle: 0, speed: rules.topple.kick, move: long ? settle : charge ? burst : isSlender ? topple : settle });
+    if (building.wreck) wrecks.add(building);
+    else {
+      dust(building);
+      falling.add({ building, at: at.clone(), push, away, axis: long ? new Vector3(Math.sin(turn), 0, Math.cos(turn)) : new Vector3().crossVectors(up, away), age: 0, angle: 0, speed: rules.topple.kick, move: long ? settle : charge ? burst : isSlender ? topple : settle });
+    }
     if (charge) return;
     const struck = box.clampPoint(toLocal(building, at, local), spot);
-    rubble.spill(building, new Box3().setFromCenterAndSize(struck, chipped).intersect(box), at, push);
+    rubble.spill(building, new Box3().setFromCenterAndSize(struck, chipped).intersect(box), at, push, building.wreck ? wreck.torn : 1);
   };
 
   const flatten = (building, at) => {
@@ -101,7 +107,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
       return x > box.min.x - falls.margin && x < box.max.x + falls.margin && z > box.min.z - falls.margin && z < box.max.z + falls.margin;
     };
     const buried = list.filter(thing => thing !== building && thing.alive && !thing.frame && thing.health < Infinity && isUnder(thing)).map(thing => flatten(thing, at));
-    Object.assign(building, { fire: rules.fire, fallen: standing <= rooms.fallen });
+    building.fire = rules.fire;
     if (!standing && building.alive) lose(building);
     const heaps = isLong ? heapsIn(building, box) : [];
     obstacles.push(...heaps);
@@ -128,9 +134,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
 
   const batter = (building, at, charge, guilty) => {
     const share = ruins.strike(building, toLocal(building, at, local), at, charge, guilty);
-    if (!share) return [];
-    building.fire = rules.fire;
-    return [{ house: building, share }];
+    return share ? [{ house: building, share }] : [];
   };
 
   const wallsBetween = (building, from, to) => {
@@ -222,13 +226,17 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
 
   const burn = building => {
     const { x, z, box, alive, ruin, level, blaze = 1 } = building;
+    const share = rules.smoke / rules.fire;
     building.smoke = rules.smoke;
-    if (ruin?.burning.length && alive) ruins.hearth(building, spot);
-    else spot.set(x + (Math.random() - 0.5) * box.max.x, level + (alive ? box.max.y * 0.6 : 0), z + (Math.random() - 0.5) * box.max.z);
+    building.burnt = Math.min((building.burnt ?? 0) + share, 1);
+    rubble.scorch(building, share);
+    if (alive && ruin) {
+      if (!ruins.hearth(building, spot)) return;
+    } else spot.set(x + (Math.random() - 0.5) * box.max.x, level + (alive ? box.max.y * 0.6 : 0), z + (Math.random() - 0.5) * box.max.z);
     if (isVisible(spot, 25 * blaze)) effects.burn(spot, blaze);
   };
 
-  list.filter(({ health }) => health < Infinity).forEach(rubble.prepare);
+  list.filter(({ health, wreck }) => health < Infinity && !wreck).forEach(rubble.prepare);
 
   return {
     isStill: () => !falling.size && ruins.isStill(),
@@ -268,8 +276,13 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
         collapse(building, at, charge.push);
         return [{ house: building, share: 1 }];
       });
+      wrecks.blast(at, charge, feltAt);
       rubble.blast(at, charge, feltAt);
       return losses;
+    },
+    kindle(building) {
+      if (building.frame) ruins.kindle(building);
+      else building.fire = rules.fire;
     },
     drown(depthAt) {
       return list.flatMap(building => {
@@ -292,6 +305,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
     },
     update(dt) {
       rubble.update(dt);
+      wrecks.update(dt);
       ruins.update(dt);
       falling.forEach(fall => fall.move(fall, dt));
       lift(dt);
@@ -305,6 +319,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
     },
     draw() {
       ruins.draw();
+      wrecks.draw();
       rubble.draw();
     },
   };

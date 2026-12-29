@@ -8,14 +8,14 @@ import { readBody } from '../physics/physics.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
 import { addLod, createColored, isVisible, showInstances } from '../render/visibility.js';
 import { carry } from '../world/lifts.js';
-import { isAfloat } from '../world/terrain.js';
+import { isSinking } from '../world/terrain.js';
 import { alight } from './arrivals.js';
 import { civilian } from './civilians.js';
 import { flee } from './floods.js';
 import { partCount, partMatrix, partPlacements, poseFrames } from './pose.js';
 import { soldier } from './soldiers.js';
 import { commandSquad, shakeSquad } from './squads.js';
-import { between, flatDistance, isInside, spot } from './targets.js';
+import { between, isInside, spot } from './targets.js';
 
 const sizes = body.map(part => new Vector3(...part.size));
 const matrix = new Matrix4();
@@ -55,8 +55,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
   const kill = (person, origin, push, violence = 0) => {
     person.alive = false;
     poseFrames(person);
-    const near = [...cover.nearby(person.position, ragdollReach)].filter(thing => flatDistance(thing, person.position) < ragdollReach);
-    if (physics.drop(person, partPlacements(person.kind), origin, push, near, violence)) return;
+    if (physics.drop(person, partPlacements(person.kind), origin, push, cover.around(person.position, ragdollReach), violence)) return;
     Object.assign(person, { prone: Math.random() < 0.5 ? 1 : -1, crouch: 0, pace: 0 });
     poseFrames(person);
     record(person);
@@ -76,7 +75,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
     else (kinds[person.kind].arms ? soldier : civilian)(person, field, dt);
   };
 
-  const isInWater = ({ sheltered, position }) => !sheltered && position.y > -4 && isAfloat(position);
+  const isInWater = ({ sheltered, position }) => !sheltered && isSinking(position);
 
   const scare = (person, origin, distance, power) => {
     const closeness = 1 - distance / panicRadius;

@@ -2,8 +2,13 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { models, skins } from '../config/assets.js';
 import { materials, rubble as rules } from '../config/destruction.js';
 import { outlineOf } from '../models/outline.js';
+import { isPitched } from './plans.js';
 
 const { lerp } = MathUtils;
+
+// How bright a piece is after its share of the fire: 0 is untouched, 1 has burnt as long as a room does.
+export const blacken = (albedo, burnt = 0) => albedo * lerp(1, rules.charred, burnt);
+
 const axes = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)];
 const [east, up, south] = axes;
 const spot = new Vector3();
@@ -77,10 +82,9 @@ const partsOf = (shape, piece, hasLid) => {
   return [...walls.flatMap(wall => cut(wall, piece)), ...roof];
 };
 
-export const materialOf = (id, { material, top, sides } = {}) => {
+export const materialOf = (id, shape = {}) => {
   const { skin = 'building', material: own = skins[skin].material } = models[id];
-  const isRoof = !material && !sides && top?.includes(0);
-  return material ?? (isRoof && materials[own].roof || own);
+  return shape.material ?? (isPitched(shape) && materials[own].roof || own);
 };
 
 export const breakModel = (id, box, most) => {

@@ -16,10 +16,8 @@ export const createGravel = scene => {
   let next = 0;
 
   return {
-    throw(from, to, length, look) {
-      if (isIce(to.x, to.z)) return;
+    throw(from, to, length, look, lasts = 0.3 + Math.sqrt(2 * Math.max(from.y - to.y, 0) / gravity)) {
       const size = new Vector3(1, 0.5 + Math.random() * 0.4, 0.6 + Math.random() * 0.4).multiplyScalar(length);
-      const lasts = 0.3 + Math.sqrt(2 * Math.max(from.y - to.y, 0) / gravity);
       flying.set(next, { from, to, size, turn: new Quaternion().random(), age: 0, lasts });
       mesh.setColorAt(next, look);
       mesh.instanceColor.needsUpdate = true;
@@ -34,7 +32,10 @@ export const createGravel = scene => {
         const share = grain.age / lasts;
         at.lerpVectors(from, to, share).y += gravity / 2 * grain.age * (lasts - grain.age);
         mesh.setMatrixAt(index, matrix.compose(at, turn, size));
-        if (share === 1) flying.delete(index);
+        if (share < 1) continue;
+        flying.delete(index);
+        // Ice can open later, and then nothing would hold it.
+        if (isIce(to.x, to.z)) mesh.setMatrixAt(index, matrix.makeScale(0, 0, 0));
       }
       mesh.instanceMatrix.needsUpdate = true;
     },

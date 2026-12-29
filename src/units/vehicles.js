@@ -1,17 +1,15 @@
-import { Color, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector3 } from 'three';
 import { blastDamage } from '../combat/blast.js';
 import { ice as frost } from '../config/ice.js';
 import { tactics } from '../config/tactics.js';
 import { vehicles as kinds, wreck } from '../config/vehicles.js';
 import { emit } from '../core/events.js';
-import { groupBy } from '../core/group.js';
 import { quality } from '../core/profile.js';
 import { say } from '../core/radio.js';
-import { signal } from '../render/thermal.js';
-import { addLod, createColored, isVisible, showInstances } from '../render/visibility.js';
+import { isVisible } from '../render/visibility.js';
 import { crossesHull, isNear, roundsOf } from '../world/hull.js';
-import { createModelMaterial } from '../world/library.js';
 import { clearedAt, grounded, isBroken, isCliff, isFlooded, isOnSpan, isWater, normalAt } from '../world/terrain.js';
+import { createFleets } from '../world/wrecks.js';
 import { hide } from './arrivals.js';
 import { createClosures, drift, float, isOpenSea, isShallow, isSunk, openCourse, pointsOf, sink } from './boats.js';
 import { moor, sail, steam } from './ferry.js';
@@ -23,14 +21,9 @@ import { createTracks } from './tracks.js';
 import { createTrains } from './trains.js';
 
 const homing = 2;
-const paint = createModelMaterial({ MOVING: '' });
 const up = new Vector3(0, 1, 0);
-const one = new Vector3(1, 1, 1);
 const path = new Vector3();
 const turn = new Quaternion();
-const matrix = new Matrix4();
-const intact = new Color(1, 1, 1);
-const color = new Color();
 
 const stand = vehicle => {
   vehicle.position.y = clearedAt(vehicle.position.x, vehicle.position.z);
@@ -78,12 +71,7 @@ export const createVehicles = (scene, library, mission, field) => {
   const drowned = [];
   let heaps = [];
   field.cover.join(blocks);
-  const fleets = [...groupBy(all, vehicle => vehicle.model)].map(([model, members]) => {
-    const { near, far, detail } = library[model];
-    const mesh = createColored(scene, far, paint, members.length);
-    addLod(mesh, near, far, detail);
-    return { mesh, members };
-  });
+  const fleets = createFleets(scene, library, all, vehicle => !isSunk(vehicle));
   const tracks = quality.detail && createTracks(scene, field);
   const sights = field.ice ? [0.2, 0.4, 0.7, 1] : [0.4, 1];
 
@@ -331,7 +319,7 @@ export const createVehicles = (scene, library, mission, field) => {
     if (vehicle.health > 0) return false;
     vehicle.alive = false;
     if (vehicle.train) trains.uncouple(vehicle);
-    else if (!vehicle.afloat) physics.toss(vehicle, vehicle.size);
+    else if (!vehicle.afloat) physics.toss(vehicle, path.randomDirection().setY(between(wreck.hop)), field.cover.around(vehicle.position, wreck.reach));
     emit('destroyed', { at: vehicle.position });
     return true;
   };
@@ -386,17 +374,6 @@ export const createVehicles = (scene, library, mission, field) => {
       for (const car of trains.cars) (car.alive ? blink : burn)(car, dt);
       if (tracks) tracks.update(list);
     },
-    draw() {
-      for (const { mesh, members } of fleets) {
-        let count = 0;
-        for (const vehicle of members) {
-          if (isSunk(vehicle) || !isVisible(vehicle.position, vehicle.size.z)) continue;
-          mesh.setMatrixAt(count, matrix.compose(vehicle.position, vehicle.quaternion, one));
-          mesh.setColorAt(count, vehicle.alive || vehicle.whole ? intact : signal(1 + wreck.glow * Math.exp(-vehicle.deadFor / wreck.cooling), wreck.albedo, color));
-          count += 1;
-        }
-        showInstances(mesh, count);
-      }
-    },
+    draw: fleets.draw,
   };
 };

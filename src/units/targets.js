@@ -47,9 +47,11 @@ export const nearestTo = (position, units) => {
   return nearest;
 };
 
+export const isRefuge = ({ alive, shelter, fire }) => Boolean(alive && shelter) && !(fire > 0);
+
 export const nearestShelter = (position, obstacles) => {
   const gap = house => flatDistance(house, position);
-  return obstacles.filter(house => house.alive && house.shelter).reduce((best, house) => best && gap(best) <= gap(house) ? best : house, null);
+  return obstacles.filter(isRefuge).reduce((best, house) => best && gap(best) <= gap(house) ? best : house, null);
 };
 
 export const isAwake = unit => unit.squad?.awake !== false;

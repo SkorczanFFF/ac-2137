@@ -40,6 +40,6 @@ export const corpseCooling = 90;
 
 export const mostRagdolls = 24;
 
-export const ragdollReach = 20;
+export const ragdollReach = 11;
 
 export const tearing = 0.7;

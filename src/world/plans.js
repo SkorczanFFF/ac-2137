@@ -15,7 +15,7 @@ const solidsOf = ({ index, attributes: { position } }, shapes, sunk) => {
   return solids;
 };
 
-const isPitched = ({ top = [1, 1], fine }) => !fine && Math.min(...top) < rules.attic.taper;
+export const isPitched = ({ top = [1, 1] }) => Math.min(...top) < rules.attic.taper;
 
 const overlap = (low, high, start, length) => Math.max(Math.min(high, start + length) - Math.max(low, start), 0);
 const sideOf = (at, low, high) => Math.sign(Math.round(at - (low + high) / 2));
@@ -100,7 +100,7 @@ export const createPlan = (geometry, { shapes, sunk = 0, structure: { storey: ri
   const rooms = [...levels.slice(0, -1), layStorey(storeys - 1, true)].flat();
   const indexOf = (column, storey, row) => column < 0 || row < 0 || storey < 0 || column >= across || row >= deep || storey >= storeys ? -1 : column + across * (row + deep * storey);
 
-  const roofs = solids.filter((_, k) => shapes && isPitched(shapes[k])).map(faces => {
+  const roofs = solids.filter((_, k) => shapes && !shapes[k].fine && isPitched(shapes[k])).map(faces => {
     const { min: low, max: high } = new Box3().setFromPoints(faces.flat());
     return { low, high, eave: Math.floor(low.y / rise + 0.1) };
   }).sort((a, b) => a.eave - b.eave);
@@ -146,7 +146,7 @@ export const createPlan = (geometry, { shapes, sunk = 0, structure: { storey: ri
   });
 
   return {
-    rooms, parts, storeys, across, deep, width, depth, rise, look, spaces, min, max,
+    rooms, parts, storeys, walls: 1 + Math.max(...rooms.map(({ weight, isAttic, storey }) => weight && !isAttic ? storey : -1)), across, deep, width, depth, rise, look, spaces, min, max,
     top: max.y,
     weight: rooms.reduce((sum, { weight }) => sum + weight, 0),
     reach: size.length() / 2,

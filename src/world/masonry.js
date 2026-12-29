@@ -1,7 +1,8 @@
 import { Box3, Euler, Matrix4, Quaternion, Vector3 } from 'three';
-import { rooms as rules } from '../config/destruction.js';
+import { rooms as rules, rubble } from '../config/destruction.js';
 import { createRandom } from '../core/random.js';
 import { quality } from '../core/profile.js';
+import { blacken } from './debris.js';
 import { sides } from './loads.js';
 
 const { wall, slab } = rules.inside;
@@ -64,6 +65,8 @@ const furnish = (ruin, room, i) => {
   return [...walls, cover(box, box.min.y, { ...look, albedo: look.albedo * rules.inside.floor }), ...litter(room, box.min.y + 0.4, look, random)];
 };
 
+const burntIn = ({ burnt }, i) => Math.min(burnt[i] / rubble.fire, 1);
+
 const shadeOver = ({ plan, gone }, i) => {
   const isRoofed = plan.rooms.some(({ column, row, weight }, j) => j >= i && weight && !gone[j] && column === plan.rooms[i].column && row === plan.rooms[i].row);
   return isRoofed ? rules.inside.shade : 1;
@@ -114,7 +117,7 @@ const equip = (ruin, { things }, space) => {
     if (own !== space || storey >= bodies[part].storeys || !plan.rooms[foot].weight) return [];
     const bearer = bearerOf(plan, i);
     const floor = floorOf(plan.rooms[foot]);
-    const look = { storey, part, round, isThing: true, born: born[bearer], warmth, glow: 0, albedo: albedo * shadeOver(ruin, i) };
+    const look = { storey, part, round, isThing: true, born: born[bearer], warmth, glow: 0, albedo: blacken(albedo * shadeOver(ruin, i), burntIn(ruin, bearer)) };
     if (!gone[bearer]) return put([x, Math.max(y, floor) + height / 2, z], [width, height, depth], look, [0, turn, tilt]);
     const random = createRandom((n * 97 + k) * 7919);
     const tall = i === foot ? height * (0.2 + random() * 0.3) : height;
@@ -146,11 +149,12 @@ export const lay = ruin => {
   const masonry = plan.rooms.flatMap((room, i) => {
     const { box, storey, weight, part, space } = room;
     const { storeys } = bodies[part];
-    if (space !== undefined) return isBroken[space] && weight && storey < storeys ? openUp(ruin, room, i, isBroken).map(piece => ({ ...piece, storey, part })) : [];
-    if (gone[i] && weight) return furnish(ruin, room, i).map(piece => ({ ...piece, storey, part }));
-    if (room.isAttic && weight) return isAtticOpen && storey === plan.rooms[room.together[0]].storey ? [{ ...cover(box, box.min.y, { ...bare, born: -Infinity }), storey, part }] : [];
+    const own = pieces => pieces.map(piece => ({ ...piece, albedo: blacken(piece.albedo, burntIn(ruin, i)), storey, part }));
+    if (space !== undefined) return isBroken[space] && weight && storey < storeys ? own(openUp(ruin, room, i, isBroken)) : [];
+    if (gone[i] && weight) return own(furnish(ruin, room, i));
+    if (room.isAttic && weight) return isAtticOpen && storey === plan.rooms[room.together[0]].storey ? own([cover(box, box.min.y, { ...bare, born: -Infinity })]) : [];
     const isRoofless = storey === storeys - 1 && storeys < plan.parts[part].storeys && weight && !gone[i] && !plan.rooms[plan.beside(room, 0, 1, 0)].weight;
-    return isRoofless ? [{ ...cover(box, box.max.y, { ...bare, born: -Infinity }), storey, part }] : [];
+    return isRoofless ? own([cover(box, box.max.y, { ...bare, born: -Infinity })]) : [];
   });
   return masonry.concat(things);
 };

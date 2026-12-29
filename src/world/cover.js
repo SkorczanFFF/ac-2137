@@ -50,6 +50,7 @@ export const createCover = covers => {
 
   return {
     nearby,
+    around: (place, reach) => [...nearby(place, widest + reach)].filter(thing => isNear(thing, place, reach)),
     join(things) { movers.push(...things); },
     add(cover) {
       const key = cellKey(cellOf(cover.x), cellOf(cover.z));

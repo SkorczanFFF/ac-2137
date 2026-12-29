@@ -6,10 +6,10 @@ import { quality } from '../core/profile.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
 import { createColored, isVisible, showInstances } from '../render/visibility.js';
 import { between } from '../units/targets.js';
-import { breakModel, materialOf } from './debris.js';
+import { blacken, breakModel, materialOf } from './debris.js';
 import { createGravel } from './gravel.js';
-import { outOfHull } from './hull.js';
-import { heightAt, isAfloat, isHeaped, levelAt } from './terrain.js';
+import { hullOf, isNear, outOfHull } from './hull.js';
+import { heightAt, isHeaped, isSinking, levelAt } from './terrain.js';
 
 const up = new Vector3(0, 1, 0);
 const east = new Vector3(1, 0, 0);
@@ -77,6 +77,7 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
   };
 
   const warmthOf = ({ cold }) => ground + (cold ? 0 : contrast) * between(rules.warmth);
+  const gritOf = building => signal(heat(warmthOf(building)), blacken(materials[materialOf(building.model)].albedo, building.burnt), color);
 
   const add = (building, material, { form, extent }, position, quaternion) => {
     const { density, thickness } = materials[material];
@@ -84,7 +85,7 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
     const least = Math.min(...extent);
     position.y = Math.max(position.y, heightAt(position.x, position.z) + least / 2);
     if (chunks.length === quality.chunks) physics.forget(chunks.shift());
-    const chunk = { material, form, position, quaternion, size, load: density * (forms[form].hollow ? thickness : least), celsius: warmthOf(building), glow: (building.cold ? 0 : rules.glow) * Math.random() ** 3, age: 0 };
+    const chunk = { building, burnt: building.burnt, material, form, position, quaternion, size, load: density * (forms[form].hollow ? thickness : least), celsius: warmthOf(building), glow: (building.cold ? 0 : rules.glow) * Math.random() ** 3, age: 0 };
     chunks.push(chunk);
     return chunk;
   };
@@ -128,7 +129,6 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
       const { spread } = rules;
       const middle = min.clone().add(max).divideScalar(2);
       const upright = uprightOf(building);
-      const { albedo } = materials[materialOf(building.model)];
       const rest = piecesOf(building)
         .filter(({ at }) => at.x > min.x - 1 && at.x < max.x + 1 && at.z > min.z - 1 && at.z < max.z + 1 && at.y > floor)
         .sort((a, b) => a.at.y - b.at.y);
@@ -155,7 +155,7 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
       const strew = () => {
         const at = new Vector3(MathUtils.lerp(min.x, max.x, Math.random()), 0, MathUtils.lerp(min.z, max.z, Math.random()));
         const length = MathUtils.lerp(...spread.grit, Math.random() ** 2);
-        const look = signal(heat(warmthOf(building)), albedo, color);
+        const look = gritOf(building);
         if (Math.random() < spread.inside) {
           const to = at.setY(moundAt(at.x, at.z)).applyMatrix4(upright);
           return gravel.throw(to.clone().setY(to.y + 1), to, length, look);
@@ -213,6 +213,18 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
         chunk.position.y -= chunk.size.z;
       }
     },
+    scorch(building, share) {
+      const outline = { ...building, ...hullOf(building.box) };
+      for (const chunk of chunks) if (chunk.building === building && isNear(outline, chunk.position, 1)) chunk.burnt = Math.min((chunk.burnt ?? 0) + share, 1);
+    },
+    // Small pieces that jump out from under a body that hits the ground.
+    splash(building, from, way) {
+      const { grit } = rules.spread;
+      const { reach, flies } = falls.slam;
+      const length = MathUtils.lerp(...grit, Math.random() ** 2);
+      const to = from.clone().addScaledVector(way, reach * Math.random() ** 1.5).add(local.set(jitter(reach / 3), 0, jitter(reach / 3)));
+      gravel.throw(from, to.setY(heightAt(to.x, to.z) + length * 0.1), length, gritOf(building), between(flies));
+    },
     blast(at, charge, feltAt) {
       loosen(at, charge, feltAt);
       physics.blast(at, charge, feltAt);
@@ -227,15 +239,15 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
       }
       for (const chunk of chunks) {
         chunk.age += dt;
-        if (chunk.position.y > -4 && !chunk.sunk && !physics.moves(chunk) && isAfloat(chunk.position)) chunk.position.y -= frost.sinking.speed * dt;
+        if (!chunk.sunk && !physics.moves(chunk) && isSinking(chunk.position)) chunk.position.y -= frost.sinking.speed * dt;
       }
     },
     draw() {
       const counts = Object.fromEntries(Object.keys(forms).map(form => [form, 0]));
-      for (const { form, material, position, quaternion, size, celsius, glow, age } of chunks) {
+      for (const { form, material, position, quaternion, size, celsius, glow, age, burnt } of chunks) {
         if (!isVisible(position, 8)) continue;
         meshes[form].setMatrixAt(counts[form], matrix.compose(position, quaternion, size));
-        meshes[form].setColorAt(counts[form], signal(heat(celsius + glow * Math.exp(-age / rules.cooling)), materials[material].albedo, color));
+        meshes[form].setColorAt(counts[form], signal(heat(celsius + glow * Math.exp(-age / rules.cooling)), blacken(materials[material].albedo, burnt), color));
         counts[form] += 1;
       }
       for (const [form, mesh] of Object.entries(meshes)) showInstances(mesh, counts[form]);

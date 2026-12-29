@@ -183,3 +183,5 @@ export const isCliff = (from, to) => {
 export const isDrop = (from, to) => isOnSlab(from) && !isOnSlab(to) && heightAt(from.x, from.z) - heightAt(to.x, to.z) > slopes.ledge;
 
 export const isAfloat = ({ x, z }) => Boolean(terrain.ice) && heightAt(x, z) < -frost.underfoot;
+// What lies in the water between the floes goes down until nobody can see it.
+export const isSinking = place => place.y > -4 && isAfloat(place);

@@ -3,6 +3,7 @@ import { shove } from '../combat/blast.js';
 import { blasts, rubble } from '../config/destruction.js';
 import { ice as frost } from '../config/ice.js';
 import { body, mostRagdolls } from '../config/people.js';
+import { wreck } from '../config/vehicles.js';
 import { quality } from '../core/profile.js';
 import { grounded } from '../world/terrain.js';
 import { createSolids } from './solids.js';
@@ -11,7 +12,7 @@ const loading = import('@dimforge/rapier3d-compat');
 const step = 1 / 60;
 const settleTime = 2.5;
 const onIce = 0x20;
-const groups = { ground: 0x0001ffff, ice: 0x0020ffff, ragdoll: 0x00020011, solid: 0x00100002, wreck: 0x00040001, rubble: 0x00080009, flying: 0x00080001 };
+const groups = { ground: 0x0001ffff, ice: 0x0020ffff, ragdoll: 0x00020011, solid: 0x00100006, wreck: 0x00040011, rubble: 0x00080009, flying: 0x00080001 };
 const vector = ([x, y, z]) => ({ x, y, z });
 const indexOf = Object.fromEntries(body.map((part, i) => [part.name, i]));
 const direction = new Vector3();
@@ -58,7 +59,7 @@ export const createPhysics = async (terrain, library) => {
     item.wakeUp();
   };
 
-  const clearSolids = () => solids.clear(thing => ragdolls.some(({ near }) => near.has(thing)));
+  const clearSolids = () => solids.clear(thing => [...ragdolls, ...loose.values()].some(({ near }) => near?.has(thing)));
 
   const follow = ({ owner, item, half }) => {
     readBody(item, owner.position, owner.quaternion);
@@ -72,7 +73,7 @@ export const createPhysics = async (terrain, library) => {
     return isBall ? RAPIER.ColliderDesc.ball((x + y + z) * 0.15) : RAPIER.ColliderDesc.cuboid(x * 0.46, y * 0.45, z * 0.47);
   };
 
-  const release = (owner, extent, { at, velocity, turn, density, group, friction = 0.9, bounce = 0, air = 0, points, isBall, half = 0 }) => {
+  const release = (owner, extent, { at, velocity, turn, density, group, friction = 0.9, bounce = 0, air = 0, points, isBall, half = 0, near }) => {
     const item = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(at.x, at.y, at.z)
       .setRotation(owner.quaternion)
@@ -81,7 +82,7 @@ export const createPhysics = async (terrain, library) => {
       .setLinearDamping(air)
       .setAngularDamping(isBall ? 2.5 : 0.6));
     world.createCollider(shapeOf(extent, points, isBall).setDensity(density).setFriction(friction).setRestitution(bounce).setCollisionGroups(group), item);
-    loose.set(owner, { owner, item, half, age: 0 });
+    loose.set(owner, { owner, item, half, near, age: 0 });
   };
 
   return {
@@ -121,16 +122,15 @@ export const createPhysics = async (terrain, library) => {
         if (!isFar(position) && shove(at, position, feltAt(position), blasts.body, gust).length() > blasts.still) item.setLinvel(gust.add(item.linvel()), true);
       }
     },
-    toss(owner, extent) {
-      const half = extent.y / 2;
-      release(owner, extent, {
-        at: center.set(0, half + 0.3, 0).applyQuaternion(owner.quaternion).add(owner.position),
-        velocity: { x: spin() * 0.4, y: 5 + Math.random() * 3, z: spin() * 0.4 },
-        turn: { x: spin() * 0.6, y: spin() * 0.3, z: spin() * 0.6 },
-        density: 300,
-        group: groups.wreck,
-        half,
-      });
+    toss(owner, velocity, near) {
+      const { size } = owner;
+      const half = size.y / 2;
+      const at = center.set(0, half, 0).applyQuaternion(owner.quaternion).add(owner.position);
+      at.y += 0.3;
+      this.forget(owner);
+      clearSolids();
+      solids.raise(near, [{ position: at }]);
+      release(owner, size, { at, velocity, turn: tumble(size, velocity.length()), density: wreck.density, group: groups.wreck, half, near: new Set(near) });
     },
     drop(owner, parts, origin, push, near, violence) {
       if (ragdolls.length >= mostRagdolls) {

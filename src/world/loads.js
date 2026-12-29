@@ -1,4 +1,4 @@
-import { frames, loads as rules } from '../config/destruction.js';
+import { frames, loads as rules, rubble } from '../config/destruction.js';
 
 export const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
@@ -104,19 +104,20 @@ export const adriftIn = ({ plan, gone, bodies, building: { frame } }) => {
   return rooms.flatMap(({ together }, i) => isThere(rooms[i], i) && together.some(isAdrift) ? [i] : []);
 };
 
-export const assess = ({ plan, strengths, gone, crushed, building: { frame, reserve = frames[frame].reserve }, tired }, { part, storeys }) => {
-  const { rest, core } = frames[frame];
+export const assess = ({ plan, strengths, gone, crushed, building: { frame, reserve = frames[frame].reserve }, tired, burnt }, { part, storeys }) => {
+  const { rest, core, burns = 0 } = frames[frame];
   const isOwn = room => room.part === part.index;
   const walls = plan.rooms.flatMap((room, i) => isOwn(room) && !room.isAttic ? [{ weight: room.weight, isWhole: !gone[i] }] : []);
   const whole = sum(walls, ({ weight, isWhole }) => weight * isWhole) / sum(walls, ({ weight }) => weight);
   const most = reserve * whole * (1 - tired * rules.fire.weakens);
+  const strengthOf = i => strengths[i] * most * (burnt[i] < rubble.fire ? 1 : 1 - burns);
   const layer = plan.across * plan.deep;
   const isFallen = i => gone[i] && !plan.rooms.some(({ weight, storey }, j) => j > i && (j - i) % layer === 0 && weight && !gone[j] && storey < storeys);
   const carried = burdens(plan, (room, i) => !isOwn(room) || room.storey >= storeys || isFallen(i) ? 0 : gone[i] ? rules.open : 1);
   for (let storey = 0; storey < storeys; storey++) {
     if (!carried[storey].load) return null;
     const supports = supportsOf(plan, core, storey, i => !isOwn(plan.rooms[i]) || crushed[i] || isFallen(i) ? 0 : gone[i] ? rest : 1);
-    const verdict = judge(supports, carried[storey], woundOf(plan, part, gone, storey), (i, stress) => !plan.rooms[i].isAttic && stress > strengths[i] * most);
+    const verdict = judge(supports, carried[storey], woundOf(plan, part, gone, storey), (i, stress) => !plan.rooms[i].isAttic && stress > strengthOf(i));
     if (verdict.falls || verdict.crushed.length) return { storey, ...verdict };
   }
   return null;

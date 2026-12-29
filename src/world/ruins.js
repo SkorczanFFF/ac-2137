@@ -4,10 +4,11 @@ import { falls, frames, heavyBlast, loads, rooms as rules, rubble as debris } fr
 import { emit } from '../core/events.js';
 import { groupBy } from '../core/group.js';
 import { quality } from '../core/profile.js';
-import { createHoles, pierce } from '../render/holes.js';
+import { createHoles, pierce, states } from '../render/holes.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
 import { addLod, createColored, createInstances, hideInstance, isVisible, showInstances } from '../render/visibility.js';
 import { between } from '../units/targets.js';
+import { blacken } from './debris.js';
 import { createDrop, createFall, isLeaning, moveFall, samplePoints } from './falls.js';
 import { adriftIn, assess, measureStrengths } from './loads.js';
 import { bare, cap, lay, pile, shear } from './masonry.js';
@@ -24,6 +25,7 @@ const probes = Array.from({ length: 210 }, (_, k) => {
   return [19 - line, across, line - across].map(share => (share + 0.3) / 19.9);
 });
 const visible = { under: 0.2, other: 0.08 };
+const isAlight = age => age > 0 && age < debris.fire;
 const around = rules.soot.map(offset => offset.slice(0, 3));
 const nowhere = -10000;
 const facings = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].map(facing => new Vector3(...facing));
@@ -93,8 +95,8 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
     const { length } = plan.rooms;
     building.ruin = {
       building, plan, strengths: plan.strengths, first: used, base: standing(building).clone(),
-      health: Float32Array.from(plan.rooms, ({ isCore }) => health * (isSteady ? 1 : between(rules.luck)) * (isCore ? frames[frame].core : 1)), gone: new Uint8Array(length), crushed: new Uint8Array(length), dark: new Uint8Array(length), soot: new Float32Array(length), born: new Float32Array(length).fill(-Infinity),
-      bodies: plan.parts.map(part => ({ part, storeys: part.storeys, fall: null, loose: null, heap: [] })), marks: [], slabs: [], burning: [], lying: [], blocks: null, told: 1, tired: 0, look: 0, guilty: false, isOpen: false,
+      health: Float32Array.from(plan.rooms, ({ isCore }) => health * (isSteady ? 1 : between(rules.luck)) * (isCore ? frames[frame].core : 1)), gone: new Uint8Array(length), crushed: new Uint8Array(length), dark: new Uint8Array(length), soot: new Float32Array(length), burnt: new Uint8Array(length), born: new Float32Array(length).fill(-Infinity),
+      bodies: plan.parts.map(part => ({ part, storeys: part.storeys, fall: null, loose: null, heap: [] })), marks: [], slabs: [], lying: [], blocks: null, told: 1, tired: 0, look: 0, guilty: false, isOpen: false,
     };
     used += length * 2;
     ruins.push(building.ruin);
@@ -102,9 +104,9 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
   };
 
   const paint = ruin => {
-    const { plan, bodies, gone, dark, soot, first } = ruin;
+    const { plan, bodies, gone, dark, soot, burnt, first } = ruin;
     plan.rooms.forEach(({ storey, part }, i) => {
-      if (storey < bodies[part].storeys) holes.image.data.set([gone[i] ? 255 : dark[i] * 128, Math.min(soot[i], 1) * 255], (first + i) * 2);
+      if (storey < bodies[part].storeys) holes.image.data.set([gone[i] ? states.gone : isAlight(burnt[i]) ? states.ablaze : dark[i] * states.dark, Math.min(soot[i], 1) * 255], (first + i) * 2);
     });
     holes.needsUpdate = true;
     ruin.blocks = null;
@@ -112,10 +114,14 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
 
   const toWorld = ({ base }, point) => point.applyMatrix4(base);
 
+  const reveal = ruin => {
+    if (!ruin.isOpen) hideInstance(ruin.building);
+    ruin.isOpen = true;
+  };
+
   const lose = (ruin, i) => {
     const { building, plan, gone } = ruin;
-    if (!ruin.isOpen) hideInstance(building);
-    ruin.isOpen = true;
+    reveal(ruin);
     gone[i] = 1;
     building.left = plan.rooms.reduce((sum, { weight }, j) => sum + (gone[j] ? 0 : weight), 0) / plan.weight;
   };
@@ -176,6 +182,12 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
     return fallen;
   };
 
+  const kindle = (ruin, i) => {
+    if (ruin.burnt[i]) return;
+    ruin.burnt[i] = 1;
+    ruin.building.fire = debris.fire;
+  };
+
   const burst = (ruin, i, origin, push) => {
     const fallen = fell(ruin, i);
     if (!fallen.length) return;
@@ -183,8 +195,7 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
       ruin.born[j] = time;
       crumble(ruin, ruin.plan.rooms[j].box, origin, push);
     }
-    ruin.burning.push(fallen[0]);
-    if (ruin.burning.length > rules.fires) ruin.burning.shift();
+    kindle(ruin, fallen[0]);
   };
 
   const crush = (ruin, i) => {
@@ -222,11 +233,13 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
     const floor = Math.min(...loose.map(footOf));
     const away = area.getCenter(new Vector3()).sub(body.part.middle).setY(0).normalize();
     body.loose = { ...createDrop(area, { from, to, floor }, away), blocks: shear(ruin, loose, { ...bare, born: time }) };
-    rooms.forEach(({ part }, i) => { if (part === body.part.index) holes.image.data.set([loose.includes(i) ? 0 : 255, Math.min(ruin.soot[i], 1) * 255], (first + rooms.length + i) * 2); });
-    for (const i of loose) lose(ruin, i);
+    rooms.forEach(({ part }, i) => { if (part === body.part.index) holes.image.data.set([loose.includes(i) ? ruin.dark[i] * states.dark : states.gone, Math.min(ruin.soot[i], 1) * 255], (first + rooms.length + i) * 2); });
+    for (const i of loose) {
+      lose(ruin, i);
+      ruin.burnt[i] = 0;
+    }
     body.storeys = topOf(ruin, body);
     ruin.marks = ruin.marks.filter(({ room }) => !loose.includes(room));
-    ruin.burning = ruin.burning.filter(i => !loose.includes(i));
     paint(ruin);
   };
 
@@ -245,6 +258,13 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
     if (!body.fall.warning) release(ruin, body);
   };
 
+  // Rooms can go by shells, by falling or under another building, so whether a building has fallen is asked here and not by what brought it down.
+  const measure = ({ building, plan, bodies }) => {
+    const standing = Math.max(...bodies.map(({ storeys }) => storeys));
+    building.fallen = standing < plan.walls && standing / plan.storeys <= rules.fallen;
+    return standing;
+  };
+
   const settleAll = ruin => {
     const { building, plan, bodies, guilty } = ruin;
     for (const body of bodies) {
@@ -252,24 +272,27 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
       body.storeys = topOf(ruin, body);
       settle(ruin, body);
     }
-    if (!building.alive || bodies.some(({ fall, loose, storeys }) => fall || loose || storeys)) return;
+    if (!building.alive || bodies.some(({ fall, loose }) => fall || loose) || measure(ruin)) return;
     events.land({ building, box: new Box3(plan.min.clone().setY(0), plan.max.clone().setY(plan.rise)), share: tell(ruin), standing: 0, guilty });
   };
 
   const release = (ruin, body) => {
-    const { plan, building } = ruin;
+    const { plan, burnt, dark } = ruin;
     const { fall, part } = body;
     const isAbove = room => room.part === part.index && room.storey >= fall.from;
     for (const i of fall.weak) crush(ruin, i);
+    plan.rooms.forEach((room, i) => { if (isAbove(room) && burnt[i]) [burnt[i], dark[i]] = [0, 1]; });
     paint(ruin);
     fall.blocks = [...lay(ruin).filter(isAbove), ...fall.pieces.flatMap(({ from }) => cap(plan, part, from, { ...bare, born: time }))];
-    plan.rooms.forEach((room, i) => { if (isAbove(room)) lose(ruin, i); });
+    plan.rooms.forEach((room, i) => {
+      if (!isAbove(room)) return;
+      lose(ruin, i);
+      if (room.storey === fall.from && room.weight) kindle(ruin, i);
+    });
     fall.isFree = true;
     body.storeys = fall.from;
     body.heap = [];
     ruin.marks = ruin.marks.filter(({ room }) => !isAbove(plan.rooms[room]));
-    const hearths = plan.rooms.flatMap((room, i) => isAbove(room) && room.storey === fall.from && room.weight ? [i] : []);
-    ruin.burning = [...ruin.burning.filter(i => !isAbove(plan.rooms[i])), ...hearths].slice(-rules.fires);
     if (fall.isHigh) emit('collapsed', { at: toWorld(ruin, part.middle.clone()) });
   };
 
@@ -287,41 +310,59 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
     return { area, box, share: 0, puff: 0, matrix: new Matrix4(), blocks: pile(box.clone().translate(spot.set(0, bottom - floor, 0)), quality.heap, 1, lookOfHeap), pour: rubble.pour(building, area, floor, heightAt) };
   };
 
+  const rimOf = (ruin, { min, max }, y) => {
+    const at = new Vector3(MathUtils.lerp(min.x, max.x, Math.random()), y, MathUtils.lerp(min.z, max.z, Math.random()));
+    const axis = Math.random() < 0.5 ? 'x' : 'z';
+    const way = new Vector3();
+    way[axis] = Math.random() < 0.5 ? -1 : 1;
+    at[axis] = (way[axis] < 0 ? min : max)[axis];
+    return { at: toWorld(ruin, at), way: way.transformDirection(ruin.base) };
+  };
+
   const crumbleDown = (ruin, part, fall, dt) => {
     const mound = fall.mound ??= heapUp(ruin, part, fall);
-    const { area: { min, max }, blocks: [highest] } = mound;
+    const { area, blocks: [highest] } = mound;
     mound.share = Math.min((fall.speed / fall.lasts) ** 2, 1);
     mound.pour(mound.share);
     mound.matrix.makeTranslation(0, (mound.share - 1) * (highest.matrix.elements[13] - fall.floor + 1), 0);
     mound.puff -= dt;
     if (mound.puff > 0) return;
     mound.puff = falls.billow.every;
-    const at = new Vector3(MathUtils.lerp(min.x, max.x, Math.random()), fall.floor + 1, MathUtils.lerp(min.z, max.z, Math.random()));
-    const axis = Math.random() < 0.5 ? 'x' : 'z';
-    const way = new Vector3();
-    way[axis] = Math.random() < 0.5 ? -1 : 1;
-    at[axis] = (way[axis] < 0 ? min : max)[axis];
-    effects.billow(toWorld(ruin, at), way.transformDirection(ruin.base), falls.billow.size, ruin.building.cold);
+    const { at, way } = rimOf(ruin, area, fall.floor + 1);
+    effects.billow(at, way, falls.billow.size, ruin.building.cold);
+  };
+
+  // A body that hits the ground drives out dust and small pieces on every side.
+  const slam = (ruin, box) => {
+    const { puffs, size, grit } = falls.slam;
+    for (let i = 0; i < puffs; i++) {
+      const { at, way } = rimOf(ruin, box, box.min.y + 1);
+      effects.billow(at, way, size, ruin.building.cold);
+    }
+    for (let i = 0; i < quality.grit * grit; i++) {
+      const { at, way } = rimOf(ruin, box, box.min.y + 1);
+      rubble.splash(ruin.building, at, way);
+    }
   };
 
   const land = (ruin, { part, heap }, fall, piece) => {
     const { building, plan, first, slabs, bodies } = ruin;
     const { isHigh, toward } = fall;
     if (toward) {
-      plan.rooms.forEach((room, i) => { if (room.part === part.index && room.storey >= piece.from && room.storey < piece.to && Math.random() < falls.breaks) holes.image.data[(first + i) * 2] = 255; });
+      plan.rooms.forEach((room, i) => { if (room.part === part.index && room.storey >= piece.from && room.storey < piece.to && Math.random() < falls.breaks) holes.image.data[(first + i) * 2] = states.gone; });
       holes.needsUpdate = true;
       const at = toWorld(ruin, piece.landed.box.getCenter(new Vector3()));
       const above = piece.landed.box.clone();
       above.min.y = Math.max(above.min.y, surfaceAt(at.x, at.z) - ruin.base.elements[13]);
       slabs.push(...pile(above, quality.heap * 2, 1.6, lookOfHeap));
       rubble.spill(building, piece.landed.box, at, falls.push, falls.spray);
+      slam(ruin, piece.landed.box);
     } else {
       piece.landed.box = fall.mound.box;
       heap.push(...fall.mound.blocks);
     }
     ruin.blocks = null;
-    const standing = Math.max(...bodies.map(({ storeys }) => storeys)) / plan.storeys;
-    events.land({ building, box: piece.landed.box, share: tell(ruin), isHigh, isLong: Boolean(toward), standing, guilty: ruin.guilty });
+    events.land({ building, box: piece.landed.box, share: tell(ruin), isHigh, isLong: Boolean(toward), standing: measure(ruin), guilty: ruin.guilty });
   };
 
   const warn = (ruin, { fall, part }, dt) => {
@@ -354,6 +395,8 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
     fall.sweep -= dt;
     if (fall.toward && fall.sweep < 0) {
       fall.sweep = falls.sweep;
+      const { at, way } = rimOf(ruin, part, fall.floor + 1);
+      effects.billow(at, way, falls.billow.size, building.cold);
       events.sweep({ building, part, points: samplePoints(fall).map(point => toWorld(ruin, point)), reach: fall.height * 1.5, guilty });
     }
     if (!fall.toward) crumbleDown(ruin, part, fall, dt);
@@ -380,12 +423,36 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
     paint(ruin);
   };
 
-  const tire = (ruin, dt) => {
+  const spread = (ruin, i) => {
+    const { plan, gone, burnt, dark, soot } = ruin;
+    const room = plan.rooms[i];
+    for (const [x, y, z, after] of rules.leaps) {
+      const j = burnt[i] === after ? plan.beside(room, x, y, z) : -1;
+      if (j >= 0 && plan.rooms[j].weight && !gone[j]) kindle(ruin, j);
+    }
+    if (isAlight(burnt[i])) return;
+    dark[i] = soot[i] = 1;
+    if (room.isAttic && !gone[i]) burst(ruin, i, toWorld(ruin, room.box.getCenter(new Vector3())), 0.5);
+  };
+
+  const smoulder = (ruin, dt) => {
     ruin.look -= dt;
     if (ruin.look > 0) return;
-    ruin.look = 1;
-    if (!(ruin.building.fire > 0) || ruin.tired >= 1) return;
+    ruin.look += 1;
+    const { building, burnt } = ruin;
+    const alight = [...burnt.keys()].filter(i => isAlight(burnt[i]));
+    if (!(building.fire > 0)) {
+      for (const i of alight) burnt[i] = 0;
+      if (alight.length) paint(ruin);
+      return;
+    }
     ruin.tired = Math.min(ruin.tired + 1 / loads.fire.time, 1);
+    for (const i of alight) {
+      burnt[i]++;
+      if (frames[building.frame].burns) spread(ruin, i);
+    }
+    // Nobody dies of the rooms that only burn out. What falls is told when it lands.
+    if (ruin.bodies.every(({ fall, loose }) => !fall && !loose)) tell(ruin);
     settleAll(ruin);
     paint(ruin);
   };
@@ -492,10 +559,17 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
         return 1 - (1 - share) * (1 - smash(ruin, i));
       }, 0);
     },
-    hearth: ({ ruin }, target) => {
-      const { rooms } = ruin.plan;
-      const { box, foot } = rooms[ruin.burning[Math.floor(Math.random() * ruin.burning.length)]];
-      return toWorld(ruin, box.getCenter(target).setY(rooms[foot].box.min.y));
+    kindle(building) {
+      const ruin = enter(building);
+      reveal(ruin);
+      ruin.plan.rooms.forEach(({ storey, weight }, i) => { if (!storey && weight && !ruin.gone[i]) kindle(ruin, i); });
+      paint(ruin);
+    },
+    hearth({ ruin: { plan: { rooms }, burnt, base } }, target) {
+      const alight = rooms.filter((_, i) => isAlight(burnt[i]));
+      if (!alight.length) return null;
+      const { box, foot } = alight[Math.floor(Math.random() * alight.length)];
+      return toWorld({ base }, box.getCenter(target).setY(rooms[foot].box.min.y));
     },
     update(dt) {
       time += dt;
@@ -506,7 +580,7 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
           if (body.loose) slip(ruin, body, dt);
         }
         building.leaning = bodies.some(({ fall }) => fall && isLeaning(fall));
-        tire(ruin, dt);
+        smoulder(ruin, dt);
       }
     },
     draw() {
@@ -536,7 +610,10 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
           }
         }
         for (const { from, to, part, matrix: own } of lying) shell.add(ruin, matrix.multiplyMatrices(base, own), nowhere, part, from, to);
-        ruin.blocks ??= [...(isOpen ? lay(ruin) : []), ...ruin.marks, ...ruin.slabs, ...bodies.flatMap(({ heap }) => heap)];
+        ruin.blocks ??= [
+          ...isOpen ? lay(ruin) : [], ...ruin.marks,
+          ...[ruin.slabs, ...bodies.map(({ heap }) => heap)].flat().map(block => ({ ...block, albedo: blacken(block.albedo, building.burnt) })),
+        ];
         for (const block of ruin.blocks) {
           const fall = bodies[block.part]?.fall;
           put(fall && !fall.isFree && block.storey >= fall.from ? placeIn(ruin, fall, block) : base, block);

@@ -87,7 +87,8 @@ const tip = (fall, dt, groundAt) => {
   }
   pose(fall);
   return pieces.filter(piece => {
-    if (piece.landed) return false;
+    // Until the body lies almost flat, its lowest piece is only pushed into the ground.
+    if (piece.landed || fall.angle < rules.lies) return false;
     const spot = frontOf(fall, piece).applyMatrix4(piece.matrix);
     const ground = groundAt(spot);
     if (spot.y > ground + 0.5 && fall.angle < rules.furthest) return false;

@@ -1,7 +1,10 @@
 import { DataTexture, DoubleSide, RGFormat } from 'three';
 import { rooms } from '../config/destruction.js';
+import { lights } from '../config/scene.js';
 import { hashShader } from './hash.js';
+import { heat } from './thermal.js';
 
+export const states = { dark: 85, ablaze: 170, gone: 255 };
 const line = 256;
 const decimal = value => value.toFixed(4);
 
@@ -28,6 +31,7 @@ export const pierce = (source, holes, { min, width, depth, rise, across, deep, s
         brickwork = vec4(position, (instanceMatrix * vec4(position, 1.0)).y - part.y);
         slice = part.xzw;
         aisle = span.xy;`);
+    const isGlazed = shader.fragmentShader.includes('vec2 pane');
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `
         uniform sampler2D holes;
@@ -54,6 +58,9 @@ export const pierce = (source, holes, { min, width, depth, rise, across, deep, s
       .replace('#include <lights_lambert_fragment>', `
         diffuseColor.g *= 1.0 - (gl_FrontFacing ? hole.g * (0.8 + 0.4 * crack) : 0.7);
         totalEmissiveRadiance.g *= gl_FrontFacing && hole.r < 0.25 ? 1.0 : 0.0;
+        float blaze = step(0.5, hole.r) * (gl_FrontFacing ? ${isGlazed ? 'pane.x * pane.y * mix(0.3, 1.0, bulb)' : '0.0'} : 1.0) * (0.75 + 0.5 * crack);
+        diffuseColor.r += blaze * ${decimal(heat(rooms.ablaze) - heat(0))};
+        totalEmissiveRadiance.g += blaze * ${decimal(lights.fire)};
         #include <lights_lambert_fragment>`);
   };
   material.customProgramCacheKey = () => `${source.customProgramCacheKey()} holes`;

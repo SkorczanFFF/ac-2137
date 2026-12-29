@@ -1,5 +1,4 @@
 import { DataTexture, DataUtils, HalfFloatType, LinearFilter, MathUtils, RedFormat, Vector3 } from 'three';
-import { rubble } from '../config/destruction.js';
 import { crops } from '../config/ground.js';
 import { people as kinds } from '../config/people.js';
 import { lights } from '../config/scene.js';
@@ -166,10 +165,13 @@ export const createWildfire = ({ fields = [] }, { ways }, clock) => {
     const windward = wind.clone().multiplyScalar(-rules.leaps.blown).add(house);
     return { house, cells: cellsAround(windward, house.radius + rules.leaps.reach) };
   }).filter(({ cells }) => cells.length >= rules.leaps.fewest);
-  const spread = houses => {
+  const spread = (houses, kindle) => {
     exposed ??= downwindOf(houses);
     for (const { house, cells } of exposed) {
-      if (house.alive && !house.caught && cells.filter(isAflame).length >= Math.min(cells.length * rules.leaps.share, rules.leaps.enough)) Object.assign(house, { fire: rubble.fire, caught: true });
+      if (house.alive && !house.caught && cells.filter(isAflame).length >= Math.min(cells.length * rules.leaps.share, rules.leaps.enough)) {
+        house.caught = true;
+        kindle(house);
+      }
     }
   };
 
@@ -206,9 +208,12 @@ export const createWildfire = ({ fields = [] }, { ways }, clock) => {
     kindles: (at, blast, scatter = 0) => blast >= rules.least && cellsAround(at, Math.max(blast / 2, cell) + scatter).some(isRipe),
     hasBurnt: ({ at: [x, z], radius }) => cellsAround({ x, z }, radius).some(i => !isRipe(i)),
     ignite(at, blast, guilty) {
-      if (blast >= rules.least) light(at, blast / 2, guilty);
+      if (blast < rules.least) return;
+      light(at, blast / 2, guilty);
+      // Whoever judges the shot has to know at once what the fire will reach.
+      rest = 0;
     },
-    update(dt, { units, obstacles, effects, fires, isDue }, gale, burn) {
+    update(dt, { units, obstacles, effects, fires, isDue }, gale, { burn, kindle }) {
       rest -= dt;
       if (rest > 0) return;
       rest += every;
@@ -222,7 +227,7 @@ export const createWildfire = ({ fields = [] }, { ways }, clock) => {
       if (!front.length) return;
       blaze(effects);
       units.forEach(warn);
-      spread(obstacles);
+      spread(obstacles, kindle);
       for (const guilty of [0, 1]) burn(place => isBurning(place) && isGuilty[cellAt(place)] === guilty, rules.harm, Boolean(guilty));
     },
   };

@@ -561,7 +561,7 @@ The goal is judged when no shell is in the air and nothing leans or falls any mo
 | `lostSpared` | a protected building has fallen, that is, no part of it is higher than half of its storeys. This one is checked first |
 | `lostTarget` | rubble blocks a protected road, or every building named by `fallen` or `razed` has fallen, none of what stands of them burns, and `wins` is still not met |
 | `wonContract` | `wins` is met |
-| `lostShells` | the counted shells are used up, the target no longer burns and `wins` is not met. A fire weakens a building, so it can still fall by itself; the radio says that the game waits, at most 50 seconds after the last hit |
+| `lostShells` | the counted shells are used up, the target no longer burns and `wins` is not met. A fire weakens a building, so it can still fall by itself; the radio says that the game waits, at most 50 seconds after the last hit, or up to five minutes for a large target of brick |
 
 A win gives the tick `done`, `clean` when no protected building has lost a room, and `thrifty`. A loss gives none. `state.result` then has `ticks` and `shells`, the number of 105 mm shells used, and `progress.js` keeps the ticks of the best attempt (`ticksOf`, `saveTicks`) apart from the times of the missions. `state.ammo` holds the shells left, and `state.danger` is true while the chosen gun would hit a protected building. A contract has no stages. Nobody is left in the district, so all its windows are dark, whatever the `lit` of the map says, also on a map that otherwise shows none. Its rooms all have their plain strength, without `rooms.luck`, so the same hits always do the same, and the clock does not hurry although there is no enemy.
 
@@ -656,9 +656,11 @@ A building that should collapse has a `strength`, and only `walls` is required i
 | `sloped` | without a `frame`: a shell stops on the walls of the model itself and not on the box around it, for wide slopes such as a dam |
 | `cold` | it never burns, and its pieces and dust are no warmer than the ground: ice, stone or bare concrete |
 | `long` | people, vehicles and sight treat it as a turned box instead of a circle, so they pass between neighbours; destroyed it tips over and stays, so give it `cover: 1`; one of the `rail` kind can also be a wagon of a train |
+| `wreck` | a parked vehicle: destroyed it burns out and stays in one piece, see [below](#what-is-left-of-a-destroyed-model), so give it `walls: 1` |
 | `deck`, `cover` | a bridge span or a gate: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |
 | `rises` | the span of a lift bridge and how many metres it goes up |
 | `hoist` | a tower that holds the nearest span; people and vehicles pass through it |
+| `wreck` | a parked vehicle: destroyed it burns out and stays in one piece, see [below](#what-is-left-of-a-destroyed-model), so give it `walls: 1` and `cover: 1` |
 
 ### What is left of a destroyed model
 
@@ -673,12 +675,14 @@ The rubble is worked out from the same shapes that draw the model, so a new mode
 | `friction`, `bounce` | how pieces slide and jump |
 | `albedo` | brightness |
 | `standing` | share of the pieces at the ground that stay standing as remains of the walls |
-| `roof` | another material for pitched roofs, for example wood on a brick house |
+| `roof` | another material for pitched roofs, for example wood on a brick house. A roof is any shape whose `top` is narrower than `rooms.attic.taper`, so a chimney, a tower or a stone cap that narrows as much says its own `material` |
 | `lid` | `true` when a round roof comes off in one piece |
 
-What a building does when destroyed follows from its data: a `long` one, such as a wagon, tips over, one with a `charge` bursts at once and throws its roof up, one more than `rubble.slender` times taller than wide topples away from the hit and breaks when it lands, any other sinks and falls apart. `walls` has no effect on the first three.
+What a building does when destroyed follows from its data: one with `wreck` burns out in one piece, a `long` one, such as a wagon, tips over, one with a `charge` bursts at once and throws its roof up, one more than `rubble.slender` times taller than wide topples away from the hit and breaks when it lands, any other sinks and falls apart. `walls` has no effect on the first four.
 
-A building with a `frame` that sinks on the spot does not fall apart at the end but all the way down (`pour` in `rubble.js`). Every prepared piece breaks off where its wall meets the ground, the roof ends up on the heap, the heap rises with the fall and dust rolls out at the foot from the start (`falls.billow`). `rubble.spread` holds the numbers: `speed` and `up` of the pieces, `over`, how far from the wall the small ones may land, here not past a pavement, `crushed`, how much smaller the big ones get, `grit`, the size of the small ones, and `inside`, the share of them that lies on the heap. The small ones (`gravel.js`) only fly in an arc and lie still, without physics: `quality.grit` for one fall and `quality.gravel` on the map.
+A wreck looks the same whether the vehicle was parked or driven by somebody, because `src/world/wrecks.js` draws both and `wreck` in `src/config/vehicles.js` holds the numbers: `glow`, `cooling` and `albedo` say how it looks, `density` in kilograms per cubic metre how heavy it is for its height, `torn` how many sheets fly off compared with a building, and `stirs` the least speed in metres per second at which a blast moves it. So the 105 mm gun throws a car a few metres, sometimes onto its side, the 40 mm gun shifts it, and a tram hardly moves. A driven vehicle also blows up its own fuel, and `hop` is how fast that throws it up; later blasts move only the parked ones. Houses within `reach` metres stop a flying wreck.
+
+A building with a `frame` that sinks on the spot does not fall apart at the end but all the way down (`pour` in `rubble.js`). Every prepared piece breaks off where its wall meets the ground, the roof ends up on the heap, the heap rises with the fall and dust rolls out at the foot from the start (`falls.billow`). `rubble.spread` holds the numbers: `speed` and `up` of the pieces, `over`, how far from the wall the small ones may land, here not past a pavement, `crushed`, how much smaller the big ones get, `grit`, the size of the small ones, and `inside`, the share of them that lies on the heap. The small ones (`gravel.js`) only fly in an arc and lie still, without physics: `quality.grit` for one fall and `quality.gravel` on the map. A body that topples stays in one piece until it lies almost flat (`lies` in radians), then each part lands and drives out dust and small pieces (`slam`: `puffs` of the given `size`, a `grit` share of the pieces of `quality.grit`, thrown up to `reach` metres).
 
 `quality.chunks` is the most big pieces on the map. When `rubble.worn` of it is used, the oldest sink into the ground at `rubble.sinks` metres per second. `quality.loose` is the most that move at once. Above it new pieces lie down at once, and old ones do not stir.
 
@@ -712,11 +716,15 @@ A building with a `frame` is a grid of rooms. A shell opens the room it hits, an
 
 A direct hit takes at least the `rooms.direct` part of what a room can take, so any shell stronger than `rooms.armor` opens a wall or a roof in two hits; only the stairs of a `core` take more. A hit up to `rooms.cracked` metres from a room that is already cracked counts for that room. A building with a `roof` is different from above: a hit up to `rooms.roof` metres below its top never counts as direct and has to beat that armor, so the 40 mm does not open a `casemate` with `"roof": 250` and the 105 mm opens a room in two or three hits. Its walls break like any other. Until its first room opens, a building is drawn as the plain model with the marks of the hits.
 
-A pitched roof comes off by whole quarters, down to the floor of the attic. It is any shape without `fine` whose `top` is narrower than `rooms.attic.taper`, that covers at least half of a room and is at most `rooms.attic.storeys` storeys high. A quarter takes as many shells as one room, and it carries nothing, so the building does not come down because its roof is gone.
+A pitched roof comes off by whole quarters, down to the floor of the attic. It is any roof from [what is left](#what-is-left-of-a-destroyed-model) without `fine` that covers at least half of a room and is at most `rooms.attic.storeys` storeys high. A quarter takes as many shells as one room, and it carries nothing, so the building does not come down because its roof is gone.
 
-Each storey carries the rooms above it. When a room is open, its load moves to the others of that storey, most of all to those next to the hole. A room gives way when its load is `reserve` times larger than in the whole building, sooner the fewer rooms are left and a little sooner after a long fire. So hits low on one side count most, and hits near the roof only make holes.
+Each storey carries the rooms above it. When a room is open, its load moves to the others of that storey, most of all to those next to the hole. A room gives way when its load is `reserve` times larger than in the whole building, sooner the fewer rooms are left and a little sooner after a long fire or when it has burnt out. So hits low on one side count most, and hits near the roof only make holes.
 
 Every room needs a standing room under it. Without one it holds only as a bridge, one room wide, between two standing rooms on opposite sides of its storey. In a frame with `hangs`, such as `core`, it also holds next to a standing room, that many rooms far. Everything else is adrift (`adriftIn` in `src/world/loads.js`): it cracks for `falls.strain` seconds and then breaks off as one piece, together with the quarter of the roof above it. So one opened room at a corner of the ground floor brings down the whole corner. A storey of a part with no support at all brings down the part. `scars` follow the same rule: what would hang over them is missing from the start.
+
+An opened room burns for `rubble.fire` seconds, and the windows of a burning room glow. In a frame with `burns` the fire also goes on: a room lights the ones next to it after the seconds given in `rooms.leaps`, soonest the one above. A room that burnt out is black and carries less by the share in `burns`, and a burnt-out quarter of the roof falls in. The rubble on the floors darkens too, within `rubble.fire` seconds down to the `rubble.charred` part of its brightness, and what breaks off later is as dark as the building has burnt. So one shell burns out a whole house in about three minutes, and its walls mostly stay. Civilians run from a burning house to the nearest other one, and nobody inside dies of the fire itself, only when something falls. The fire does not jump to other buildings. Burning grain lights the ground floor of a house. A flood or `quench` puts the fire out.
+
+A building counts as `fallen` when at most the `rooms.fallen` part of its storeys stands. One that lost only its pitched roof has not fallen.
 
 A building stands and falls by halves, or by the parts from `splits` in its model, and each part carries only itself. A house so loses one half first and the other after more hits. When a storey of a part no longer holds:
 
@@ -727,10 +735,10 @@ Everything here is plain data in `src/config/destruction.js`:
 
 | Field | Meaning |
 |---|---|
-| `frames` | kinds of frame, `brick`, `panel`, `hall` and `core`: `reserve`, `rest` as the share of the load an open room still carries while something stands on it, how many times stronger the rooms of a `core` are, and `hangs`, how many rooms a storey may stick out over a hole. A building can have its own `reserve` |
+| `frames` | kinds of frame, `brick`, `vault`, `panel`, `hall` and `core`: `reserve`, `rest` as the share of the load an open room still carries while something stands on it, how many times stronger the rooms of a `core` are, and `hangs`, how many rooms a storey may stick out over a hole. `burns` marks wooden floors: the fire goes from room to room, and a burnt-out room is weaker by this share. `vault` is a brick building with stone vaults instead, such as a fort or a cathedral. A building can have its own `reserve` |
 | `loads` | how much stronger the lower storeys are, and how fire weakens them |
 | `falls` | when a building topples, how long it leans, how long hanging rooms hold (`strain`), how it breaks up, its rubble and dust |
-| `rooms` | size of a room, how shells damage it (`armor`, `direct`, `cracked`, `roof`), `attic`: what counts as a pitched roof, what is seen inside, `scars` |
+| `rooms` | size of a room, how shells damage it (`armor`, `direct`, `cracked`, `roof`), `attic`: what counts as a pitched roof, `leaps`: how soon the fire reaches the room on each side, `ablaze`: how warm a burning one is, what is seen inside, `scars` |
 
 The rooms are read from the shape of the model. A model can describe them itself with an optional `structure` in its entry in `src/models/models.json`, and every field in it is optional:
 

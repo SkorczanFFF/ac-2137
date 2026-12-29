@@ -4,12 +4,12 @@ import { isNear } from '../world/hull.js';
 import { createRoofs } from '../world/roofs.js';
 import { grounded, isWater, levelAt } from '../world/terrain.js';
 import { holdPosture } from './movement.js';
-import { flatDistance } from './targets.js';
+import { flatDistance, isRefuge } from './targets.js';
 
 const { step, furthest } = flooding.escape;
 const { near, doorstep, climb, watch, slip } = flooding.roof;
 
-const isTall = ({ alive, shelter, frame, fallen, fire, level, box }, to) => alive && shelter && frame && !fallen && !(fire > 0) && level + box.max.y >= to + flooding.upstairs;
+const isTall = (house, to) => isRefuge(house) && house.frame && !house.fallen && house.level + house.box.max.y >= to + flooding.upstairs;
 
 const isAcrossWater = (from, to) => {
   const steps = Math.ceil(flatDistance(from, to) / step);

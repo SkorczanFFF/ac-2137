@@ -32,7 +32,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const craters = createCraters(scene, map, terrain, ground.clock);
   const effects = createEffects(scene);
   const tracers = createTracers(scene);
-  const buildings = createBuildings(scene, library, obstacles, { rubble: createRubble(scene, physics, map.climate), effects, climate: map.climate, cover, isSteady: isContract(mission), crush: event => crush(event) });
+  const buildings = createBuildings(scene, library, obstacles, { physics, rubble: createRubble(scene, physics, map.climate), effects, climate: map.climate, cover, isSteady: isContract(mission), crush: event => crush(event) });
   const trees = createTrees(cover, posts, ({ x, z, index, box }) => {
     ground.darken(index);
     effects.strobe(grounded(x, z), box.max.y, 1);
@@ -136,7 +136,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
       vehicles.trains.leads().forEach(collide);
       if (field.thaw) crowd.bury([...field.thaw.update(dt), ...vehicles.drowned.splice(0)].map(house => ({ house, share: 1 })), 0);
       battle.playerKills.push(...field.upstairs.update(dt, crowd.crush));
-      ground.wildfire?.update(dt, field, state.wind, burn);
+      ground.wildfire?.update(dt, field, state.wind, { burn, kindle: buildings.kindle });
       for (const layer of [floods, crowd, field.wayfinder, effects]) layer.update(dt);
     },
     draw() {
