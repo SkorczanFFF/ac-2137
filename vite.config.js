@@ -86,9 +86,11 @@ const saveMaps = {
 
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
+const { description } = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
+
 const siteAddress = {
   name: 'site-address',
-  transformIndexHtml: { order: 'pre', handler: html => html.replaceAll('%SITE%', host ? `https://${host}` : '') },
+  transformIndexHtml: { order: 'pre', handler: html => html.replaceAll('%SITE%', host ? `https://${host}` : '').replaceAll('%ABOUT%', description) },
 };
 
 export default defineConfig({

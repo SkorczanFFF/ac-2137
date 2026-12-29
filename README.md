@@ -1,6 +1,20 @@
 <h1><img src="public/logo.svg" alt="AC-2137" width="320"></h1>
 
-A browser game built with three.js. You fly a circling aircraft above a battlefield, watch the ground through an infrared or night TV camera, and cover the people below with three guns. The missions, characters, texts, maps and sounds are original.
+**Play in the browser: [ac-2137.vercel.app](https://ac-2137.vercel.app)**
+
+![AC-2137](public/share.jpg)
+
+You are the gunner of an aircraft circling above a battlefield at night. You watch the ground through an infrared or night TV camera and cover the people below with three guns: 25, 40 and 105 mm. There is nothing to install and no account, and it runs on a computer and on a phone.
+
+- **16 missions**: escorts, evacuations and defences, with storms, floods, breaking ice and burning fields.
+- **Buildings that break room by room**: walls open, storeys fall, and a tower can be dropped where you want it.
+- **Wrecking**: contracts with a counted number of shells, and Free Fire without limits.
+- **A map and mission editor** in the browser, the same one the missions are set in.
+- **Polish and English.**
+
+The missions, characters, texts, maps and sounds are original. The game is built with three.js and Rapier, in plain JavaScript.
+
+## Missions
 
 | Mission | Task |
 |---|---|
@@ -19,6 +33,7 @@ A browser game built with three.js. You fly a circling aircraft above a battlefi
 | Thin Ice | Bring the people of a frozen ship home over ice that your heaviest shells break. |
 | The Dam | Keep a dam standing in a storm and choose which bank its water takes, once the people there are safe. |
 | High Water | Drop tall buildings across a flooded town, so that people cut off by the water can walk home over the rubble. |
+| Harvest | Guard the last grain of the area, where your heavier shells light the fields and the fire runs with the wind. |
 
 Missions unlock one after another. The briefing lists the conditions of each one. Killing too many civilians or friendlies yourself always means defeat.
 
