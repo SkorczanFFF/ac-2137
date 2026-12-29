@@ -20,6 +20,7 @@ dt { color: var(--soft); }
 .terrain polygon { fill: var(--night); stroke: none; }
 .terrain .shore polygon { stroke: var(--dim); stroke-width: 2; }
 .terrain polyline { stroke: var(--soft); stroke-width: 1.5; }
+.terrain .rail { stroke: var(--dim); stroke-width: 1; }
 .map { position: relative; display: block; overflow: hidden; background: var(--tint); }
 
 .dial { position: relative; width: 100%; aspect-ratio: 1; }
