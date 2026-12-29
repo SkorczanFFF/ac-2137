@@ -41,7 +41,7 @@ updateHud          texts and buttons, only what has changed
 | `destruction.js` | strength and traits of buildings, frames, rooms, loads and falls, tank explosions, the push of a blast, materials and rubble, craters and how they cool, falling and swaying trees |
 | `assets.js` | gives the game the models from `src/models`, their groups in the editor (`kinds`) and the kinds of surface on high quality (`skins`) |
 | `ground.js` | kinds of ground on high quality (soil, sand, snow) and how a map gets its own, and the crops of the fields |
-| `goals.js` | mission goal types and their starting numbers |
+| `goals.js` | mission goal types, their starting numbers and the names of the optional ones |
 | `limits.js` | the smallest and largest numbers allowed in maps and missions |
 | `modes.js` | arcade and realistic mode: how much the sight sways (`sway`), spread, reloading, wind, ammunition |
 | `keys.js` | letters of the keys for the camera, tracking, polarity, zoom and pause, for the game and the hints on its buttons; the texts under `controls.mouse` and the README repeat them by hand |
@@ -72,9 +72,9 @@ updateHud          texts and buttons, only what has changed
 | `paths.js`, `polygon.js` | roads and tracks as curves, distance from the outlines of the sea and ponds, and the `bank` that people and vehicles keep away from |
 | `hull.js` | the turned box of a long obstacle: who is near it and what line crosses it |
 | `fields.js` | farmland: the ground inside an outline, drawn once more with the rows and shade of its crop |
-| `rails.js`, `strip.js` | railway tracks on the ground, all in one mesh, and a strip along a curve |
+| `rails.js` | railway tracks on the ground, all in one mesh |
 | `ground.js`, `surface.js` | meshes of the ground, roads and sea, and their material |
-| `streets.js`, `strip.js` | city streets: a texture with the distance to the nearest kerb and the light of the lamps, which the material of the land turns into asphalt and pavements, and strips laid over it with markings and tram tracks; a road as a strip of triangles |
+| `streets.js`, `strip.js` | city streets: a texture with the distance to the nearest kerb and the light of the lamps, which the material of the land turns into asphalt and pavements, and strips laid over it with markings and tram tracks; a strip of triangles along a curve, for roads, markings and rails |
 | `facades.js` | divides the walls of buildings into floors and windows |
 | `detail.js`, `soil.js` | close look of land, roads and water on high quality, and the textures it is painted with |
 | `library.js` | loads `models.glb` and gives the models the temperature of the map and, on high quality, their kind of surface |

@@ -12,7 +12,20 @@ Run `npm run check` after every change to the data. It lists, in Polish, what is
 6. Add the name, place and briefing to `mission.<name>` in `src/locales/pl.json` and `en.json`. A new radio message needs a key that starts with `radio` in both files.
 7. The `campaign` list in `src/missions/index.js` sets the place in the campaign. A mission that is not on that list stands below the editor in the menu, in the place that the `order` list gives it or else at the end, and unlocks after the one before it. It never delays the editor.
 
-Five things have to be added in the JSON file: the route of the evacuation truck (`voyage`), the direction of defence and the second line (`sector`, `inner`, `retreat`), the angle of the light (`climate.light.from`), the place (`at`) of a friendly vehicle that stands on the map of an escort mission, and stages with everything that depends on them (`stages`, `marks` and their conditions). The editor keeps them, its mission step names the stages, and the points of the route and the defence can then be moved on the map. A ferry gets its route as soon as it is placed.
+The editor cannot set everything yet. Add these by hand in the JSON file:
+
+| Where | What |
+|---|---|
+| map | `rails`, `waterways`, `fields`, `climate.light.from` |
+| `objects` | `scars`, `lit` |
+| mission | `trains`, `losses`, `lifts`, `marks`, `stages` |
+| `goal` | the optional `squad` |
+| `escort` | `kind` |
+| `groups` | `until`, `stop`, `ride`, `sector`, `inner`, `retreat` |
+| `vehicles` | `waterway`, the `voyage` of a truck, the `wait`, the `detour` and a trigger as `departs` of any `voyage`, and the place (`at`) of a friendly vehicle that stands on the map of an escort mission |
+| triggers | every condition except `time` and `route`, and two or more conditions at once |
+
+The editor keeps all of them when it saves. Its mission step names the stages, and the points of a `voyage`, `sector` and `inner` can be moved on the map. Metres of a road or of a `voyage` follow when its points move. A ferry gets its route as soon as it is placed.
 
 ## Map fields
 
@@ -20,7 +33,7 @@ Five things have to be added in the JSON file: the route of the evacuation truck
 |---|---|
 | `size`, `area` | side of the map and the radius in which the player can aim (m) |
 | `seed`, `relief` | random seed and height of the mountains |
-| `climate` | temperatures, the infrared window, and the brightness and light of night TV; the optional `light.lit` is the share of lit windows, from 0 to 1 |
+| `climate` | temperatures of the `ground`, `road` and `water` in °C, the `contrast` of the ground, by how many degrees the walls are colder (`shade`) and the `window` that infrared shows; for night TV the brightness (`albedo`) of `land`, `road` and `water`, and the `light`: `moon`, the direction it shines `from`, `sky`, its own `window` and optionally `lit`, the share of lit windows, from 0 to 1 |
 | `roads` | roads: width and points, for city streets also `surface`, `tram` and `lamps` (below); a road that joins another ends on its axis, because the menu thumbnail shows every gap, and the check reports one that stops just short; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
 | `squares` | optional round squares: the middle, `radius`, and optionally the radius of the `island` in the middle and `lamps` |
 | `rails` | optional railway tracks: a name and points each, with their own limit; where tracks cross or meet, each keeps its own line, and a track that leaves another begins on it and in its direction, so that the rails part as at a turnout |
@@ -28,7 +41,7 @@ Five things have to be added in the JSON file: the route of the evacuation truck
 | `stamps` | hills and flat areas of fixed height |
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
 | `fields` | optional farmland: the `crop`, the direction of the rows and the outline of each field, see [below](#fields) |
-| `vegetation` | layers of plants: the whole map, a strip along the roads (`near`) or a circle (`zone`); new layers and roads go to the end of their lists, because their place there decides where plants grow |
+| `vegetation` | layers of plants: the `model`, its `density` per hectare and the distance from the middle of a road (`clear`), on the whole map, in a strip along the roads (`near`) or in a circle (`zone`); new layers and roads go to the end of their lists, because their place there decides where plants grow |
 | `objects` | buildings and other models: position and rotation, and optionally `scars` from earlier fighting and `lit`, the share of its windows that shine, from 0 to 1, in place of the `lit` of the climate |
 
 People and vehicles keep 6 m (`bank` in `src/world/polygon.js`) away from an outline, and the check reports a group, vehicle or `gangway` placed closer. They stand on the ground, not on a model. A bridge is therefore a strip of land between two outlines, hidden by its spans:
@@ -98,11 +111,11 @@ Windows appear on models that people can shelter in (`shelter` in `src/config/de
 | `map` | name of the map |
 | `goal` | goal type and its numbers |
 | `victims` | number of civilians and friendlies killed by the player that ends the mission |
-| `escort` | road, section, pace and teams of the escort |
+| `escort` | the `road` of the escort, its section `from` and `to` in metres, its `pace` in metres per second, the `kind` of people and the `teams`: `name`, `count`, and how far `ahead` of the convoy and to its side (`lateral`) each walks |
 | `objective` | the point of the goal when there is no escort |
-| `groups` | groups of people: kind, count, place, order, trigger; `road` is the road of an attack, `until` the metre to which it keeps to that road, `sector` and `inner` are the direction of defence and the second line, `retreat` is a trigger at which the squad falls back to `inner` even when nobody forces it to, `ride` puts the group in a wagon of a train |
-| `vehicles` | vehicles in the convoy (`offset`) or on the map (`at`), there with a road (`road`), a transport route (`voyage`) or, on the water, a line of the map (`waterway`) |
-| `radio` | messages and their triggers |
+| `groups` | groups of people: `kind`, `count`, the place `at` and its `radius`, the trigger `when` and the `order`: `guard`, `ambush` or `advance`, and when missing `ambush` with a trigger and `guard` without one; `road` is the road of an attack, `until` the metre to which it keeps to that road, `sector` and `inner` are the direction of defence and the second line, `retreat` is a trigger at which the squad falls back to `inner` even when nobody forces it to, `ride` puts the group in a wagon of a train |
+| `vehicles` | the `kind` of vehicles in the convoy (`offset`) or on the map (`at`, `turn`, and the trigger `when`), there with a road (`road`), a transport route (`voyage`) or, on the water, a line of the map (`waterway`) |
+| `radio` | messages: the trigger `when` and the text `say`, a key that starts with `radio` |
 | `trains` | optional trains on the tracks, described below |
 | `losses` | optional: what loses the mission at once, described below |
 | `lifts` | optional spans of lift bridges that go up, described below |
@@ -123,7 +136,7 @@ The enemy is beaten when only the share given by `beaten` in `src/config/tactics
 
 In an `intercept` mission the escaping vehicles are `hauler`. Each one starts at its `when` and follows its `road` to the end, so the roads have to end outside `area`. `prison` vehicles drive the same way but carry prisoners: they do not count towards the goal, and one destroyed by the player is a victim. The goal leaves out trucks whose `when` names a `stage` that has not begun, so each branch can have its own column. Give that stage a `goal`, because the trucks are counted when a goal begins.
 
-In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck, or a train with one, described below. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. So is any mission when a destroyed span lies on the rest of the section the escort still has to walk, or on the rest of the transport's route and of its `detour`; past the metre `until` the `detour` no longer counts. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian whose `when` has been met and a squad that `boards` is in. In the last `ferry.lastCall` seconds of that time (`src/config/tactics.js`) they all run for it, even under fire.
+In an `evacuation` mission the transport is the only vehicle with a `voyage`: a ferry or a truck, or a train with one, described below. People board at its `gangway`, and it follows the points of its `course` from `at`. A destroyed bridge span cuts off the civilians who have not crossed it yet. If that leaves too few people for `civilians`, the mission is lost at once. So is any mission when a destroyed span lies on the rest of the section the escort still has to walk, or on the rest of the transport's route and of its `detour`; past the metre `until` the `detour` no longer counts. The transport leaves at `departs`, a second of the mission or a trigger such as `{ "stage": "leave" }`. With `wait` it stays up to that many seconds longer, until every civilian whose `when` has been met and a squad that `boards` is in. In the last `ferry.lastCall` seconds of that time (`src/config/tactics.js`) they all run for it, even under fire.
 
 Whatever else must not happen goes to `losses`. A gate on the only way out must not fall even when the transport has a `detour` further on:
 
@@ -435,7 +448,7 @@ A new place for a trigger goes to `triggersOf` in the same file, because the che
 
 ## A new mission goal
 
-1. Add the starting numbers to `src/config/goals.js` and their range to `limits.goal` in `src/config/limits.js`.
+1. Add the starting numbers to `src/config/goals.js`, the optional ones to `goalOptions` there, and their range to `limits.goal` in `src/config/limits.js`.
 2. Add the logic to `src/missions/goals.js`: the `status` counters, `update()` and `outcome()` with the reason for the result. A goal is created when its stage begins, so measure time from then.
 3. In `src/missions/validate.js` add to `available` what a mission can offer for these numbers, and other conditions to `goalSense`.
 4. Add the texts of the counters, reasons and briefing conditions (`limit`) to `pl.json` and `en.json`, and the names of the goal and its numbers to the editor files. The check reports a counter, a reason or a radio message in the code that has no text.

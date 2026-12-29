@@ -14,6 +14,7 @@ A browser game built with three.js. You fly a circling aircraft above a battlefi
 | The Crossing | Get the residents over the bridge, destroy it at the right moment and cover their truck. |
 | City Centre | Get a squad through an occupied city to the hospital and drive its people out. |
 | The Last Train | Cover the people on their way to the last train and choose where to stop the enemy one. |
+| Fort Leszczyna | Lead a squad into an old fort, hold it, and drive its prisoners out through the only gate. |
 | The Drawbridge | Raise a lift bridge for a ship full of people and guard it down the river to the sea. |
 
 Missions unlock one after another. The briefing lists the conditions of each one. Killing too many civilians or friendlies yourself always means defeat.
@@ -27,7 +28,7 @@ npm install
 npm run dev
 ```
 
-The game runs at http://localhost:5173 and the map and mission editor at http://localhost:5173/editor.html. Players find the editor at the end of the menu once no mission is locked.
+The game runs at http://localhost:5173 and the map and mission editor at http://localhost:5173/editor.html. Players find the editor in the menu below the eight missions of the campaign, once none of these is locked.
 
 | Command | What it does |
 |---|---|
