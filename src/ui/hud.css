@@ -20,7 +20,7 @@ body:has(#screen:not([hidden])) #hud { visibility: hidden; }
 #hud :is(.on, .critical) small { color: inherit; }
 .radio, .hint { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; padding: 6px 12px; font-size: 16px; text-align: center; color: #fff; background: var(--pad); }
 .radio { bottom: 136px; max-width: min(560px, 100% - 336px); }
-.hint { top: 50%; max-width: 90vw; margin-top: 116px; }
+.hint { bottom: 92px; max-width: 90vw; }
 :is(.radio, .hint):empty { display: none; }
 .guns { position: absolute; right: var(--right); bottom: var(--bottom); display: grid; gap: 8px; }
 #hud .guns button { position: relative; width: 132px; min-height: 48px; padding: 10px 12px; text-align: left; }
