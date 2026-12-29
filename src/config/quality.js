@@ -1,4 +1,4 @@
 export const qualities = {
-  low: { lines: 720, samples: 0, lodPixels: 14, shadows: 0, puffs: 640, chunks: 600, loose: 200, blocks: 900, marks: 12, crumbs: 1, heap: 8, spill: 5, detail: false },
+  low: { lines: 720, samples: 0, lodPixels: 14, shadows: 0, puffs: 640, chunks: 600, loose: 200, blocks: 1200, marks: 12, crumbs: 1, heap: 8, spill: 5, detail: false },
   high: { lines: 1080, samples: 4, lodPixels: 8, shadows: 2048, puffs: 1600, chunks: 1000, loose: 500, blocks: 2400, marks: 40, crumbs: 3, heap: 14, spill: 10, detail: true },
 };

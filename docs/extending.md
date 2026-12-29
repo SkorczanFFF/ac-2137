@@ -650,6 +650,40 @@ The rooms are read from the shape of the model. A model can describe them itself
 | `core` | rooms with the stairs and lifts, as `[x, z]` counted from 0 at the corner with the lowest x and z; they carry more and take more shells, by the `core` of the frame |
 | `splits` | first rooms along x of the parts that stand and fall on their own, counted from 0: with 6 rooms, `[3]` makes two towers and `[]` one part; two halves when missing |
 | `albedo` | brightness of the inside |
+| `open` | the parts that are one open space, see [below](#halls-and-other-open-spaces) |
+
+#### Halls and other open spaces
+
+Without `open` every room is closed. An open space joins rooms of the grid for the picture only: the same shells open and fell the building, and the same people die. Seen through a hole it has no walls or floors between its rooms, one floor at the bottom, the inner side of the walls and roof that still stand, and the things listed in it.
+
+```json
+"open": [{ "from": [0, 0, 0], "to": [2, 3, 1], "things": [
+  { "at": [0, 0, 0], "size": [0.4, 5.5, 0.4], "times": [6, 2], "step": [4.5, 11] },
+  { "at": [0, 7, 2.9], "size": [6.4, 0.3, 0.3], "turn": 1.5708, "tilt": 0.46, "times": [6, 1], "step": [4.5, 0] },
+  { "at": [-4, 0, 0], "size": [2, 3, 2], "round": "up", "warmth": 40 }
+] }]
+```
+
+| Field | Meaning |
+|---|---|
+| `from`, `to` | the first and the last room as `[x, storey, z]`, counted from 0; the whole building when missing. The space can take the attic too, and then a hole in the roof shows the floor. Rooms left out stay closed, with a wall towards the space. When two spaces share a room, the later one gets it |
+| `apart` | `"floors"` makes every storey its own open floor with the same things, `"shafts"` every column of rooms its own shaft, such as a bin for grain |
+| `floor` | `false` leaves the floor out, for a ruin or a yard open to the sky |
+| `things` | what stands and hangs inside: columns, trusses, a crane, machines |
+
+| Field of a thing | Meaning |
+|---|---|
+| `at`, `size`, `turn` | as for a shape, but `at` counts from the middle of the finished model and from the ground, which matters for a model that is `sunk` or not centred. The floor on the ground is `rooms.inside.raised` high, and whatever starts below it stands on it. With `apart: "floors"` heights count from the floor of the first storey |
+| `tilt` | raises its +x end, in radians, for a rafter |
+| `round` | a cylinder in place of the box: `"up"` stands, `"along"` lies along its x |
+| `times`, `step` | how many along x and z, and how far apart; `at` is then the middle of them all |
+| `warmth` | degrees warmer than the ground, 4 when missing |
+| `albedo` | brightness, `rooms.inside.thing` when missing |
+| `fine` | `true` leaves it out on low quality |
+
+A thing on the floor is crushed when the room it stands in opens. A thing higher up stays bare over the hole until the room one storey lower opens too, so trusses outlive the roof. To make a hall break in bays, put the trusses on the borders of the rooms. Cut a long beam into pieces about as long as a room, because each piece belongs to the room at its middle.
+
+One building has at most `limits.model.pieces` things, repeated ones included. All buildings together draw at most `quality.blocks` pieces, and things fill at most the `rooms.inside.share` of it, so the walls and floors of older ruins stay.
 
 Conditions read two facts from every building, with a `frame` or without: `fallen` is true when it counts as destroyed, and `leaning` while it is about to topple. It is `alive`, and people can hide in it, until its last part comes down.
 

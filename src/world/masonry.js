@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { rooms as rules } from '../config/destruction.js';
 import { createRandom } from '../core/random.js';
 import { quality } from '../core/profile.js';
@@ -8,7 +8,15 @@ const touch = 1;
 const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const up = new Vector3(0, 1, 0);
 
+const lying = new Matrix4().makeRotationZ(Math.PI / 2);
+
 const block = (at, extent, look, turn = new Quaternion()) => ({ matrix: new Matrix4().compose(new Vector3(...at), turn, new Vector3(...extent)), ...look });
+
+const put = (at, extent, look, turns) => {
+  const piece = block(at, extent, look, new Quaternion().setFromEuler(new Euler(...turns, 'YZX')));
+  if (look.round === 'along') piece.matrix.multiply(lying);
+  return piece;
+};
 
 const close = ({ box: { min, max } }, { box }, [x, z], look) => {
   const [from, to] = x ? [Math.max(min.z, box.min.z), Math.min(max.z, box.max.z)] : [Math.max(min.x, box.min.x), Math.min(max.x, box.max.x)];
@@ -18,33 +26,102 @@ const close = ({ box: { min, max } }, { box }, [x, z], look) => {
   return [x ? block([edge, y, (from + to) / 2], [wall, height, to - from], look) : block([(from + to) / 2, y, edge], [to - from, height, wall], look)];
 };
 
-const furnish = ({ plan, gone, born, bodies }, room, i) => {
-  const { albedo = rules.inside.albedo } = plan.look;
-  const random = createRandom(i * 7919);
-  const roomBeside = (x, y, z) => {
-    const j = plan.beside(room, x, y, z);
-    return j >= 0 && plan.rooms[j].weight && !gone[j] ? plan.rooms[j] : null;
-  };
-  const { box, storey, part } = room;
-  const middle = box.getCenter(new Vector3());
-  const size = box.getSize(new Vector3());
-  const look = { born: born[i], warmth: rules.inside.warmth * (0.7 + random() * 0.3), glow: rules.inside.glow * (0.3 + random() * 0.7), albedo: albedo * (roomBeside(0, 1, 0) ? rules.inside.shade : 1) };
-  const blocks = sides.flatMap(([x, z]) => {
-    const other = roomBeside(x, 0, z);
-    const isClose = other?.box.distanceToPoint(new Vector3(x > 0 ? box.max.x : x ? box.min.x : middle.x, middle.y, z > 0 ? box.max.z : z ? box.min.z : middle.z)) < touch;
-    return isClose && !other.isAttic ? close(room, other, [x, z], look) : [];
-  });
-  if (storey ? !roomBeside(0, -1, 0) : !bodies[part].storeys) return blocks;
+const cover = ({ min, max }, y, look) => block([(min.x + max.x) / 2, y, (min.z + max.z) / 2], [max.x - min.x, slab, max.z - min.z], look);
 
-  blocks.push(block([middle.x, box.min.y, middle.z], [size.x, slab, size.z], { ...look, albedo: look.albedo * rules.inside.floor }));
-  for (let k = 0; k < quality.crumbs; k++) {
-    const extent = [0.5 + random() * 1.6, 0.3 + random() * 0.7, 0.5 + random() * 1.2];
-    blocks.push(block([middle.x + (random() - 0.5) * size.x * 0.8, box.min.y + 0.4, middle.z + (random() - 0.5) * size.z * 0.8], extent, look, new Quaternion().setFromAxisAngle(up, random() * 3)));
-  }
-  return blocks;
+const standingBeside = ({ plan, gone }, room) => (x, y, z) => {
+  const j = plan.beside(room, x, y, z);
+  return j >= 0 && plan.rooms[j].weight && !gone[j] ? plan.rooms[j] : null;
 };
 
-const cover = ({ min, max }, y, look) => block([(min.x + max.x) / 2, y, (min.z + max.z) / 2], [max.x - min.x, slab, max.z - min.z], look);
+const divide = (ruin, room, look, isJoined = () => false) => {
+  const { box } = room;
+  const middle = box.getCenter(new Vector3());
+  return sides.flatMap(([x, z]) => {
+    const other = standingBeside(ruin, room)(x, 0, z);
+    const isClose = other?.box.distanceToPoint(new Vector3(x > 0 ? box.max.x : x ? box.min.x : middle.x, middle.y, z > 0 ? box.max.z : z ? box.min.z : middle.z)) < touch;
+    return isClose && !other.isAttic && !isJoined(other) ? close(room, other, [x, z], look) : [];
+  });
+};
+
+const litter = ({ box }, floor, look, random) => {
+  const middle = box.getCenter(new Vector3());
+  const size = box.getSize(new Vector3());
+  return Array.from({ length: quality.crumbs }, () => {
+    const extent = [0.5 + random() * 1.6, 0.3 + random() * 0.7, 0.5 + random() * 1.2];
+    return block([middle.x + (random() - 0.5) * size.x * 0.8, floor, middle.z + (random() - 0.5) * size.z * 0.8], extent, look, new Quaternion().setFromAxisAngle(up, random() * 3));
+  });
+};
+
+const furnish = (ruin, room, i) => {
+  const { plan, born, bodies } = ruin;
+  const { box, storey, part } = room;
+  const { albedo = rules.inside.albedo } = plan.look;
+  const random = createRandom(i * 7919);
+  const roomBeside = standingBeside(ruin, room);
+  const look = { born: born[i], warmth: rules.inside.warmth * (0.7 + random() * 0.3), glow: rules.inside.glow * (0.3 + random() * 0.7), albedo: albedo * (roomBeside(0, 1, 0) ? rules.inside.shade : 1) };
+  const walls = divide(ruin, room, look);
+  if (storey ? !roomBeside(0, -1, 0) : !bodies[part].storeys) return walls;
+  return [...walls, cover(box, box.min.y, { ...look, albedo: look.albedo * rules.inside.floor }), ...litter(room, box.min.y + 0.4, look, random)];
+};
+
+const shadeOver = ({ plan, gone }, i) => {
+  const isRoofed = plan.rooms.some(({ column, row, weight }, j) => j >= i && weight && !gone[j] && column === plan.rooms[i].column && row === plan.rooms[i].row);
+  return isRoofed ? rules.inside.shade : 1;
+};
+
+const floorOf = ({ box, storey }) => box.min.y + (storey ? slab / 2 : rules.inside.raised);
+
+const floorBox = (plan, room) => {
+  const box = room.box.clone();
+  for (const [x, z] of sides) {
+    if (plan.rooms[plan.beside(room, x, 0, z)]?.weight) continue;
+    const [axis, side] = x ? ['x', x] : ['z', z];
+    box[side > 0 ? 'max' : 'min'][axis] -= side * rules.inside.margin;
+  }
+  return box;
+};
+
+const openUp = (ruin, room, i, isBroken) => {
+  const { plan, gone, born } = ruin;
+  const { storey, space, foot } = room;
+  const { albedo = rules.inside.albedo } = plan.look;
+  const random = createRandom(i * 7919);
+  const fallen = foot === i ? plan.rooms.flatMap((other, j) => other.foot === i && gone[j] ? [born[j]] : []) : [];
+  const look = { born: Math.max(...fallen, -Infinity), warmth: rules.inside.warmth * 0.7, glow: rules.inside.glow * (0.3 + random() * 0.7), albedo: albedo * shadeOver(ruin, i) };
+  const walls = divide(ruin, room, look, other => other.space === space || isBroken[other.space] && other.space < space);
+  if (foot !== i || storey && !standingBeside(ruin, room)(0, -1, 0)) return walls;
+  const floor = floorOf(room);
+  return [...walls, ...plan.spaces[space].floor ? [cover(floorBox(plan, room), floor - slab / 2, { ...look, albedo: look.albedo * rules.inside.floor })] : [], ...fallen.length ? litter(room, floor + 0.2, look, random) : []];
+};
+
+const copiesOf = ({ at: [x, y, z], times: [columns, rows] = [1, 1], step: [aside, along] = [0, 0] }) => Array.from({ length: columns * rows }, (_, k) => [
+  x + (k % columns - (columns - 1) / 2) * aside, y, z + (Math.floor(k / columns) - (rows - 1) / 2) * along,
+]);
+
+const bearerOf = ({ rooms, across, deep }, i) => {
+  const { foot } = rooms[i];
+  if (i === foot) return i;
+  const under = i - across * deep;
+  return rooms[under].isAttic ? bearerOf({ rooms, across, deep }, under) : under;
+};
+
+const equip = (ruin, { things }, space) => {
+  const { plan, gone, born, bodies } = ruin;
+  return things.filter(({ fine }) => !fine || quality.detail).flatMap((thing, n) => copiesOf(thing).flatMap(([x, y, z], k) => {
+    const { size: [width, height, depth], turn = 0, tilt = 0, round, warmth = bare.warmth, albedo = rules.inside.thing } = thing;
+    const i = plan.cellAt(x, y, z);
+    const { storey, part, foot, space: own } = plan.rooms[i];
+    if (own !== space || storey >= bodies[part].storeys || !plan.rooms[foot].weight) return [];
+    const bearer = bearerOf(plan, i);
+    const floor = floorOf(plan.rooms[foot]);
+    const look = { storey, part, round, isThing: true, born: born[bearer], warmth, glow: 0, albedo: albedo * shadeOver(ruin, i) };
+    if (!gone[bearer]) return put([x, Math.max(y, floor) + height / 2, z], [width, height, depth], look, [0, turn, tilt]);
+    const random = createRandom((n * 97 + k) * 7919);
+    const tall = i === foot ? height * (0.2 + random() * 0.3) : height;
+    const askew = [random() - 0.5, random() - 0.5, random() - 0.5].map(share => share * 0.5);
+    return put([x, floor + tall / 2 + random() * 0.3, z], [width, tall, depth], { ...look, glow: rules.inside.glow * random() }, [askew[0], turn + askew[1], askew[2]]);
+  }));
+};
 
 export const bare = { warmth: rules.inside.warmth / 2, glow: 0, albedo: rules.inside.albedo };
 
@@ -52,15 +129,19 @@ export const cap = ({ rooms }, { index }, storey, look) => rooms.filter(room => 
 
 export const lay = ruin => {
   const { plan, gone, bodies } = ruin;
+  const isBroken = plan.spaces.map((_, space) => plan.rooms.some((room, i) => room.space === space && gone[i]));
   const isAtticOpen = plan.rooms.some(({ isAttic }, i) => isAttic && gone[i]);
-  return plan.rooms.flatMap((room, i) => {
-    const { box, storey, weight, part } = room;
+  const things = plan.spaces.flatMap((inside, space) => isBroken[space] ? equip(ruin, inside, space) : []);
+  const masonry = plan.rooms.flatMap((room, i) => {
+    const { box, storey, weight, part, space } = room;
     const { storeys } = bodies[part];
+    if (space !== undefined) return isBroken[space] && weight && storey < storeys ? openUp(ruin, room, i, isBroken).map(piece => ({ ...piece, storey, part })) : [];
     if (gone[i] && weight) return furnish(ruin, room, i).map(piece => ({ ...piece, storey, part }));
     if (room.isAttic && weight) return isAtticOpen && storey === plan.rooms[room.together[0]].storey ? [{ ...cover(box, box.min.y, { ...bare, born: -Infinity }), storey, part }] : [];
     const isRoofless = storey === storeys - 1 && storeys < plan.parts[part].storeys && weight && !gone[i] && !plan.rooms[plan.beside(room, 0, 1, 0)].weight;
     return isRoofless ? [{ ...cover(box, box.max.y, { ...bare, born: -Infinity }), storey, part }] : [];
   });
+  return masonry.concat(things);
 };
 
 export const pile = ({ min, max }, count, size, lookOf) => Array.from({ length: count }, (_, k) => {

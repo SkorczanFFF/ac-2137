@@ -135,7 +135,7 @@ export const rooms = {
   scorch: 0.1, soot: [[0, 1, 0, 0.55], [1, 0, 0, 0.3], [-1, 0, 0, 0.3], [0, 0, 1, 0.3], [0, 0, -1, 0.3], [0, -1, 0, 0.15]],
   marks: { size: 0.11, glow: 60, albedo: 0.04 },
   scars: { from: 1, to: 3, health: 0.4, soot: 0.3 },
-  inside: { wall: 0.25, slab: 0.35, warmth: 8, glow: 40, albedo: 0.26, floor: 1.2, shade: 0.45 },
+  inside: { wall: 0.25, slab: 0.35, warmth: 8, glow: 40, albedo: 0.26, thing: 0.34, share: 0.6, raised: 0.5, margin: 0.4, floor: 1.2, shade: 0.45 },
 };
 
 export const heavyBlast = 5;

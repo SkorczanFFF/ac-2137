@@ -1,4 +1,4 @@
-import { Box3, BoxGeometry, BufferGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshDepthMaterial, Quaternion, Vector3 } from 'three';
+import { Box3, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshDepthMaterial, Quaternion, Triangle, Vector3 } from 'three';
 import { models } from '../config/assets.js';
 import { falls, frames, heavyBlast, loads, rooms as rules, rubble as debris } from '../config/destruction.js';
 import { emit } from '../core/events.js';
@@ -20,6 +20,12 @@ const hidden = new Matrix4().makeScale(0, 0, 0);
 const up = new Vector3(0, 1, 0);
 const one = new Vector3(1, 1, 1);
 const stride = 0.25;
+const probes = Array.from({ length: 210 }, (_, k) => {
+  const line = Math.floor((Math.sqrt(8 * k + 1) - 1) / 2);
+  const across = k - line * (line + 1) / 2;
+  return [19 - line, across, line - across].map(share => (share + 0.3) / 19.9);
+});
+const visible = { under: 0.2, other: 0.08 };
 const around = rules.soot.map(offset => offset.slice(0, 3));
 const nowhere = -10000;
 const facings = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].map(facing => new Vector3(...facing));
@@ -29,10 +35,22 @@ const carrier = new Matrix4();
 const color = new Color();
 const tilt = new Quaternion();
 
+const hollow = ({ index, attributes: { position } }, plan) => {
+  if (!plan.spaces.length) return index;
+  const face = new Triangle();
+  const normal = new Vector3();
+  return Array.from({ length: index.count / 3 }, (_, i) => [0, 1, 2].map(k => index.getX(i * 3 + k))).filter(corners => {
+    face.setFromAttributeAndIndices(position, ...corners).getNormal(normal);
+    let spare = probes.length * (normal.y < -0.5 ? visible.under : visible.other);
+    return probes.some(([a, b, c]) => !plan.isInside(spot.copy(face.a).multiplyScalar(a).addScaledVector(face.b, b).addScaledVector(face.c, c), normal) && --spare < 0);
+  }).flat();
+};
+
 const createShell = (scene, { near, far, detail, material }, plan, holes, most) => {
   const [parts, spans] = [0, 1].map(() => new InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(DynamicDrawUsage));
-  const [close, distant] = [near, far].map(({ index, attributes, boundingSphere }) => {
-    const geometry = Object.assign(new BufferGeometry().setIndex(index), { boundingSphere });
+  const [close, distant] = [near, far].map(source => {
+    const { attributes, boundingSphere } = source;
+    const geometry = Object.assign(new BufferGeometry().setIndex(hollow(source, plan)), { boundingSphere });
     for (const [name, values] of Object.entries({ ...attributes, part: parts, span: spans })) geometry.setAttribute(name, values);
     return geometry;
   });
@@ -67,10 +85,13 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
   }));
   const holes = createHoles([...kinds].reduce((sum, [model, group]) => sum + group.length * plans.get(model).rooms.length, 0));
   const shells = new Map([...kinds].map(([model, group]) => [model, createShell(scene, library[model], plans.get(model), holes, group.length * plans.get(model).parts.length * rules.parts)]));
-  const blocks = new InstancedMesh(new BoxGeometry(1, 1, 1), sensorMaterial(), quality.blocks);
-  blocks.setColorAt(0, color);
-  blocks.frustumCulled = false;
-  scene.add(blocks);
+  const [blocks, drums] = [new BoxGeometry(1, 1, 1), new CylinderGeometry(0.5, 0.5, 1, 10)].map(geometry => {
+    const mesh = new InstancedMesh(geometry, sensorMaterial(), quality.blocks);
+    mesh.setColorAt(0, color);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  });
   const ruins = [];
   let used = 0;
   let time = 0;
@@ -229,7 +250,8 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
       const { min, max, middle } = part;
       const box = piece.landed.box = new Box3(min.clone().setY(floor), max.clone().setY(floor + height * rules.heap)).expandByVector(new Vector3(min.x - max.x, 0, min.z - max.z).multiplyScalar(0.1));
       const center = toWorld(ruin, spot.copy(middle).setY(floor)).clone();
-      heap.push(...pile(box, quality.heap, 1, lookOfHeap));
+      const bottom = Math.min(...plan.rooms.filter(room => room.part === part.index && room.storey === fall.from).map(({ foot }) => plan.rooms[foot].box.min.y));
+      heap.push(...pile(box.clone().translate(spot.set(0, bottom - floor, 0)), quality.heap, 1, lookOfHeap));
       rubble.collapse(building, center, falls.push, floor, { within: new Box3(min.clone().setY(floor), max.clone().setY(floor + height)).expandByScalar(stride) });
     }
     ruin.blocks = null;
@@ -367,8 +389,9 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
       }, 0);
     },
     hearth: ({ ruin }, target) => {
-      const { box } = ruin.plan.rooms[ruin.burning[Math.floor(Math.random() * ruin.burning.length)]];
-      return toWorld(ruin, box.getCenter(target).setY(box.min.y));
+      const { rooms } = ruin.plan;
+      const { box, foot } = rooms[ruin.burning[Math.floor(Math.random() * ruin.burning.length)]];
+      return toWorld(ruin, box.getCenter(target).setY(rooms[foot].box.min.y));
     },
     update(dt) {
       time += dt;
@@ -381,12 +404,13 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
     },
     draw() {
       shells.forEach(shell => shell.clear());
-      let count = 0;
-      const put = (base, { matrix: own, born, warmth, glow, albedo }) => {
-        if (count === quality.blocks) return;
-        blocks.setMatrixAt(count, matrix.multiplyMatrices(base, own));
-        blocks.setColorAt(count, signal(heat(ground + contrast * warmth + glow * Math.exp((born - time) / debris.cooling)), albedo, color));
-        count += 1;
+      let [count, rounds] = [0, 0];
+      const put = (base, { matrix: own, born, warmth, glow, albedo, round, isThing }) => {
+        if (count + rounds >= quality.blocks * (isThing ? rules.inside.share : 1)) return;
+        const mesh = round ? drums : blocks;
+        const at = round ? rounds++ : count++;
+        mesh.setMatrixAt(at, matrix.multiplyMatrices(base, own));
+        mesh.setColorAt(at, signal(heat(ground + contrast * warmth + glow * Math.exp((born - time) / debris.cooling)), albedo, color));
       };
       for (const ruin of ruins.toReversed()) {
         const { building, plan, base, bodies, lying, isOpen } = ruin;
@@ -409,6 +433,7 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
       }
       shells.forEach(shell => shell.show());
       showInstances(blocks, count);
+      showInstances(drums, rounds);
     },
   };
 };
