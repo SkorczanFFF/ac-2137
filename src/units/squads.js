@@ -5,7 +5,7 @@ import { groupBy } from '../core/group.js';
 import { say } from '../core/radio.js';
 import { grounded, isBroken, isDrop, isWater } from '../world/terrain.js';
 import { board, stepOut } from './arrivals.js';
-import { headingTo, isSkirting } from './movement.js';
+import { headingTo, isSkirting, losesWay } from './movement.js';
 import { between, flatDistance, isBlocked, isFoe, isWalled, nearestTo, openSpot, spot } from './targets.js';
 import { hasStopped } from './trains.js';
 
@@ -247,8 +247,8 @@ const pullBack = (squad, field, threat) => {
 // The squad waits for a straggler as long as he is getting closer.
 const isAwaited = (member, slack) => {
   const gap = flatDistance(member.position, member.goal);
-  if (gap < slack || gap < member.nearest - 1) Object.assign(member, { nearest: gap < slack ? Infinity : gap, astray: 0 });
-  else member.astray += tactics.thinkStep;
+  if (gap < slack) Object.assign(member, { nearest: Infinity, astray: 0 });
+  else losesWay(member, gap, tactics.thinkStep);
   return gap >= slack && member.astray < tactics.patience;
 };
 

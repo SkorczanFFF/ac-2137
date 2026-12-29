@@ -3,7 +3,7 @@
 ## Rules
 
 - **One source of truth.** Numbers that shape the game live in `src/config`, maps and missions in JSON, texts in `src/locales`. The code reads them and never repeats them. A technical number that only one file needs is a constant at its top.
-- **No comments.** Names carry the meaning.
+- **Almost no comments.** Names carry the meaning. A comment is only for a reason that the code cannot show.
 - **The simplest working solution.** No framework and no layers added just in case.
 - **Simulation apart from drawing.** `update(dt)` changes the world, `draw()` only shows it.
 
@@ -76,6 +76,7 @@ updateHud          texts and buttons, only what has changed
 | File | Role |
 |---|---|
 | `terrain.js` | heights from map data, questions about height, water and road |
+| `roofs.js` | places to stand on a roof, and how high what is left of it reaches |
 | `lakes.js`, `slopes.js` | water at its own level and how a flood rises in it, the ground shaped to lakes, high roads and high yards |
 | `paths.js`, `polygon.js` | roads and tracks as curves, distance from the outlines of the sea and ponds, and the `bank` that people and vehicles keep away from |
 | `hull.js` | the turned box of a long obstacle: who is near it and what line crosses it |
@@ -114,6 +115,7 @@ updateHud          texts and buttons, only what has changed
 | `vehicles.js` | convoy, pickups, escaping trucks, vehicle hits |
 | `tracks.js` | warm tyre tracks, high quality only |
 | `floods.js` | when a flood starts, who runs from it and where to, what it drowns |
+| `upstairs.js`, `lifeboats.js` | who climbs a house in a flood, waits on its roof and falls with it, and the boats that fetch them |
 | `boats.js`, `ferry.js` | floating, boat courses, what closes a line on the water, departure of the ferry and the evacuation truck, and ships on a waterway |
 | `footing.js` | vehicles on ice: the time they stand, the cracks under them, sinking |
 | `trains.js` | trains on their tracks: start, braking, cut off wagons, where a train stopped |
@@ -141,7 +143,9 @@ Outside `src`: `public/logo.svg` is the logo of the loading screen, menu and edi
 |---|---|---|
 | `fired`, `reloaded` | the player fires or a gun is reloaded | sound |
 | `shot`, `exploded`, `destroyed` | fire on the ground, an explosion, a destroyed vehicle | sound |
-| `cracked`, `collapsed` | a tall building leans and cracks, then breaks off | sound |
+| `cracked` | a tall building leans, a dam starts to leak or ice cracks under a vehicle | sound |
+| `collapsed` | the top of a tall building or a lift bridge comes down | sound |
+| `thunder` | lightning | sound |
 | `radio` | a message | sound |
 | `finished` | the mission ends | result screen, then the game stops behind it; sound |
 | `pause` | the pause button | pause screen |
@@ -191,7 +195,7 @@ A heavy shell or an exploding vehicle close by can tear limbs off a soldier or c
 - **An armed pickup** steers by the same rules off the road: it looks for an open course around buildings, parked vehicles and wrecks, gives a burning wreck more room than a burnt-out one, slows down for a sharp turn and turns back out of a dead end.
 - **The evacuation ferry or truck** waits at its `gangway` until `departs`, and with `wait` a little longer for those still on their way, who run for it at the last moment, then follows its own `course`. When its `detour` is due, it goes to the turning, backwards if it has passed it, and takes the other way. The ferry stops in front of whatever closes its route: a span that is not up or another ship.
 - **A freighter** sails along its `waterway` to the end and stays there. Sunk it lies on the bottom.
-- **In a flood** people on low ground run for the nearest high ground, and nobody goes back into it. Vehicles stop in front of a road under water. A high yard, such as the crest of a dam, counts as ground (`slabAt` in `terrain.js`), and nobody steps off a cliff (`isCliff`).
+- **In a flood** people on low ground run for the nearest high ground or up into a tall house, and nobody goes back into it. Whoever is `sheltered` but has a `perch`, on a roof (`loft`) or in a lifeboat, is drawn and can be hit. Vehicles stop in front of a road under water. A high yard, such as the crest of a dam, counts as ground (`slabAt` in `terrain.js`), and nobody steps off a cliff (`isCliff`).
 - **At a lift bridge** every vehicle on land waits until the span is down, and people stop at the edge. A span that is down counts as ground (`spanAt` in `terrain.js`), so everything else needs no rule for it.
 - **On ice** people who meet a hole follow its edge to the side where the way opens sooner (`aroundWater` in `movement.js`), and a truck stops in front of it. Nothing here runs on a map without `ice`.
 - **A pickup or motorboat** heads for the nearest target, even across the whole map, and changes position within firing range every few seconds. A pickup that finds no free place to fire from drives at the target. One with a `road` field stays on that road until the target is in range or the road leads no nearer to it, and the further it had to leave the road, the more directly it goes back. A motorboat with a `waterway` does the same along that line and waits in front of whatever closes it. A badly damaged motorboat goes back to where it started and then counts as one that has fled.

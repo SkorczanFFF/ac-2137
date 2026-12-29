@@ -82,7 +82,7 @@ export const buildings = {
 
 export const lifts = { reach: 40, patience: 30, gravity: 9.8, slack: 0.3 };
 
-export const floods = { ford: 0.6, deep: 1.1, upstairs: 4, light: 60, spread: 0.6, every: 0.25, dry: 1, escape: { step: 10, furthest: 640, bearings: 16, together: 12, crowd: 5 }, spray: { every: 0.4, size: 7 } };
+export const floods = { ford: 0.6, deep: 1.1, upstairs: 4, light: 60, spread: 0.6, every: 0.25, dry: 1, escape: { step: 10, furthest: 640, bearings: 16, together: 12, crowd: 5 }, roof: { near: 100, doorstep: 1, climb: 1, watch: 0.25, slip: 2 }, spray: { every: 0.4, size: 7 } };
 
 export const leaks = { every: 0.3, size: 5, height: 0.35, dust: 9 };
 

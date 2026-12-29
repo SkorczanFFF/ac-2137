@@ -2,7 +2,7 @@ import { people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { alight, board, stayInside } from './arrivals.js';
 import { flee } from './floods.js';
-import { advance, headingTo, holdPosture } from './movement.js';
+import { advance, headingTo, holdPosture, losesWay } from './movement.js';
 import { between, flatDistance, isFoe, nearestShelter, openSpot } from './targets.js';
 import { hasStopped } from './trains.js';
 
@@ -11,6 +11,7 @@ const inDanger = (person, units) => units.some(unit => unit.side === 'hostile' &
 const isCalled = ({ called }, { ferry }) => called && Boolean(ferry?.alive && ferry.boarding);
 
 const takeShelter = (person, field) => {
+  person.nearest = Infinity;
   if (!person.house?.alive) person.house = nearestShelter(person.position, field.obstacles);
   const refuge = person.house ?? person.home;
   if (isCalled(person, field) && flatDistance(person.position, field.ferry.gangway) < flatDistance(person.position, refuge)) {
@@ -32,6 +33,10 @@ const ride = (person, field, dt) => {
 
 export const civilian = (person, field, dt) => {
   if (person.aboard) return;
+  if (person.loft || person.perch) {
+    field.upstairs.wait(person, dt);
+    return;
+  }
   if (person.refuge) {
     flee(person, field, dt);
     return;
@@ -64,6 +69,7 @@ export const civilian = (person, field, dt) => {
   if (isCalled(person, field)) {
     person.house = null;
     board(person, field.ferry);
+    losesWay(person, flatDistance(person.position, person.goal), dt);
     holdPosture(person, 0, 0, dt);
     advance(person, isCalledLast || person.freed || field.thaw?.isDoomed(person.position) ? run : brisk, headingTo(person.position, person.goal), field, dt);
     return;

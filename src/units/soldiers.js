@@ -30,6 +30,10 @@ const followHelper = ({ position, helper }) => {
 };
 
 export const soldier = (person, field, dt) => {
+  if (person.loft || person.perch) {
+    field.upstairs.wait(person, dt);
+    return;
+  }
   if (person.refuge && !person.down) {
     flee(person, field, dt);
     return;

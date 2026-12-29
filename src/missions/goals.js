@@ -2,6 +2,7 @@ import { tactics } from '../config/tactics.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
 import { conditions, housesAt } from '../core/triggers.js';
+import { isServed } from '../units/lifeboats.js';
 import { hasStopped } from '../units/trains.js';
 
 const castOffTime = 6;
@@ -102,19 +103,21 @@ export const goals = {
     };
   },
 
-  rescue({ goal }, { ferry, people, objective, thaw }) {
+  rescue({ goal }, { ferry, people, objective, thaw, vehicles }) {
+    const { members = [] } = objective;
     const passengers = people.list.filter(person => person.boards);
     const safe = new Set();
     const home = counter('home', goal.civilians, 0);
-    const squad = { ...counter('squad', objective.members.length), lost: goal.squad - 1 };
+    const squad = { ...counter('squad', members.length), lost: goal.squad - 1 };
     const hull = { ...counter('ferry', 100), percent: true, lost: 0 };
-    const isComing = person => person.alive && !safe.has(person) && (person.aboard || ferry.boarding || ferry.fetching);
+    const isStuck = person => person.loft ? !isServed(person, vehicles.list) : person.astray > tactics.lost;
+    const isComing = person => person.alive && !safe.has(person) && (person.aboard || (ferry.boarding || ferry.fetching) && !isStuck(person));
     return {
-      status: [home, squad, ...ferry.path ? [hull] : []],
+      status: [home, ...members.length ? [squad] : [], ...ferry.path ? [hull] : []],
       update() {
         if (!ferry.path || ferry.sailed) for (const person of passengers) if (person.alive && person.aboard) safe.add(person);
         home.value = safe.size;
-        squad.value = living(objective.members);
+        squad.value = living(members);
         if (ferry.path) hull.value = Math.max(Math.ceil(ferry.health / ferry.strength * 100), 0);
       },
       outcome() {
@@ -125,7 +128,7 @@ export const goals = {
         const walking = coming.filter(person => !person.aboard).map(({ position }) => position);
         const cutOff = thaw && walking.length ? thaw.cutOff(walking, ferry.gangway).length : 0;
         if (safe.size + coming.length - cutOff < goal.civilians) return { won: false, reason: 'lostIce' };
-        return objective.anchor >= objective.to && coming.length === cutOff && { won: true, reason: 'wonRescue' };
+        return !(objective.anchor < objective.to) && coming.length === cutOff && { won: true, reason: 'wonRescue' };
       },
     };
   },

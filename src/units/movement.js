@@ -46,6 +46,11 @@ export const avoid = (mover, obstacle, clearance, from, stride) => {
   else skirt(mover.position, obstacle, obstacle.radius + clearance, mover.heading, stride);
 };
 
+export const losesWay = (person, gap, dt) => {
+  if (gap < person.nearest - 1) Object.assign(person, { nearest: gap, astray: 0 });
+  else person.astray += dt;
+};
+
 export const keepAshore = (position, x, z) => {
   const isBarred = (toX, toZ) => isWater(toX, toZ) || isCliff({ x, z }, { x: toX, z: toZ }) || isDoomed({ x: toX, z: toZ }) && !isDoomed({ x, z });
   if (!isBarred(position.x, position.z) || isWater(x, z)) return;

@@ -7,10 +7,11 @@ import { createPour } from '../world/pours.js';
 import { floodAt, grounded, heightAt, isCliff, seaDepth } from '../world/terrain.js';
 import { advance, headingTo, holdPosture } from './movement.js';
 import { flatDistance } from './targets.js';
+import { goUp, isAtDoor } from './upstairs.js';
 
-const { step, furthest, bearings, crowd } = rules.escape;
+const { step, bearings, crowd } = rules.escape;
 
-const highGround = (from, level, half) => {
+const highGround = (from, level, half, furthest) => {
   let rays = Array.from({ length: bearings }, (_, i) => ({ angle: i / bearings * Math.PI * 2, last: from }));
   for (let reach = step; reach < furthest && rays.length; reach += step) {
     rays = rays.flatMap(({ angle, last }) => {
@@ -27,15 +28,16 @@ const highGround = (from, level, half) => {
 export const flee = (person, field, dt) => {
   const { refuge, hurries } = person;
   const { run, brisk } = kinds[person.kind];
-  const isSafe = flatDistance(person.position, refuge) < crowd;
+  const isSafe = person.stairs ? isAtDoor(person) : flatDistance(person.position, refuge) < crowd;
   person.goal.copy(refuge);
-  Object.assign(person, { sheltered: false, house: null });
+  Object.assign(person, { sheltered: false, house: null, nearest: Infinity });
   holdPosture(person, 0.1, 0, dt);
   advance(person, isSafe ? 0 : hurries ? run : brisk ?? run, headingTo(person.position, refuge), field, dt);
-  if (isSafe) Object.assign(person, { home: refuge, refuge: null, fled: true });
+  if (isSafe && person.stairs) goUp(person);
+  else if (isSafe) Object.assign(person, { home: refuge, refuge: null, fled: true });
 };
 
-export const createFloods = (scene, { floods = [] }, { lakes, half }, { units, effects, climate, clock, isDue }, drown) => {
+export const createFloods = (scene, { floods = [] }, { lakes, half }, { units, effects, climate, clock, isDue, upstairs }, drown) => {
   const list = floods.map(({ lake: id, from, pours, people, ...flood }) => {
     const lake = lakes.find(other => other.id === id);
     if (pours) scene.add(createPour(pours, climate, lake.swell, clock));
@@ -61,10 +63,13 @@ export const createFloods = (scene, { floods = [] }, { lakes, half }, { units, e
   const lead = ({ person, flood }) => {
     person.hurries = flood.began;
     if (person.side === 'hostile') Object.assign(person.squad, { awake: false, order: 'scattered' });
-    if (person.refuge || !person.alive || person.aboard) return;
+    if (person.refuge || person.perch || person.loft || !person.alive || person.aboard) return;
     const key = [person.position.x, person.position.z].map(value => Math.round(value / rules.escape.together)).join();
-    if (!flood.refuges.has(key)) flood.refuges.set(key, highGround(person.position, flood.to + rules.dry, half));
-    person.refuge = flood.refuges.get(key)?.clone();
+    const findGround = furthest => {
+      if (!flood.refuges.has(key)) flood.refuges.set(key, highGround(person.position, flood.to + rules.dry, half, furthest));
+      return flood.refuges.get(key);
+    };
+    upstairs.lead(person, flood.to, findGround);
   };
 
   const begin = ({ lake: { level, swell }, far, origin, seconds, to }) => {

@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
 import { wreck } from '../config/vehicles.js';
 import { outOfHull, roundsOf } from '../world/hull.js';
-import { isBroken, isFlooded, isIce, isOnSpan, landAt, levelAt, seaDepth } from '../world/terrain.js';
+import { heightAt, isBroken, isFlooded, isIce, isOnSpan, landAt, levelAt, seaDepth } from '../world/terrain.js';
 import { hullGap } from './targets.js';
 
 const { offing, shallows, lookAhead, detours, berth, trim, watch } = tactics.boat;
@@ -25,7 +25,8 @@ const isClear = (boat, course, others) => [0.4, 1].every(share => {
 export const openCourse = (boat, course, others) => course + (detours.find(turn => isClear(boat, course + turn, others)) ?? Math.PI);
 
 export const float = boat => {
-  boat.position.y = levelAt(boat.position.x, boat.position.z) - boat.draft;
+  const { x, z } = boat.position;
+  boat.position.y = Math.max(levelAt(x, z) - boat.draft, boat.seats ? heightAt(x, z) : -Infinity);
   boat.quaternion.setFromAxisAngle(up, boat.heading).multiply(tilt.setFromAxisAngle(across, -trim * boat.pace / boat.speed));
 };
 
@@ -89,7 +90,7 @@ export const createClosures = ({ obstacles, spans, ice }, vehicles) => {
     return places.get(path).flatMap(({ source, afloat = false, isLasting, isShip, radius, along, gap }) => {
       const reach = radius + vehicle.size.x / 2;
       const distance = (along - from) * way;
-      if (source === vehicle || afloat !== Boolean(vehicle.afloat) || gap >= reach || distance <= 0 || !afloat && isOnSpan(source, vehicle.position) || vehicle.arms && isShip && !isLasting) return [];
+      if (source === vehicle || source.seats && vehicle.seats || afloat !== Boolean(vehicle.afloat) || gap >= reach || distance <= 0 || !afloat && isOnSpan(source, vehicle.position) || vehicle.arms && isShip && !isLasting) return [];
       return [{ isLasting, room: distance - Math.sqrt(reach ** 2 - gap ** 2) }];
     });
   };

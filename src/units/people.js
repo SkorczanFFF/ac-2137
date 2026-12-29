@@ -20,6 +20,8 @@ const matrix = new Matrix4();
 const away = new Vector3();
 const color = new Color();
 
+const isInside = ({ sheltered, perch }) => sheltered && !perch;
+
 export const createPeople = (scene, { people: list, squads }, field) => {
   const { physics, effects, cover, climate: { ground, albedo: { land } } } = field;
   const near = new CapsuleGeometry(0.5, 1, 2, 8).scale(1, 0.5, 1);
@@ -48,7 +50,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
   const blink = (person, dt) => {
     const { strobe } = kinds[person.kind];
     person.blink += dt;
-    if (!strobe || person.sheltered || person.blink < strobe) return;
+    if (!strobe || isInside(person) || person.blink < strobe) return;
     person.blink = 0;
     effects.strobe(person.position, 1.9 - Math.abs(person.prone) * 1.4, 0.5);
   };
@@ -104,7 +106,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
       const killed = [];
       const power = (blast / guns.g105.blast) ** 1.5;
       for (const person of list) {
-        if (!person.alive || person.sheltered) continue;
+        if (!person.alive || isInside(person)) continue;
         const distance = person.position.distanceTo(origin);
         if (distance < blast) {
           const violence = kinds[person.kind].arms && blast > heavyBlast ? Math.max(0, 1 - distance / (blast * tearing)) : 0;
@@ -120,7 +122,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
       return killed;
     },
     bury(losses, push) {
-      const killed = list.filter(person => person.alive && person.sheltered && losses.some(({ house, share }) => house === person.house && Math.random() < share));
+      const killed = list.filter(person => person.alive && person.sheltered && !(person.loft && person.perch) && losses.some(({ house, share }) => house === person.house && Math.random() < share));
       for (const person of killed) {
         person.sheltered = false;
         kill(person, person.goal, push);
@@ -150,7 +152,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
     draw() {
       let count = 0;
       for (const person of list) {
-        if (person.sheltered || !isVisible(person.position, 6)) continue;
+        if (isInside(person) || !isVisible(person.position, 6)) continue;
         if (person.alive) {
           poseFrames(person);
           record(person);

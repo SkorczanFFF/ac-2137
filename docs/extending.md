@@ -65,7 +65,7 @@ They are under `mission.<name>` in `src/locales/pl.json` and `en.json`, and a ra
 | `roads` | roads: width and points, optionally `lamps`, and for city streets `surface` and `tram` (below); a road that joins another ends on its axis, because the menu thumbnail shows every gap, and the check reports one that stops just short; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
 | `squares` | optional round squares: the middle, `radius`, and optionally the radius of the `island` in the middle and `lamps` |
 | `rails` | optional railway tracks: a name and points each, with their own limit; where tracks cross or meet, each keeps its own line, and a track that leaves another begins on it and in its direction, so that the rails part as at a turnout |
-| `waterways` | optional lines on the water that boats and ships follow: a name and points each, as `rails`; the whole line has to lie on the water |
+| `waterways` | optional lines on the water that boats and ships follow: a name and points each, as `rails`; the whole line has to lie on the water or on ground of a lake without a `depth`, which a flood covers first |
 | `stamps` | hills and flat areas of fixed height |
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
 | `fields` | optional farmland: the `crop`, the direction of the rows and the outline of each field, see [below](#fields) |
@@ -243,7 +243,7 @@ Goal types (`goal.type`):
 | `evacuation` | the transport with civilians has reached the end of its route, or the enemy is beaten | `civilians`, `defenders`, and optionally `squad`: how many of the escort must be aboard |
 | `defense` | the time has passed, or the enemy is beaten | `seconds`, `defenders`, `vehicles` |
 | `demolition` | every building with a `charge` is destroyed; the wagons of `trains` do not count | `seconds`, `defenders` |
-| `rescue` | the squad has reached the end of its section and nobody is still on the way home: the people have walked to the `haven`, or the transport that carries them has reached the end of its route | `civilians`: how many must get home, `squad`: how many of the escort must survive |
+| `rescue` | the squad has reached the end of its section and nobody is still on the way home: the people have walked to the `haven`, or the transport that carries them has reached the end of its route | `civilians`: how many must get home, and with an escort optionally `squad`: how many of it must survive |
 | `contract` | what must fall has fallen; only in a [contract](#a-contract) | its own fields |
 | `intercept` | no enemy truck and no enemy train without a `stop` is on its way any more | `escaped`: how many escapes lose the mission, and optionally `squad`: how many of the escort must survive |
 
@@ -269,7 +269,7 @@ A ship with a `voyage` and a `waterway` first comes for the people: at its `when
 { "kind": "tug", "at": [-227.5, 100], "waterway": "channel", "when": { "stage": "tug" }, "cuts": 10, "voyage": { "departs": { "stage": "tug" }, "wait": 45, "gangway": [102, 74], "course": [[114, 91], [119, 104], [-10, 72], [-224, 114]] } }
 ```
 
-People can also go home on foot. `haven` of the mission names the mark where they are safe, and a stage with `"transport": "foot"` sends them there. Their `when` is the same as for a transport, so one group can wait for either way. A goal of the type `rescue` counts both.
+People can also go home on foot. `haven` of the mission names the mark where they are safe, and a stage with `"transport": "foot"` sends them there. Their `when` is the same as for a transport, so one group can wait for either way. A goal of the type `rescue` counts both, and those a [lifeboat](#a-flooded-city) brings.
 
 A `voyage` can have a `detour`, so that a closed road does not lose the mission:
 
@@ -359,7 +359,7 @@ A flood covers a dry lake of the map:
 "floods": [{ "lake": "left-bank", "when": { "fallen": "left-gate" }, "to": 6, "seconds": 70, "from": [-70, -118], "alarm": { "time": 20 } }]
 ```
 
-At `when` the water starts at the point `from`, or everywhere at once without it, and in `seconds` rises to the height `to`. Everyone on low ground runs for the nearest ground 1 m above it, except the squad of the escort. With `alarm`, civilians leave earlier, and with `people`, the key of a text that starts with `risk`, the screen counts those the water would still reach. Whoever stands in more than 1.1 m of water drowns and vehicles there are lost, tents and other light things are swept away, and people hiding in a building lower than the water and 4 m more drown too. They all count as killed by the player, so drowned civilians are `victims`. Fires in the water go out. The numbers are `floods` in `src/config/destruction.js`.
+At `when` the water starts at the point `from`, or everywhere at once without it, and in `seconds` rises to the height `to`. Everyone on low ground runs for the nearest ground 1 m above it, or [up into a house](#a-flooded-city), except the squad of the escort. With `alarm`, civilians leave earlier, and with `people`, the key of a text that starts with `risk`, the screen counts those the water would still reach. Whoever stands in more than 1.1 m of water drowns and vehicles there are lost, tents and other light things are swept away, and people hiding in a building lower than the water and 4 m more drown too. They all count as killed by the player, so drowned civilians are `victims`. Fires in the water go out. The numbers are `floods` in `src/config/destruction.js`.
 
 `pours` shows where the water comes from, for example over a `spillway`: a stream `width` metres wide that starts with the flood and runs to the end of the mission through `points`, each `[x, z, height]`, from the top down. It is only a picture.
 
@@ -379,6 +379,27 @@ A lake can have two or more entries: the first one whose `when` is met floods it
 ```
 
 To lose the mission with the dam, put a mark over it: `"losses": [{ "when": { "fallen": "dam" }, "say": "lostDam" }]`. With `"models": ["damWall", "spillway"]` in the mark only these objects count for `fallen`, `standing`, `leaning` and `damaged`, not the crates and huts on the crest.
+
+#### A flooded city
+
+**Upstairs.** People leave for ground 1 m above the water when it is within 100 m or nearer than a safe house. Otherwise they run into the nearest safe house, climb at 1 m per second and wait on its roof, where both sensors show them. A house is safe when it is a shelter with a `frame`, stands whole, does not burn and is at least 4 m higher than the flood. Whoever already hides in a safe house goes up from there, and whoever hides in a lower one runs on. Nobody crosses a river to a house, so an island needs one of its own. People on a roof live as long as the part of the house under them stands. They die from a shell that hits the roof, and when the flood covers it. All three sides follow this rule, but nobody shoots from a roof: enemies there count as beaten, as all enemies in a flood do. The numbers are `floods.roof` in `src/config/destruction.js`.
+
+**Lifeboats.** A boat with `seats` in `src/config/vehicles.js`, such as the `lifeboat` with 8, fetches people from the roofs:
+
+```json
+"waterways": { "main": [[95, 207], [60, 130], [62, 50], [-29, -128]] }
+"haven": "quay",
+"marks": { "quay": { "at": [-32, -153], "radius": 8 }, "street": { "at": [62, 50], "radius": 8 } },
+"vehicles": [{ "kind": "lifeboat", "at": [95, 207], "waterway": "main", "when": { "flooded": "street" } }]
+```
+
+The first line belongs in the map. From its `when` the boat sails to the nearest house with people on the roof, up to 26 m from its line, takes one aboard every 1.2 seconds, and goes on until it is full or nobody waits. Then it brings them to the end of the line, and they walk to the `haven`, which has to stay dry and lie at most 60 m from there. It takes civilians and friendly soldiers. It lies on dry ground until the water comes and stops where its line is too shallow, so the check refuses a line over a road or a yard that the flood hardly covers. Lead the line along the middle of the streets, because the boat does not go round houses, trees or cars. Boats on one line pass each other and share the houses. Enemies shoot at a lifeboat, and everyone aboard goes down with it. The numbers are `lifeboat` in `src/config/tactics.js`.
+
+People who should count for `rescue` need a `when`, as for any transport, and the `haven` as the way home: no other vehicle or train with a `voyage` before a stage with `"transport": "foot"`. Whoever waits on a roof that no living boat reaches counts as lost for the goal, and so does anyone who walks home and gets no closer for two minutes (`lost` in `src/config/tactics.js`), for example behind the water. An armed boat does not sail over flooded ground, only on the sea or a lake with a `depth`, and the check refuses it a line that does.
+
+**The edge.** The water ends along the outline of the lake, and in flat streets that is a straight step. Let the outline follow roads and give those roads `heights` at least 1 m above `to`, so they become dykes: the water ends at their foot in a natural line, and people on foot are safe on them. A road that meets a dyke needs a ramp in its own `heights`, such as `[[0, 4.6], [24, 2]]`. Take the outline to the edge of the map where a river leaves it. When it covers a river, set `level` a little below the river, for example -0.2.
+
+**Bridges.** A bridge at the height of the streets goes under with them: the road is closed like any other under water, and boats pass over it. To keep one above the water, raise its road there, for example `[[346, 2], [364, 4.8], [424, 4.8], [442, 2]]`. The bridge rises with it and stands in the flood like an island. No boat passes under it, so lead the `waterways` around.
 
 The mission can have one such train and one such vehicle. People go to the train first. A stage with `"transport": "vehicle"` sends them to the vehicle instead, and those aboard get off.
 
@@ -695,7 +716,7 @@ Conditions read two facts from every building, with a `frame` or without: `falle
 2. Add an entry to `src/config/vehicles.js`: model, side, strength, speed and optionally a weapon. The speed is used by every vehicle that drives outside a convoy.
 3. Add the name to `vehicle` in both editor files.
 
-Outside a convoy, a vehicle with a weapon finds targets and changes position by itself. A vehicle without one drives in the convoy (`offset`) or along its own road (`at` and `road`) or line on the water (`at` and `waterway`), carries civilians (`at` and `voyage`) or stands still. With `afloat: true` and its `draft` in metres it floats: 3 for the `ferry` and the `freighter`, 1 for the `barge`.
+Outside a convoy, a vehicle with a weapon finds targets and changes position by itself. A vehicle without one drives in the convoy (`offset`) or along its own road (`at` and `road`) or line on the water (`at` and `waterway`), carries civilians (`at` and `voyage`) or stands still. With `afloat: true` and its `draft` in metres it floats: 3 for the `ferry` and the `freighter`, 1 for the `barge`. With `seats` it fetches people from the roofs of [a flooded city](#a-flooded-city).
 
 ## A new condition
 

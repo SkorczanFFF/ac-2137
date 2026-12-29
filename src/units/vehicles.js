@@ -16,6 +16,7 @@ import { hide } from './arrivals.js';
 import { createClosures, drift, float, isOpenSea, isShallow, isSunk, openCourse, pointsOf, sink } from './boats.js';
 import { moor, sail, steam } from './ferry.js';
 import { tread } from './footing.js';
+import { fetch } from './lifeboats.js';
 import { avoid, keepAshore, skirt } from './movement.js';
 import { angleTo, between, findFoe, flatDistance, hullGap, isAwake, isBlocked, isFoe, turnTo } from './targets.js';
 import { createTracks } from './tracks.js';
@@ -366,6 +367,9 @@ export const createVehicles = (scene, library, mission, field) => {
         alert(vehicle);
         if (vehicle.convoy) driveConvoy(vehicle, dt);
         else if (vehicle.path && !vehicle.fetching) sail(vehicle, field, dt);
+        else if (vehicle.seats) {
+          if (isAwake(vehicle)) fetch(vehicle, field, dt);
+        }
         else if (vehicle.way && !vehicle.arms) {
           if (isAwake(vehicle)) steam(vehicle, field, dt);
         }

@@ -8,6 +8,7 @@ import { createHaven } from '../units/ferry.js';
 import { createFloods } from '../units/floods.js';
 import { createPeople } from '../units/people.js';
 import { createRoster } from '../units/roster.js';
+import { createUpstairs } from '../units/upstairs.js';
 import { hullGap } from '../units/targets.js';
 import { createVehicles } from '../units/vehicles.js';
 import { createBuildings } from '../world/buildings.js';
@@ -38,8 +39,9 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const route = roads[mission.escort?.road];
   const roster = createRoster(mission, route, roads, { obstacles, cover });
   const objective = roster.escort ?? { center: grounded(...mission.objective) };
-  const field = { units: [], obstacles, spans: obstacles.filter(({ rises }) => rises), cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, rails: terrain.rails, waterways: terrain.waterways, objective, marks: mission.marks, ice: terrain.ice };
+  const field = { units: [], obstacles, spans: obstacles.filter(({ rises }) => rises), cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, rails: terrain.rails, waterways: terrain.waterways, objective, marks: mission.marks, haven: mission.haven && grounded(...mission.marks[mission.haven].at), ice: terrain.ice };
   field.isDue = createTriggers(field);
+  field.upstairs = createUpstairs(field, buildings.intercept);
 
   const shatter = (at, { blast }) => {
     if (blast < frost.breaks.blast || !isIce(at.x, at.z) || at.y - frost.level > blast * pits.reach) return at;
@@ -116,6 +118,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
       for (const layer of [weapons, tracers, physics, buildings, lifts, trees, vehicles]) layer.update(dt);
       vehicles.trains.leads().forEach(collide);
       if (field.thaw) crowd.bury([...field.thaw.update(dt), ...vehicles.drowned.splice(0)].map(house => ({ house, share: 1 })), 0);
+      battle.playerKills.push(...field.upstairs.update(dt, crowd.crush));
       for (const layer of [floods, crowd, effects]) layer.update(dt);
     },
     draw() {
