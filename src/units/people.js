@@ -13,14 +13,12 @@ import { civilian } from './civilians.js';
 import { partCount, partMatrix, partPlacements, poseFrames } from './pose.js';
 import { soldier } from './soldiers.js';
 import { commandSquad, shakeSquad } from './squads.js';
-import { between, flatDistance, spot } from './targets.js';
+import { between, flatDistance, isInside, spot } from './targets.js';
 
 const sizes = body.map(part => new Vector3(...part.size));
 const matrix = new Matrix4();
 const away = new Vector3();
 const color = new Color();
-
-const isInside = ({ sheltered, perch }) => sheltered && !perch;
 
 export const createPeople = (scene, { people: list, squads }, field) => {
   const { physics, effects, cover, climate: { ground, albedo: { land } } } = field;
@@ -102,12 +100,13 @@ export const createPeople = (scene, { people: list, squads }, field) => {
         person.cover = null;
       } else kill(person, origin, bullet.push);
     },
-    blast(origin, { blast, push }) {
+    blast(origin, charge, feltAt) {
       const killed = [];
-      const power = (blast / guns.g105.blast) ** 1.5;
+      const power = (charge.blast / guns.g105.blast) ** 1.5;
       for (const person of list) {
         if (!person.alive || isInside(person)) continue;
         const distance = person.position.distanceTo(origin);
+        const { blast, push } = distance < charge.blast ? feltAt(person.position) : charge;
         if (distance < blast) {
           const violence = kinds[person.kind].arms && blast > heavyBlast ? Math.max(0, 1 - distance / (blast * tearing)) : 0;
           kill(person, origin, push * (1.2 - distance / blast * 0.6), violence);

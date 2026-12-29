@@ -57,18 +57,19 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
     craters.dig(burst, charge.blast);
     effects.explode(burst, charge);
     emit('exploded', { at, blast: charge.blast });
-    trees.blast(at, charge);
     ground.wildfire?.ignite(at, charge.blast, Boolean(guilty));
     const losses = buildings.blast(at, charge, guilty);
-    const people = [...crowd.blast(at, charge), ...crowd.bury(losses, charge.push)];
-    const destroyed = vehicles.blast(at, charge);
+    const feltAt = buildings.feltFrom(at, charge);
+    trees.blast(at, charge, feltAt);
+    const people = [...crowd.blast(at, charge, feltAt), ...crowd.bury(losses, charge.push)];
+    const destroyed = vehicles.blast(at, charge, feltAt);
     return [...people, ...destroyed, ...wreck(destroyed, guilty), ...ignite(losses, guilty)];
   };
   const ignite = (losses, guilty) => losses.filter(({ house }) => house.charge).flatMap(({ house: { x, z, charge } }) => detonate(grounded(x, z), charge, guilty));
   const wreck = (destroyed, guilty) => [...crowd.bury(destroyed.map(house => ({ house, share: 1 })), vehicleCharge.push), ...destroyed.flatMap(({ position, charge = vehicleCharge }) => detonate(position, charge, guilty))];
   const crush = ({ losses, isUnder = () => false, at, heaps = [], guilty }) => {
     const destroyed = vehicles.crush(isUnder);
-    heaps.forEach(({ x, z }) => trees.blast(grounded(x, z), falls.wind));
+    heaps.forEach(({ x, z }) => trees.blast(grounded(x, z), falls.wind, () => falls.wind));
     if (terrain.ice) heaps.forEach(heap => terrain.ice.strain(heap, heap.radius + frost.strain, 1));
     const killed = [...crowd.crush(isUnder, at, falls.push), ...crowd.bury(losses, falls.push), ...destroyed, ...wreck(destroyed, guilty), ...ignite(losses, guilty)];
     if (guilty) battle.playerKills.push(...killed);

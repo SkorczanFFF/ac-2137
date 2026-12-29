@@ -2,13 +2,15 @@ import { Matrix4, Vector3 } from 'three';
 import { isTree } from '../config/assets.js';
 import { trees as rules } from '../config/destruction.js';
 import { moveInstance } from '../render/visibility.js';
-import { heightAt } from './terrain.js';
+import { grounded, heightAt } from './terrain.js';
 
 const { sway } = rules;
 const up = new Vector3(0, 1, 0);
 const axis = new Vector3();
 const matrix = new Matrix4();
 const hidden = new Matrix4().makeScale(0, 0, 0);
+
+const felledBy = blast => blast * Math.min(blast * rules.reach, 1);
 
 const restAngle = ({ x, z, scale, box }, away) => {
   const length = box.max.y * scale;
@@ -45,12 +47,12 @@ export const createTrees = (cover, posts, darken) => {
   };
 
   return {
-    blast(at, { blast, push }) {
-      const felled = blast ** 2 * rules.reach;
+    blast(at, { blast, push }, feltAt) {
+      const felled = felledBy(blast);
       const reach = blast * sway.reach;
       for (const tree of [...cover.nearby(at, reach), ...posts]) {
         const gap = Math.hypot(tree.x - at.x, tree.z - at.z);
-        const falls = gap <= felled;
+        const falls = gap <= felled && gap <= felledBy(feltAt(grounded(tree.x, tree.z)).blast);
         if (gap > reach || !tree.radius || !(tree.lamp ? falls : isTree(tree.model))) continue;
         const peak = blast * sway.lean * (1 - (gap - felled) / (reach - felled));
         const body = moving.get(tree) ?? stir(tree);

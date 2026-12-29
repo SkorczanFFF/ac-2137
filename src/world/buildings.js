@@ -1,6 +1,6 @@
 import { Box3, MathUtils, Matrix4, Mesh, Quaternion, Ray, Raycaster, Vector3 } from 'three';
 import { blastDamage } from '../combat/blast.js';
-import { armor, falls, floods, leaks, rooms, rubble as rules } from '../config/destruction.js';
+import { armor, blasts, falls, floods, leaks, rooms, rubble as rules } from '../config/destruction.js';
 import { emit } from '../core/events.js';
 import { isCracked } from '../core/marks.js';
 import { isVisible, moveInstance } from '../render/visibility.js';
@@ -20,6 +20,7 @@ const tilt = new Quaternion();
 const yaw = new Quaternion();
 const matrix = new Matrix4();
 const chipped = new Vector3(3, 3, 3);
+const chest = new Vector3(0, 1, 0);
 
 const toLocal = (building, point, target) => {
   const [across, along] = intoHull(building, point);
@@ -127,10 +128,29 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
   };
 
   const batter = (building, at, charge, guilty) => {
-    const share = ruins.strike(building, local, at, charge, guilty);
+    const share = ruins.strike(building, toLocal(building, at, local), at, charge, guilty);
     if (!share) return [];
     building.fire = rules.fire;
     return [{ house: building, share }];
+  };
+
+  const wallsBetween = (building, from, to) => {
+    const [start, end] = [from, to].map(point => toLocal(building, point, new Vector3()).add(chest));
+    const length = start.distanceTo(end);
+    let metres = 0;
+    for (let distance = 1; distance < length; distance++) {
+      spot.lerpVectors(start, end, distance / length);
+      if (building.box.containsPoint(spot) && (!building.frame || ruins.stands(building, spot))) metres++;
+    }
+    return metres;
+  };
+
+  const feltFrom = (at, charge) => {
+    const near = list.filter(({ alive, solid, x, z, radius }) => alive && solid && Math.hypot(x - at.x, z - at.z) < charge.blast + radius);
+    return (place, owner) => {
+      const metres = near.reduce((sum, building) => building.alive && building !== owner ? sum + wallsBetween(building, at, place) : sum, 0);
+      return metres ? { ...charge, blast: Math.max(charge.blast - metres * blasts.walls, 0) } : charge;
+    };
   };
 
   const dryFace = building => {
@@ -229,14 +249,18 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
       const building = list.find(house => house.alive && house.frame && house.box.containsPoint(toLocal(house, at, local)));
       return building ? ruins.bore(building, local) : at;
     },
+    feltFrom,
     blast(at, charge, guilty) {
-      const losses = list.flatMap(building => {
-        if (!building.alive) return [];
-        const gap = building.box.distanceToPoint(toLocal(building, at, local));
-        if (gap >= charge.blast) return [];
-        if (building.frame) return batter(building, at, charge, guilty);
+      const feltAt = feltFrom(at, charge);
+      const gapTo = building => building.box.distanceToPoint(toLocal(building, at, local));
+      const reached = list.filter(({ alive }) => alive).map(building => ({ building, gap: gapTo(building) })).filter(({ gap }) => gap < charge.blast).sort((a, b) => a.gap - b.gap);
+      const losses = reached.flatMap(({ building, gap }) => {
+        const face = toWorld(building, building.box.clampPoint(toLocal(building, at, local), new Vector3()));
+        const felt = feltAt(face, building);
+        if (gap >= felt.blast) return [];
+        if (building.frame) return batter(building, at, felt, guilty);
         const wasCracked = isCracked(building);
-        building.health -= Math.max(blastDamage(gap, charge) - (building.armor ?? armor), 0);
+        building.health -= Math.max(blastDamage(gap, felt) - (building.armor ?? armor), 0);
         if (isCracked(building)) {
           if (building.armor && !wasCracked) crack(building, at);
           if (!building.cold) building.fire = rules.fire;
@@ -245,7 +269,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
         collapse(building, at, charge.push);
         return [{ house: building, share: 1 }];
       });
-      rubble.blast(at, charge);
+      rubble.blast(at, charge, feltAt);
       return losses;
     },
     drown(depthAt) {

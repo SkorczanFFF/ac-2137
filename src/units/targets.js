@@ -21,6 +21,9 @@ export const openSpot = (center, radius, cover) => {
   return center.clone();
 };
 
+// Those on a roof or in a lifeboat are sheltered, but out in the open.
+export const isInside = ({ sheltered, perch }) => sheltered && !perch;
+
 export const flatDistance = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.z - b.z) ** 2);
 
 export const hullGap = ({ position, heading, size, afloat, train }, point) => {

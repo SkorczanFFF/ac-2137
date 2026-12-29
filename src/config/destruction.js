@@ -11,7 +11,7 @@ export const floods = { ford: 0.6, deep: 1.1, upstairs: 4, light: 60, spread: 0.
 export const leaks = { every: 0.3, size: 5, height: 0.35, dust: 9 };
 
 export const blasts = {
-  speed: 5, reach: 1.5, lift: 0.6, stray: 0.25, luck: [0.6, 1.3], weight: 90, smoke: 250, body: 110, still: 0.7,
+  walls: 3, speed: 5, reach: 1.5, lift: 0.6, stray: 0.25, luck: [0.6, 1.3], weight: 90, smoke: 250, body: 110, still: 0.7,
   fragments: { count: 0.5, most: 70, load: [5, 300], size: [0.2, 0.55], gravity: 9.8, drag: 0.35, bounce: 0.4, grip: 0.6, bounces: 2, life: [1.5, 4], trails: 0.12, puff: { every: 0.12, size: [0.5, 1.8], life: 1.6 } },
 };
 

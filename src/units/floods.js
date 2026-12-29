@@ -30,7 +30,7 @@ const highGround = (from, level, half, furthest) => {
 export const flee = (person, field, dt) => {
   const { refuge, hurries } = person;
   const { run, brisk } = kinds[person.kind];
-  const isSafe = person.stairs ? isAtDoor(person) : flatDistance(person.position, refuge) < crowd;
+  const isSafe = person.stairs ? isAtDoor(person.stairs.house, person) : flatDistance(person.position, refuge) < crowd;
   person.goal.copy(refuge);
   Object.assign(person, { sheltered: false, house: null });
   losesWay(person, flatDistance(person.position, refuge), dt);

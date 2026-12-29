@@ -82,7 +82,7 @@ updateHud          texts and buttons, only what has changed
 | `roofs.js` | places to stand on a roof, and how high what is left of it reaches |
 | `lakes.js`, `slopes.js` | water at its own level and how a flood rises in it, the ground shaped to lakes, high roads and high yards |
 | `paths.js`, `polygon.js` | roads and tracks as curves, distance from the outlines of the sea and ponds, and the `bank` that people and vehicles keep away from |
-| `hull.js` | the turned box of a long obstacle: who is near it and what line crosses it |
+| `hull.js` | the turned box of a long obstacle: how far a point is from it, who is near it and what line crosses it |
 | `fields.js` | farmland: the ground inside an outline, drawn once more with the rows and shade of its crop |
 | `yards.js` | paved yards and quays: a flat concrete slab with a kerb and a wall down to the water |
 | `rails.js` | railway tracks on the ground, all in one mesh |
@@ -114,7 +114,7 @@ updateHud          texts and buttons, only what has changed
 | `civilians.js` | civilians: walking, fleeing, sheltering, boarding the transport |
 | `arrivals.js` | people hidden in a building or a truck, how they get out, and boarding the transport |
 | `movement.js` | walking, avoiding obstacles, stance |
-| `targets.js` | who is an enemy, who is visible, distances |
+| `targets.js` | who is an enemy, who is visible, who is inside a building, distances |
 | `people.js`, `pose.js` | hits, death, drawing, body position and steps |
 | `vehicles.js` | convoy, pickups, escaping trucks, vehicle hits |
 | `tracks.js` | warm tyre tracks, high quality only |
@@ -129,7 +129,7 @@ updateHud          texts and buttons, only what has changed
 
 | Folder | Role |
 |---|---|
-| `combat` | `battle.js` puts the whole fight together, next to it the player's shots (`weapons.js`), people's fire (`firefight.js`), `tracers.js` and `blast.js` with the damage and the push of an explosion; `effects.js` draws flashes, fire and smoke on low quality and leaves fire and smoke to `blaze.js` (what burns) and `billows.js` (how it is drawn) on high; `splash.js` throws up water and `fragments.js` glowing fragments on both |
+| `combat` | `battle.js` puts the whole fight together, next to it the player's shots (`weapons.js`), people's fire (`firefight.js`), `tracers.js` and `blast.js` with the damage and the push of an explosion (`feltFrom` in `world/buildings.js` says how much of it gets past the buildings); `effects.js` draws flashes, fire and smoke on low quality and leaves fire and smoke to `blaze.js` (what burns) and `billows.js` (how it is drawn) on high; `splash.js` throws up water and `fragments.js` glowing fragments on both |
 | `physics` | the Rapier world (`physics.js`): ragdolls, wrecks, rubble; `solids.js` makes the trunks, rocks and buildings around a fresh ragdoll solid until it comes to rest |
 | `render` | `thermal.js` draws both cameras, `scene.js` sets the sky and moon, `shadows.js` casts the moon shadows, `weather.js` draws the weather as a part of the camera pass, moves the light in a flash and covers roofs with snow, `skin.js` adds surface detail to the models, `windows.js` lights the windows, `holes.js` cuts open rooms out of a model, `visibility.js` hides what cannot be seen, `flight.js` flies the aircraft and moves the sight, `blending.js` says how glowing and solid things mix with the smoke behind them, `hash.js` gives noise to the shaders and `noise.js` to the textures |
 | `models` | `models.json` holds everything about every model: shapes, strength, rooms and windows, `geometry.js` draws them near and far without files or Node, so the build and a page can both use it, `validate.js` says what a correct model is |

@@ -5,6 +5,7 @@ import { flee } from './floods.js';
 import { advance, headingTo, holdPosture, losesWay } from './movement.js';
 import { between, flatDistance, isFoe, nearestShelter, openSpot } from './targets.js';
 import { hasStopped } from './trains.js';
+import { isAtDoor } from './upstairs.js';
 
 const inDanger = (person, units) => units.some(unit => unit.side === 'hostile' && isFoe(person.side, unit) && flatDistance(unit.position, person.position) < tactics.civilianAlarm);
 
@@ -19,7 +20,7 @@ const takeShelter = (person, field) => {
     return;
   }
   person.goal.copy(refuge).setY(0);
-  person.sheltered = Boolean(person.house) && flatDistance(person.position, person.house) < person.house.radius + 0.4;
+  person.sheltered = Boolean(person.house) && isAtDoor(person.house, person);
 };
 
 const ride = (person, field, dt) => {

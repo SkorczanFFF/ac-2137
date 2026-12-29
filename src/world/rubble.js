@@ -103,10 +103,11 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
     position.y = heightAt(position.x, position.z) + size.z / 2;
   };
 
-  const loosen = (at, charge) => {
+  const loosen = (at, charge, feltAt) => {
+    const isMoved = (gap, felt, { load }) => speedAt(gap, felt, load) > blasts.still;
     const reached = chunks.flatMap(chunk => {
       const gap = chunk.position.distanceTo(at);
-      return !chunk.sunk && !physics.moves(chunk) && speedAt(gap, charge, chunk.load) > blasts.still ? [{ chunk, gap }] : [];
+      return !chunk.sunk && !physics.moves(chunk) && isMoved(gap, charge, chunk) && isMoved(gap, feltAt(chunk.position), chunk) ? [{ chunk, gap }] : [];
     });
     for (const { chunk } of reached.sort((a, b) => a.gap - b.gap)) if (!release(chunk, away.setScalar(0))) return;
   };
@@ -218,9 +219,9 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
         chunk.position.y -= chunk.size.z;
       }
     },
-    blast(at, charge) {
-      loosen(at, charge);
-      physics.blast(at, charge);
+    blast(at, charge, feltAt) {
+      loosen(at, charge, feltAt);
+      physics.blast(at, charge, feltAt);
     },
     update(dt) {
       gravel.update(dt);

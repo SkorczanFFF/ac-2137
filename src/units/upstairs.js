@@ -16,7 +16,7 @@ const isAcrossWater = (from, to) => {
   return Array.from({ length: steps }, (_, i) => i / steps).some(share => isWater(from.x + (to.x - from.x) * share, from.z + (to.z - from.z) * share));
 };
 
-export const isAtDoor = ({ stairs, position }) => isNear(stairs.house, position, doorstep);
+export const isAtDoor = (house, { position }) => isNear(house, position, doorstep);
 
 export const goUp = person => {
   const { house, to } = person.stairs;

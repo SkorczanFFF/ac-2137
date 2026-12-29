@@ -107,16 +107,18 @@ export const createPhysics = async (terrain, library) => {
       world.removeRigidBody(loose.get(owner).item);
       loose.delete(owner);
     },
-    blast(at, charge) {
+    blast(at, { blast }, feltAt) {
+      const isFar = position => gust.copy(position).distanceTo(at) > blast * blasts.reach;
       for (const { owner, item } of loose.values()) {
-        if (!owner.load) continue;
-        const speed = shove(at, owner.position, charge, owner.load, gust).length();
+        if (!owner.load || isFar(owner.position)) continue;
+        const speed = shove(at, owner.position, feltAt(owner.position), owner.load, gust).length();
         if (speed < blasts.still) continue;
         item.setLinvel(gust.add(item.linvel()), true);
         item.setAngvel(tumble(owner.size, speed), true);
       }
       for (const item of ragdolls.flatMap(({ bodies }) => bodies)) {
-        if (shove(at, item.translation(), charge, blasts.body, gust).length() > blasts.still) item.setLinvel(gust.add(item.linvel()), true);
+        const position = item.translation();
+        if (!isFar(position) && shove(at, position, feltAt(position), blasts.body, gust).length() > blasts.still) item.setLinvel(gust.add(item.linvel()), true);
       }
     },
     toss(owner, extent) {

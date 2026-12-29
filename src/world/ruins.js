@@ -423,16 +423,20 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
 
   list.filter(({ frame, scars }) => frame && scars).forEach(scar);
 
+  const stands = ({ model, ruin }, point) => {
+    const room = plans.get(model).roomAt(point);
+    return room >= 0 && !ruin?.gone[room];
+  };
+
   return {
+    stands,
     isStill: () => ruins.every(({ bodies }) => bodies.every(({ fall, loose }) => !fall && !loose)),
-    meet({ model, box, ruin }, { origin, direction }, entry) {
-      const plan = plans.get(model);
+    meet(building, { origin, direction }, entry) {
       const start = entry.distanceTo(origin) + 0.01;
       for (let distance = start; ; distance += stride) {
         spot.copy(origin).addScaledVector(direction, distance);
-        if (!box.containsPoint(spot)) return Infinity;
-        const room = plan.roomAt(spot);
-        if (room >= 0 && !ruin?.gone[room]) return distance;
+        if (!building.box.containsPoint(spot)) return Infinity;
+        if (stands(building, spot)) return distance;
       }
     },
     bore(building, at) {

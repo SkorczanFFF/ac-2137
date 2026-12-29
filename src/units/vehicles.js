@@ -341,10 +341,12 @@ export const createVehicles = (scene, library, mission, field) => {
     list,
     trains,
     hurt,
-    blast(origin, charge) {
+    blast(origin, charge, feltAt) {
       return all.filter(vehicle => {
         const gap = hullGap(vehicle, origin);
-        return gap < charge.blast && hurt(vehicle, blastDamage(gap, charge));
+        if (gap >= charge.blast) return false;
+        const felt = feltAt(vehicle.position);
+        return gap < felt.blast && hurt(vehicle, blastDamage(gap, felt));
       });
     },
     closures,

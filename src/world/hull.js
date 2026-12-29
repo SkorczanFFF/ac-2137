@@ -16,12 +16,14 @@ export const roundsOf = thing => {
   return shares.map(share => ({ ...outOfHull(thing, [share * (hull.x - radius), share * (hull.z - radius)]), radius }));
 };
 
-export const isNear = (thing, point, margin = 0) => {
+export const gapTo = (thing, point) => {
   const { x, z, radius, hull } = thing;
-  if (!hull) return Math.hypot(x - point.x, z - point.z) < radius + margin;
+  if (!hull) return Math.hypot(x - point.x, z - point.z) - radius;
   const [across, along] = intoHull(thing, point);
-  return Math.hypot(Math.max(Math.abs(across) - hull.x, 0), Math.max(Math.abs(along) - hull.z, 0)) <= margin;
+  return Math.hypot(Math.max(Math.abs(across) - hull.x, 0), Math.max(Math.abs(along) - hull.z, 0));
 };
+
+export const isNear = (thing, point, margin = 0) => gapTo(thing, point) <= margin;
 
 export const crossesHull = (thing, from, to) => {
   const [a, b] = [from, to].map(point => intoHull(thing, point));

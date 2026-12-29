@@ -682,12 +682,23 @@ A building with a `frame` that sinks on the spot does not fall apart at the end 
 
 `quality.chunks` is the most big pieces on the map. When `rubble.worn` of it is used, the oldest sink into the ground at `rubble.sinks` metres per second. `quality.loose` is the most that move at once. Above it new pieces lie down at once, and old ones do not stir.
 
+### What stops an explosion
+
+A blast spreads in straight lines and buildings that stand hold it back. Each metre of the way that runs through one costs as much as `blasts.walls` metres of open air (`src/config/destruction.js`), so the `blast` behind it gets shorter, down to nothing. This covers people, vehicles, parked cars, tanks, other buildings, trees, lamp posts, bodies and rubble. In a building with a `frame` only the rooms that still stand count, so a wave passes through a hole.
+
+The buildings take the hit first, the nearest before the others. What the explosion destroyed protects nobody, what it left standing does. Bridges, gates and the dam hold nothing back, because people stand on them. The red sight does not know about walls: it warns of everything within `blast`.
+
+`feltFrom` in `src/world/buildings.js` holds the rule. Ask it for the charge that is felt at a place, and never compare a distance with the `blast` of the shell alone.
+
+A blast fells trees and lamp posts within `blast` × `blast` × `trees.reach` metres, but never beyond the `blast` itself.
+
 ### The push of an explosion
 
 Everything an explosion moves asks `shove` in `src/combat/blast.js`: rubble in the air and on the ground, bodies, smoke that hangs nearby and the glowing fragments. The push goes away from the middle and a little up, falls with distance and is weaker for things that are heavy for their area. Its numbers are `blasts` in `src/config/destruction.js`:
 
 | Field | Meaning |
 |---|---|
+| `walls` | see [above](#what-stops-an-explosion) |
 | `speed`, `reach` | speed next to the middle for each point of `push` of the shell, and how far the push goes compared with its `blast` |
 | `lift`, `stray`, `luck` | how much of the push goes up, how much to a random side, and how much the speed differs |
 | `weight` | the load in kilograms per square metre that halves the speed |
