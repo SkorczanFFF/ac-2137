@@ -1,27 +1,23 @@
-import { Box3, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { models, skins } from '../config/assets.js';
 import { materials, rubble as rules } from '../config/destruction.js';
+import { outlineOf } from '../models/outline.js';
 
 const { lerp } = MathUtils;
 const axes = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)];
 const [east, up, south] = axes;
-const ends = [-0.5, 0.5];
 const spot = new Vector3();
 const basis = new Matrix4();
 const lying = [east, south.clone().negate()];
 
 const face = (along, rise) => new Quaternion().setFromRotationMatrix(basis.makeBasis(along, rise, new Vector3().crossVectors(along, rise)));
 
-const cornersOf = ({ at, size: [width, height, depth], turn = 0, top: [wide, deep] = [1, 1] }) => ends.flatMap(x => ends.flatMap(z => [[0, 1, 1], [height, wide, deep]].map(([y, across, along]) => (
-  new Vector3(x * width * across, y, z * depth * along).applyAxisAngle(up, turn).add(spot.set(...at))
-))));
-
 const shapesOf = (id, box) => {
   const { shapes, sunk = 0 } = models[id];
   if (!shapes) return [{ at: box.getCenter(new Vector3()).setY(box.min.y).toArray(), size: box.getSize(new Vector3()).toArray() }];
-  const bounds = new Box3().setFromPoints(shapes.flatMap(cornersOf));
-  const middle = bounds.getCenter(new Vector3());
-  return shapes.map(({ at: [x, y, z], ...shape }) => ({ ...shape, at: [x - middle.x, y - bounds.min.y - sunk, z - middle.z] }));
+  const [[left, right], [low], [back, front]] = outlineOf(shapes);
+  const origin = [(left + right) / 2, low + sunk, (back + front) / 2];
+  return shapes.map(({ at, ...shape }) => ({ ...shape, at: at.map((value, axis) => value - origin[axis]) }));
 };
 
 const holds = ({ at: [x, y, z], size: [width, height, depth], turn = 0, top: [wide, deep] = [1, 1], sides }, point) => {

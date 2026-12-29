@@ -22,7 +22,7 @@ export const createFirefight = (tracers, effects, weather, hit) => (shooter, foe
   const to = aimPoint(foe);
   from.y += arms.muzzle;
   if (!lands) to.add(new Vector3().randomDirection().multiplyScalar(bullet.scatter));
-  emit('shot', { at: from, side: shooter.side });
+  emit('shot', { at: from });
   if (isVisible(from, 3)) effects.flash(from, 0, 0.32, 0.07);
   tracers.add({ velocity: bullet.velocity, size: bullet.size, from, to, arrive: () => {
     if (!foe.alive) return;

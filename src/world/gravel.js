@@ -1,20 +1,17 @@
-import { BoxGeometry, Color, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { BoxGeometry, Matrix4, Quaternion, Vector3 } from 'three';
 import { quality } from '../core/profile.js';
 import { sensorMaterial } from '../render/thermal.js';
+import { createColored } from '../render/visibility.js';
 import { isIce } from './terrain.js';
 
 const gravity = 9.8;
 const at = new Vector3();
 const matrix = new Matrix4();
-const color = new Color();
 
 // Small pieces that only fly in an arc and then lie still, so thousands of them cost no physics.
 export const createGravel = scene => {
-  const mesh = new InstancedMesh(new BoxGeometry(), sensorMaterial({ flatShading: true }), quality.gravel);
-  mesh.setColorAt(0, color);
-  mesh.frustumCulled = false;
+  const mesh = createColored(scene, new BoxGeometry(), sensorMaterial({ flatShading: true }), quality.gravel);
   mesh.count = 0;
-  scene.add(mesh);
   const flying = new Map();
   let next = 0;
 

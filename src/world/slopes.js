@@ -1,6 +1,6 @@
 import { MathUtils } from 'three';
 import { slopes } from '../config/ground.js';
-import { bank, depthInside } from './polygon.js';
+import { bank, boundsOf, depthInside } from './polygon.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 
@@ -12,11 +12,9 @@ export const heightAlong = (heights, along) => {
   return lerp(low, high, (along - from) / (to - from));
 };
 
-const reachOf = points => [0, 1].flatMap(axis => [Math.min, Math.max].map(pick => pick(...points.map(point => point[axis]))));
-
 export const shapeSlopes = ({ heights, cells, cell, half }, { roads, slabs, lakes }) => {
   const line = cells + 1;
-  const visit = ([left, right, top, bottom], margin, draw) => {
+  const visit = ([[left, right], [top, bottom]], margin, draw) => {
     const [from, to, first, last] = [left - margin, right + margin, top - margin, bottom + margin].map((edge, i) => clamp((i % 2 ? Math.floor : Math.ceil)((edge + half) / cell), 0, cells));
     for (let row = first; row <= last; row++) for (let column = from; column <= to; column++) draw(row * line + column, column * cell - half, row * cell - half);
   };
@@ -26,7 +24,7 @@ export const shapeSlopes = ({ heights, cells, cell, half }, { roads, slabs, lake
 
   for (const { points, level, depth } of lakes) {
     if (!depth) continue;
-    visit(reachOf(points), Math.max((level - lowest()) / slopes.wall, (highest() - level) / slopes.road, bank), (i, x, z) => {
+    visit(boundsOf(points), Math.max((level - lowest()) / slopes.wall, (highest() - level) / slopes.road, bank), (i, x, z) => {
       const inside = depthInside(points, x, z);
       const gap = Math.max(-inside, 0);
       const shore = clamp(heights[i], level + slopes.shore - gap * slopes.wall, level + slopes.shore + gap * slopes.road);
@@ -49,7 +47,7 @@ export const shapeSlopes = ({ heights, cells, cell, half }, { roads, slabs, lake
       if (slabs.some(({ points }) => depthInside(points, sample.x, sample.z) > 0)) return;
       const level = heightAlong(climb, k / (samples.length - 1) * length);
       const verge = width / 2 + cell;
-      visit([sample.x, sample.x, sample.z, sample.z], verge + marginAt(level, slopes.road), (i, x, z) => {
+      visit([[sample.x, sample.x], [sample.z, sample.z]], verge + marginAt(level, slopes.road), (i, x, z) => {
         const distance = Math.hypot(x - sample.x, z - sample.z);
         lean(i, level, Math.max(distance - verge, 0), slopes.road);
         if (distance < verge && distance < near[i]) [near[i], own[i]] = [distance, level];
@@ -57,7 +55,7 @@ export const shapeSlopes = ({ heights, cells, cell, half }, { roads, slabs, lake
     });
   }
   for (const { points, level } of slabs) {
-    visit(reachOf(points), marginAt(level, slopes.wall), (i, x, z) => {
+    visit(boundsOf(points), marginAt(level, slopes.wall), (i, x, z) => {
       const gap = -depthInside(points, x, z);
       if (gap <= 0) [near[i], own[i]] = [-1, level];
       else lean(i, level, gap, slopes.wall);

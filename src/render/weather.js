@@ -195,9 +195,8 @@ export const createVeil = ({ ground, light, window: warmth }, weather, uniforms)
 
       if (weather.squall) {
         const [behind, before] = weather.bandsAround(weather.alongOf(aim));
-        const half = weather.squall.width / 2;
         own.track.value.set(...onPlane([way], from.y, view, aspect), 0, 0, 0);
-        own.bands.value.set(Math.max(behind, -farthest), Math.min(before, farthest), half - squall.edge / 2, half + squall.edge / 2);
+        own.bands.value.set(Math.max(behind, -farthest), Math.min(before, farthest), ...weather.edges());
       } else {
         own.track.value.set(0, 0, 0, 0, 0, 1, 0, 0, 0);
         own.bands.value.set(0, 0, farthest, farthest * 2);

@@ -1,14 +1,30 @@
-import { Frustum, MathUtils, Matrix4, Sphere } from 'three';
+import { Color, Frustum, InstancedMesh, MathUtils, Matrix4, Sphere } from 'three';
 import { quality } from '../core/profile.js';
 
 const frustum = new Frustum();
 const projection = new Matrix4();
 const sphere = new Sphere();
+const white = new Color();
+const nowhere = new Matrix4().makeScale(0, 0, 0);
 const levels = [];
 const sectored = [];
 const thinnest = 1.3;
 const hold = 0.85;
 let metersPerLine = 0;
+
+// The instances lie all over the map, so the mesh as a whole is never out of sight.
+export const createInstances = (scene, geometry, material, most) => {
+  const mesh = new InstancedMesh(geometry, material, most);
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  return mesh;
+};
+// The shader knows about colours only if the first one is there before the mesh is drawn.
+export const createColored = (...parts) => {
+  const mesh = createInstances(...parts);
+  mesh.setColorAt(0, white);
+  return mesh;
+};
 
 export const addLod = (mesh, near, far, detail) => levels.push({ mesh, near, far, detail });
 export const addSectors = (mesh, sectors) => sectored.push({ mesh, sectors });
@@ -16,6 +32,7 @@ export const moveInstance = ({ sector, slot }, matrix) => {
   matrix.toArray(sector.matrices, slot * 16);
   sector.moved = true;
 };
+export const hideInstance = thing => moveInstance(thing, nowhere);
 export const forget = parent => {
   for (const items of [levels, sectored]) items.splice(0, items.length, ...items.filter(({ mesh }) => mesh.parent !== parent));
 };

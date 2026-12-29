@@ -7,7 +7,7 @@ import { tactics } from '../config/tactics.js';
 import { wildfire as rules } from '../config/wildfire.js';
 import { isVisible } from '../render/visibility.js';
 import { between } from '../units/targets.js';
-import { depthInside } from './polygon.js';
+import { boundsOf, depthInside } from './polygon.js';
 import { grounded, isWater, roadGap } from './terrain.js';
 
 const { cell, every, pace, burns, heat, light, waves, escape } = rules;
@@ -27,7 +27,7 @@ const stepOf = due => Math.floor(due / every);
 export const createWildfire = ({ fields = [] }, { ways }, clock) => {
   const outlines = fields.filter(({ crop }) => crops[crop].burns).map(({ points }) => points);
   if (!outlines.length) return null;
-  const ends = [0, 1].map(k => outlines.flat().map(point => point[k])).map(values => [Math.min(...values), Math.max(...values)]);
+  const ends = boundsOf(outlines.flat());
   const [left, top] = ends.map(([low]) => low - rim * cell);
   const [columns, rows] = ends.map(([low, high]) => Math.ceil((high - low) / cell) + rim * 2);
   const placeOf = i => ({ x: left + (i % columns + 0.5) * cell, z: top + (Math.floor(i / columns) + 0.5) * cell });

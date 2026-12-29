@@ -2,10 +2,10 @@ import { Box3, Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { rooms as rules } from '../config/destruction.js';
 import { createRandom } from '../core/random.js';
 import { quality } from '../core/profile.js';
+import { sides } from './loads.js';
 
 const { wall, slab } = rules.inside;
 const touch = 1;
-const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const up = new Vector3(0, 1, 0);
 
 const lying = new Matrix4().makeRotationZ(Math.PI / 2);

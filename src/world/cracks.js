@@ -1,9 +1,9 @@
-import { BufferAttribute, BufferGeometry, Mesh } from 'three';
+import { Mesh } from 'three';
 import { ice as rules } from '../config/ice.js';
 import { groundOrder } from '../config/scene.js';
 import { createRandom } from '../core/random.js';
 import { cutByHoles } from './frozen.js';
-import { surfaceMaterial } from './surface.js';
+import { geometryOf, surfaceMaterial } from './surface.js';
 import { isIce } from './terrain.js';
 
 const { plates, bend, turn, widths, faint, dying } = rules.look.cracks;
@@ -78,9 +78,7 @@ const ribbonsOf = (cracks, random) => {
       indices.push(row - 2, row - 1, row, row - 1, row + 1, row);
     });
   }
-  const geometry = new BufferGeometry().setIndex(indices);
-  for (const [name, list, size] of [['position', positions, 3], ['normal', positions.map((_, i) => Number(i % 3 === 1)), 3], ['vertex_side', sides, 1], ['vertex_wide', halves, 1]]) geometry.setAttribute(name, new BufferAttribute(new Float32Array(list), size));
-  return geometry;
+  return geometryOf({ position: [positions, 3], normal: [positions.map((_, i) => Number(i % 3 === 1)), 3], vertex_side: [sides, 1], vertex_wide: [halves, 1] }, indices);
 };
 
 export const createCracks = (terrain, { ground, water, albedo }) => {

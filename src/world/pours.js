@@ -1,6 +1,6 @@
-import { BufferAttribute, BufferGeometry, Mesh } from 'three';
+import { Mesh } from 'three';
 import { groundOrder, splash } from '../config/scene.js';
-import { surfaceMaterial } from './surface.js';
+import { geometryOf, surfaceMaterial } from './surface.js';
 
 const speed = 9;
 
@@ -21,8 +21,7 @@ export const createPour = ({ width, points }, { water, contrast, albedo }, { age
     }
     if (i) indices.push(...[[-2, 0, -1], [0, 1, -1]].flat().map(corner => corner + i * 2));
   });
-  const geometry = new BufferGeometry().setIndex(indices);
-  for (const [name, list, size] of [['position', positions, 3], ['normal', normals, 3], ['vertex_side', sides, 1], ['vertex_along', alongs, 1]]) geometry.setAttribute(name, new BufferAttribute(new Float32Array(list), size));
+  const geometry = geometryOf({ position: [positions, 3], normal: [normals, 3], vertex_side: [sides, 1], vertex_along: [alongs, 1] }, indices);
   const material = surfaceMaterial({
     uniforms: { age, time: clock },
     inputs: { side: 'float', along: 'float' },

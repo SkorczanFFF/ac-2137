@@ -11,6 +11,6 @@ export const say = (key, urgent = false, hold = holdTime) => {
   if (!urgent && (busy || state.time < spoken[key] + repeatTime)) return false;
   spoken[key] = state.time;
   state.radio = { key, hold, since: state.time, until: state.time + showTime };
-  emit('radio', { key });
+  emit('radio');
   return true;
 };

@@ -1,6 +1,8 @@
 import { isHouse } from '../core/marks.js';
 import { loadMapOf } from '../maps/index.js';
 import { loadMission } from '../missions/index.js';
+import { isContract, isFree } from '../missions/order.js';
+import { outlineOf } from '../models/outline.js';
 import { outOfHull } from '../world/hull.js';
 import { outlinesOf, watersOf } from '../world/polygon.js';
 import { planOf, reachOf } from './plan.js';
@@ -26,7 +28,8 @@ const wreckingPlan = async (mission, map) => {
   const sight = reachOf(mission);
   const { target, spared } = planOf(mission, map.objects);
   const cornersOf = (house, least = 0) => {
-    const half = [0, 2].map(axis => Math.max(...models[house.model].shapes.map(({ at, size }) => Math.abs(at[axis]) + size[axis] / 2)));
+    const [across, , along] = outlineOf(models[house.model].shapes);
+    const half = [across, along].map(([low, high]) => (high - low) / 2);
     const stretch = Math.max(least / Math.hypot(...half), 1);
     return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(sides => Object.values(outOfHull(house, sides.map((side, i) => side * half[i] * stretch))).map(value => value.toFixed(1)));
   };
@@ -71,7 +74,7 @@ const sketch = async frame => {
   const mission = await loadMission(frame.dataset.map);
   const map = await loadMapOf(mission);
   const { view } = frame.dataset;
-  frame.insertAdjacentHTML('afterbegin', mission.goal.wins && !view ? await wreckingPlan(mission, map) : minimap(map, view));
+  frame.insertAdjacentHTML('afterbegin', isContract(mission) && !isFree(mission) && !view ? await wreckingPlan(mission, map) : minimap(map, view));
 };
 
 export const drawMaps = root => root.querySelectorAll('[data-map]').forEach(frame => sketch(frame).catch(() => {}));

@@ -1,14 +1,13 @@
 import { Matrix4, Vector3 } from 'three';
 import { isTree } from '../config/assets.js';
 import { trees as rules } from '../config/destruction.js';
-import { moveInstance } from '../render/visibility.js';
+import { hideInstance, moveInstance } from '../render/visibility.js';
 import { grounded, heightAt } from './terrain.js';
 
 const { sway } = rules;
 const up = new Vector3(0, 1, 0);
 const axis = new Vector3();
 const matrix = new Matrix4();
-const hidden = new Matrix4().makeScale(0, 0, 0);
 
 const felledBy = blast => blast * Math.min(blast * rules.reach, 1);
 
@@ -64,7 +63,7 @@ export const createTrees = (cover, posts, darken) => {
         tree.radius = 0;
         if (tree.user?.cover === tree) tree.user.cover = null;
         if (tree.lamp) {
-          moveInstance(tree.lamp, hidden);
+          hideInstance(tree.lamp);
           darken(tree);
         }
         Object.assign(body.shock, { kick: push * 0.12 * (1.2 - gap / felled), rest: restAngle(tree, away) });

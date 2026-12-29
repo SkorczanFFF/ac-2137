@@ -3,12 +3,11 @@ import { blastDamage } from '../combat/blast.js';
 import { armor, blasts, falls, floods, leaks, rooms, rubble as rules } from '../config/destruction.js';
 import { emit } from '../core/events.js';
 import { isCracked } from '../core/marks.js';
-import { isVisible, moveInstance } from '../render/visibility.js';
+import { hideInstance, isVisible, moveInstance } from '../render/visibility.js';
 import { hullOf, intoHull, outOfHull } from './hull.js';
 import { createRuins } from './ruins.js';
-import { grounded, layRubble, sunken, surfaceAt } from './terrain.js';
+import { footing, layRubble, surfaceAt } from './terrain.js';
 
-const hidden = new Matrix4().makeScale(0, 0, 0);
 const longestShadow = 2;
 const up = new Vector3(0, 1, 0);
 const one = new Vector3(1, 1, 1);
@@ -177,23 +176,23 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
     fall.age += dt;
     if (fall.age < rules.burst) return;
     falling.delete(fall);
-    moveInstance(building, hidden);
+    hideInstance(building);
     rubble.collapse(building, baseOf(building), building.charge.push, 0, { squash: 1, apart: true });
   };
 
   const topple = (fall, dt) => {
     const { building, at, push, away, axis } = fall;
-    const { x, z, turn, box, level } = building;
+    const { x, z, turn, box } = building;
     fall.speed += 1.5 * rules.topple.gravity / box.max.y * Math.sin(fall.angle) * dt;
     fall.angle = Math.min(fall.angle + fall.speed * dt, Math.PI / 2);
-    const edge = new Vector3(x, level - sunken, z).addScaledVector(away, box.max.x);
+    const edge = new Vector3(x, footing(building), z).addScaledVector(away, box.max.x);
     const pose = new Matrix4().makeRotationAxis(axis, fall.angle).setPosition(edge).multiply(matrix.makeRotationY(turn).setPosition(away.x * -box.max.x, 0, away.z * -box.max.x));
     if (fall.angle < Math.PI / 2) {
       moveInstance(building, pose);
       return;
     }
     falling.delete(fall);
-    moveInstance(building, hidden);
+    hideInstance(building);
     const spin = axis.clone().multiplyScalar(fall.speed);
     rubble.collapse(building, at, push, 0, { squash: 1, pose, swing(position, target) {
       target.crossVectors(spin, spot.subVectors(position, edge));
@@ -205,17 +204,17 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
 
   const settle = (fall, dt) => {
     const { building, at, push, axis } = fall;
-    const { x, z, turn, box, walls, long, level } = building;
+    const { x, z, turn, box, walls, long } = building;
     fall.age += dt;
     const share = Math.min((fall.age / rules.fall) ** 2, 1);
     if (share < 1 || long) {
       tilt.setFromAxisAngle(axis, (long ? rules.tip : rules.lean) * share).multiply(yaw.setFromAxisAngle(up, turn));
-      moveInstance(building, matrix.compose(spot.set(x, level - sunken - box.max.y * (1 - walls) * share, z), tilt, one));
+      moveInstance(building, matrix.compose(spot.set(x, footing(building) - box.max.y * (1 - walls) * share, z), tilt, one));
     }
     if (share < 1) return;
     falling.delete(fall);
     if (!long) {
-      moveInstance(building, hidden);
+      hideInstance(building);
       rubble.collapse(building, at, push);
     }
     dust(building);
@@ -282,7 +281,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
         if (isSwept) {
           lose(building);
           building.fire = 0;
-          moveInstance(building, hidden);
+          hideInstance(building);
           effects.spray(baseOf(building).setY(building.level + depth), leaks.size);
         }
         return isSwept || building.box.max.y < depth + floods.upstairs ? [{ house: building, share: 1 }] : [];

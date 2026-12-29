@@ -35,7 +35,7 @@ export const flee = (person, field, dt) => {
   Object.assign(person, { sheltered: false, house: null });
   losesWay(person, flatDistance(person.position, refuge), dt);
   holdPosture(person, 0.1, 0, dt);
-  advance(person, isSafe ? 0 : hurries ? run : brisk ?? run, headingTo(person.position, refuge), field, dt);
+  advance(person, isSafe ? 0 : hurries ? run : brisk, headingTo(person.position, refuge), field, dt);
   if (isSafe && person.stairs) goUp(person);
   else if (isSafe || person.astray > tactics.patience) Object.assign(person, { home: isSafe ? refuge : person.position.clone(), stairs: null, refuge: null, fled: true, nearest: Infinity, astray: 0 });
 };

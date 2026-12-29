@@ -10,12 +10,12 @@ import { surfaces } from '../config/scene.js';
 import { arrivals, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { weathers } from '../config/weather.js';
-import { housesAt, isAt, isBreakable, isHouse, isMarked } from '../core/marks.js';
+import { housesAt, isAt, isBreakable, isHouse, isMarked, targetsOf } from '../core/marks.js';
 import { furnish } from '../maps/furnish.js';
 import { createPath } from '../world/paths.js';
 import { bank, depthInside, iceDepth, outlinesOf, waterDepth, watersOf } from '../world/polygon.js';
 import { heightAlong } from '../world/slopes.js';
-import { isContract } from './order.js';
+import { isContract, isFree } from './order.js';
 import { escortsOf } from './stages.js';
 import { isOwnLine } from './texts.js';
 
@@ -222,15 +222,15 @@ const hasTransport = ({ vehicles: cars, trains = [] }) => {
   return Math.max(...counts) === 1;
 };
 
-const orderSense = ({ goal: { wins, spares, shells, thrifty }, marks = {} }, { objects }) => {
-  if (!wins) return [];
-  const at = name => Object.hasOwn(marks, name) ? housesAt(marks[name], objects) : [];
-  const targets = [wins.fallen, wins.razed].flatMap(at);
+const orderSense = (mission, { objects }) => {
+  if (isFree(mission)) return [];
+  const { goal: { wins, spares, shells, thrifty }, marks = {} } = mission;
+  const targets = targetsOf(mission, objects);
   return [
     ...Object.keys(wins).some(name => conditionTypes[name].wrecks) ? [] : problem('alreadyMet', 'goal.wins'),
     ...thrifty > shells.g105 ? problem('tooThrifty', 'goal.thrifty', { max: shells.g105 }) : [],
     ...spares.flatMap((name, i) => oneOf(Object.keys(marks))(name, `goal.spares[${i}]`)),
-    ...spares.flatMap((name, i) => at(name).some(house => targets.includes(house)) ? problem('sparedTarget', `goal.spares[${i}]`) : []),
+    ...spares.flatMap((name, i) => Object.hasOwn(marks, name) && targets.some(house => isMarked(marks[name], house)) ? problem('sparedTarget', `goal.spares[${i}]`) : []),
   ];
 };
 

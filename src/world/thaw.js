@@ -1,6 +1,7 @@
 import { Matrix4 } from 'three';
 import { ice as rules } from '../config/ice.js';
 import { moveInstance } from '../render/visibility.js';
+import { outOfHull } from './hull.js';
 import { bank, lazily } from './polygon.js';
 import { isBroken, spanAt } from './terrain.js';
 
@@ -62,7 +63,7 @@ const createBreak = ({ when, points, width, speed }, ice) => {
   const dues = new Float32Array(ice.cells ** 2).fill(Infinity);
   let last = 0;
   for (let i = 0; i < dues.length; i++) {
-    if (ice.data[i * 2] < 128) continue;
+    if (!ice.isFirm(i)) continue;
     const [x, z] = [ice.place(i % ice.cells), ice.place(Math.floor(i / ice.cells))];
     const place = placeOn(x, z);
     if (!place || place.gap > width / 2 || waterAt(x, z) <= -bank) continue;
@@ -91,10 +92,7 @@ export const createThaw = (ice, { breaks = [] }, { obstacles, units, isDue }) =>
     const { front, dues } = line;
     for (let i = 0; i < dues.length; i++) {
       const rest = dues[i] - front;
-      if (rest > rules.cracks || rest < settled) continue;
-      const k = i * 2;
-      ice.data[k] = Math.min(ice.data[k], rest > 0 ? 255 : 0);
-      ice.data[k + 1] = Math.max(ice.data[k + 1], rest > 0 ? (1 - rest / rules.cracks) * 190 : 255);
+      if (rest <= rules.cracks && rest >= settled) ice.melt(i, 1 - Math.max(rest, 0) / rules.cracks);
     }
     ice.texture.needsUpdate = true;
     isWhole = false;
@@ -108,8 +106,7 @@ export const createThaw = (ice, { breaks = [] }, { obstacles, units, isDue }) =>
     const isMoving = Boolean(last);
     cuts.set(ship, { x, z });
     if (!isMoving) return;
-    const bow = size.z / 2;
-    open({ x: x + Math.sin(heading) * bow, z: z + Math.cos(heading) * bow }, width / 2);
+    open(outOfHull({ x, z, turn: heading }, [0, size.z / 2]), width / 2);
   };
 
   const isLost = ({ x, z, deck, hoist, rises, sunk, draft }) => !sunk && !deck && !hoist && !rises && !draft && isBroken(x, z);

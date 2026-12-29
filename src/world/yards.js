@@ -1,8 +1,8 @@
-import { BufferAttribute, BufferGeometry, Mesh, ShapeUtils, Vector2 } from 'three';
+import { Mesh, ShapeUtils, Vector2 } from 'three';
 import { groundOrder, yard as rules } from '../config/scene.js';
 import { concrete } from './detail.js';
 import { createArea } from './polygon.js';
-import { surfaceMaterial } from './surface.js';
+import { geometryOf, surfaceMaterial } from './surface.js';
 import { landAt } from './terrain.js';
 
 const parts = { slab: 0, rim: 1, wall: 2 };
@@ -33,9 +33,7 @@ const build = (points, level) => {
     add(parts.rim, up, [a, inner[next], b, a, inner[i], inner[next]].map(top));
     add(parts.wall, [(b[1] - a[1]) / length, 0, (a[0] - b[0]) / length], [top(a), top(b), bottom(b), top(a), bottom(b), bottom(a)]);
   });
-  const geometry = new BufferGeometry();
-  for (const [name, list, size] of [['position', positions, 3], ['normal', normals, 3], ['vertex_part', kinds, 1]]) geometry.setAttribute(name, new BufferAttribute(new Float32Array(list), size));
-  return geometry;
+  return geometryOf({ position: [positions, 3], normal: [normals, 3], vertex_part: [kinds, 1] });
 };
 
 export const createYard = ({ turn, height, points }, climate, streets) => {

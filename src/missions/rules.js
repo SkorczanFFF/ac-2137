@@ -14,7 +14,7 @@ import { enterOrbit } from '../render/flight.js';
 import { flatDistance, hullGap, isFoe, isInside } from '../units/targets.js';
 import { gapTo, isNear } from '../world/hull.js';
 import { grounded, isBroken, isFlooded } from '../world/terrain.js';
-import { goals } from './goals.js';
+import { goals, isShort } from './goals.js';
 
 const surveyStep = 0.25;
 const praised = 4;
@@ -187,8 +187,8 @@ export const createRules = (mission, battle, weather) => {
     if (victims.value >= victims.total) return { won: false, reason: 'lostVictims' };
     const loss = losses.find(({ when, until }) => isDue(when) && !(until && isDue(until)));
     if (loss) return { won: false, reason: loss.say };
-    if (experts.some(({ value, lost }) => value <= lost)) return { won: false, reason: 'lostExperts' };
-    if (grain?.value <= grain?.lost) return { won: false, reason: 'lostGrain' };
+    if (experts.some(isShort)) return { won: false, reason: 'lostExperts' };
+    if (grain && isShort(grain)) return { won: false, reason: 'lostGrain' };
     if (isStranded()) return { won: false, reason: 'lostFerry' };
     if (isChannelClosed()) return { won: false, reason: 'lostChannel' };
     if (isAdrift()) return { won: false, reason: 'lostIce' };

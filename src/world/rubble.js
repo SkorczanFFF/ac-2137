@@ -1,16 +1,18 @@
-import { BoxGeometry, Color, CylinderGeometry, IcosahedronGeometry, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { BoxGeometry, Color, CylinderGeometry, IcosahedronGeometry, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { shove, speedAt } from '../combat/blast.js';
-import { blasts, buildings, falls, materials, rubble as rules } from '../config/destruction.js';
+import { blasts, falls, materials, rubble as rules } from '../config/destruction.js';
 import { ice as frost } from '../config/ice.js';
 import { quality } from '../core/profile.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
-import { isVisible, showInstances } from '../render/visibility.js';
+import { createColored, isVisible, showInstances } from '../render/visibility.js';
+import { between } from '../units/targets.js';
 import { breakModel, materialOf } from './debris.js';
 import { createGravel } from './gravel.js';
 import { outOfHull } from './hull.js';
 import { heightAt, isAfloat, isHeaped, levelAt } from './terrain.js';
 
 const up = new Vector3(0, 1, 0);
+const east = new Vector3(1, 0, 0);
 const one = new Vector3(1, 1, 1);
 const local = new Vector3();
 const away = new Vector3();
@@ -18,8 +20,10 @@ const tilt = new Quaternion();
 const matrix = new Matrix4();
 const color = new Color();
 const jitter = amount => (Math.random() - 0.5) * amount;
-const between = ([low, high]) => MathUtils.lerp(low, high, Math.random());
 const part = share => share * between(rules.broken);
+const chargeOf = push => ({ push, blast: push * rules.reach });
+const lie = (quaternion, sway = 0) => quaternion.setFromAxisAngle(up, Math.random() * 6).multiply(tilt.setFromAxisAngle(east, (sway && jitter(sway)) - Math.PI / 2));
+const skew = ({ quaternion }) => quaternion.multiply(tilt.setFromAxisAngle(away.randomDirection(), rules.askew * Math.random()));
 
 const bend = (geometry, depth, profile) => {
   const { position } = geometry.attributes;
@@ -65,27 +69,22 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
   const chunks = [];
   const gravel = createGravel(scene);
   const plans = new Map();
-  const meshes = Object.fromEntries(Object.entries(forms).map(([form, { drawn }]) => {
-    const mesh = new InstancedMesh(drawn, sensorMaterial({ flatShading: true }), quality.chunks);
-    mesh.setColorAt(0, color);
-    mesh.frustumCulled = false;
-    scene.add(mesh);
-    return [form, mesh];
-  }));
+  const meshes = Object.fromEntries(Object.entries(forms).map(([form, { drawn }]) => [form, createColored(scene, drawn, sensorMaterial({ flatShading: true }), quality.chunks)]));
 
   const piecesOf = ({ model, box }) => {
     if (!plans.has(model)) plans.set(model, breakModel(model, box, quality.chunks / rules.share));
     return plans.get(model);
   };
 
-  const add = ({ model }, material, { form, extent }, position, quaternion) => {
-    const warm = buildings[model].cold ? 0 : 1;
+  const warmthOf = ({ cold }) => ground + (cold ? 0 : contrast) * between(rules.warmth);
+
+  const add = (building, material, { form, extent }, position, quaternion) => {
     const { density, thickness } = materials[material];
     const size = new Vector3(...extent);
     const least = Math.min(...extent);
     position.y = Math.max(position.y, heightAt(position.x, position.z) + least / 2);
     if (chunks.length === quality.chunks) physics.forget(chunks.shift());
-    const chunk = { material, form, position, quaternion, size, load: density * (forms[form].hollow ? thickness : least), celsius: ground + warm * contrast * between(rules.warmth), glow: warm * rules.glow * Math.random() ** 3, age: 0 };
+    const chunk = { material, form, position, quaternion, size, load: density * (forms[form].hollow ? thickness : least), celsius: warmthOf(building), glow: (building.cold ? 0 : rules.glow) * Math.random() ** 3, age: 0 };
     chunks.push(chunk);
     return chunk;
   };
@@ -99,7 +98,7 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
   const drop = (chunk, velocity, apart) => {
     if (release(chunk, velocity, apart)) return;
     const { position, quaternion, size } = chunk;
-    quaternion.setFromAxisAngle(up, Math.random() * 6).multiply(tilt.setFromAxisAngle(local.set(1, 0, 0), -Math.PI / 2));
+    lie(quaternion);
     position.y = heightAt(position.x, position.z) + size.z / 2;
   };
 
@@ -130,7 +129,6 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
       const middle = min.clone().add(max).divideScalar(2);
       const upright = uprightOf(building);
       const { albedo } = materials[materialOf(building.model)];
-      const warm = buildings[building.model].cold ? 0 : 1;
       const rest = piecesOf(building)
         .filter(({ at }) => at.x > min.x - 1 && at.x < max.x + 1 && at.z > min.z - 1 && at.z < max.z + 1 && at.y > floor)
         .sort((a, b) => a.at.y - b.at.y);
@@ -146,19 +144,18 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
         const { x, z } = piece.at;
         const { gap, way } = wallNear(piece.at);
         if (gap > 1) {
-          const chunk = put(building, piece, shape, upright, new Vector3(x, moundAt(x, z), z));
-          chunk.quaternion.setFromAxisAngle(up, Math.random() * 6).multiply(tilt.setFromAxisAngle(local.set(1, 0, 0), jitter(1) - Math.PI / 2));
+          lie(put(building, piece, shape, upright, new Vector3(x, moundAt(x, z), z)).quaternion, 1);
           return;
         }
         const chunk = put(building, piece, shape, upright, new Vector3(x, floor + 0.6, z).addScaledVector(way, 0.5));
-        chunk.quaternion.multiply(tilt.setFromAxisAngle(away.randomDirection(), rules.askew * Math.random()));
+        skew(chunk);
         way.transformDirection(upright).multiplyScalar(between(spread.speed));
         drop(chunk, way.add(local.set(jitter(1.5), Math.random() * spread.up, jitter(1.5))));
       };
       const strew = () => {
         const at = new Vector3(MathUtils.lerp(min.x, max.x, Math.random()), 0, MathUtils.lerp(min.z, max.z, Math.random()));
         const length = MathUtils.lerp(...spread.grit, Math.random() ** 2);
-        const look = signal(heat(ground + warm * contrast * between(rules.warmth)), albedo, color);
+        const look = signal(heat(warmthOf(building)), albedo, color);
         if (Math.random() < spread.inside) {
           const to = at.setY(moundAt(at.x, at.z)).applyMatrix4(upright);
           return gravel.throw(to.clone().setY(to.y + 1), to, length, look);
@@ -174,8 +171,7 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
         for (; strewn < quality.grit * share; strewn++) strew();
       };
     },
-    collapse(building, origin, push, { pose, squash = buildings[building.model].walls, swing, apart } = {}) {
-      const charge = { push, blast: push * rules.reach };
+    collapse(building, origin, push, { pose, squash = building.walls, swing, apart } = {}) {
       const upright = uprightOf(building);
       for (const piece of piecesOf(building)) {
         const shape = shapeOf(piece);
@@ -185,22 +181,20 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
           continue;
         }
         const chunk = put(building, piece, shape, pose ?? upright, at.setY(at.y * squash));
-        chunk.quaternion.multiply(tilt.setFromAxisAngle(away.randomDirection(), rules.askew * Math.random()));
-        shove(origin, chunk.position, charge, chunk.load, away);
+        skew(chunk);
+        shove(origin, chunk.position, chargeOf(push), chunk.load, away);
         if (swing) swing(chunk.position, local);
         else local.set(0, -2 * piece.at.y * (1 - squash) / rules.fall, 0);
         drop(chunk, away.add(local), apart);
       }
     },
     spill(building, { min, max }, origin, push, times = 1) {
-      const { x, z, turn, model, level } = building;
-      const material = materialOf(model);
-      const charge = { push, blast: push * rules.reach };
-      const yaw = tilt.setFromAxisAngle(up, turn).clone();
+      const material = materialOf(building.model);
+      const upright = uprightOf(building);
       for (let i = 0; i < quality.spill * times; i++) {
-        const at = new Vector3(...[min.x, min.y, min.z].map((from, axis) => MathUtils.lerp(from, max.getComponent(axis), Math.random()))).applyQuaternion(yaw).add(local.set(x, level, z));
+        const at = new Vector3(...[min.x, min.y, min.z].map((from, axis) => MathUtils.lerp(from, max.getComponent(axis), Math.random()))).applyMatrix4(upright);
         const chunk = add(building, material, shapeOf({ kind: 'plate', size: [...rules.crumb, 0], material }), at, new Quaternion().random());
-        drop(chunk, shove(origin, at, charge, chunk.load, away).add(local.set(jitter(3), 0, jitter(3))));
+        drop(chunk, shove(origin, at, chargeOf(push), chunk.load, away).add(local.set(jitter(3), 0, jitter(3))));
       }
     },
     // What slides off a fallen building into the water. It lies still, so the way people take over it can be seen.
@@ -214,7 +208,7 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
         const isEnd = Math.random() * (hull.x + hull.z) < hull.x;
         const { x, z } = outOfHull(pile, isEnd ? [across, Math.sign(along) * (hull.z + beyond)] : [Math.sign(across) * (hull.x + beyond), along]);
         if (!isHeaped(x, z) || levelAt(x, z) < pile.top - falls.lying) continue;
-        const flat = new Quaternion().setFromAxisAngle(up, Math.random() * 6).multiply(tilt.setFromAxisAngle(local.set(1, 0, 0), jitter(lean * 2) - Math.PI / 2));
+        const flat = lie(new Quaternion(), lean * 2);
         const chunk = add(building, material, shapeOf({ kind: 'plate', size: [...piece, 0], material }), new Vector3(x, 0, z), flat);
         chunk.position.y -= chunk.size.z;
       }

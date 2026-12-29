@@ -1,11 +1,11 @@
 import { Box3, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { falls as rules, rubble } from '../config/destruction.js';
+import { between } from '../units/targets.js';
 
 const up = new Vector3(0, 1, 0);
 const body = new Matrix4();
 const step = new Matrix4();
 const point = new Vector3();
-const between = ([low, high]) => MathUtils.lerp(low, high, Math.random());
 
 const turnAbout = (pivot, axis, angle) => step.makeRotationAxis(axis, angle).setPosition(point.copy(pivot).applyMatrix4(step).negate().add(pivot));
 

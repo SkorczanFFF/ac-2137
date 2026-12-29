@@ -12,7 +12,7 @@ const bypass = (path, { course, ...detour }) => {
 
 export const createHaven = ({ at }) => {
   const gangway = grounded(...at);
-  return { gangway, position: gangway, radius: 0, alive: true, boarding: true, along: 0 };
+  return { gangway, position: gangway, alive: true, boarding: true, along: 0 };
 };
 
 export const moor = ({ at, voyage: { departs, wait = 0, gangway, course, detour } }) => {

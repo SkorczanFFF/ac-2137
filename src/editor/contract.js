@@ -2,6 +2,7 @@ import { limits } from '../config/limits.js';
 import { conditionTypes } from '../config/conditions.js';
 import { isHouse } from '../core/marks.js';
 import { furnish } from '../maps/furnish.js';
+import { isFree } from '../missions/order.js';
 import { commit } from './document.js';
 import { button, make } from './dom.js';
 import { choiceField, note, numberField, row, title } from './fields.js';
@@ -72,8 +73,9 @@ const orderFields = ({ goal: { wins, spares, shells }, goal, marks = {} }) => {
 
 export const contractFields = ({ map, mission }) => {
   const site = furnish(map, mission);
+  const free = isFree(mission);
   return [
-    choiceField(t('contractKind'), mission.goal.wins ? 'order' : 'free', [['free', t('contractFree')], ['order', t('contractOrder'), !mission.goal.wins && !pairOf(site)]], kind => setKind(site, mission, kind)),
-    ...mission.goal.wins ? orderFields(mission) : [note(t(pairOf(site) ? 'freeAbout' : 'needHouses'))],
+    choiceField(t('contractKind'), free ? 'free' : 'order', [['free', t('contractFree')], ['order', t('contractOrder'), free && !pairOf(site)]], kind => setKind(site, mission, kind)),
+    ...free ? [note(t(pairOf(site) ? 'freeAbout' : 'needHouses'))] : orderFields(mission),
   ];
 };

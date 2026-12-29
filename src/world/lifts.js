@@ -1,14 +1,13 @@
-import { Matrix4, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { lifts as rules } from '../config/destruction.js';
 import { emit } from '../core/events.js';
 import { isAt } from '../core/marks.js';
 import { moveInstance } from '../render/visibility.js';
 import { isNear, outOfHull } from './hull.js';
-import { isOnSpan, sunken } from './terrain.js';
+import { standing } from './objects.js';
+import { isOnSpan } from './terrain.js';
 
-const matrix = new Matrix4();
-
-const carry = ({ position, matrices = [] }, rise) => {
+export const carry = ({ position, matrices = [] }, rise) => {
   position.y += rise;
   for (let i = 13; i < matrices.length; i += 16) matrices[i] += rise;
 };
@@ -29,7 +28,7 @@ export const createLifts = ({ lifts = [], marks }, { obstacles, spans, units, ph
     for (const wreck of lying) carry(wreck, level - span.level);
     span.level = level;
     physics.lay(span);
-    moveInstance(span, matrix.makeRotationY(span.turn).setPosition(span.x, level - sunken, span.z));
+    moveInstance(span, standing(span));
   };
 
   const letGo = ({ span, middle }) => {

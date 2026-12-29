@@ -3,7 +3,6 @@ import { people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { heightAt } from '../world/terrain.js';
 import { stayInside } from './arrivals.js';
-import { flee } from './floods.js';
 import { advance, headingTo, holdPosture } from './movement.js';
 import { findFoe, flatDistance, isAwake } from './targets.js';
 
@@ -30,14 +29,6 @@ const followHelper = ({ position, helper }) => {
 };
 
 export const soldier = (person, field, dt) => {
-  if (person.loft || person.perch) {
-    field.upstairs.wait(person, dt);
-    return;
-  }
-  if (person.refuge && !person.down) {
-    flee(person, field, dt);
-    return;
-  }
   if (person.sheltered) {
     stayInside(person);
     return;

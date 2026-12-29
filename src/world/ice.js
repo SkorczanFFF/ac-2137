@@ -6,11 +6,13 @@ const { clamp, smoothstep } = MathUtils;
 const cellSize = 2.5;
 const mostCells = 1535;
 const rim = 5;
-const broken = 200;
 const coarse = 2;
 const detour = 150;
 
 export const reach = 8;
+// How weak ice can get, from 0 to 1. Water weaker than `broken` was ice before a hole opened, and ice that only cracks stops at `cracked`.
+export const broken = 200 / 255;
+const cracked = 0.75;
 
 const encode = metres => (metres / reach + 1) * 127.5;
 const thinness = ({ holds = rules.holds }) => Math.max(1 - holds / rules.holds, 0) * rules.look.thin;
@@ -66,7 +68,7 @@ export const createIce = ({ size, sea, ice: sheets = [] }) => {
       for (let column = left; column <= right; column++) {
         const [x, z] = [place(column), place(row)];
         const gap = Math.hypot(x - at.x, z - at.z);
-        if (gap <= radius && waterAt(x, z) > -bank) visit((row * cells + column) * 2, gap);
+        if (gap <= radius && waterAt(x, z) > -bank) visit(row * cells + column, gap);
       }
     }
   };
@@ -76,6 +78,9 @@ export const createIce = ({ size, sea, ice: sheets = [] }) => {
     texture.needsUpdate = true;
   };
 
+  const isFirm = cell => data[cell * 2] > 127;
+  const wasIce = cell => data[cell * 2 + 1] > broken * 255;
+  const weaken = (cell, share) => { data[cell * 2 + 1] = Math.max(data[cell * 2 + 1], share * 255); };
   const solidAt = (x, z) => (sample(x, z, 0) / 127.5 - 1) * reach;
 
   // Which of these places have lost their dry way to a goal. People look for a way round only so far, so a longer one does not count.
@@ -88,8 +93,8 @@ export const createIce = ({ size, sea, ice: sheets = [] }) => {
       return [cellOf(Math.min(...values) - detour), cellOf(Math.max(...values) + detour)];
     });
     const width = right - left + 1;
-    const isDry = (column, row) => data[(row * cells + column) * coarse * 2] > 127 || isSpan(place(column * coarse), place(row * coarse));
-    const wasDry = (column, row) => isDry(column, row) || data[(row * cells + column) * coarse * 2 + 1] > broken;
+    const isDry = (column, row) => isFirm((row * cells + column) * coarse) || isSpan(place(column * coarse), place(row * coarse));
+    const wasDry = (column, row) => isDry(column, row) || wasIce((row * cells + column) * coarse);
     const isLost = isOpen => {
       const seen = new Uint8Array(width * (bottom - top + 1));
       const queue = [];
@@ -117,25 +122,27 @@ export const createIce = ({ size, sea, ice: sheets = [] }) => {
   };
 
   return {
-    texture, cells, data, place, waterAt, solidAt, cutOff,
+    texture, cells, place, isFirm, waterAt, solidAt, cutOff,
     openDepth(x, z) {
       const solid = solidAt(x, z);
       if (solid > 0) return -Infinity;
       return solid < 0.1 - reach ? Infinity : -solid;
     },
-    isBroken: (x, z) => solidAt(x, z) <= 0 && sample(x, z, 1) > broken,
+    isBroken: (x, z) => solidAt(x, z) <= 0 && sample(x, z, 1) > broken * 255,
     holdsAt: (x, z) => Math.min(...sheets.filter(({ points }) => depthInside(points, x, z) > 0).map(({ holds = rules.holds }) => holds), rules.holds),
-    open: (at, radius) => touch(at, radius + reach, (i, gap) => {
-      data[i] = Math.min(data[i], encode(gap - radius));
-      data[i + 1] = Math.max(data[i + 1], (1 - (gap - radius) / rim) * 255);
+    open: (at, radius) => touch(at, radius + reach, (cell, gap) => {
+      data[cell * 2] = Math.min(data[cell * 2], encode(gap - radius));
+      weaken(cell, 1 - (gap - radius) / rim);
     }),
     hasHole: ({ at: [x, z], radius }) => {
       let found = false;
-      sweep({ x, z }, radius, i => { found ||= data[i] < 128 && data[i + 1] > broken; });
+      sweep({ x, z }, radius, cell => { found ||= !isFirm(cell) && wasIce(cell); });
       return found;
     },
-    strain: (at, radius, share) => touch(at, radius, (i, gap) => {
-      data[i + 1] = Math.max(data[i + 1], Math.min(share * 1.4 * (1 - gap / radius), 0.75) * 255);
-    }),
+    strain: (at, radius, share) => touch(at, radius, (cell, gap) => weaken(cell, Math.min(share * 1.4 * (1 - gap / radius), cracked))),
+    melt(cell, share) {
+      if (share === 1) data[cell * 2] = 0;
+      weaken(cell, share < 1 ? share * cracked : 1);
+    },
   };
 };

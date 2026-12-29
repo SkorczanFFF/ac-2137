@@ -1,34 +1,23 @@
-import { BufferAttribute, BufferGeometry, Mesh } from 'three';
+import { Mesh } from 'three';
 import { crops } from '../config/ground.js';
 import { groundOrder } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { fieldDetail } from './detail.js';
 import { depthInside } from './polygon.js';
-import { surfaceMaterial } from './surface.js';
+import { drape, geometryOf, surfaceMaterial } from './surface.js';
 import { scorch } from './wildfire.js';
 
 const headland = 12;
 
-const drape = ({ position, normal }, { cells, cell, half }, points) => {
-  const [left, top] = [0, 1].map(k => Math.floor((Math.min(...points.map(point => point[k])) + half) / cell));
-  const [right, bottom] = [0, 1].map(k => Math.min(Math.ceil((Math.max(...points.map(point => point[k])) + half) / cell), cells));
-  const wide = right - left + 1;
-  const [positions, normals, depths, indices] = [[], [], [], []];
-  for (let row = top; row <= bottom; row++) {
-    for (let column = left; column <= right; column++) {
-      const i = row * (cells + 1) + column;
-      positions.push(position.getX(i), position.getY(i), position.getZ(i));
-      normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
-      depths.push(depthInside(points, position.getX(i), position.getZ(i)));
-      if (row === top || column === left) continue;
-      const c = depths.length - 1;
-      const [a, b, d] = [c - wide - 1, c - 1, c - wide];
-      for (const corners of [[a, b, d], [b, c, d]]) if (corners.some(corner => depths[corner] > 0)) indices.push(...corners);
-    }
-  }
-  const geometry = new BufferGeometry().setIndex(indices);
-  for (const [name, list, size] of [['position', positions, 3], ['normal', normals, 3], ['vertex_depth', depths, 1]]) geometry.setAttribute(name, new BufferAttribute(new Float32Array(list), size));
-  return geometry;
+const fieldGeometry = ({ position, normal }, terrain, points) => {
+  const [positions, normals, depths] = [[], [], []];
+  const indices = drape(terrain, points, 0, i => {
+    positions.push(position.getX(i), position.getY(i), position.getZ(i));
+    normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+    depths.push(depthInside(points, position.getX(i), position.getZ(i)));
+    return depths.at(-1) > 0;
+  });
+  return geometryOf({ position: [positions, 3], normal: [normals, 3], vertex_depth: [depths, 1] }, indices);
 };
 
 const plainField = ({ ground, contrast, albedo }) => ({
@@ -55,5 +44,5 @@ export const createField = (land, terrain, { crop, turn, points }, climate, stre
     alpha: 'smoothstep(0.0, 1.5, depth + grain(at / 5.0))',
   };
   const shown = burns ? scorch(field, wildfire, climate) : field;
-  return Object.assign(new Mesh(drape(land, terrain, points), surfaceMaterial(streets ? streets.trim(shown) : shown)), { renderOrder: groundOrder.field, ...burns && { dispose: wildfire.dispose } });
+  return Object.assign(new Mesh(fieldGeometry(land, terrain, points), surfaceMaterial(streets ? streets.trim(shown) : shown)), { renderOrder: groundOrder.field, ...burns && { dispose: wildfire.dispose } });
 };

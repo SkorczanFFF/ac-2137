@@ -4,6 +4,7 @@ import { startGun } from './config/guns.js';
 import { flight } from './config/scene.js';
 import { selectGun } from './core/input.js';
 import { state } from './core/state.js';
+import { isContract } from './missions/order.js';
 import { createRules } from './missions/rules.js';
 import { createPhysics } from './physics/physics.js';
 import { updateFlight } from './render/flight.js';
@@ -28,7 +29,7 @@ export const worldOrder = [
     state.area = game.map.area;
   }],
   ['loadModels', async game => {
-    game.library = await loadLibrary(game.map.climate, game.mission.goal.type === 'contract');
+    game.library = await loadLibrary(game.map.climate, isContract(game.mission));
     Object.assign(game, createObjects(game.scene, game.library, game.terrain, game.map));
   }],
   ['loadPhysics', async game => {

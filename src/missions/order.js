@@ -1,8 +1,9 @@
 export const isContract = ({ goal }) => goal.type === 'contract';
+export const isFree = mission => isContract(mission) && !mission.goal.wins;
 export const fileOf = (name, isOrder) => `src/missions/${isOrder ? 'contracts/' : ''}${name}.json`;
 
 export const listOf = ({ name, mission }, { campaign }) => {
-  if (isContract(mission)) return mission.goal.wins ? 'contracts' : 'free';
+  if (isContract(mission)) return isFree(mission) ? 'free' : 'contracts';
   return campaign.includes(name) ? 'campaign' : 'later';
 };
 

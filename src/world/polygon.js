@@ -22,8 +22,10 @@ export const depthInside = (polygon, x, z) => {
   return Math.sqrt(gap) * (inside ? 1 : -1);
 };
 
+export const boundsOf = points => points[0].map((_, axis) => points.map(point => point[axis])).map(values => [Math.min(...values), Math.max(...values)]);
+
 export const createArea = points => {
-  const [[left, right], [top, bottom]] = [0, 1].map(axis => points.map(point => point[axis])).map(values => [Math.min(...values), Math.max(...values)]);
+  const [[left, right], [top, bottom]] = boundsOf(points);
   const samples = [];
   for (let x = left; x <= right; x += grid) for (let z = top; z <= bottom; z += grid) if (depthInside(points, x, z) > 0) samples.push({ x, z });
   return { samples, nearest: ({ x, z }) => ({ gap: Math.max(-depthInside(points, x, z), 0) }) };

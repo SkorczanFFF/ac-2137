@@ -1,7 +1,6 @@
 import { people as kinds } from '../config/people.js';
 import { tactics } from '../config/tactics.js';
 import { alight, board, stayInside } from './arrivals.js';
-import { flee } from './floods.js';
 import { advance, headingTo, holdPosture, losesWay } from './movement.js';
 import { between, flatDistance, isFoe, nearestShelter, openSpot } from './targets.js';
 import { hasStopped } from './trains.js';
@@ -34,14 +33,6 @@ const ride = (person, field, dt) => {
 
 export const civilian = (person, field, dt) => {
   if (person.aboard) return;
-  if (person.loft || person.perch) {
-    field.upstairs.wait(person, dt);
-    return;
-  }
-  if (person.refuge) {
-    flee(person, field, dt);
-    return;
-  }
   person.called ||= Boolean(person.boards) && field.isDue(person.boards);
   if (person.house?.train) {
     ride(person, field, dt);

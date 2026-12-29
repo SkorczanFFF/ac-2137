@@ -1,10 +1,10 @@
 import { MathUtils, Vector3 } from 'three';
 import { blasts } from '../config/destruction.js';
+import { between } from '../units/targets.js';
 import { heightAt } from '../world/terrain.js';
 import { shove } from './blast.js';
 
 const { fragments: rules } = blasts;
-const between = ([low, high]) => MathUtils.lerp(low, high, Math.random());
 
 const land = ({ position, velocity, bounces }) => {
   position.y = heightAt(position.x, position.z) + 0.05;

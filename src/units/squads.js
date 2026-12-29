@@ -215,7 +215,7 @@ const walkInFile = (squad, along) => {
   });
 };
 
-const stay = squad => Object.assign(squad, { order: 'guard', home: squad.center.clone(), placed: true, speed: 0 });
+const stay = squad => Object.assign(squad, { order: 'guard', home: squad.center.clone(), placed: true });
 
 const boardAll = (members, ferry) => {
   for (const member of members) {
@@ -410,7 +410,7 @@ const orders = {
 
 export const createSquad = values => ({
   awake: true, contact: false, calm: 0, turn: 0, boundIn: 0, flankIn: 0, think: Math.random() * tactics.thinkStep, shock: 0, speed: 0, anchor: 0,
-  center: values.members[0].position.clone(), strength: values.members.length, alive: true, flankSide: Math.random() < 0.5 ? -1 : 1, ...values,
+  center: values.members[0].position.clone(), strength: values.members.length, flankSide: Math.random() < 0.5 ? -1 : 1, ...values,
 });
 
 export const commandSquad = (squad, field, dt) => {
@@ -420,8 +420,7 @@ export const commandSquad = (squad, field, dt) => {
   if (squad.think > 0) return;
   squad.think += tactics.thinkStep;
   const members = squad.members.filter(member => member.alive);
-  squad.alive = members.length > 0;
-  if (!squad.alive) return;
+  if (!members.length) return;
   squad.center.set(0, 0, 0);
   members.forEach(member => squad.center.addScaledVector(member.position, 1 / members.length));
   orders[squad.order](squad, field, tactics.thinkStep);

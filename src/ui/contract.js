@@ -1,12 +1,12 @@
 import { t } from '../core/i18n.js';
 import { localId, readLocal } from '../core/local.js';
 import { contractIds, freeIds } from '../missions/index.js';
-import { isContract as isWrecking } from '../missions/order.js';
+import { isContract as isWrecking, isFree as isUnlimited } from '../missions/order.js';
 import { missionId } from './navigation.js';
 
 const drafted = missionId === localId && readLocal().mission;
 export const isContract = drafted ? isWrecking(drafted) : contractIds.includes(missionId);
-export const isFree = isContract && (drafted ? !drafted.goal.wins : freeIds.includes(missionId));
+export const isFree = drafted ? isUnlimited(drafted) : freeIds.includes(missionId);
 export const isOrder = isContract && !isFree;
 
 const names = ['done', 'clean', 'thrifty'];

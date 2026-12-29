@@ -1,10 +1,10 @@
-import { BufferAttribute, DynamicDrawUsage, InstancedMesh, Matrix4, Object3D, Sphere } from 'three';
+import { BufferAttribute, DynamicDrawUsage, Object3D, Sphere } from 'three';
 import { models } from '../config/assets.js';
 import { buildings } from '../config/destruction.js';
 import { vehicles } from '../config/vehicles.js';
 import { groupBy } from '../core/group.js';
 import { createRandom } from '../core/random.js';
-import { addLod, addSectors, moveInstance } from '../render/visibility.js';
+import { addLod, addSectors, createInstances, hideInstance } from '../render/visibility.js';
 import { stretchOf } from '../render/windows.js';
 import { createCover } from './cover.js';
 import { hullOf } from './hull.js';
@@ -18,19 +18,22 @@ const settling = 0.15;
 const golden = (Math.sqrt(5) - 1) / 2;
 const drafts = Object.fromEntries(Object.values(vehicles).filter(({ afloat }) => afloat).map(({ model, draft }) => [model, draft]));
 const holder = new Object3D();
-const hidden = new Matrix4().makeScale(0, 0, 0);
+
+export const standing = thing => {
+  const { x, z, turn, scale, lit } = thing;
+  holder.position.set(x, footing(thing), z);
+  holder.rotation.y = turn;
+  holder.scale.setScalar(scale).y *= stretchOf(lit);
+  holder.updateMatrix();
+  return holder.matrix;
+};
 
 const toSectors = (placements, reach) => {
   const groups = groupBy(placements, ({ x, z }) => Math.floor(x / sectorSize) + ':' + Math.floor(z / sectorSize));
   return [...groups.values()].map(group => {
     const sector = { matrices: new Float32Array(group.length * 16), visible: false, moved: false };
     const points = group.map((placement, i) => {
-      const { x, z, turn, scale, lit, settled } = placement;
-      holder.position.set(x, footing(x, z, settled), z);
-      holder.rotation.y = turn;
-      holder.scale.setScalar(scale).y *= stretchOf(lit);
-      holder.updateMatrix();
-      holder.matrix.toArray(sector.matrices, i * 16);
+      standing(placement).toArray(sector.matrices, i * 16);
       Object.assign(placement, { sector, slot: i });
       return holder.position.clone();
     });
@@ -41,13 +44,11 @@ const toSectors = (placements, reach) => {
 };
 
 const place = (scene, { near, far, detail, material }, placements) => {
-  const mesh = new InstancedMesh(far, material, placements.length);
+  const mesh = createInstances(scene, far, material, placements.length);
   const { center, radius } = near.boundingSphere;
   const largest = placements.reduce((most, { scale }) => Math.max(most, scale), 0);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-  mesh.frustumCulled = false;
   mesh.visible = false;
-  scene.add(mesh);
   addLod(mesh, near, far, detail);
   addSectors(mesh, toSectors(placements, (center.length() + radius) * largest + (placements[0]?.rises ?? 0)));
 };
@@ -95,12 +96,12 @@ const placePosts = (scene, model, lamps) => {
   if (!lamps.length) return posts;
   place(scene, model, lamps);
   place(scene, { ...model, near: unlit(model.near), far: unlit(model.far) }, posts);
-  posts.forEach(post => moveInstance(post, hidden));
+  posts.forEach(hideInstance);
   return posts;
 };
 
 const isFrozenIn = ({ model, x, z }) => drafts[model] && isIce(x, z);
-const moored = ({ model, x, z }, box) => ({ ...hullOf(box), draft: drafts[model], settled: heightAt(x, z) - sunken + drafts[model] });
+const moored = ({ model }, box) => ({ ...hullOf(box), draft: drafts[model], settled: -sunken });
 
 export const createObjects = (scene, library, terrain, map) => {
   const { seed, objects, vegetation, fields = [] } = map;

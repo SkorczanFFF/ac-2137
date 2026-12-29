@@ -4,6 +4,7 @@ import { boost, gunsFor } from '../config/guns.js';
 import { emit, on } from '../core/events.js';
 import { mode } from '../core/profile.js';
 import { settings } from '../core/settings.js';
+import { isContract, isFree } from '../missions/order.js';
 import { surfaceAt } from '../world/terrain.js';
 
 const muzzle = new Vector3(9, -7, 0);
@@ -15,8 +16,9 @@ export const impact = ({ plane, aim, wind }, gun) => {
   return { at, scatter: gun.spread * mode.spread * range / 1000 };
 };
 
-const stockOf = ({ type, shells }, id, { damage }) => {
-  if (type !== 'contract') return mode.stock?.[id] ?? Infinity;
+const stockOf = (mission, id, { damage }) => {
+  if (!isContract(mission)) return mode.stock?.[id] ?? Infinity;
+  const { shells } = mission.goal;
   return shells && damage > rooms.armor ? shells[id] ?? 0 : Infinity;
 };
 
@@ -26,17 +28,16 @@ const boosted = (id, gun) => {
   return { ...gun, damage: gun.damage * power, blast: gun.blast * wave, push: gun.push * wave, rpm: gun.rpm * pace, reload: gun.reload / pace, kick: gun.kick / pace };
 };
 
-export const createWeapons = (state, camera, tracers, goal, detonate) => {
-  const isFree = goal.type === 'contract' && !goal.wins;
-  const own = Object.entries(gunsFor(isFree));
+export const createWeapons = (state, camera, tracers, mission, detonate) => {
+  const own = Object.entries(gunsFor(isFree(mission)));
   let arms = own;
-  if (isFree) {
+  if (isFree(mission)) {
     const tune = () => { arms = own.map(([id, gun]) => [id, boosted(id, gun)]); };
     tune();
     on('settings', tune);
   }
   state.ammo = Object.fromEntries(own.map(([id, gun]) => {
-    const stock = stockOf(goal, id, gun);
+    const stock = stockOf(mission, id, gun);
     const rounds = Math.min(gun.magazine, stock);
     return [id, { rounds, stock: stock - rounds, reload: 0, wait: 0 }];
   }));

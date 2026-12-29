@@ -1,4 +1,4 @@
-import { Box3, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshDepthMaterial, Quaternion, Triangle, Vector3 } from 'three';
+import { Box3, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DynamicDrawUsage, InstancedBufferAttribute, MathUtils, Matrix4, MeshDepthMaterial, Quaternion, Triangle, Vector3 } from 'three';
 import { models } from '../config/assets.js';
 import { falls, frames, heavyBlast, loads, rooms as rules, rubble as debris } from '../config/destruction.js';
 import { emit } from '../core/events.js';
@@ -6,18 +6,16 @@ import { groupBy } from '../core/group.js';
 import { quality } from '../core/profile.js';
 import { createHoles, pierce } from '../render/holes.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
-import { addLod, isVisible, moveInstance, showInstances } from '../render/visibility.js';
-import { stretchOf } from '../render/windows.js';
+import { addLod, createColored, createInstances, hideInstance, isVisible, showInstances } from '../render/visibility.js';
+import { between } from '../units/targets.js';
 import { createDrop, createFall, isLeaning, moveFall, samplePoints } from './falls.js';
 import { adriftIn, assess, measureStrengths } from './loads.js';
 import { bare, cap, lay, pile, shear } from './masonry.js';
+import { standing } from './objects.js';
 import { createPlan } from './plans.js';
 import { chooseScars } from './scars.js';
-import { footing, surfaceAt } from './terrain.js';
+import { surfaceAt } from './terrain.js';
 
-const between = ([low, high]) => MathUtils.lerp(low, high, Math.random());
-
-const hidden = new Matrix4().makeScale(0, 0, 0);
 const up = new Vector3(0, 1, 0);
 const stride = 0.25;
 const probes = Array.from({ length: 210 }, (_, k) => {
@@ -54,11 +52,9 @@ const createShell = (scene, { near, far, detail, material }, plan, holes, most) 
     for (const [name, values] of Object.entries({ ...attributes, part: parts, span: spans })) geometry.setAttribute(name, values);
     return geometry;
   });
-  const mesh = new InstancedMesh(distant, pierce(material, holes, plan), most);
+  const mesh = createInstances(scene, distant, pierce(material, holes, plan), most);
   if (quality.shadows) mesh.customDepthMaterial = pierce(new MeshDepthMaterial(), holes, plan);
-  mesh.frustumCulled = false;
   mesh.visible = false;
-  scene.add(mesh);
   addLod(mesh, close, distant, detail);
   let count = 0;
   return {
@@ -85,24 +81,18 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
   }));
   const holes = createHoles(2 * [...kinds].reduce((sum, [model, group]) => sum + group.length * plans.get(model).rooms.length, 0));
   const shells = new Map([...kinds].map(([model, group]) => [model, createShell(scene, library[model], plans.get(model), holes, group.length * plans.get(model).parts.length * rules.parts)]));
-  const [blocks, drums] = [new BoxGeometry(1, 1, 1), new CylinderGeometry(0.5, 0.5, 1, 10)].map(geometry => {
-    const mesh = new InstancedMesh(geometry, sensorMaterial(), quality.blocks);
-    mesh.setColorAt(0, color);
-    mesh.frustumCulled = false;
-    scene.add(mesh);
-    return mesh;
-  });
+  const [blocks, drums] = [new BoxGeometry(1, 1, 1), new CylinderGeometry(0.5, 0.5, 1, 10)].map(geometry => createColored(scene, geometry, sensorMaterial(), quality.blocks));
   const ruins = [];
   let used = 0;
   let time = 0;
 
   const enter = building => {
     if (building.ruin) return building.ruin;
-    const { x, z, turn, model, health, frame, settled, lit } = building;
+    const { model, health, frame } = building;
     const plan = plans.get(model);
     const { length } = plan.rooms;
     building.ruin = {
-      building, plan, strengths: plan.strengths, first: used, base: new Matrix4().compose(spot.set(x, footing(x, z, settled), z), tilt.setFromAxisAngle(up, turn), new Vector3(1, stretchOf(lit), 1)),
+      building, plan, strengths: plan.strengths, first: used, base: standing(building).clone(),
       health: Float32Array.from(plan.rooms, ({ isCore }) => health * (isSteady ? 1 : between(rules.luck)) * (isCore ? frames[frame].core : 1)), gone: new Uint8Array(length), crushed: new Uint8Array(length), dark: new Uint8Array(length), soot: new Float32Array(length), born: new Float32Array(length).fill(-Infinity),
       bodies: plan.parts.map(part => ({ part, storeys: part.storeys, fall: null, loose: null, heap: [] })), marks: [], slabs: [], burning: [], lying: [], blocks: null, told: 1, tired: 0, look: 0, guilty: false, isOpen: false,
     };
@@ -124,7 +114,7 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
 
   const lose = (ruin, i) => {
     const { building, plan, gone } = ruin;
-    if (!ruin.isOpen) moveInstance(building, hidden);
+    if (!ruin.isOpen) hideInstance(building);
     ruin.isOpen = true;
     gone[i] = 1;
     building.left = plan.rooms.reduce((sum, { weight }, j) => sum + (gone[j] ? 0 : weight), 0) / plan.weight;

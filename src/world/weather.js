@@ -42,11 +42,13 @@ export const createWeather = ({ climate }, mission) => {
       return [Math.max(...gaps.filter(gap => gap <= 0)), Math.min(...gaps.filter(gap => gap > 0))];
     },
 
+    // How far from the middle of a band its edge begins and ends.
+    edges: () => [-1, 1].map(side => (weather.squall.width + side * bands.edge) / 2),
+
     coverAt(place) {
       if (!weather.squall) return weather.strength;
       const gap = Math.min(...weather.bandsAround(weather.alongOf(place)).map(Math.abs));
-      const half = weather.squall.width / 2;
-      return weather.strength * (1 - smoothstep(gap, half - bands.edge / 2, half + bands.edge / 2));
+      return weather.strength * (1 - smoothstep(gap, ...weather.edges()));
     },
 
     steadinessAt: place => weather.look?.blinds || weather.squall ? 1 - blindness * weather.coverAt(place) : 1,

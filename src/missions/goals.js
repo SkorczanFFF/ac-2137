@@ -1,14 +1,16 @@
 import { tactics } from '../config/tactics.js';
-import { housesAt, isHouse } from '../core/marks.js';
+import { housesAt, isHouse, targetsOf } from '../core/marks.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
 import { conditions } from '../core/triggers.js';
 import { isServed } from '../units/lifeboats.js';
 import { hasStopped } from '../units/trains.js';
+import { isFree } from './order.js';
 
 const castOffTime = 6;
 const living = units => units.filter(unit => unit.alive).length;
 const counter = (key, total, value = total) => ({ key, value, total });
+const hullOf = ({ health, strength }) => Math.max(Math.ceil(health / strength * 100), 0);
 const countdown = seconds => ({ ...counter('time', seconds), timed: true });
 // A truck that has let its squad off has troops: null, and still does not count.
 const friendly = ({ list }) => list.filter(({ side, troops }) => side === 'friendly' && troops === undefined);
@@ -20,6 +22,7 @@ const muster = (defenders, guards) => {
   const present = guards.filter(({ aboard }) => !aboard);
   Object.assign(defenders, { value: living(present), total: present.length });
 };
+export const isShort = ({ value, lost }) => value <= lost;
 const isComing = when => !when?.stage || conditions.stage(when.stage);
 const recount = (cargo, fleet) => {
   const running = living(fleet);
@@ -42,8 +45,8 @@ export const goals = {
         route.value = Math.min(Math.floor((objective.anchor - from) / (to - from) * 100), 100);
       },
       outcome() {
-        if (squad.value < goal.squad) return { won: false, reason: 'lostSquad' };
-        if (cargo.value < goal.vehicles) return { won: false, reason: 'lostConvoy' };
+        if (isShort(squad)) return { won: false, reason: 'lostSquad' };
+        if (isShort(cargo)) return { won: false, reason: 'lostConvoy' };
         if (isBeaten()) return { won: true, reason: 'wonClear' };
         return route.value === 100 && { won: true, reason: 'wonEscort' };
       },
@@ -69,7 +72,7 @@ export const goals = {
     return {
       status: [aboard, hull, ...guards.length ? [defenders] : [], ...riders.length ? [squad] : [], departure],
       update() {
-        const health = Math.max(Math.ceil(ferry.health / ferry.strength * 100), 0);
+        const health = hullOf(ferry);
         if (hull.value > 50 && health <= 50) say('radioFerry', true);
         const isIn = ferry.boarding || ferry.fetching;
         if (boarding && !isIn) {
@@ -91,8 +94,8 @@ export const goals = {
       outcome() {
         const waiting = boarding ? passengers.filter(person => person.alive && !person.aboard) : [];
         const isEnough = coming => aboard.value + coming.length >= goal.civilians;
-        if (defenders.value < goal.defenders) return { won: false, reason: 'lostDefenders' };
-        if (squad.value < goal.squad) return { won: false, reason: 'lostSquad' };
+        if (isShort(defenders)) return { won: false, reason: 'lostDefenders' };
+        if (isShort(squad)) return { won: false, reason: 'lostSquad' };
         if (!boarding && riders.filter(person => person.alive && person.aboard).length < goal.squad) return { won: false, reason: 'lostBehind' };
         if (!isEnough(waiting)) return { won: false, reason: 'lostCivilians' };
         if (!isEnough(waiting.filter(person => !isCutOff(person)))) return { won: false, reason: 'lostBridge' };
@@ -120,11 +123,11 @@ export const goals = {
         if (!ferry.path || ferry.sailed) for (const person of passengers) if (person.alive && person.aboard) safe.add(person);
         home.value = safe.size;
         squad.value = living(members);
-        if (ferry.path) hull.value = Math.max(Math.ceil(ferry.health / ferry.strength * 100), 0);
+        if (ferry.path) hull.value = hullOf(ferry);
       },
       outcome() {
         if (!ferry.alive && !ferry.sailed) return { won: false, reason: 'lostFerry' };
-        if (squad.value < goal.squad) return { won: false, reason: 'lostSquad' };
+        if (isShort(squad)) return { won: false, reason: 'lostSquad' };
         const coming = passengers.filter(isComing);
         if (safe.size + coming.length < goal.civilians) return { won: false, reason: 'lostRescue' };
         const walking = coming.filter(person => !person.aboard).map(({ position }) => position);
@@ -150,8 +153,8 @@ export const goals = {
         time.value = Math.max(end - state.time, 0);
       },
       outcome() {
-        if (defenders.value < goal.defenders) return { won: false, reason: 'lostDefenders' };
-        if (cargo.value < goal.vehicles) return { won: false, reason: 'lostConvoy' };
+        if (isShort(defenders)) return { won: false, reason: 'lostDefenders' };
+        if (isShort(cargo)) return { won: false, reason: 'lostConvoy' };
         if (isBeaten()) return { won: true, reason: 'wonClear' };
         return time.value === 0 && { won: true, reason: 'wonDefense' };
       },
@@ -174,7 +177,7 @@ export const goals = {
         time.value = Math.max(end - state.time, 0);
       },
       outcome() {
-        if (defenders.value < goal.defenders) return { won: false, reason: 'lostDefenders' };
+        if (isShort(defenders)) return { won: false, reason: 'lostDefenders' };
         if (destroyed.value === stores.length) return { won: true, reason: 'wonDemolition' };
         return time.value === 0 && { won: false, reason: 'lostTime' };
       },
@@ -197,22 +200,23 @@ export const goals = {
         squad.value = living(guards);
       },
       outcome() {
-        if (squad.value < goal.squad) return { won: false, reason: 'lostSquad' };
+        if (isShort(squad)) return { won: false, reason: 'lostSquad' };
         if (escaped.value >= goal.escaped) return { won: false, reason: trains.some(train => train.escaped) ? 'lostTrain' : 'lostIntercept' };
         return stopped.value + escaped.value === total && { won: true, reason: 'wonIntercept' };
       },
     };
   },
 
-  contract({ goal: { wins, spares, shells, thrifty }, marks }, { obstacles, isDue, isStill }) {
-    if (!wins) return { status: [], waits: true, update() {}, outcome() {} };
-    const housesOf = ids => [...new Set(ids.flatMap(id => housesAt(marks[id], obstacles)))];
+  contract(mission, { obstacles, isDue, isStill }) {
+    if (isFree(mission)) return { status: [], waits: true, update() {}, outcome() {} };
+    const { goal: { wins, spares, shells, thrifty }, marks } = mission;
+    const housesOf = id => housesAt(marks[id], obstacles);
     const { fallen: felled, ...others } = wins;
-    const prey = housesOf(felled ? [felled] : []);
-    const targets = [...new Set([...prey, ...housesOf(wins.razed ? [wins.razed] : [])])];
+    const prey = felled ? housesOf(felled) : [];
+    const targets = targetsOf(mission, obstacles);
     const flammable = targets.length ? targets : obstacles.filter(isHouse);
-    const kept = housesOf(spares);
-    const streets = spares.filter(id => !housesOf([id]).length);
+    const kept = [...new Set(spares.flatMap(housesOf))];
+    const streets = spares.filter(id => !housesOf(id).length);
     const whole = kept.map(({ left }) => left);
     const destroyed = counter('destroyed', targets.length, 0);
     const spared = counter('spared', kept.length);

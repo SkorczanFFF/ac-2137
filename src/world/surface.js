@@ -1,5 +1,7 @@
+import { BufferAttribute, BufferGeometry } from 'three';
 import { hashShader } from '../render/hash.js';
 import { heat, sensorMaterial } from '../render/thermal.js';
+import { boundsOf } from './polygon.js';
 
 const shared = `${hashShader}
   float grain(vec2 p) {
@@ -11,6 +13,28 @@ const shared = `${hashShader}
 `;
 
 const overlay = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+
+export const geometryOf = (attributes, indices = null) => {
+  const geometry = new BufferGeometry().setIndex(indices);
+  for (const [name, [list, size]] of Object.entries(attributes)) geometry.setAttribute(name, new BufferAttribute(new Float32Array(list), size));
+  return geometry;
+};
+
+// The triangles of the land under an outline, split like the land itself. `add` takes over one vertex of it and says whether it lies inside.
+export const drape = ({ cells, cell, half }, points, margin, add) => {
+  const [[left, right], [top, bottom]] = boundsOf(points).map(([low, high]) => [Math.max(Math.floor((low - margin + half) / cell), 0), Math.min(Math.ceil((high + margin + half) / cell), cells)]);
+  const wide = right - left + 1;
+  const [isInside, indices] = [[], []];
+  for (let row = top; row <= bottom; row++) {
+    for (let column = left; column <= right; column++) {
+      const c = isInside.push(add(row * (cells + 1) + column)) - 1;
+      if (row === top || column === left) continue;
+      const [a, b, d] = [c - wide - 1, c - 1, c - wide];
+      for (const corners of [[a, b, d], [b, c, d]]) if (corners.some(corner => isInside[corner])) indices.push(...corners);
+    }
+  }
+  return indices;
+};
 
 export const surfaceMaterial = ({ celsius, albedo, alpha, slope, glow, rise, prepare = '', helpers = '', inputs = {}, uniforms = {} }) => {
   const material = sensorMaterial(alpha ? overlay : {});

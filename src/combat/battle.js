@@ -4,6 +4,7 @@ import { ice as frost } from '../config/ice.js';
 import { trains as rails, vehicleCharge } from '../config/vehicles.js';
 import { emit } from '../core/events.js';
 import { createTriggers } from '../core/triggers.js';
+import { isContract } from '../missions/order.js';
 import { createHaven } from '../units/ferry.js';
 import { createFloods } from '../units/floods.js';
 import { createPeople } from '../units/people.js';
@@ -31,7 +32,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const craters = createCraters(scene, map, terrain, ground.clock);
   const effects = createEffects(scene);
   const tracers = createTracers(scene);
-  const buildings = createBuildings(scene, library, obstacles, { rubble: createRubble(scene, physics, map.climate), effects, climate: map.climate, cover, isSteady: mission.goal.type === 'contract', crush: event => crush(event) });
+  const buildings = createBuildings(scene, library, obstacles, { rubble: createRubble(scene, physics, map.climate), effects, climate: map.climate, cover, isSteady: isContract(mission), crush: event => crush(event) });
   const trees = createTrees(cover, posts, ({ x, z, index, box }) => {
     ground.darken(index);
     effects.strobe(grounded(x, z), box.max.y, 1);
@@ -103,12 +104,12 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   field.units.push(...crowd.list, ...vehicles.list, ...vehicles.trains.cars);
   if (terrain.ice) field.thaw = createThaw(terrain.ice, mission, field);
   const floods = createFloods(scene, mission, terrain, field, { drown, burst: at => detonate(at, flooding.burst, false) });
-  const battle = { risks: floods.risks, units: field.units, objective, route, thaw: field.thaw, wildfire: ground.wildfire, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
+  const battle = { risks: floods.risks, units: field.units, objective, route, thaw: field.thaw, wildfire: ground.wildfire, isDue: field.isDue, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
   const strike = (at, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
     battle.playerKills.push(...detonate(at, gun, true));
   };
-  const weapons = createWeapons(state, camera, tracers, mission.goal, (from, to, gun) => {
+  const weapons = createWeapons(state, camera, tracers, mission, (from, to, gun) => {
     const at = buildings.intercept(from, to);
     if (!gun.fuse) return strike(at, gun);
     const bottom = buildings.bore(at);

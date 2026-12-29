@@ -1,4 +1,4 @@
-import { Color, InstancedMesh, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { Color, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { blastDamage } from '../combat/blast.js';
 import { ice as frost } from '../config/ice.js';
 import { tactics } from '../config/tactics.js';
@@ -8,7 +8,7 @@ import { groupBy } from '../core/group.js';
 import { quality } from '../core/profile.js';
 import { say } from '../core/radio.js';
 import { signal } from '../render/thermal.js';
-import { addLod, isVisible, showInstances } from '../render/visibility.js';
+import { addLod, createColored, isVisible, showInstances } from '../render/visibility.js';
 import { crossesHull, isNear, roundsOf } from '../world/hull.js';
 import { createModelMaterial } from '../world/library.js';
 import { clearedAt, grounded, isBroken, isCliff, isFlooded, isOnSpan, isWater, normalAt } from '../world/terrain.js';
@@ -41,7 +41,7 @@ const settle = vehicle => vehicle.afloat ? float(vehicle) : stand(vehicle);
 
 const commission = ({ kind, offset, when, road, stop, troops, cuts, ...spec }, { x, z, heading = 0 }, along, library) => {
   const vehicle = {
-    ...kinds[kind], kind, vehicle: true, convoy: offset !== undefined, offset, along, lane: tactics.convoy.lane, slant: 0, road, stop, troops, cuts,
+    ...kinds[kind], vehicle: true, convoy: offset !== undefined, offset, along, lane: tactics.convoy.lane, slant: 0, road, stop, troops, cuts,
     size: library[kinds[kind].model].near.boundingBox.getSize(new Vector3()), strength: kinds[kind].health,
     squad: { awake: !when, when }, goal: new Vector3(), reposition: 0,
     position: grounded(x, z), base: new Vector3(x, 0, z), quaternion: new Quaternion(), heading,
@@ -80,10 +80,7 @@ export const createVehicles = (scene, library, mission, field) => {
   field.cover.join(blocks);
   const fleets = [...groupBy(all, vehicle => vehicle.model)].map(([model, members]) => {
     const { near, far, detail } = library[model];
-    const mesh = new InstancedMesh(far, paint, members.length);
-    mesh.setColorAt(0, intact);
-    mesh.frustumCulled = false;
-    scene.add(mesh);
+    const mesh = createColored(scene, far, paint, members.length);
     addLod(mesh, near, far, detail);
     return { mesh, members };
   });
@@ -106,6 +103,8 @@ export const createVehicles = (scene, library, mission, field) => {
     vehicle.heading = heading + vehicle.slant;
   };
 
+  const othersOf = vehicle => list.filter(other => other !== vehicle && !other.afloat && !other.escaped);
+
   const isBuried = (vehicle, road) => {
     const ahead = road.at(vehicle.along + tactics.convoy.lookAhead, vehicle.lane);
     return isFlooded(ahead) || heaps.some(heap => flatDistance(heap, ahead) < heap.radius + vehicle.size.x / 2);
@@ -114,7 +113,7 @@ export const createVehicles = (scene, library, mission, field) => {
   const findLane = (vehicle, road, direction, blocks) => {
     const { lane, detours, berth, clearance, sight, shoulder, steepest, wreckGap } = tactics.convoy;
     const here = road.at(vehicle.along);
-    const wrecks = list.filter(other => other !== vehicle && !other.afloat && !other.escaped && blocks(other)).map(({ position }) => ({ position, girth: 0 }));
+    const wrecks = othersOf(vehicle).filter(blocks).map(({ position }) => ({ position, girth: 0 }));
     const hurdles = [...wrecks, ...heaps.map(heap => ({ position: heap, girth: heap.radius - vehicle.size.x }))].filter(({ position }) => flatDistance(position, here) < sight).map(({ position, girth }) => {
       const along = vehicle.along + (position.x - here.x) * Math.sin(here.heading) + (position.z - here.z) * Math.cos(here.heading);
       const { x, z, heading } = road.at(along);
@@ -160,7 +159,7 @@ export const createVehicles = (scene, library, mission, field) => {
   const haul = (vehicle, dt) => {
     const road = roads[vehicle.road];
     const ahead = road.at(vehicle.along + tactics.convoy.lookAhead);
-    const barriers = list.filter(other => other !== vehicle && !other.afloat && !other.escaped && flatDistance(other.position, ahead) < tactics.convoy.wreckGap);
+    const barriers = othersOf(vehicle).filter(other => flatDistance(other.position, ahead) < tactics.convoy.wreckGap);
     const leads = other => other.alive && other.road === vehicle.road && other.along > vehicle.along;
     const lane = findLane(vehicle, road, 1, other => !leads(other));
     const isStuck = isCutOff(vehicle, ahead) || isBuried(vehicle, road) || isHoleAhead(vehicle, (shift, side) => road.at(vehicle.along + shift, side)) || (vehicle.troops ? lane === undefined : barriers.some(other => !other.alive && other.deadFor < tactics.convoy.clearing));
@@ -226,7 +225,7 @@ export const createVehicles = (scene, library, mission, field) => {
     const sight = Math.min(lookAhead, distance);
     const hurdles = [
       ...near.flatMap(roundsOf).map(thing => ({ dx: thing.x - x, dz: thing.z - z, radius: thing.radius })),
-      ...list.filter(other => other !== vehicle && !other.afloat && !other.escaped && (!other.alive || !other.arms)).map(({ position, size, alive, deadFor }) => ({ dx: position.x - x, dz: position.z - z, radius: size.z / 2 + (alive || deadFor > wreck.burning ? 0 : fire) })),
+      ...othersOf(vehicle).filter(other => !other.alive || !other.arms).map(({ position, size, alive, deadFor }) => ({ dx: position.x - x, dz: position.z - z, radius: size.z / 2 + (alive || deadFor > wreck.burning ? 0 : fire) })),
     ].map(({ dx, dz, radius }) => ({ dx, dz, ring: Math.min(radius + clearance + margin, Math.hypot(dx, dz), Math.hypot(dx - toX, dz - toZ)) })).filter(({ dx, dz, ring }) => Math.hypot(dx, dz) < sight + ring);
     const isOpen = heading => {
       const [aheadX, aheadZ] = [Math.sin(heading), Math.cos(heading)];

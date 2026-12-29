@@ -133,7 +133,8 @@ export const grounded = (x, z) => new Vector3(x, heightAt(x, z), z);
 
 export const sunken = 0.15;
 
-export const footing = (x, z, settled = 0) => heightAt(x, z) - sunken - settled;
+// How high the foot of a model stands. A building keeps the level it was built at, whatever piles up over it later.
+export const footing = ({ x, z, level = heightAt(x, z), settled = 0 }) => level - sunken - settled;
 
 export const roadGap = (x, z) => {
   const { gaps, cells, cell, half, ways } = terrain;

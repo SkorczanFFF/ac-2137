@@ -1,15 +1,16 @@
-import { BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
+import { BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { blasts, heavyBlast } from '../config/destruction.js';
 import { lights, plume, splash as water } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { state } from '../core/state.js';
 import { glowing } from '../render/blending.js';
-import { showInstances } from '../render/visibility.js';
+import { createColored, showInstances } from '../render/visibility.js';
+import { between } from '../units/targets.js';
 import { heightAt, normalAt, onWater } from '../world/terrain.js';
 import { shove } from './blast.js';
 import { createBlaze } from './blaze.js';
 import { throwFragments } from './fragments.js';
-import { between, churn, throwWater } from './splash.js';
+import { churn, throwWater } from './splash.js';
 
 const up = new Vector3(0, 1, 0);
 const holder = new Object3D();
@@ -36,12 +37,9 @@ const softMaterial = () => {
 };
 
 const createPool = (scene, geometry, material, size) => {
-  const mesh = new InstancedMesh(geometry, material, size);
+  const mesh = createColored(scene, geometry, material, size);
   const items = Array.from({ length: size }, () => ({ age: 1, life: 0, position: new Vector3(), velocity: new Vector3(), quaternion: new Quaternion(), from: 0, to: 0, heat: 0, light: 0, smoke: 0, drag: 0, fall: 0, bounces: 0, fly: null }));
   let next = 0;
-  mesh.frustumCulled = false;
-  mesh.setColorAt(0, color.setScalar(0));
-  scene.add(mesh);
   return {
     add(values) {
       const isFree = ({ age, life }) => age >= life;
@@ -161,7 +159,7 @@ export const createEffects = scene => {
       if (size > 1) smoke.add({ position, velocity: new Vector3(...plume.drift).multiplyScalar(0.6 + Math.random() * 0.8), from: size, to: plume.spread * size * Math.random(), smoke: plume.density * Math.random(), life: plume.life });
     },
     fume(at, { from, to, light, density, rise, life }) {
-      smoke.add({ position: at, velocity: new Vector3(state.wind.x, between(...rise), state.wind.z), from, to: between(...to), light, smoke: density, life: between(...life) });
+      smoke.add({ position: at, velocity: new Vector3(state.wind.x, between(rise), state.wind.z), from, to: between(to), light, smoke: density, life: between(life) });
     },
     wake(at, width) {
       churn(at, width, drop => smoke.add({ ...drop, light: 0.2 }));

@@ -1,10 +1,10 @@
 import { Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundOrder } from '../config/scene.js';
+import { groundOrder, street } from '../config/scene.js';
 import { createStrip } from './strip.js';
 import { surfaceMaterial } from './surface.js';
 
-const gauge = 1.52;
+const { gauge } = street.tram;
 const bed = 2.4;
 
 const track = ({ road, contrast, albedo }) => ({
@@ -21,5 +21,5 @@ const track = ({ road, contrast, albedo }) => ({
 
 export const createRails = (rails, climate) => {
   const strips = [[bed, 0], [gauge, 1]].flatMap(([edge, iron]) => Object.values(rails).map(path => createStrip(path, edge, 1, { iron: path.samples.map(() => iron) })));
-  return Object.assign(new Mesh(mergeGeometries(strips), surfaceMaterial(track(climate))), { renderOrder: groundOrder.road + 0.5 });
+  return Object.assign(new Mesh(mergeGeometries(strips), surfaceMaterial(track(climate))), { renderOrder: groundOrder.rails });
 };

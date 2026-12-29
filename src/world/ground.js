@@ -5,11 +5,12 @@ import { concrete, depthsOf, landDetail, roadDetail, seaDetail, shallows } from 
 import { createCracks } from './cracks.js';
 import { createField } from './fields.js';
 import { cutByHoles, freeze } from './frozen.js';
-import { drapeLake, swellShader } from './lakes.js';
+import { swellShader } from './lakes.js';
+import { bank, depthInside } from './polygon.js';
 import { createRails } from './rails.js';
 import { createStreets } from './streets.js';
 import { createStrip } from './strip.js';
-import { surfaceMaterial } from './surface.js';
+import { drape, geometryOf, surfaceMaterial } from './surface.js';
 import { createWildfire } from './wildfire.js';
 import { createYard } from './yards.js';
 
@@ -100,6 +101,17 @@ const plainLake = (climate, clock) => {
   return { uniforms, celsius, albedo, alpha: 'smoothstep(0.0, 0.3, depth + grain(at / 3.0) * 0.3)' };
 };
 
+const lakeGeometry = (land, terrain, { points, level, depth }) => {
+  const [positions, depths] = [[], []];
+  const indices = drape(terrain, points, bank, i => {
+    const [x, z] = [land.getX(i), land.getZ(i)];
+    positions.push(x, level, z);
+    depths.push(level - land.getY(i));
+    return depthInside(points, x, z) > (depth ? -bank : 0) && (!depth || depths.at(-1) > 0);
+  });
+  return geometryOf({ position: [positions, 3], normal: [depths.flatMap(() => [0, 1, 0]), 3], vertex_depth: [depths, 1] }, indices);
+};
+
 const createLake = (land, terrain, lake, climate, clock) => {
   const { prepare = '', uniforms, celsius, albedo, ...paint } = quality.detail ? seaDetail(climate, { depth: Math.min(lake.depth || lakeShelf.dry, lakeShelf.deep) }, clock, { uniforms: {}, measure: '' }) : plainLake(climate, clock);
   const water = {
@@ -119,7 +131,7 @@ const createLake = (land, terrain, lake, climate, clock) => {
     celsius: `${celsius} + ${climate.contrast.toFixed(2)} * foam * 1.5`,
     albedo: `mix(${albedo}, ${splash.foam.albedo.toFixed(2)}, foam)`,
   };
-  return Object.assign(new Mesh(drapeLake(land, terrain, lake), surfaceMaterial(water)), { renderOrder: groundOrder.sea });
+  return Object.assign(new Mesh(lakeGeometry(land, terrain, lake), surfaceMaterial(water)), { renderOrder: groundOrder.sea });
 };
 
 export const createGround = (terrain, map) => {

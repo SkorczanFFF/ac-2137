@@ -1,8 +1,8 @@
-import { CapsuleGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
+import { CapsuleGeometry, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import { lights } from '../config/scene.js';
 import { glowing } from '../render/blending.js';
 import { signal } from '../render/thermal.js';
-import { isVisible, showInstances, visibleWidth } from '../render/visibility.js';
+import { createInstances, isVisible, showInstances, visibleWidth } from '../render/visibility.js';
 
 const up = new Vector3(0, 1, 0);
 const position = new Vector3();
@@ -15,12 +15,7 @@ const capacity = 500;
 export const createTracers = scene => {
   const flying = new Set();
   const geometry = new CapsuleGeometry(0.5, 1, 1, 6).scale(1, 0.5, 1);
-  const [bright, shaded] = [{ ...glowing, color: signal(1, lights.tracer) }, { color: signal(0, 0) }].map(look => {
-    const mesh = new InstancedMesh(geometry, new MeshBasicMaterial(look), capacity);
-    mesh.frustumCulled = false;
-    scene.add(mesh);
-    return mesh;
-  });
+  const [bright, shaded] = [{ ...glowing, color: signal(1, lights.tracer) }, { color: signal(0, 0) }].map(look => createInstances(scene, geometry, new MeshBasicMaterial(look), capacity));
 
   return {
     isIdle: () => !flying.size,
