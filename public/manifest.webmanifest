@@ -1,6 +1,8 @@
 {
   "name": "AC-2137",
   "short_name": "AC-2137",
+  "lang": "pl",
+  "description": "Krąż nad polem walki, patrz przez termowizję albo telewizję nocną i trzema działami osłaniaj swoich i cywilów. Za darmo w przeglądarce, na komputerze i telefonie, bez konta i instalacji.",
   "start_url": "/",
   "display": "fullscreen",
   "orientation": "landscape",
@@ -11,6 +13,22 @@
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

@@ -100,7 +100,7 @@ The "Errors" button lists what has to be corrected, and picking an error shows t
 
 The production version is only static files. The settings are in `vercel.json`: Vercel runs `npm run check` and `npm run build`, so a broken map stops the deployment.
 
-With GitHub: push the repository, choose "Add New Project" in Vercel and select the repository. Nothing needs to be set by hand. Every push to `main` goes to production, and other branches get preview addresses.
+With GitHub: push the repository, choose "Add New Project" in Vercel and select the repository. The address of the page in link previews and for search engines comes from the domain set in Vercel, so "Enable access to System Environment Variables" must stay on in the settings of the project, under Environment Variables. After a change of the domain, deploy again. Every push to `main` goes to production, and other branches get preview addresses.
 
 Without GitHub, from the project folder:
 

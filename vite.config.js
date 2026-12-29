@@ -63,7 +63,14 @@ const saveMaps = {
   },
 };
 
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
+const siteAddress = {
+  name: 'site-address',
+  transformIndexHtml: { order: 'pre', handler: html => html.replaceAll('%SITE%', host ? `https://${host}` : '') },
+};
+
 export default defineConfig({
-  plugins: [saveMaps],
+  plugins: [saveMaps, siteAddress],
   build: { rolldownOptions: { input: ['index.html', 'editor.html'] } },
 });
