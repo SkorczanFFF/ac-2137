@@ -84,13 +84,34 @@ const judge = (supports, burden, [woundX, woundZ], isWeak) => {
   return { falls: true, crushed };
 };
 
+export const adriftIn = ({ plan, gone, bodies, building: { frame } }) => {
+  const { rooms, storeys, across, deep } = plan;
+  const { hangs = 0 } = frames[frame];
+  const held = new Uint8Array(rooms.length);
+  const isThere = ({ weight, part, storey }, i) => weight && !gone[i] && storey < bodies[part].storeys;
+  const isHeldBy = i => ([x, z]) => held[plan.beside(rooms[i], x, 0, z)];
+  const isBridge = i => [0, 2].some(k => sides.slice(k, k + 2).every(isHeldBy(i)));
+  const hold = (list, isHeld) => list.filter(isHeld).forEach(i => { held[i] = 1; });
+  for (let storey = 0; storey < storeys; storey++) {
+    const level = Array.from({ length: across * deep }, (_, k) => storey * across * deep + k).filter(i => isThere(rooms[i], i));
+    const under = i => i - across * deep;
+    hold(level, i => !storey || held[under(i)]);
+    for (let turn = 0; turn < across; turn++) hold(level, i => storey && !rooms[under(i)].weight && sides.some(isHeldBy(i)));
+    hold(level, isBridge);
+    for (let turn = 0; turn < hangs; turn++) hold(level, i => sides.some(isHeldBy(i)));
+  }
+  const isAdrift = i => isThere(rooms[i], i) && !held[i];
+  return rooms.flatMap(({ together }, i) => isThere(rooms[i], i) && together.some(isAdrift) ? [i] : []);
+};
+
 export const assess = ({ plan, strengths, gone, crushed, building: { frame, reserve = frames[frame].reserve }, tired }, { part, storeys }) => {
   const { rest, core } = frames[frame];
   const isOwn = room => room.part === part.index;
   const walls = plan.rooms.flatMap((room, i) => isOwn(room) && !room.isAttic ? [{ weight: room.weight, isWhole: !gone[i] }] : []);
   const whole = sum(walls, ({ weight, isWhole }) => weight * isWhole) / sum(walls, ({ weight }) => weight);
   const most = reserve * whole * (1 - tired * rules.fire.weakens);
-  const isFallen = i => gone[i] && plan.rooms[i].isAttic;
+  const layer = plan.across * plan.deep;
+  const isFallen = i => gone[i] && !plan.rooms.some(({ weight, storey }, j) => j > i && (j - i) % layer === 0 && weight && !gone[j] && storey < storeys);
   const carried = burdens(plan, (room, i) => !isOwn(room) || room.storey >= storeys || isFallen(i) ? 0 : gone[i] ? rules.open : 1);
   for (let storey = 0; storey < storeys; storey++) {
     if (!carried[storey].load) return null;

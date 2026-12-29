@@ -30,6 +30,11 @@ export const createFall = ({ storeys, rise, top, min, max, middle }, { storey, s
   });
 };
 
+export const createDrop = (area, { from, to, floor }, away) => {
+  const height = area.max.y - floor;
+  return { from, to, floor, height, area, axis: new Vector3().crossVectors(up, away), pieces: [{ from, to, matrix: new Matrix4(), landed: null }], age: 0, warning: 0, angle: 0, speed: 0, lasts: Math.max(Math.sqrt(height / 5), 1) };
+};
+
 const pose = ({ axis, angle, pivot, toe, settles, toward, pieces, at, back, drop, away }) => {
   body.copy(turnAbout(pivot, axis, Math.min(angle, settles)));
   if (angle > settles) {

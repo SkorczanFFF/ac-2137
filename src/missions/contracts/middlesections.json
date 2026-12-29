@@ -2,7 +2,7 @@
   "map": "city",
   "victims": 1,
   "objective": [404, -142],
-  "goal": { "type": "contract", "wins": { "razed": "middle" }, "spares": ["west", "east", "tower"], "shells": { "g40": 84, "g105": 32 }, "thrifty": 22 },
+  "goal": { "type": "contract", "wins": { "razed": "middle" }, "spares": ["west", "east", "tower"], "shells": { "g40": 84, "g105": 32 }, "thrifty": 17 },
   "marks": {
     "middle": { "at": [403.5, -141.7], "radius": 8 },
     "west": { "at": [385, -148], "radius": 5 },

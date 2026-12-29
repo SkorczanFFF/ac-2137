@@ -94,7 +94,7 @@ updateHud          texts and buttons, only what has changed
 | `objects.js` | places buildings and lamp posts and plants vegetation |
 | `cover.js` | what stands near a point, and free cover for people |
 | `lifts.js` | the span of a lift bridge: the way up, the drop, and who is on it or under it |
-| `buildings.js`, `rubble.js`, `trees.js` | destruction and fires: a building sinks in dust, topples or bursts and turns into rubble, which later explosions move again, trees and lamp posts near a blast fall over, the posts go dark, and trees further out sway |
+| `buildings.js`, `rubble.js`, `gravel.js`, `trees.js` | destruction and fires: a building sinks in dust, topples or bursts and turns into rubble, which later explosions move again, trees and lamp posts near a blast fall over, the posts go dark, and trees further out sway |
 | `debris.js` | what a model breaks into, worked out from its shapes and materials without drawing anything |
 | `plans.js`, `loads.js`, `scars.js` | big buildings as plain rooms: which rooms a model has, what each storey carries and when it gives way, damage from before the mission |
 | `ruins.js`, `falls.js`, `masonry.js` | damaged big buildings: opening rooms and drawing them, how a part leans, topples or comes down, floors, walls and rubble as boxes |

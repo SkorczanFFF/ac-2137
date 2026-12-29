@@ -150,6 +150,10 @@ export const createEffects = scene => {
         smoke.add({ position, velocity, drag: 0.9, from: radius * 0.3, to: radius * 0.9, heat: cold ? 0 : 0.22 / linger ** 2, smoke: 1, life: (2.5 + Math.random() * 3) * linger });
       }
     },
+    billow(position, way, size, cold = false) {
+      const velocity = way.clone().multiplyScalar(size * (0.6 + Math.random())).setY(0.5 + Math.random());
+      smoke.add({ position, velocity, drag: 0.9, from: size * 0.35, to: size * (0.8 + Math.random() * 0.6), heat: cold ? 0 : 0.15, smoke: 1, life: 2.5 + Math.random() * 2.5 });
+    },
     burn(at, size = 1) {
       const position = new Vector3(at.x + random() * 2 * size, at.y + 1.2, at.z + random() * 2 * size);
       smoke.add({ position, velocity: new Vector3(random() * 1.5, 4 + Math.random() * 3, random() * 1.5).multiplyScalar(size), drag: 0.6, from: 1.1 * size, to: 3.2 * size, heat: 0.45 / Math.sqrt(size), light: lights.fire, smoke: 0.4, life: 1.1 + Math.random() * 0.9 });

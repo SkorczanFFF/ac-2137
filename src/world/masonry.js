@@ -1,4 +1,4 @@
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { Box3, Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { rooms as rules } from '../config/destruction.js';
 import { createRandom } from '../core/random.js';
 import { quality } from '../core/profile.js';
@@ -126,6 +126,17 @@ const equip = (ruin, { things }, space) => {
 export const bare = { warmth: rules.inside.warmth / 2, glow: 0, albedo: rules.inside.albedo };
 
 export const cap = ({ rooms }, { index }, storey, look) => rooms.filter(room => room.part === index && room.storey === storey && room.weight).map(({ box, part }) => ({ ...cover(box, box.min.y, look), storey, part }));
+
+export const shear = ({ plan }, loose, look) => loose.flatMap(i => {
+  const room = plan.rooms[i];
+  const { box: { min, max }, storey, part, space, foot } = room;
+  const walls = sides.flatMap(([x, z]) => {
+    const j = plan.beside(room, x, 0, z);
+    if (!plan.rooms[j]?.weight || loose.includes(j) || space !== undefined && plan.rooms[j].space === space) return [];
+    return close(room, { box: new Box3(min, max) }, [x, z], look);
+  });
+  return [...walls, ...space === undefined || foot === i ? [cover(room.box, min.y, look)] : []].map(piece => ({ ...piece, storey, part }));
+});
 
 export const lay = ruin => {
   const { plan, gone, bodies } = ruin;

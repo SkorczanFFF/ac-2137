@@ -84,6 +84,9 @@ export const createBlaze = scene => {
         smoke({ position: at.clone().add(spread), velocity: out.multiplyScalar(radius * between(0.3, 0.6)), drag: 0.9, drift, offset: heart.clone().add(spread), from: radius * 0.25, to: radius * between(0.5, 0.85), heat: cold ? 0 : 0.025 / Math.sqrt(linger), density: 0.8, albedo: 0.55, scale: 1 + radius * 0.7, life: between(2.5, 5.5) * linger });
       }
     },
+    billow(position, way, size, cold = false) {
+      smoke({ position, velocity: way.clone().multiplyScalar(size * between(0.6, 1.6)), drag: 0.9, drift: wind(0.4, 0.6), offset: somewhere(), from: size * 0.35, to: size * between(0.8, 1.4), heat: cold ? 0 : 0.02, density: 0.8, albedo: 0.55, scale: 1 + size * 0.7, life: between(2.5, 5) });
+    },
     burn(at, size = 1) {
       const around = () => new Vector3(at.x + between(-1.6, 1.6) * size, at.y + 0.6 * size, at.z + between(-1.6, 1.6) * size);
       const position = around();

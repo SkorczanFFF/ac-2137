@@ -1,6 +1,6 @@
 import { rooms } from '../config/destruction.js';
 import { createRandom } from '../core/random.js';
-import { assess } from './loads.js';
+import { adriftIn, assess } from './loads.js';
 
 const { from, to } = rooms.scars;
 
@@ -14,12 +14,14 @@ export const chooseScars = (state, { x, z, turn, scars: { side, rooms: count } }
   const gone = Uint8Array.from(state.gone);
   const broken = [];
   for (const i of worn) {
-    if (broken.length === count) break;
-    const { together } = plan.rooms[i];
-    if (together.some(j => gone[j])) continue;
-    for (const j of together) gone[j] = 1;
-    if (state.bodies.some(body => assess({ ...state, gone }, body))) for (const j of together) gone[j] = 0;
-    else broken.push(i);
+    if (broken.length >= count) break;
+    const lost = [...plan.rooms[i].together];
+    if (lost.some(j => gone[j])) continue;
+    for (const j of lost) gone[j] = 1;
+    lost.push(...adriftIn({ ...state, gone }));
+    for (const j of lost) gone[j] = 1;
+    if (state.bodies.some(body => assess({ ...state, gone }, body))) for (const j of lost) gone[j] = 0;
+    else broken.push(...lost);
   }
   return { broken, worn };
 };

@@ -103,6 +103,7 @@ export const materials = {
 
 export const rubble = {
   smallest: 1.5, largest: 6, share: 12, thin: 1.5, around: 1.6, fewest: 5, bent: 0.12, broken: [0.55, 1], thicker: [0.7, 1.3], standing: [0.8, 3.4], askew: 0.3, reach: 2, crumb: [1.8, 1.5],
+  spread: { speed: [0.5, 2.5], up: 1, over: 2.7, crushed: [0.45, 0.85], grit: [0.3, 1.1], inside: 0.35 }, worn: 0.9, sinks: 1.2,
   pieces: {
     slab: { form: 'block', size: [1, 1, 1], bends: true },
     sheet: { form: 'sheet', size: [1, 1, 1], bends: true },
@@ -118,14 +119,14 @@ export const frames = {
   brick: { reserve: 3, rest: 0.5, core: 3 },
   panel: { reserve: 2.6, rest: 0.5, core: 3 },
   hall: { reserve: 2.1, rest: 0.5, core: 3 },
-  core: { reserve: 2.15, rest: 0.35, core: 7 },
+  core: { reserve: 2.15, rest: 0.35, core: 7, hangs: 1 },
 };
 
 export const loads = { taper: 0.4, edge: 0.5, open: 0.6, near: 2, fire: { weakens: 0.12, time: 90 } };
 
 export const falls = {
-  high: 25, piece: 16, warning: [6, 10], cracks: [0.35, 0.9], lean: 0.07, settling: 0.6, gravity: 9.8, haste: 1.6, lag: 0.16, bends: [0.3, 1], slips: 0.8, slides: 4, furthest: 1.9,
-  lying: 4.5, shoal: 2, flattens: 0.35, breaks: 0.35, stride: 5, sweep: 0.1, push: 8, spray: 4, margin: 2, wind: { blast: 12, push: 8 }, dust: 0.7, lingers: 3,
+  high: 25, piece: 16, warning: [6, 10], cracks: [0.35, 0.9], strain: [0.6, 1.4], lean: 0.07, settling: 0.6, gravity: 9.8, haste: 1.6, lag: 0.16, bends: [0.3, 1], slips: 0.8, slides: 4, furthest: 1.9,
+  lying: 4.5, shoal: 2, flattens: 0.35, breaks: 0.35, stride: 5, sweep: 0.1, push: 8, spray: 4, margin: 2, wind: { blast: 12, push: 8 }, dust: 0.7, lingers: 3, billow: { every: 0.1, size: 3.5 },
   heap: { spacing: 8, radius: 5 }, veil: { size: 0.7, lasts: 15 },
 };
 

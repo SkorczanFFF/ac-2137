@@ -631,7 +631,9 @@ The rubble is worked out from the same shapes that draw the model, so a new mode
 
 What a building does when destroyed follows from its data: a `long` one, such as a wagon, tips over, one with a `charge` bursts at once and throws its roof up, one more than `rubble.slender` times taller than wide topples away from the hit and breaks when it lands, any other sinks and falls apart. `walls` has no effect on the first three.
 
-`quality.chunks` is the most pieces on the map, and the oldest disappear first. `quality.loose` is the most that move at once. Above it new pieces lie down at once, and old ones do not stir.
+A building with a `frame` that sinks on the spot does not fall apart at the end but all the way down (`pour` in `rubble.js`). Every prepared piece breaks off where its wall meets the ground, the roof ends up on the heap, the heap rises with the fall and dust rolls out at the foot from the start (`falls.billow`). `rubble.spread` holds the numbers: `speed` and `up` of the pieces, `over`, how far from the wall the small ones may land, here not past a pavement, `crushed`, how much smaller the big ones get, `grit`, the size of the small ones, and `inside`, the share of them that lies on the heap. The small ones (`gravel.js`) only fly in an arc and lie still, without physics: `quality.grit` for one fall and `quality.gravel` on the map.
+
+`quality.chunks` is the most big pieces on the map. When `rubble.worn` of it is used, the oldest sink into the ground at `rubble.sinks` metres per second. `quality.loose` is the most that move at once. Above it new pieces lie down at once, and old ones do not stir.
 
 ### The push of an explosion
 
@@ -648,13 +650,15 @@ Everything an explosion moves asks `shove` in `src/combat/blast.js`: rubble in t
 
 ### Buildings that break room by room
 
-A building with a `frame` is a grid of rooms. A shell opens the room it hits, and the open ones are empty, burn and throw rubble down. Only the rooms that still stand next to or below an open one get a wall or a floor, so nothing is left hanging. The cuts are made in the picture only, so this works with every model.
+A building with a `frame` is a grid of rooms. A shell opens the room it hits, and the open ones are empty, burn and throw rubble down. Only the rooms that still stand next to or below an open one get a wall or a floor, and rooms with nothing under them break off, so nothing is left hanging. The cuts are made in the picture only, so this works with every model.
 
 A direct hit takes at least the `rooms.direct` part of what a room can take, so any shell stronger than `rooms.armor` opens a wall or a roof in two hits; only the stairs of a `core` take more. A hit up to `rooms.cracked` metres from a room that is already cracked counts for that room. A building with a `roof` is different from above: a hit up to `rooms.roof` metres below its top never counts as direct and has to beat that armor, so the 40 mm does not open a `casemate` with `"roof": 250` and the 105 mm opens a room in two or three hits. Its walls break like any other. Until its first room opens, a building is drawn as the plain model with the marks of the hits.
 
 A pitched roof comes off by whole quarters, down to the floor of the attic. It is any shape without `fine` whose `top` is narrower than `rooms.attic.taper`, that covers at least half of a room and is at most `rooms.attic.storeys` storeys high. A quarter takes as many shells as one room, and it carries nothing, so the building does not come down because its roof is gone.
 
 Each storey carries the rooms above it. When a room is open, its load moves to the others of that storey, most of all to those next to the hole. A room gives way when its load is `reserve` times larger than in the whole building, sooner the fewer rooms are left and a little sooner after a long fire. So hits low on one side count most, and hits near the roof only make holes.
+
+Every room needs a standing room under it. Without one it holds only as a bridge, one room wide, between two standing rooms on opposite sides of its storey. In a frame with `hangs`, such as `core`, it also holds next to a standing room, that many rooms far. Everything else is adrift (`adriftIn` in `src/world/loads.js`): it cracks for `falls.strain` seconds and then breaks off as one piece, together with the quarter of the roof above it. So one opened room at a corner of the ground floor brings down the whole corner. A storey of a part with no support at all brings down the part. `scars` follow the same rule: what would hang over them is missing from the start.
 
 A building stands and falls by halves, or by the parts from `splits` in its model, and each part carries only itself. A house so loses one half first and the other after more hits. When a storey of a part no longer holds:
 
@@ -665,9 +669,9 @@ Everything here is plain data in `src/config/destruction.js`:
 
 | Field | Meaning |
 |---|---|
-| `frames` | kinds of frame, `brick`, `panel`, `hall` and `core`: `reserve`, `rest` as the share of the load an open room still carries and how many times stronger the rooms of a `core` are. A building can have its own `reserve` |
+| `frames` | kinds of frame, `brick`, `panel`, `hall` and `core`: `reserve`, `rest` as the share of the load an open room still carries while something stands on it, how many times stronger the rooms of a `core` are, and `hangs`, how many rooms a storey may stick out over a hole. A building can have its own `reserve` |
 | `loads` | how much stronger the lower storeys are, and how fire weakens them |
-| `falls` | when a building topples, how long it leans, how it breaks up, its rubble and dust |
+| `falls` | when a building topples, how long it leans, how long hanging rooms hold (`strain`), how it breaks up, its rubble and dust |
 | `rooms` | size of a room, how shells damage it (`armor`, `direct`, `cracked`, `roof`), `attic`: what counts as a pitched roof, what is seen inside, `scars` |
 
 The rooms are read from the shape of the model. A model can describe them itself with an optional `structure` in its entry in `src/models/models.json`, and every field in it is optional:
