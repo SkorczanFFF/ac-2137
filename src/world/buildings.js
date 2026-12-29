@@ -4,9 +4,9 @@ import { armor, falls, floods, leaks, rooms, rubble as rules } from '../config/d
 import { emit } from '../core/events.js';
 import { isCracked } from '../core/marks.js';
 import { isVisible, moveInstance } from '../render/visibility.js';
-import { intoHull, outOfHull } from './hull.js';
+import { hullOf, intoHull, outOfHull } from './hull.js';
 import { createRuins } from './ruins.js';
-import { grounded, sunken, surfaceAt } from './terrain.js';
+import { grounded, layRubble, sunken, surfaceAt } from './terrain.js';
 
 const hidden = new Matrix4().makeScale(0, 0, 0);
 const longestShadow = 2;
@@ -106,6 +106,12 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
     const heaps = isLong ? heapsIn(building, box) : [];
     obstacles.push(...heaps);
     heaps.forEach(cover.add);
+    if (isLong) {
+      const size = box.getSize(new Vector3()).multiplyScalar(0.5);
+      const pile = { x: at.x, z: at.z, turn: building.turn, top: building.level + box.min.y + falls.top };
+      layRubble({ ...pile, ...hullOf({ max: size.clone().addScalar(falls.skirt.reach / 2) }) });
+      rubble.strew(building, { ...pile, ...hullOf({ max: size }) });
+    }
     effects.dust(at, isHigh ? breadth * falls.dust : building.radius * 1.5, isHigh ? falls.lingers : 1);
     if (isHigh) veil(at, breadth * falls.veil.size);
     crush({ losses: [{ house: building, share }, ...buried], isUnder, at, heaps, guilty });

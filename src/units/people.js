@@ -50,7 +50,7 @@ export const createPeople = (scene, { people: list, squads }, field) => {
   const blink = (person, dt) => {
     const { strobe } = kinds[person.kind];
     person.blink += dt;
-    if (!strobe || isInside(person) || person.blink < strobe) return;
+    if (!strobe || field.signalsOff || isInside(person) || person.blink < strobe) return;
     person.blink = 0;
     effects.strobe(person.position, 1.9 - Math.abs(person.prone) * 1.4, 0.5);
   };

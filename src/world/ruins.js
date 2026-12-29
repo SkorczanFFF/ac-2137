@@ -320,8 +320,11 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
     if (toward) {
       plan.rooms.forEach((room, i) => { if (room.part === part.index && room.storey >= piece.from && room.storey < piece.to && Math.random() < falls.breaks) holes.image.data[(first + i) * 2] = 255; });
       holes.needsUpdate = true;
-      slabs.push(...pile(piece.landed.box, quality.heap * 2, 1.6, lookOfHeap));
-      rubble.spill(building, piece.landed.box, toWorld(ruin, piece.landed.box.getCenter(new Vector3())), falls.push, falls.spray);
+      const at = toWorld(ruin, piece.landed.box.getCenter(new Vector3()));
+      const above = piece.landed.box.clone();
+      above.min.y = Math.max(above.min.y, surfaceAt(at.x, at.z) - ruin.base.elements[13]);
+      slabs.push(...pile(above, quality.heap * 2, 1.6, lookOfHeap));
+      rubble.spill(building, piece.landed.box, at, falls.push, falls.spray);
     } else {
       piece.landed.box = fall.mound.box;
       heap.push(...fall.mound.blocks);

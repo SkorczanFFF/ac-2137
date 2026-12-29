@@ -10,6 +10,7 @@ export const conditionTypes = {
   leaning: { takes: 'mark' },
   damaged: { takes: 'mark' },
   blocked: { takes: 'mark', wrecks: true },
+  crossable: { takes: 'mark' },
   cleared: { takes: 'mark' },
   reached: { takes: 'mark' },
   halted: { takes: 'mark' },

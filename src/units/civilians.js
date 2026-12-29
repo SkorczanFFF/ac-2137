@@ -69,9 +69,11 @@ export const civilian = (person, field, dt) => {
   if (isCalled(person, field)) {
     person.house = null;
     board(person, field.ferry);
-    losesWay(person, flatDistance(person.position, person.goal), dt);
+    const next = field.wayfinder.lead(person, field.ferry.gangway, dt);
+    losesWay(person, next?.left ?? flatDistance(person.position, person.goal), dt);
     holdPosture(person, 0, 0, dt);
-    advance(person, isCalledLast || person.freed || field.thaw?.isDoomed(person.position) ? run : brisk, headingTo(person.position, person.goal), field, dt);
+    const pace = isCalledLast || person.freed || field.thaw?.isDoomed(person.position) ? run : brisk;
+    advance(person, next ? pace : 0, headingTo(person.position, next ?? person.goal), field, dt);
     return;
   }
 

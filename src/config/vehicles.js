@@ -20,6 +20,10 @@ export const vehicles = {
   freighter: { model: 'freighter', side: 'hostile', health: 1800, speed: 2.5, afloat: true, draft: 3 },
   powderBarge: { model: 'powderBarge', side: 'hostile', health: 260, speed: 3.4, afloat: true, draft: 1, charge: { blast: 30, push: 12, damage: 600 } },
   lifeboat: { model: 'lifeboat', side: 'friendly', health: 90, speed: 5, strobe: 1.1, afloat: true, draft: 0.35, seats: 8 },
+  stolenBoat: {
+    model: 'lifeboat', side: 'hostile', health: 90, speed: 5, strobe: 1.1, afloat: true, draft: 0.35, poses: true,
+    arms: { range: 110, interval: 0.14, burst: 8, pause: 2.6, damage: 2.2, muzzle: 1.8, accuracy: { person: 0.02, vehicle: 0.4 } },
+  },
   barge: { model: 'barge', side: 'neutral', health: 300, speed: 2, afloat: true, draft: 1 },
 };
 

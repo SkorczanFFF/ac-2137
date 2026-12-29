@@ -11,7 +11,7 @@ import { signal } from '../render/thermal.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { crossesHull, isNear, roundsOf } from '../world/hull.js';
 import { createModelMaterial } from '../world/library.js';
-import { grounded, heightAt, isBroken, isCliff, isFlooded, isOnSpan, isWater, normalAt } from '../world/terrain.js';
+import { clearedAt, grounded, isBroken, isCliff, isFlooded, isOnSpan, isWater, normalAt } from '../world/terrain.js';
 import { hide } from './arrivals.js';
 import { createClosures, drift, float, isOpenSea, isShallow, isSunk, openCourse, pointsOf, sink } from './boats.js';
 import { moor, sail, steam } from './ferry.js';
@@ -33,8 +33,8 @@ const intact = new Color(1, 1, 1);
 const color = new Color();
 
 const stand = vehicle => {
-  vehicle.position.y = heightAt(vehicle.position.x, vehicle.position.z);
-  vehicle.quaternion.setFromUnitVectors(up, normalAt(vehicle.position.x, vehicle.position.z)).multiply(turn.setFromAxisAngle(up, vehicle.heading));
+  vehicle.position.y = clearedAt(vehicle.position.x, vehicle.position.z);
+  vehicle.quaternion.setFromUnitVectors(up, normalAt(vehicle.position.x, vehicle.position.z, clearedAt)).multiply(turn.setFromAxisAngle(up, vehicle.heading));
 };
 
 const settle = vehicle => vehicle.afloat ? float(vehicle) : stand(vehicle);
@@ -59,7 +59,7 @@ export const createVehicles = (scene, library, mission, field) => {
     const [x, z] = spec.at ?? [];
     const road = spec.at ? !kinds[spec.kind].arms && roads[spec.road] : route;
     const way = waterways[spec.waterway];
-    if (way && !kinds[spec.kind].arms) {
+    if (way && (!kinds[spec.kind].arms || kinds[spec.kind].poses)) {
       const { along } = way.nearest({ x, z });
       const berth = way.at(way.length);
       const fetching = Boolean(spec.voyage);
@@ -299,7 +299,7 @@ export const createVehicles = (scene, library, mission, field) => {
 
   const blink = (vehicle, dt) => {
     vehicle.blink += dt;
-    if (!vehicle.strobe || vehicle.blink < vehicle.strobe) return;
+    if (!vehicle.strobe || field.signalsOff && !vehicle.poses || vehicle.blink < vehicle.strobe) return;
     vehicle.blink = 0;
     effects.strobe(vehicle.position, vehicle.lamp ?? vehicle.size.y + 0.6, 0.8);
   };
@@ -327,6 +327,7 @@ export const createVehicles = (scene, library, mission, field) => {
   const hurt = (vehicle, damage) => {
     if (!vehicle.alive) return false;
     vehicle.health -= damage;
+    vehicle.poses = false;
     vehicle.squad.awake ||= Boolean(vehicle.squad.when);
     if (vehicle.health > 0) return false;
     vehicle.alive = false;
@@ -370,8 +371,9 @@ export const createVehicles = (scene, library, mission, field) => {
         else if (vehicle.seats) {
           if (isAwake(vehicle)) fetch(vehicle, field, dt);
         }
-        else if (vehicle.way && !vehicle.arms) {
+        else if (vehicle.way && (!vehicle.arms || vehicle.poses)) {
           if (isAwake(vehicle)) steam(vehicle, field, dt);
+          if (vehicle.sailed) vehicle.poses = false;
         }
         else if (isAwake(vehicle) && (vehicle.arms || roads[vehicle.road])) (vehicle.arms ? hunt : haul)(vehicle, dt);
         settle(vehicle);

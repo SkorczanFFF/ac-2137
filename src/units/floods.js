@@ -1,11 +1,13 @@
 import { Vector3 } from 'three';
 import { floods as rules } from '../config/destruction.js';
 import { people as kinds } from '../config/people.js';
+import { tactics } from '../config/tactics.js';
+import { isMarked } from '../core/marks.js';
 import { insideLake } from '../world/lakes.js';
 import { bank } from '../world/polygon.js';
 import { createPour } from '../world/pours.js';
 import { floodAt, grounded, heightAt, isCliff, seaDepth } from '../world/terrain.js';
-import { advance, headingTo, holdPosture } from './movement.js';
+import { advance, headingTo, holdPosture, losesWay } from './movement.js';
 import { flatDistance } from './targets.js';
 import { goUp, isAtDoor } from './upstairs.js';
 
@@ -30,21 +32,24 @@ export const flee = (person, field, dt) => {
   const { run, brisk } = kinds[person.kind];
   const isSafe = person.stairs ? isAtDoor(person) : flatDistance(person.position, refuge) < crowd;
   person.goal.copy(refuge);
-  Object.assign(person, { sheltered: false, house: null, nearest: Infinity });
+  Object.assign(person, { sheltered: false, house: null });
+  losesWay(person, flatDistance(person.position, refuge), dt);
   holdPosture(person, 0.1, 0, dt);
   advance(person, isSafe ? 0 : hurries ? run : brisk ?? run, headingTo(person.position, refuge), field, dt);
   if (isSafe && person.stairs) goUp(person);
-  else if (isSafe) Object.assign(person, { home: refuge, refuge: null, fled: true });
+  else if (isSafe || person.astray > tactics.patience) Object.assign(person, { home: isSafe ? refuge : person.position.clone(), stairs: null, refuge: null, fled: true, nearest: Infinity, astray: 0 });
 };
 
-export const createFloods = (scene, { floods = [] }, { lakes, half }, { units, effects, climate, clock, isDue, upstairs }, drown) => {
+export const createFloods = (scene, { floods = [] }, { lakes, half }, { units, obstacles, marks, effects, climate, clock, isDue, upstairs }, { drown, burst }) => {
   const list = floods.map(({ lake: id, from, pours, people, ...flood }) => {
     const lake = lakes.find(other => other.id === id);
-    if (pours) scene.add(createPour(pours, climate, lake.swell, clock));
+    const age = { value: 0 };
+    if (pours) scene.add(createPour(pours, climate, { age }, clock));
     const [x, z] = from ?? [lake.x, lake.z];
-    return { ...flood, lake, origin: new Vector3(x, 0, z), far: Math.max(...lake.points.map(point => Math.hypot(point[0] - x, point[1] - z))), isSeen: Boolean(from), refuges: new Map(), crowd: [], risk: people && { key: people, value: 0, total: 0 }, called: false, began: false, spray: 0 };
+    return { ...flood, lake, age, origin: new Vector3(x, 0, z), far: Math.max(...lake.points.map(point => Math.hypot(point[0] - x, point[1] - z))), isSeen: Boolean(from), refuges: new Map(), crowd: [], risk: people && { key: people, value: 0, total: 0 }, called: false, began: false, spray: 0 };
   });
   const warned = [];
+  const filling = new Map();
   let left = 0;
 
   const isLow = ({ lake, to }, { x, z }) => insideLake(lake, x, z) > 0 && heightAt(x, z) < to + rules.dry;
@@ -72,18 +77,30 @@ export const createFloods = (scene, { floods = [] }, { lakes, half }, { units, e
     upstairs.lead(person, flood.to, findGround);
   };
 
-  const begin = ({ lake: { level, swell }, far, origin, seconds, to }) => {
-    swell.gain.value = to - level;
+  // A lake takes the first flood that is due. A later one counts only when it goes higher, and waits until the water has stopped rising.
+  const isNext = ({ lake, to }) => {
+    const last = filling.get(lake);
+    return !last || to > last.to && last.age.value >= last.seconds;
+  };
+
+  const begin = flood => {
+    const { lake: { level, swell }, far, origin, seconds, to, bursts } = flood;
+    filling.set(flood.lake, flood);
+    flood.began = true;
+    swell.base.value += swell.gain.value;
+    swell.gain.value = to - level - swell.base.value;
+    swell.age.value = 0;
     swell.delay.value = seconds * rules.spread / far;
     swell.fill.value = seconds * (1 - rules.spread);
     swell.originX.value = origin.x;
     swell.originZ.value = origin.z;
+    if (bursts) for (const thing of obstacles.filter(thing => thing.alive && isMarked(marks[bursts], thing))) burst(grounded(thing.x, thing.z));
   };
 
   const gush = (flood, dt) => {
-    const { origin, lake, isSeen, seconds, to } = flood;
+    const { origin, age, isSeen, seconds, to } = flood;
     flood.spray -= dt;
-    if (flood.spray > 0 || !isSeen || lake.swell.age.value > seconds) return;
+    if (flood.spray > 0 || !isSeen || age.value > seconds) return;
     flood.spray = rules.spray.every;
     effects.spray(origin.clone().setY(Math.max(heightAt(origin.x, origin.z), to)), rules.spray.size);
   };
@@ -102,12 +119,12 @@ export const createFloods = (scene, { floods = [] }, { lakes, half }, { units, e
           if (flood.risk) flood.risk.total = flood.crowd.length;
         }
         if (!flood.began) {
-          if (list.some(other => other.lake === lake && other.began) || !isDue(when)) continue;
-          flood.began = true;
+          if (!isNext(flood) || !isDue(when)) continue;
           begin(flood);
           warn(flood, ({ squad }) => squad?.order !== 'escort');
         }
-        lake.swell.age.value += dt;
+        flood.age.value += dt;
+        if (filling.get(lake) === flood) lake.swell.age.value = flood.age.value;
         gush(flood, dt);
       }
       if (warned.length) lead(warned.shift());

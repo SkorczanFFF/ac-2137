@@ -360,6 +360,8 @@ A flood covers a dry lake of the map:
 
 At `when` the water starts at the point `from`, or everywhere at once without it, and in `seconds` rises to the height `to`. Everyone on low ground runs for the nearest ground 1 m above it, or [up into a house](#a-flooded-city), except the squad of the escort. With `alarm`, civilians leave earlier, and with `people`, the key of a text that starts with `risk`, the screen counts those the water would still reach. Whoever stands in more than 1.1 m of water drowns and vehicles there are lost, tents and other light things are swept away, and people hiding in a building lower than the water and 4 m more drown too. They all count as killed by the player, so drowned civilians are `victims`. Fires in the water go out. The numbers are `floods` in `src/config/destruction.js`.
 
+`bursts` is a mark: everything standing at it that a shell can break blows up when the flood starts, such as a `damWall` that holds the water back. The blast kills within 12 m, so end the section of an escort further away.
+
 `pours` shows where the water comes from, for example over a `spillway`: a stream `width` metres wide that starts with the flood and runs to the end of the mission through `points`, each `[x, z, height]`, from the top down. It is only a picture.
 
 ```json
@@ -368,7 +370,7 @@ At `when` the water starts at the point `from`, or everywhere at once without it
 
 Water deeper than 0.6 m closes a road: vehicles stop in front of it, the transport takes its `detour`, and the mission is lost with `lostFlood` when the rest of the way of the escort or of the transport is under water. Trains take no notice of it. The water never falls.
 
-A lake can have two or more entries: the first one whose `when` is met floods it, and the others no longer count. This is how a flood starts when the player opens an outlet or when the time is up, each with its own `seconds`. `alarm`, `people` and `pours` are needed in one of them only. `standing` lets only the first of two outlets work:
+A lake can have two or more entries: the first one whose `when` is met floods it, and the others no longer count, except one with a higher `to`. That is a second wave: it starts from the level of the first once that has stopped rising. This is how a flood starts when the player opens an outlet or when the time is up, each with its own `seconds`. `alarm`, `people` and `pours` are needed in one of them only. `standing` lets only the first of two outlets work:
 
 ```json
 "floods": [
@@ -398,6 +400,12 @@ The first line belongs in the map. From its `when` the boat sails to the nearest
 
 People who should count for `rescue` need a `when`, as for any transport, and the `haven` as the way home: no other vehicle or train with a `voyage` before a stage with `"transport": "foot"`. Whoever waits on a roof that no living boat reaches counts as lost for the goal, and so does anyone who walks home and gets no closer for two minutes (`lost` in `src/config/tactics.js`), for example behind the water. An armed boat does not sail over flooded ground, only on the sea or a lake with a `depth`, and the check refuses it a line that does.
 
+Rubble that closes the line for good, between the boat, the people and the landing, cuts them off: they no longer count as people who can still get home. The boat then stays on its side.
+
+**A boat that poses as ours.** A `stolenBoat` is an enemy with our blinking light. It steams along its `waterway` to the end and opens fire there, or at once when it is hit. Until then nobody shoots at it, the danger warning treats it as ours, and it looks like a `lifeboat`. Any vehicle kind can do so with `"poses": true` in `src/config/vehicles.js`. A stage with `signalsOff` lets the player tell it apart.
+
+**A way over rubble.** What a toppled building leaves is ground for people, flat on top and sliding off around it, and still a wall for vehicles and boats. In water it lies at least 2 m above the surface of that moment, so it joins two banks. Water that later rises by less than 2 m does no harm to those already on it. Called people whose straight way home is cut by water look for a dry one by themselves, up to 480 m long. Without one they wait, and set out as soon as it opens. To let the player rely on it, put the building right at the bank with `scars` on the side of the water. Leave a reserve, because a building that breaks at the third storey reaches less far: the granary of 50 m closes a gap of 40 m wherever it breaks. The numbers are `top`, `slope` and `skirt` of `falls` in `src/config/destruction.js` and `detour` in `src/config/tactics.js`.
+
 **The edge.** The water ends along the outline of the lake, and in flat streets that is a straight step. Let the outline follow roads and give those roads `heights` at least 1 m above `to`, so they become dykes: the water ends at their foot in a natural line, and people on foot are safe on them. A road that meets a dyke needs a ramp in its own `heights`, such as `[[0, 4.6], [24, 2]]`. Take the outline to the edge of the map where a river leaves it. When it covers a river, set `level` a little below the river, for example -0.2.
 
 **Bridges.** A bridge at the height of the streets goes under with them: the road is closed like any other under water, and boats pass over it. To keep one above the water, raise its road there, for example `[[346, 2], [364, 4.8], [424, 4.8], [442, 2]]`. The bridge rises with it and stands in the flood like an island. No boat passes under it, so lead the `waterways` around.
@@ -418,6 +426,7 @@ The `when` trigger needs all its conditions at once. In an evacuation, `when` on
 | `"standing": "tower"` | nothing at this mark has been destroyed or leans yet |
 | `"leaning": "highrise"` | a high building at this mark is about to fall: it leans for 6 to 10 seconds first |
 | `"blocked": "avenue"` | the rubble of a toppled building lies in this mark, or an enemy ship without weapons stands or is sunk there; give a road a mark as wide as the road |
+| `"crossable": "yard"` | a dry way on foot leads from this mark to the `haven` or the transport, over rubble too. It takes a few seconds to find out after the ground has changed |
 | `"damaged": "tower"` | an object at this mark has lost half its strength but still stands; a building with a `frame` as soon as a part of it is gone |
 | `"raised": "span"` | the span of a lift bridge at this mark is all the way up |
 | `"lowered": "span"` | the span at this mark lies down, as it does from the start; neither this nor `raised` is met while it moves |
@@ -474,6 +483,7 @@ A list inside the list is a branch: the first stage in it whose `when` is met is
 | `escort` | another road for the squad: `road`, `from`, `to`. It walks straight to `from`, so start the stage close to it. At `to` it stops and guards the place, or with `boards` gets into the transport once no enemy is in sight. A squad with a convoy cannot change its road, only go on along the same one |
 | `transport` | `train` or `vehicle`: where people board from now on, or `foot`: they walk to the `haven` |
 | `blackout` | `true` turns the city lights off for good |
+| `signalsOff` | `true` puts out the blinking lights of our people and vehicles while this stage is on, so that only an enemy with a stolen light still blinks |
 | `waits` | `true` keeps the clock from hurrying in this stage while no enemy is active: for a squad that waits for the player's choice, so that its `after` means real seconds |
 | `quench` | a mark where everything that burns goes out, for example a burning `wellhead` |
 | `weather` | the weather from now on, with the fields of [the map](#weather) except `snowRoofs`, or `null` for a clear sky. It changes over about 8 seconds; another kind, or a squall, comes only when the old weather has gone. The seconds of its `passes` count from the start of the stage; keep the first one about 90 seconds away when the weather before it has to go first, because the clock hurries while no enemy is active |
@@ -818,6 +828,7 @@ node tools/simulate.mjs pass good arcade desktop verbose
 - Players from weakest to strongest: `novice`, `slow`, `fair`, `good`, `ace`; `none` does not shoot.
 - With `HUNT=1` the player also shoots enemies who are still waiting. In PowerShell set it with `$env:HUNT = '1'`.
 - `SIM_ROOT` points at another copy of the project with its own `node_modules`, for comparing versions. `SIM_UNTIL` ends a game after that many seconds.
+- `SIM_FELL=boats:malthouse,granary:granary:wave` lets the player fell the building with `scars` at a mark, from the stage before the colon, and up to the stage after the second one if there is one. Without it nobody makes the ways over rubble.
 - `SIM_BRIDGE` is a second from which the player shoots down a bridge, even with people on it.
 - In a mission with stages the player shoots at the first open mark with a `fallen` or `broken` condition, or at the one named in `SIM_MARK`; `SIM_MARK=none` leaves them all alone. With `SIM_STOP=1` the player stops a moving enemy train inside the area while a stage with a `short` condition can still begin.
 - It runs the game code without graphics, so it says nothing about looks, frame rate or how aiming feels.

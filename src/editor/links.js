@@ -7,6 +7,7 @@ const linksOf = mission => [
   ...(mission.haven ? [{ group: 'marks', holder: mission, key: 'haven', path: 'haven' }] : []),
   ...(mission.lifts ?? []).map((lift, i) => ({ group: 'marks', holder: lift, key: 'span', path: `lifts[${i}]` })),
   ...(mission.floods ?? []).map((flood, i) => ({ group: 'lakes', holder: flood, key: 'lake', path: `floods[${i}]` })),
+  ...(mission.floods ?? []).flatMap((flood, i) => flood.bursts ? [{ group: 'marks', holder: flood, key: 'bursts', path: `floods[${i}]` }] : []),
   ...(mission.goal.spares ?? []).map((_, i, spares) => ({ group: 'marks', holder: spares, key: i, path: 'goal.spares' })),
 ];
 

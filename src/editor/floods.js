@@ -9,7 +9,7 @@ import { middleOf } from './outlines.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
 import { add, defaults, start } from './tools.js';
-import { triggerFields } from './when.js';
+import { markField, triggerFields } from './when.js';
 import { lineText, riskKeys } from './words.js';
 
 const usual = { rise: 5, seconds: 60, pour: { width: 10, length: 40, above: 0.3 } };
@@ -88,6 +88,7 @@ export const floodForm = (flood, key) => {
       else delete flood.from;
     }),
     flood.from && placeFields(flood.from, 0, 1),
+    markField(t('floodBursts'), flood, 'bursts', t('no')),
     pourFields(flood, key, lake),
     triggerFields(flood, true, { key: 'alarm', label: t('floodAlarm'), none: t('noAlarm') }),
     (flood.alarm || flood.people) && choiceField(t('atRisk'), flood.people ?? '', [['', t('no')], ...riskKeys().map(key => [key, lineText(key)])], value => {

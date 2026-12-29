@@ -25,6 +25,7 @@ export const conditions = {
   leaning: (id, { marks, obstacles }) => obstacles.some(thing => thing.leaning && isMarked(marks[id], thing)),
   damaged: (id, { marks, obstacles }) => obstacles.some(thing => isDamaged(thing) && isMarked(marks[id], thing)),
   blocked: (id, { marks, obstacles, units }) => obstacles.some(thing => thing.heap && isAt(marks[id], thing)) || units.some(unit => isAcross(unit, marks[id])),
+  crossable: (id, { marks: { [id]: { at: [x, z] } }, ferry, wayfinder }) => Boolean(ferry) && wayfinder.reaches({ x, z }, ferry.gangway),
   cleared: (id, field) => !isHeld(id, field),
   reached: isHeld,
   halted: (id, field) => hasHalted(id, 'at', field),

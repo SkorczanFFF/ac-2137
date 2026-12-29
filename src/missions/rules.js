@@ -201,7 +201,7 @@ export const createRules = (mission, battle, weather) => {
       spotThreats();
       if (!state.threats.length && !stage.waits && !goal.waits) state.rush += surveyStep * tactics.rush;
       const blasts = expectedBlasts();
-      state.danger = units.some(unit => unit.alive && unit.side !== 'hostile' && !unit.aboard && blasts.some(({ at, reach }) => gapTo(unit, at) < reach)) || endangers(goal.kept);
+      state.danger = units.some(unit => unit.alive && (unit.side !== 'hostile' || unit.poses) && !unit.aboard && blasts.some(({ at, reach }) => gapTo(unit, at) < reach)) || endangers(goal.kept);
       goal.update();
       recount();
       judge();

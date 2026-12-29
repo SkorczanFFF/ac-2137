@@ -121,7 +121,7 @@ const wreckingOrder = shape({
 const on = oneOf([true]);
 const departure = (value, path) => (isObject(value) ? trigger : number(limits.trigger))(value, path);
 const section = { road: id, from: number(limits.trigger), to: number(limits.trigger) };
-const stage = shape({ id }, { when: trigger, goal, objective: point, area: number(limits.area), escort: shape(section, { boards: on }), transport: oneOf(transports), blackout: on, waits: on, quench: id, weather: nullable(shape(sky.required, sky.optional)) });
+const stage = shape({ id }, { when: trigger, goal, objective: point, area: number(limits.area), escort: shape(section, { boards: on }), transport: oneOf(transports), blackout: on, signalsOff: on, waits: on, quench: id, weather: nullable(shape(sky.required, sky.optional)) });
 const step = (value, path) => (Array.isArray(value) ? list(stage, limits.branches) : stage)(value, path);
 
 const messages = texts => list(shape({ when: trigger, say: oneOf(radioKeysOf(texts)) }), limits.radio);
@@ -156,7 +156,7 @@ const missionShape = texts => shape({
   haven: id,
   marks: marked,
   lifts: list(shape({ span: id, when: trigger, seconds: number(limits.liftTime) }), limits.lifts),
-  floods: list(shape({ lake: id, when: trigger, to: number(limits.lakeLevel), seconds: number(limits.floodTime) }, { from: point, alarm: trigger, people: oneOf(riskKeysOf(texts)), pours: shape({ width: number(limits.pourWidth), points: list(tuple(coordinate, coordinate, number(limits.wayHeight)), limits.pourPoints) }) }), limits.floods),
+  floods: list(shape({ lake: id, when: trigger, to: number(limits.lakeLevel), seconds: number(limits.floodTime) }, { from: point, alarm: trigger, people: oneOf(riskKeysOf(texts)), bursts: id, pours: shape({ width: number(limits.pourWidth), points: list(tuple(coordinate, coordinate, number(limits.wayHeight)), limits.pourPoints) }) }), limits.floods),
   breaks: list(shape({ when: trigger, points: list(point, limits.breakPoints), width: number(limits.breakWidth), speed: number(limits.breakSpeed) }), limits.breaks),
   stages: list(step, limits.stages),
 });
@@ -463,6 +463,7 @@ const triggerSense = (mission, map) => {
       ...when.stage === undefined ? [] : oneOf(known)(when.stage, `${path}.stage`),
       ...when.after === undefined || when.stage || begins ? [] : problem('afterWithoutStage', path),
       ...markConditions.filter(name => when[name] !== undefined).flatMap(name => oneOf(Object.keys(marks))(when[name], `${path}.${name}`)),
+      ...when.crossable && !mission.haven && !hasTransport(mission) ? problem('noHaven', path) : [],
       ...(when.broken || when.whole) && !map.ice?.length ? problem('noIce', path) : [],
       ...(when.halted || when.short) && !trains.some(({ side }) => side === 'hostile') ? problem('noTrain', path) : [],
     ];
@@ -480,7 +481,7 @@ const markSense = (mission, map) => Object.entries(mission.marks ?? {}).flatMap(
   const isLift = mission.lifts?.some(({ span }) => span === name);
   return [
     ...placed({ ...map, sea: null, lakes: {} }, [x, z], `marks.${name}.at`),
-    ...['fallen', 'standing', 'damaged'].some(isNamed) && !mission.trains?.length && !map.objects.some(isTarget) || isRazed && !houses.length ? problem('emptyMark', `marks.${name}`) : [],
+    ...(['fallen', 'standing', 'damaged'].some(isNamed) || mission.floods?.some(({ bursts }) => bursts === name)) && !mission.trains?.length && !map.objects.some(isTarget) || isRazed && !houses.length ? problem('emptyMark', `marks.${name}`) : [],
     ...isNamed('leaning') && !houses.length ? problem('emptyLeaning', `marks.${name}`) : [],
     ...isNamed('flooded') && !mission.floods?.some(({ lake }) => depthInside(map.lakes?.[lake]?.points ?? [[x, z]], x, z) > 0) ? problem('dryMark', `marks.${name}`) : [],
     ...(isLift || ['raised', 'lowered'].some(isNamed)) && !map.objects.some(item => isSpan(item) && isAt(mark, item)) ? problem('noSpan', `marks.${name}`) : [],
@@ -558,6 +559,7 @@ const missionSense = (mission, map) => {
     ...markSense(mission, map),
     ...breakSense(mission, map),
     ...(mission.lifts ?? []).flatMap(({ span }, i) => oneOf(Object.keys(mission.marks ?? {}))(span, `lifts[${i}].span`)),
+    ...floods.flatMap(({ bursts }, i) => bursts ? oneOf(Object.keys(marks))(bursts, `floods[${i}].bursts`) : []),
     ...groups.flatMap(({ kind, at, radius, order, when, road: along, inner, retreat }, i) => [
       ...manned(map, at, `groups[${i}].at`),
       ...isPosted(groups[i]) && order !== 'advance' ? Object.entries({ at, ...inner && { inner } }).flatMap(([name, post]) => inReach(map, [post], `groups[${i}].${name}`, radius)) : [],

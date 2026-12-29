@@ -117,6 +117,7 @@ updateHud          texts and buttons, only what has changed
 | `vehicles.js` | convoy, pickups, escaping trucks, vehicle hits |
 | `tracks.js` | warm tyre tracks, high quality only |
 | `floods.js` | when a flood starts, who runs from it and where to, what it drowns |
+| `wayfinder.js` | the dry way of called people round water and over rubble, and if there is one (`crossable`) |
 | `upstairs.js`, `lifeboats.js` | who climbs a house in a flood, waits on its roof and falls with it, and the boats that fetch them |
 | `boats.js`, `ferry.js` | floating, boat courses, what closes a line on the water, departure of the ferry and the evacuation truck, and ships on a waterway |
 | `footing.js` | vehicles on ice: the time they stand, the cracks under them, sinking |
@@ -198,6 +199,7 @@ A heavy shell or an exploding vehicle close by can tear limbs off a soldier or c
 - **The evacuation ferry or truck** waits at its `gangway` until `departs`, and with `wait` a little longer for those still on their way, who run for it at the last moment, then follows its own `course`. When its `detour` is due, it goes to the turning, backwards if it has passed it, and takes the other way. The ferry stops in front of whatever closes its route: a span that is not up or another ship.
 - **A freighter** sails along its `waterway` to the end and stays there. Sunk it lies on the bottom.
 - **In a flood** people on low ground run for the nearest high ground or up into a tall house, and nobody goes back into it. Whoever is `sheltered` but has a `perch`, on a roof (`loft`) or in a lifeboat, is drawn and can be hit. Vehicles stop in front of a road under water. A high yard, such as the crest of a dam, counts as ground (`slabAt` in `terrain.js`), and nobody steps off a cliff (`isCliff`).
+- **Rubble** of a toppled building is ground too (`layRubble` and `heightAt` in `terrain.js`), but only for people: boats and vehicles still meet it as a wall.
 - **At a lift bridge** every vehicle on land waits until the span is down, and people stop at the edge. A span that is down counts as ground (`spanAt` in `terrain.js`), so everything else needs no rule for it.
 - **On ice** people who meet a hole follow its edge to the side where the way opens sooner (`aroundWater` in `movement.js`), and a truck stops in front of it. Nothing here runs on a map without `ice`.
 - **A pickup or motorboat** heads for the nearest target, even across the whole map, and changes position within firing range every few seconds. A pickup that finds no free place to fire from drives at the target. One with a `road` field stays on that road until the target is in range or the road leads no nearer to it, and the further it had to leave the road, the more directly it goes back. A motorboat with a `waterway` does the same along that line and waits in front of whatever closes it. A badly damaged motorboat goes back to where it started and then counts as one that has fled.

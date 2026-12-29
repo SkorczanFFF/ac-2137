@@ -47,6 +47,7 @@ export const createUpstairs = ({ obstacles, units }, intercept) => {
     const house = nearestHouse(person, to);
     const ground = findGround(house ? Math.max(flatDistance(house, position), near) : furthest);
     person.stairs = house && !ground ? { house, to } : null;
+    Object.assign(person, { nearest: Infinity, astray: 0 });
     person.refuge = person.stairs ? grounded(house.x, house.z) : ground?.clone();
   };
 

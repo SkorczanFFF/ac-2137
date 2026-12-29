@@ -18,6 +18,7 @@ A browser game built with three.js. You fly a circling aircraft above a battlefi
 | The Drawbridge | Raise a lift bridge for a ship full of people and guard it down the river to the sea. |
 | Thin Ice | Bring the people of a frozen ship home over ice that your heaviest shells break. |
 | The Dam | Keep a dam standing in a storm and choose which bank its water takes, once the people there are safe. |
+| High Water | Drop tall buildings across a flooded town, so that people cut off by the water can walk home over the rubble. |
 
 Missions unlock one after another. The briefing lists the conditions of each one. Killing too many civilians or friendlies yourself always means defeat.
 

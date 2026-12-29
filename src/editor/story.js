@@ -82,6 +82,7 @@ const stageFields = {
   area: stage => numberField(t('stage.area'), stage, 'area', limits.area, { start: doc.data.map.area }),
   transport: transportFields,
   blackout: stage => switchField(t('stage.blackout'), stage, 'blackout'),
+  signalsOff: stage => switchField(t('stage.signalsOff'), stage, 'signalsOff'),
   quench: stage => markField(t('stage.quench'), stage, 'quench', t('no')),
   waits: stage => switchField(t('stage.waits'), stage, 'waits'),
   weather: stage => weatherFields(stage, true),

@@ -56,7 +56,8 @@ const touchDown = (fall, piece, ground) => {
   const hit = frontOf(fall, piece);
   const from = { position: hit.clone().applyMatrix4(piece.matrix), quaternion: new Quaternion().setFromRotationMatrix(piece.matrix) };
   const flat = Math.min(rules.lying / (front - back), 0.6);
-  const [near, far] = [at(front, piece.foot), at(front, piece.head)].map(end => end.applyMatrix4(piece.matrix));
+  const half = (piece.head - piece.foot) / 2;
+  const [near, far] = [-half, half].map(reach => from.position.clone().addScaledVector(toward, reach));
   const box = new Box3().setFromPoints([near, far]).expandByVector(new Vector3(toward.z ? fall.breadth / 2 : 0, 0, toward.x ? fall.breadth / 2 : 0));
   box.min.y = ground;
   box.max.y = ground + rules.lying;

@@ -15,7 +15,8 @@ const { selectGun } = await src('src/core/input.js');
 const { updateVisibility } = await src('src/render/visibility.js');
 const { createGame, simulate, worldOrder } = await src('src/simulation.js');
 const mission = json('missions/' + name + '.json');
-const game = createGame(mission, json('maps/' + mission.map + '.json'));
+const map = json('maps/' + mission.map + '.json');
+const game = createGame(mission, map);
 for (const [, load] of worldOrder) await load(game);
 const { state, camera, battle } = game;
 state.height = 720;
@@ -51,9 +52,33 @@ const choices = () => {
   return mark ? battle.obstacles.filter(o => o.alive && o.health < Infinity && flat(o, { x: mark.at[0], z: mark.at[1] }) < mark.radius) : [];
 };
 const isInside = ({ position }) => Math.hypot(position.x, position.z) < state.area + 5;
-const isEnemy = u => u.alive && u.side === 'hostile' && (!u.vehicle || u.arms || u.troops || u.way || goalType === 'intercept');
+const isEnemy = u => u.alive && u.side === 'hostile' && (!u.poses || state.stages.some(({ id }) => stages.find(stage => stage.id === id)?.signalsOff)) && (!u.vehicle || u.arms || u.troops || u.way || goalType === 'intercept');
 const scared = new Map();
+// SIM_FELL=boats:malthouse,granary:granary:wave fells the building with scars at a mark, from the stage named before it to the one named after it. The player hits the foot of the scarred wall while it can be seen, with 40 mm between the shells of 105 mm.
+const jobs = (process.env.SIM_FELL ?? '').split(',').filter(Boolean).map(job => {
+  const [stage, id, end] = job.split(':');
+  const isThere = thing => thing.scars && flat(thing, { x: mission.marks[id].at[0], z: mission.marks[id].at[1] }) < mission.marks[id].radius;
+  const { x, z, scars: { side } } = map.objects.find(isThere);
+  return { stage, end, side, house: battle.obstacles.find(o => o.x === x && o.z === z), thing: { alive: true, position: new THREE.Vector3() }, aside: 0, up: 5 };
+});
+const aimAtWall = ({ side, house, thing, aside, up }) => {
+  const [sin, cos] = [Math.sin(side), Math.cos(side)];
+  const { max } = house.box;
+  const depth = Math.abs(sin * Math.cos(house.turn) - cos * Math.sin(house.turn)) > 0.7 ? max.x : max.z;
+  const wall = { x: house.x + sin * depth + cos * aside, z: house.z + cos * depth - sin * aside };
+  const down = up / (state.plane.y - house.level - up);
+  thing.position.set(wall.x + (wall.x - state.plane.x) * down, 0, wall.z + (wall.z - state.plane.z) * down);
+  return ((state.plane.x - wall.x) * sin + (state.plane.z - wall.z) * cos) / state.plane.distanceTo(thing.position) > 0.3;
+};
+const isIn = stage => state.stages.some(({ id }) => id === stage);
+const nextJob = () => jobs.find(job => isIn(job.stage) && !isIn(job.end) && !job.house.leaning && !job.house.fallen && aimAtWall(job));
 const choose = () => {
+  const job = nextJob();
+  const isLoaded = state.ammo.g105.reload <= 0 && state.ammo.g105.rounds > 0;
+  if (job && (isLoaded || !battle.units.some(u => isEnemy(u) && u.squad?.awake !== false && isInside(u)))) {
+    if (job.thing !== target) Object.assign(job, { aside: (Math.random() - 0.5) * job.house.box.max.x, up: 2 + Math.random() * 8 });
+    return { thing: job.thing, gun: isLoaded ? 'g105' : 'g40' };
+  }
   const friends = battle.units.filter(u => u.alive && u.side !== 'hostile' && !u.aboard);
   const own = friends.filter(u => u.side === 'friendly');
   const near = list => list.reduce((n, u) => Math.min(n, u), Infinity);
@@ -97,6 +122,8 @@ const play = () => {
   }
   state.firing = false;
   if (!plan) return;
+  const job = jobs.find(({ thing }) => thing === plan.thing);
+  if (job && !aimAtWall(job)) return;
   const place = placeOf(plan.thing);
   const before = last.get(plan.thing) ?? place;
   const speed = new THREE.Vector3(place.x - before.x, 0, place.z - before.z).divideScalar(step);

@@ -1,11 +1,11 @@
 import { MathUtils, Vector3 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
-import { floods as flooding } from '../config/destruction.js';
+import { falls, floods as flooding } from '../config/destruction.js';
 import { slopes } from '../config/ground.js';
 import { ice as frost } from '../config/ice.js';
 import { intoHull, outOfHull } from './hull.js';
 import { createIce } from './ice.js';
-import { createLakes, insideLake, levelOf } from './lakes.js';
+import { createLakes, insideLake, levelOf, topOf } from './lakes.js';
 import { createPath } from './paths.js';
 import { bank, createArea, depthInside, lazily, waterDepth } from './polygon.js';
 import { shapeSlopes } from './slopes.js';
@@ -70,7 +70,7 @@ export const buildTerrain = map => {
   const heights = gaps.map((gap, i) => sculpt(map, i % line * cell - half, Math.floor(i / line) * cell - half, gap, depthAt));
   const slabs = (map.yards ?? []).filter(({ height }) => height !== undefined).map(({ points, height }) => ({ points, level: height }));
   const lakes = createLakes(map.lakes);
-  terrain = { heights, gaps, cells, cell, half, size: map.size, seed: map.seed, sea: map.sea, ice: createIce(map), roads, rails, waterways, ways, spans: [], slabs, lakes };
+  terrain = { heights, gaps, cells, cell, half, size: map.size, seed: map.seed, sea: map.sea, ice: createIce(map), roads, rails, waterways, ways, spans: [], rubble: [], slabs, lakes };
   shapeSlopes(terrain, { roads: Object.values(roads), slabs, lakes });
   return terrain;
 };
@@ -109,9 +109,25 @@ export const isOnSlab = ({ x, z }) => Boolean(slabAt(x, z));
 
 export const isIce = (x, z) => Boolean(terrain.ice) && landAt(x, z) < frost.level && terrain.ice.solidAt(x, z) > 0 && terrain.ice.waterAt(x, z) > -bank;
 
-export const heightAt = (x, z) => spanAt(x, z)?.level ?? slabAt(x, z)?.level ?? (isIce(x, z) ? frost.level : landAt(x, z));
+// The ground without the rubble on it, for wheels: they never climb over a fallen building.
+export const clearedAt = (x, z) => spanAt(x, z)?.level ?? slabAt(x, z)?.level ?? (isIce(x, z) ? frost.level : landAt(x, z));
 
-export const normalAt = (x, z) => new Vector3(heightAt(x - 1, z) - heightAt(x + 1, z), 2, heightAt(x, z - 1) - heightAt(x, z + 1)).normalize();
+export const layRubble = pile => terrain.rubble.push(pile);
+
+const steps = ({ radius, swell: { base, age, delay, fill } }) => `${base.value}+${Math.floor(Math.min(age.value, delay.value * radius * 2 + fill.value) / 3)}`;
+
+// Changes with every pile and span, and every few seconds while water rises: whoever keeps a map of dry ground makes it anew then.
+export const lieOfLand = () => [terrain.rubble.length, terrain.spans.filter(({ isDown, alive }) => isDown && alive).length, ...terrain.lakes.map(steps)].join();
+
+// A fallen building is ground like any other: flat on top of its hull, and sliding off around it.
+export const heightAt = (x, z) => terrain.rubble.reduce((most, pile) => {
+  const { hull, radius, top } = pile;
+  if (top - (Math.hypot(pile.x - x, pile.z - z) - radius) * falls.slope <= most) return most;
+  const [across, along] = intoHull(pile, { x, z });
+  return Math.max(most, top - Math.hypot(Math.max(Math.abs(across) - hull.x, 0), Math.max(Math.abs(along) - hull.z, 0)) * falls.slope);
+}, clearedAt(x, z));
+
+export const normalAt = (x, z, level = heightAt) => new Vector3(level(x - 1, z) - level(x + 1, z), 2, level(x, z - 1) - level(x, z + 1)).normalize();
 
 export const grounded = (x, z) => new Vector3(x, heightAt(x, z), z);
 
@@ -133,7 +149,7 @@ export const onWater = ({ x, y, z }) => y === levelAt(x, z) && heightAt(x, z) < 
 
 export const floodAt = (x, z) => terrain.lakes.reduce((most, lake) => !lake.depth && insideLake(lake, x, z) > 0 ? Math.max(most, levelOf(lake, x, z) - heightAt(x, z)) : most, -Infinity);
 
-export const isDoomed = ({ x, z }) => terrain.lakes.some(lake => !lake.depth && lake.swell.gain.value > 0 && insideLake(lake, x, z) > 0 && lake.level + lake.swell.gain.value - heightAt(x, z) > flooding.ford);
+export const isDoomed = ({ x, z }) => terrain.lakes.some(lake => !lake.depth && lake.swell.gain.value > 0 && insideLake(lake, x, z) > 0 && topOf(lake) - heightAt(x, z) > flooding.ford);
 
 export const isFlooded = ({ x, z }) => floodAt(x, z) > flooding.ford;
 
@@ -144,7 +160,9 @@ const openDepth = (x, z) => {
   return terrain.ice ? Math.min(depth, terrain.ice.openDepth(x, z)) : depth;
 };
 
-const isBridged = (x, z) => Boolean(spanAt(x, z) || slabAt(x, z));
+export const isHeaped = (x, z) => terrain.rubble.length > 0 && heightAt(x, z) > Math.max(clearedAt(x, z), levelAt(x, z) - flooding.ford);
+
+const isBridged = (x, z) => Boolean(spanAt(x, z) || slabAt(x, z)) || isHeaped(x, z);
 
 export const seaDepth = (x, z) => isBridged(x, z) ? -Infinity : Math.max(openDepth(x, z), lakeDepth(x, z));
 

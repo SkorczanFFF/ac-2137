@@ -1,0 +1,159 @@
+{
+  "map": "highwater",
+  "victims": 5,
+  "goal": { "type": "escort", "squad": 3, "vehicles": 0 },
+  "escort": {
+    "road": "rampart",
+    "from": 1290,
+    "to": 1456,
+    "pace": 3.6,
+    "kind": "friendly",
+    "teams": [
+      { "name": "point", "count": 3, "ahead": 14, "lateral": 2.5 },
+      { "name": "middle", "count": 2, "ahead": -4, "lateral": 2 },
+      { "name": "rear", "count": 3, "ahead": -16, "lateral": 2.5 }
+    ]
+  },
+  "haven": "landing",
+  "marks": {
+    "landing": { "at": [-115, -92], "radius": 8 },
+    "sluice": { "at": [280, -92], "radius": 8, "models": ["damWall"] },
+    "malthouse": { "at": [-180, -49], "radius": 10, "models": ["tower"] },
+    "granary": { "at": [-50, -24.4], "radius": 14, "models": ["elevator"] },
+    "brewery": { "at": [-182, -7], "radius": 8 },
+    "theatre": { "at": [2, 20], "radius": 8 }
+  },
+  "losses": [{ "when": { "fallen": "granary" }, "until": { "stage": "boats" }, "say": "lostHighwaterGranary" }],
+  "floods": [
+    {
+      "lake": "town",
+      "when": { "stage": "water", "after": 2 },
+      "to": 3.6,
+      "seconds": 95,
+      "from": [280, -84],
+      "bursts": "sluice",
+      "pours": { "width": 13, "points": [[280, -101, 5], [280, -94, 4.6], [280, -84, 2.2], [280, -72, 1]] }
+    },
+    { "lake": "town", "when": { "stage": "wave" }, "to": 5.5, "seconds": 45, "from": [280, -84] }
+  ],
+  "stages": [
+    { "id": "water", "goal": { "type": "escort", "squad": 3, "vehicles": 0 }, "escort": { "road": "back", "from": 31, "to": 372 } },
+    { "id": "boats", "goal": { "type": "rescue", "civilians": 28, "squad": 3 }, "transport": "foot", "waits": true },
+    { "id": "third", "when": { "after": 105 }, "waits": true },
+    { "id": "dark", "when": { "after": 9 }, "signalsOff": true, "waits": true },
+    { "id": "lights", "when": { "after": 15 }, "waits": true },
+    { "id": "granary", "when": { "after": 50 }, "waits": true },
+    { "id": "wave", "when": { "after": 170 }, "escort": { "road": "bastion", "from": 0, "to": 180 }, "waits": true }
+  ],
+  "radio": [
+    { "when": { "time": 0 }, "say": "radioHighwater" },
+    { "when": { "time": 7 }, "say": "radioHighwaterPost" },
+    { "when": { "route": 1390 }, "say": "radioHighwaterCharges" },
+    { "when": { "stage": "water" }, "say": "radioHighwaterLate" },
+    { "when": { "stage": "water", "after": 8 }, "say": "radioHighwaterFar" },
+    { "when": { "stage": "water", "after": 17 }, "say": "radioHighwaterStolen" },
+    { "when": { "stage": "water", "after": 27 }, "say": "radioHighwaterRoofs" },
+    { "when": { "stage": "water", "route": 259 }, "say": "radioHighwaterGuardhouse" },
+    { "when": { "stage": "boats" }, "say": "radioHighwaterBoats" },
+    { "when": { "stage": "boats", "after": 9 }, "say": "radioHighwaterMalthouse" },
+    { "when": { "stage": "boats", "after": 18 }, "say": "radioHighwaterHoles" },
+    { "when": { "stage": "boats", "after": 32 }, "say": "radioHighwaterWait" },
+    { "when": { "stage": "boats", "after": 46 }, "say": "radioHighwaterTruck" },
+    { "when": { "stage": "boats", "crossable": "brewery" }, "say": "radioHighwaterBrewery" },
+    { "when": { "stage": "third" }, "say": "radioHighwaterThree" },
+    { "when": { "stage": "dark" }, "say": "radioHighwaterDark" },
+    { "when": { "stage": "lights" }, "say": "radioHighwaterLights" },
+    { "when": { "stage": "granary" }, "say": "radioHighwaterGranary" },
+    { "when": { "stage": "granary", "after": 8 }, "say": "radioHighwaterFoot" },
+    { "when": { "stage": "granary", "after": 17 }, "say": "radioHighwaterDepot" },
+    { "when": { "leaning": "granary" }, "say": "radioHighwaterLeans" },
+    { "when": { "stage": "boats", "crossable": "theatre" }, "say": "radioHighwaterTheatre" },
+    { "when": { "stage": "granary", "after": 110 }, "say": "radioHighwaterMinute" },
+    { "when": { "stage": "granary", "after": 74 }, "say": "radioHighwaterPickup" },
+    { "when": { "stage": "wave" }, "say": "radioHighwaterWave" },
+    { "when": { "stage": "wave", "after": 8 }, "say": "radioHighwaterBarrier" }
+  ],
+  "groups": [
+    { "kind": "civilian", "count": 10, "at": [-182, -7], "radius": 6, "when": { "stage": "boats", "crossable": "brewery" } },
+    { "kind": "civilian", "count": 7, "at": [220, 50], "radius": 5, "when": { "stage": "boats" } },
+    { "kind": "civilian", "count": 7, "at": [220, 74], "radius": 5, "when": { "stage": "boats" } },
+    { "kind": "civilian", "count": 20, "at": [2, 20], "radius": 9, "when": { "stage": "boats", "crossable": "theatre" } },
+    { "kind": "hostile", "count": 5, "at": [170, -92], "radius": 8 },
+    { "kind": "hostile", "count": 7, "at": [250, -92], "radius": 8 },
+    { "kind": "hostile", "count": 5, "at": [301, -66], "radius": 5, "order": "advance", "when": { "stage": "water" }, "arrival": "building" },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-60, -122],
+      "radius": 6,
+      "order": "advance",
+      "when": { "stage": "water", "route": 255 },
+      "arrival": "building"
+    },
+    { "kind": "hostile", "count": 5, "at": [101, -4], "radius": 8, "sector": [101, -50] },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [87, 26],
+      "radius": 6,
+      "order": "advance",
+      "when": { "stage": "boats", "after": 6 },
+      "road": "crossing",
+      "until": 24,
+      "arrival": "building"
+    },
+    {
+      "kind": "hostile",
+      "count": 8,
+      "at": [116, 26],
+      "radius": 6,
+      "order": "advance",
+      "when": { "stage": "granary", "crossable": "theatre" },
+      "road": "crossing",
+      "until": 250,
+      "arrival": "building"
+    },
+    {
+      "kind": "hostile",
+      "count": 7,
+      "at": [102, 26],
+      "radius": 6,
+      "order": "advance",
+      "when": { "stage": "granary", "after": 90, "crossable": "theatre" },
+      "road": "crossing",
+      "until": 250,
+      "arrival": "building"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-640, -132],
+      "radius": 6,
+      "order": "advance",
+      "when": { "stage": "boats", "after": 18 },
+      "road": "rampart",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-690, -143],
+      "radius": 6,
+      "order": "advance",
+      "when": { "stage": "granary", "after": 20 },
+      "road": "rampart",
+      "arrival": "truck"
+    }
+  ],
+  "vehicles": [
+    { "kind": "lifeboat", "at": [-115, -56], "waterway": "school", "when": { "stage": "boats" } },
+    { "kind": "lifeboat", "at": [-103, -56], "waterway": "school", "when": { "stage": "boats" } },
+    { "kind": "stolenBoat", "at": [261, 428], "waterway": "stolen", "when": { "stage": "boats", "after": 6 } },
+    { "kind": "technical", "at": [-700, -145], "turn": 1.35, "when": { "stage": "granary", "after": 65 }, "road": "rampart" },
+    { "kind": "technical", "at": [-745, -155], "turn": 1.35, "when": { "stage": "granary", "after": 65 }, "road": "rampart" },
+    { "kind": "speedboat", "at": [261, 424], "turn": 3.1416, "when": { "stage": "wave" }, "waterway": "flotilla" },
+    { "kind": "speedboat", "at": [261, 411], "turn": 3.1416, "when": { "stage": "wave", "after": 3 }, "waterway": "flotilla" },
+    { "kind": "speedboat", "at": [261, 398], "turn": 3.1416, "when": { "stage": "wave", "after": 25 }, "waterway": "flotilla" },
+    { "kind": "speedboat", "at": [261, 385], "turn": 3.1416, "when": { "stage": "wave", "after": 28 }, "waterway": "flotilla" }
+  ]
+}

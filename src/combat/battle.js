@@ -11,6 +11,7 @@ import { createRoster } from '../units/roster.js';
 import { createUpstairs } from '../units/upstairs.js';
 import { hullGap } from '../units/targets.js';
 import { createVehicles } from '../units/vehicles.js';
+import { createWayfinder } from '../units/wayfinder.js';
 import { createBuildings } from '../world/buildings.js';
 import { createCraters } from '../world/craters.js';
 import { isNear } from '../world/hull.js';
@@ -41,6 +42,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const objective = roster.escort ?? { center: grounded(...mission.objective) };
   const field = { units: [], obstacles, spans: obstacles.filter(({ rises }) => rises), cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, rails: terrain.rails, waterways: terrain.waterways, objective, marks: mission.marks, haven: mission.haven && grounded(...mission.marks[mission.haven].at), ice: terrain.ice };
   field.isDue = createTriggers(field);
+  field.wayfinder = createWayfinder(field, terrain.half);
   field.upstairs = createUpstairs(field, buildings.intercept);
 
   const shatter = (at, { blast }) => {
@@ -93,7 +95,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const crowd = createPeople(scene, roster, field);
   field.units.push(...crowd.list, ...vehicles.list, ...vehicles.trains.cars);
   if (terrain.ice) field.thaw = createThaw(terrain.ice, mission, field);
-  const floods = createFloods(scene, mission, terrain, field, drown);
+  const floods = createFloods(scene, mission, terrain, field, { drown, burst: at => detonate(at, flooding.burst, false) });
   const battle = { risks: floods.risks, units: field.units, objective, route, thaw: field.thaw, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
   const strike = (at, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
@@ -109,7 +111,8 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   return Object.assign(battle, {
     isStill: () => tracers.isIdle() && buildings.isStill(),
     intercept: buildings.intercept,
-    redirect({ objective: place, escort, transport }) {
+    redirect({ objective: place, escort, transport, signalsOff = false }) {
+      field.signalsOff = signalsOff;
       if (transport) {
         crowd.disembark(field.ferry);
         field.ferry = battle.ferry = transports[transport];
@@ -125,7 +128,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
       vehicles.trains.leads().forEach(collide);
       if (field.thaw) crowd.bury([...field.thaw.update(dt), ...vehicles.drowned.splice(0)].map(house => ({ house, share: 1 })), 0);
       battle.playerKills.push(...field.upstairs.update(dt, crowd.crush));
-      for (const layer of [floods, crowd, effects]) layer.update(dt);
+      for (const layer of [floods, crowd, field.wayfinder, effects]) layer.update(dt);
     },
     draw() {
       for (const layer of [buildings, tracers, vehicles, crowd, effects]) layer.draw();

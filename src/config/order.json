@@ -1,6 +1,6 @@
 {
   "campaign": ["pass", "port", "delta", "saltpan", "well", "works", "station", "crossing"],
-  "later": ["city", "junction", "fort", "drawbridge", "thinice", "dam"],
+  "later": ["city", "junction", "fort", "drawbridge", "thinice", "dam", "highwater"],
   "free": ["freefire"],
   "contracts": ["lonetower", "betweenblocks", "passhotel", "middlesections", "foundryhalls", "boulevardshut", "boulevardopen", "domino"]
 }

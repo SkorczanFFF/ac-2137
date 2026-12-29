@@ -6,7 +6,7 @@ export const buildings = Object.fromEntries(Object.entries(models).filter(([, { 
 
 export const lifts = { reach: 40, patience: 30, gravity: 9.8, slack: 0.3 };
 
-export const floods = { ford: 0.6, deep: 1.1, upstairs: 4, light: 60, spread: 0.6, every: 0.25, dry: 1, escape: { step: 10, furthest: 640, bearings: 16, together: 12, crowd: 5 }, roof: { near: 100, doorstep: 1, climb: 1, watch: 0.25, slip: 2 }, spray: { every: 0.4, size: 7 } };
+export const floods = { ford: 0.6, deep: 1.1, upstairs: 4, light: 60, spread: 0.6, every: 0.25, dry: 1, escape: { step: 10, furthest: 640, bearings: 16, together: 12, crowd: 5 }, roof: { near: 100, doorstep: 1, climb: 1, watch: 0.25, slip: 2 }, spray: { every: 0.4, size: 7 }, burst: { blast: 12, push: 12, damage: 2600 } };
 
 export const leaks = { every: 0.3, size: 5, height: 0.35, dust: 9 };
 
@@ -50,7 +50,7 @@ export const loads = { taper: 0.4, edge: 0.5, open: 0.6, near: 2, fire: { weaken
 
 export const falls = {
   high: 25, piece: 16, warning: [6, 10], cracks: [0.35, 0.9], strain: [0.6, 1.4], lean: 0.07, settling: 0.6, gravity: 9.8, haste: 1.6, lag: 0.16, bends: [0.3, 1], slips: 0.8, slides: 4, furthest: 1.9,
-  lying: 4.5, shoal: 2, flattens: 0.35, breaks: 0.35, stride: 5, sweep: 0.1, push: 8, spray: 4, margin: 2, wind: { blast: 12, push: 8 }, dust: 0.7, lingers: 3, billow: { every: 0.1, size: 3.5 },
+  lying: 4.5, top: 4, slope: 0.75, skirt: { count: 12, reach: 3.5, piece: [4.5, 3.5], tilt: 0.35 }, shoal: 2, flattens: 0.35, breaks: 0.35, stride: 5, sweep: 0.1, push: 8, spray: 4, margin: 2, wind: { blast: 12, push: 8 }, dust: 0.7, lingers: 3, billow: { every: 0.1, size: 3.5 },
   heap: { spacing: 8, radius: 5 }, veil: { size: 0.7, lasts: 15 },
 };
 

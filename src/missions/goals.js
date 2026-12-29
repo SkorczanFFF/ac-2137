@@ -111,7 +111,8 @@ export const goals = {
     const home = counter('home', goal.civilians, 0);
     const squad = { ...counter('squad', members.length), lost: goal.squad - 1 };
     const hull = { ...counter('ferry', 100), percent: true, lost: 0 };
-    const isStuck = person => person.loft ? !isServed(person, vehicles.list) : person.astray > tactics.lost;
+    // Who ran from the water to a dry place that no way leads from is not called and stays there.
+    const isStuck = person => person.loft || person.house?.seats ? !isServed(person, vehicles) : person.astray > tactics.lost || person.fled && !person.called;
     const isComing = person => person.alive && !safe.has(person) && (person.aboard || (ferry.boarding || ferry.fetching) && !isStuck(person));
     return {
       status: [home, ...members.length ? [squad] : [], ...ferry.path ? [hull] : []],

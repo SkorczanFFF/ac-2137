@@ -31,7 +31,12 @@ const stopOf = (boat, house) => {
   return boat.stops.get(house);
 };
 
-export const isServed = ({ house }, boats) => boats.some(boat => boat.alive && boat.seats && stopOf(boat, house));
+// Those on a roof or in a boat can still get home as long as nothing closes the line between them, a boat and its landing for good.
+export const isServed = ({ house }, { list, closures }) => {
+  const isOpen = (boat, from) => !closures.isClosed(boat, boat.way, Math.min(boat.along, from), boat.way.length);
+  if (house.seats) return isOpen(house, house.along);
+  return list.some(boat => boat.alive && boat.seats && stopOf(boat, house) && isOpen(boat, stopOf(boat, house).along));
+};
 
 const waterAhead = ({ way, along, draft }, side) => {
   for (let shift = 0; shift < sight; shift += keel.step) {
@@ -69,7 +74,7 @@ const plan = (boat, units) => {
 const land = (boat, person, field) => {
   alight(person, shoreOf(boat, field.haven), landing, field);
   const home = person.position.clone();
-  Object.assign(person, { perch: null, home, panic: 0, freed: true, post: person.post && { position: home, cover: null } });
+  Object.assign(person, { perch: null, home, panic: 0, freed: true, called: Boolean(person.boards), post: person.post && { position: home, cover: null } });
   if (person.squad) person.squad.home = home;
 };
 
