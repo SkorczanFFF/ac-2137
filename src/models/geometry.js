@@ -58,6 +58,19 @@ const onlySeen = solids => {
     && !solids.some((other, k) => k !== i && points.every(point => holds(other, point)))));
 };
 
+const probes = [[1, 1, 1], [8, 1, 1], [1, 8, 1], [1, 1, 8], [4, 4, 1], [4, 1, 4], [1, 4, 4]];
+
+export const clashesOf = ({ shapes }) => {
+  const solids = shapes.map(shape => facesOf(shape));
+  const isHidden = (point, own) => solids.some((solid, k) => !own.includes(k) && solid.every(({ points: [from], normal }) => point.clone().sub(from).dot(normal) < 0));
+  const shares = (i, k) => solids[i].some(({ points: [a, b, c], normal }) => normal.y > steepest && solids[k].some(other => normal.dot(other.normal) > 0.9999
+    && Math.abs(a.clone().sub(other.points[0]).dot(normal)) < touch && probes.some(([p, q, r]) => {
+      const point = a.clone().multiplyScalar(p).addScaledVector(b, q).addScaledVector(c, r).divideScalar(p + q + r);
+      return Triangle.containsPoint(point, ...other.points) && !isHidden(point.addScaledVector(normal, touch * 10), [i, k]);
+    })));
+  return shapes.flatMap(({ heat = 0 }, i) => shapes.flatMap((other, k) => k > i && heat !== (other.heat ?? 0) && (shares(i, k) || shares(k, i)) ? [[i, k]] : []));
+};
+
 const drawFar = ({ shapes, detail, triangles }) => {
   const speck = 7 * (detail / qualities.low.lodPixels) ** 2;
   const isSeen = ({ shape, area, normal }) => shape.lump !== undefined || (shape.sides || area > speck) && normal.y > steepest;

@@ -111,7 +111,7 @@ export const grounded = (x, z) => new Vector3(x, heightAt(x, z), z);
 
 export const sunken = 0.15;
 
-export const footing = (x, z) => heightAt(x, z) - sunken;
+export const footing = (x, z, settled = 0) => heightAt(x, z) - sunken - settled;
 
 export const roadGap = (x, z) => {
   const { gaps, cells, cell, half, ways } = terrain;

@@ -18,9 +18,9 @@ export const createSolids = (RAPIER, world, library, group) => {
   };
 
   const raise = thing => {
-    const { x, z, turn } = thing;
+    const { x, z, turn, settled } = thing;
     const { shape, lift } = shapeOf(thing);
-    shape.setTranslation(x, footing(x, z) + lift, z).setRotation(new Quaternion().setFromAxisAngle(up, turn)).setFriction(0.9).setCollisionGroups(group);
+    shape.setTranslation(x, footing(x, z, settled) + lift, z).setRotation(new Quaternion().setFromAxisAngle(up, turn)).setFriction(0.9).setCollisionGroups(group);
     colliders.set(thing, world.createCollider(shape));
   };
 

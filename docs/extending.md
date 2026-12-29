@@ -63,7 +63,7 @@ A building with a `frame` in `src/config/destruction.js` can start the mission d
 
 `rooms` is how many rooms are already open and `side` the direction they face, measured like `turn`: 0 is +z, 1.57 is +x. They lie between the second and the fourth storey, the rooms around them are weaker, and the building is always left standing. It falls more easily towards that side. Fourteen rooms halve the number of shells a `highrise` takes. An `elevator` is one part and falls as a whole, up to 58 m beyond its wall; with sixteen rooms it takes about 8 good hits of 105 mm.
 
-A closed quarter of prewar tenements is a ring of `rowhouse` and `gablehouse`, 13 m apart, with a `cornerhouse` in each corner, 12.5 m from the next section. The front of a section looks towards +z at `turn` 0, the two fronts of a corner towards +z and +x. With `n` sections along x and `m` along z, the rows and corners lie `6.5 * n + 6` and `6.5 * m + 6` from the middle of the yard.
+A closed quarter of prewar tenements is a ring of `rowhouse` and `gablehouse`, 13 m apart or a little less on a bend, where each house stands a few centimetres lower or higher than the next, so their walls can overlap without flickering, with a `cornerhouse` in each corner, 12.5 m from the next section. The front of a section looks towards +z at `turn` 0, the two fronts of a corner towards +z and +x. With `n` sections along x and `m` along z, the rows and corners lie `6.5 * n + 6` and `6.5 * m + 6` from the middle of the yard.
 
 A city gate is a `gate` with a `gateTower` 7 m to each side. People walk through the passage, 5.4 m wide, so only a path of up to 5 m fits under it. A destroyed `gate` blocks the way like a bridge span, and an `evacuation` mission counts it as one.
 
@@ -383,7 +383,7 @@ The front looks towards +z. Keep the order walls, floors, roof, small parts.
 | `sides` | a column with this many sides in place of the box, or a cone when its top is narrowed to a point; a long column half hidden in a box makes the bow of a boat |
 | `lump` | an uneven ball for crowns, bushes and rocks; the number decides its shape |
 | `material` | what this part is made of, when it differs from the rest of the model; see [what is left](#what-is-left-of-a-destroyed-model) |
-| `heat` | warmer or, below 0, colder than the rest, where 1 is the whole range of `warmer`. Colder parts stand out in infrared, while night TV shows only the slope of a face, so a balcony that should be seen on low quality leans out |
+| `heat` | warmer or, below 0, colder than the rest, where 1 is the whole range of `warmer`. Colder parts stand out in infrared, while night TV shows only the slope of a face, so a balcony that should be seen on low quality leans out. Two parts with a different `heat` must not have sides in one plane, because they would flicker: make one of them 0.1 m smaller. `npm run check` reports such pairs |
 | `fine` | `true` leaves a small part out of the far model |
 
 | Field of a model | Meaning |

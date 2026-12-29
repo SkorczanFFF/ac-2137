@@ -13,6 +13,8 @@ import { footing, forestAt, heightAt, isWater, laySpans, roadGap } from './terra
 
 const sectorSize = 140;
 const verge = 2;
+const settling = 0.15;
+const golden = (Math.sqrt(5) - 1) / 2;
 const holder = new Object3D();
 const hidden = new Matrix4().makeScale(0, 0, 0);
 
@@ -21,8 +23,8 @@ const toSectors = (placements, reach) => {
   return [...groups.values()].map(group => {
     const sector = { matrices: new Float32Array(group.length * 16), visible: false, moved: false };
     const points = group.map((placement, i) => {
-      const { x, z, turn, scale, lit } = placement;
-      holder.position.set(x, footing(x, z), z);
+      const { x, z, turn, scale, lit, settled } = placement;
+      holder.position.set(x, footing(x, z, settled), z);
       holder.rotation.y = turn;
       holder.scale.setScalar(scale).y *= stretchOf(lit);
       holder.updateMatrix();
@@ -97,10 +99,10 @@ const placePosts = (scene, model, lamps) => {
 
 export const createObjects = (scene, library, terrain, map) => {
   const { seed, objects, vegetation, fields = [] } = map;
-  const obstacles = objects.map(object => {
+  const obstacles = objects.map((object, i) => {
     const box = library[object.model].near.boundingBox;
     const { deck, hoist, long, rises, frame } = buildings[object.model] ?? {};
-    return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, left: 1, solid: !deck && !hoist, ...frame && { hull: hullOf(box).hull }, ...(long || rises) && hullOf(box) };
+    return { health: Infinity, ...object, ...buildings[object.model], scale: 1, box, radius: Math.max(box.max.x, box.max.z), alive: true, left: 1, solid: !deck && !hoist, ...frame && { hull: hullOf(box).hull, settled: i * golden % 1 * settling }, ...(long || rises) && hullOf(box) };
   });
   laySpans(obstacles.filter(({ rises }) => rises));
   for (const obstacle of obstacles) obstacle.level = heightAt(obstacle.x, obstacle.z);

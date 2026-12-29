@@ -7,6 +7,7 @@ const sphere = new Sphere();
 const levels = [];
 const sectored = [];
 const thinnest = 1.3;
+const hold = 0.85;
 let metersPerLine = 0;
 
 export const addLod = (mesh, near, far, detail) => levels.push({ mesh, near, far, detail });
@@ -54,6 +55,6 @@ export const updateVisibility = (camera, range) => {
   camera.updateMatrixWorld();
   frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   metersPerLine = 2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * range / quality.lines;
-  for (const { mesh, near, far, detail } of levels) mesh.geometry = detail / metersPerLine > quality.lodPixels ? near : far;
+  for (const { mesh, near, far, detail } of levels) mesh.geometry = detail / metersPerLine > quality.lodPixels * (mesh.geometry === near ? hold : 1) ? near : far;
   sectored.forEach(refresh);
 };

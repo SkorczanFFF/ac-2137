@@ -10,6 +10,7 @@ import { conditions, conditionTypes } from '../src/core/triggers.js';
 import { describe } from '../src/editor/describe.js';
 import { goals } from '../src/missions/goals.js';
 import { idPattern, validateMap, validateMission } from '../src/missions/validate.js';
+import { clashesOf } from '../src/models/geometry.js';
 import { validateModel } from '../src/models/validate.js';
 import { fingerprint } from './fingerprint.mjs';
 
@@ -78,7 +79,11 @@ for (const type of new Set(Object.keys(goals)).symmetricDifference(new Set(Objec
 
 for (const name of new Set(Object.keys(conditions)).symmetricDifference(new Set(Object.keys(conditionTypes)))) report('core/triggers.js', `warunek ${name} musi być w conditions i w conditionTypes`);
 
-for (const [id, model] of Object.entries(models)) validateModel(model, id).forEach(item => report('models/models.json', tell(item)));
+for (const [id, model] of Object.entries(models)) {
+  const wrong = validateModel(model, id);
+  wrong.forEach(item => report('models/models.json', tell(item)));
+  if (model.shapes && !wrong.length) for (const [i, k] of clashesOf(model)) report('models/models.json', `${id}: kształty ${i} i ${k} mają ściany w jednej płaszczyźnie i różne heat, więc będą migać`);
+}
 
 const library = `${root}/public/models.glb`;
 if (existsSync(library)) {

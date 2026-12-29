@@ -77,11 +77,11 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
 
   const enter = building => {
     if (building.ruin) return building.ruin;
-    const { x, z, turn, model, health, frame } = building;
+    const { x, z, turn, model, health, frame, settled } = building;
     const plan = plans.get(model);
     const { length } = plan.rooms;
     building.ruin = {
-      building, plan, strengths: plan.strengths, first: used, base: new Matrix4().compose(spot.set(x, footing(x, z), z), tilt.setFromAxisAngle(up, turn), one),
+      building, plan, strengths: plan.strengths, first: used, base: new Matrix4().compose(spot.set(x, footing(x, z, settled), z), tilt.setFromAxisAngle(up, turn), one),
       health: Float32Array.from(plan.rooms, ({ isCore }) => health * (isSteady ? 1 : between(rules.luck)) * (isCore ? frames[frame].core : 1)), gone: new Uint8Array(length), crushed: new Uint8Array(length), dark: new Uint8Array(length), soot: new Float32Array(length), born: new Float32Array(length).fill(-Infinity),
       bodies: plan.parts.map(part => ({ part, storeys: part.storeys, fall: null, heap: [] })), marks: [], slabs: [], burning: [], lying: [], blocks: null, told: 1, tired: 0, look: 0, guilty: false, isOpen: false,
     };
