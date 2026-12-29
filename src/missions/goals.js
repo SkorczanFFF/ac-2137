@@ -7,7 +7,8 @@ import { hasStopped } from '../units/trains.js';
 const living = units => units.filter(unit => unit.alive).length;
 const counter = (key, total, value = total) => ({ key, value, total });
 const countdown = seconds => ({ ...counter('time', seconds), timed: true });
-const friendly = ({ list }) => list.filter(({ side, troops }) => side === 'friendly' && !troops);
+// A truck that has let its squad off has troops: null, and still does not count.
+const friendly = ({ list }) => list.filter(({ side, troops }) => side === 'friendly' && troops === undefined);
 const defeatOf = units => {
   const foes = units.filter(({ side, vehicle, arms }) => side === 'hostile' && (!vehicle || arms));
   return () => foes.length > 0 && foes.filter(({ alive, squad }) => alive && squad.order !== 'scattered').length <= foes.length * tactics.beaten;
