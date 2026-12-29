@@ -4,6 +4,7 @@ import { state } from '../core/state.js';
 import { conditions } from '../core/triggers.js';
 import { hasStopped } from '../units/trains.js';
 
+const castOffTime = 6;
 const living = units => units.filter(unit => unit.alive).length;
 const counter = (key, total, value = total) => ({ key, value, total });
 const countdown = seconds => ({ ...counter('time', seconds), timed: true });
@@ -61,15 +62,19 @@ export const goals = {
     const squad = { ...counter('squad', riders.length), lost: goal.squad - 1 };
     const departure = countdown(ferry.departs);
     let boarding = true;
+    let castOff;
     let diverted = false;
     return {
       status: [aboard, hull, ...guards.length ? [defenders] : [], ...riders.length ? [squad] : [], departure],
       update() {
         const health = Math.max(Math.ceil(ferry.health / ferry.strength * 100), 0);
         if (hull.value > 50 && health <= 50) say('radioFerry', true);
-        if (boarding && !ferry.boarding) say('radioCastOff', true);
+        if (boarding && !ferry.boarding) {
+          castOff = state.time;
+          say('radioCastOff', true);
+        }
         boarding = ferry.boarding;
-        if (!diverted && !boarding && ferry.diverted) {
+        if (!diverted && ferry.diverted && state.time > castOff + castOffTime) {
           diverted = true;
           say('radioDetour', true);
         }

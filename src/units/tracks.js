@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Vector3 } from '
 import { tracks as rules } from '../config/vehicles.js';
 import { glowing } from '../render/blending.js';
 import { heat } from '../render/thermal.js';
-import { heightAt, roadGap } from '../world/terrain.js';
+import { heightAt, roadGap, spanAt } from '../world/terrain.js';
 import { flatDistance } from './targets.js';
 
 const lift = 0.06;
@@ -75,6 +75,10 @@ export const createTracks = (scene, { climate, clock }) => {
     const from = last.get(vehicle);
     if (from && flatDistance(from.at, vehicle.position) < rules.step) return;
     const { x, z } = vehicle.position;
+    if (spanAt(x, z)) {
+      last.delete(vehicle);
+      return;
+    }
     const to = { at: new Vector3(x, 0, z), edges: edges(vehicle), born: clock.value, power: (roadGap(x, z) < rules.verge ? rules.paved : 1) * (0.6 + 0.4 * Math.random()) };
     if (from) lay(from, to, vehicle);
     last.set(vehicle, to);

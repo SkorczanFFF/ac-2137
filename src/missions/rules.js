@@ -148,7 +148,7 @@ export const createRules = (mission, battle) => {
       if (survey > 0) return;
       survey = surveyStep;
       const due = messages.find(({ when }) => isDue(when));
-      if (due && say(due.say)) messages.splice(messages.indexOf(due), 1);
+      if (due && say(due.say, false, 4)) messages.splice(messages.indexOf(due), 1);
       spotThreats();
       if (!state.threats.length && !stage.waits) state.rush += surveyStep * tactics.rush;
       const blasts = expectedBlasts();

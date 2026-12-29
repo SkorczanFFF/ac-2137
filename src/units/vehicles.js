@@ -69,7 +69,7 @@ export const createVehicles = (scene, library, mission, field) => {
   const all = [...list, ...trains.cars];
   const blocks = trains.cars.map(({ block }) => block);
   field.obstacles.push(...blocks);
-  const fixtures = field.obstacles.filter(({ deck, hull }) => deck || long);
+  const fixtures = field.obstacles.filter(({ deck, long }) => deck || long);
   let heaps = [];
   field.cover.join(blocks);
   const fleets = [...groupBy(all, vehicle => vehicle.model)].map(([model, members]) => {

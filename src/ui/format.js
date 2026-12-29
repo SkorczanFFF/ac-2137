@@ -21,7 +21,8 @@ const margin = ({ timed, percent }) => {
 
 export const isCritical = item => {
   const { value, total, lost } = item;
-  return lost >= 0 && (lost < total ? value - lost : lost - value) <= margin(item);
+  const [left, most] = lost < total ? [value - lost, total - lost] : [lost - value, lost];
+  return lost >= 0 && left < most && left <= margin(item);
 };
 
 export const rows = pairs => pairs.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('');
