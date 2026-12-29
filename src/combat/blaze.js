@@ -50,7 +50,7 @@ export const createBlaze = scene => {
       const { blast: radius } = charge;
       const position = at.clone().setY(at.y + radius * 0.12);
       const scale = 0.8 + radius * 1.5;
-      const linger = radius > fuelFire.radius ? fuelFire.linger : 1;
+      const linger = radius > fuelFire.radius && !charge.fuse ? fuelFire.linger : 1;
       lamps.shine(position.clone().setY(at.y + radius * 0.5), glare.blast * radius ** 2.5, (0.04 + radius * 0.004) * linger);
       fire({ position, offset: somewhere(), from: radius * 0.4, to: radius * 0.65, heat: 4, glow: lights.flash, scale, life: 0.06 + radius * 0.002 });
       if (onWater(at)) return splash(at, radius);

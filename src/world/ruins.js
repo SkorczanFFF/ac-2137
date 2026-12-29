@@ -342,10 +342,26 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
         if (room >= 0 && !ruin?.gone[room]) return distance;
       }
     },
-    strike(building, at, origin, { blast, damage, push }, guilty) {
+    bore(building, at) {
+      const plan = plans.get(building.model);
+      const ruin = enter(building);
+      const pointAt = y => toWorld(ruin, at.clone().setY(y));
+      const passed = [];
+      for (let i = plan.roomHit(at); i >= 0; i = plan.beside(plan.rooms[i], 0, -1, 0)) if (plan.rooms[i].weight && !ruin.gone[i]) passed.push(i);
+      if (!passed.length) return pointAt(at.y);
+      const lowest = passed.pop();
+      const floors = passed.filter(i => plan.rooms[i].foot === i).map(i => plan.rooms[i].box.min.y);
+      for (const y of [at.y, ...floors]) effects.dust(pointAt(y), rules.dust);
+      mark(ruin, at, rules.bore);
+      ruin.blocks = null;
+      emit('cracked', { at: pointAt(at.y) });
+      return toWorld(ruin, plan.rooms[lowest].box.getCenter(new Vector3()));
+    },
+    strike(building, at, origin, { blast, damage, push, reach = rules.reach }, guilty) {
       const plan = plans.get(building.model);
       const struck = plan.roomHit(at);
       const isRoof = Boolean(building.roof) && struck >= 0 && plan.isRoof(at);
+      const far = blast * (struck < 0 ? rules.reach : reach);
       const armor = isRoof ? building.roof : rules.armor;
       const near = plan.rooms.flatMap(({ box }, i) => {
         const gap = i === struck ? 0 : box.distanceToPoint(at);
@@ -360,12 +376,13 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
       if (miss && blast > heavyBlast) effects.dust(toWorld(ruin, plan.rooms[closest].box.clampPoint(at, new Vector3())), rules.dust);
       const isCracked = ({ i, gap }) => gap < rules.cracked && health[plan.rooms[i].together[0]] < building.health * rules.direct;
       const hit = struck < 0 || isRoof || damage < armor ? -1 : near.find(isCracked)?.i ?? struck;
+      const least = building.health * rules.direct * Math.min(damage / rules.full, 1);
       const done = new Set();
       for (const { i, gap } of near) {
         const [whole] = plan.rooms[i].together;
         dark[i] = 1;
-        const blow = Math.max(damage * (1 - gap / (blast * rules.reach)) - armor, 0);
-        const force = i === hit ? Math.max(blow, building.health * rules.direct) : blow;
+        const blow = Math.max(damage * (1 - gap / far) - armor, 0);
+        const force = i === hit ? Math.max(blow, least) : blow;
         soot[i] += (force * 0.4 + damage * (1 - gap / (blast * rules.panes)) * rules.scorch) / building.health;
         if (done.has(whole)) continue;
         done.add(whole);

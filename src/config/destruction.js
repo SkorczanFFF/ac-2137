@@ -35,7 +35,7 @@ export const buildings = {
   roundTower: { health: 330, frame: 'brick', walls: 0.8 },
   gate: { health: 500, walls: 0.4, deck: true, cover: 1 },
   gateTower: { health: 330, frame: 'brick', walls: 0.7 },
-  theatre: { health: 330, frame: 'brick', reserve: 2.2, walls: 0.7, shelter: true },
+  theatre: { health: 550, frame: 'brick', reserve: 3, walls: 0.7, shelter: true },
   church: { health: 330, frame: 'brick', reserve: 2.2, walls: 0.4 },
   monument: { health: 200, walls: 0.8, low: true, cold: true },
   rowhouse: { health: 330, frame: 'brick', walls: 0.7, shelter: true },
@@ -130,7 +130,7 @@ export const falls = {
 };
 
 export const rooms = {
-  width: 6.5, storey: 3, solid: 0.25, luck: [0.85, 1.15], armor: 15, roof: 1.5, direct: 0.6, cracked: 1.5, reach: 0.1, panes: 0.45, torn: 0.7, fires: 4, dust: 3, fallen: 0.5, heap: 0.15, parts: 5,
+  width: 6.5, storey: 3, solid: 0.25, luck: [0.85, 1.15], armor: 15, roof: 1.5, direct: 0.6, full: 75, cracked: 1.5, reach: 0.1, panes: 0.45, torn: 0.7, fires: 4, dust: 3, bore: 100, fallen: 0.5, heap: 0.15, parts: 5,
   attic: { taper: 0.75, storeys: 3 },
   scorch: 0.1, soot: [[0, 1, 0, 0.55], [1, 0, 0, 0.3], [-1, 0, 0, 0.3], [0, 0, 1, 0.3], [0, 0, -1, 0.3], [0, -1, 0, 0.15]],
   marks: { size: 0.11, glow: 60, albedo: 0.04 },

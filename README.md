@@ -21,7 +21,7 @@ A browser game built with three.js. You fly a circling aircraft above a battlefi
 
 Missions unlock one after another. The briefing lists the conditions of each one. Killing too many civilians or friendlies yourself always means defeat.
 
-Wrecking, below the missions in the menu, is a mode without enemies: bring down the marked building with a counted number of shells and leave its neighbours standing. Free Fire has no goal and no limit. The contracts open after the first mission won.
+Wrecking, below the missions in the menu, is a mode without enemies: bring down the marked building with a counted number of shells and leave its neighbours standing. Free Fire has no goal and no limit, and you can raise the power and speed of the guns there, before the start or in the pause. It also has a fourth weapon: a 250 kg bomb that goes through the roof and the floors and blows up at the bottom. The contracts open after the first mission won.
 
 ## Getting started
 
@@ -58,6 +58,7 @@ Useful addresses:
 | Zoom | wheel, or pinch on a touchpad | two fingers |
 | Default zoom of the gun | Z | double tap |
 | 25, 40, 105 mm gun | 1, 2, 3 | circles around FIRE |
+| 250 kg bomb, in Free Fire | 4 | circle above FIRE |
 | Camera | C | icon at the bottom left |
 | White or black hot | T | icon at the bottom left |
 | Track friendlies | F | icon at the bottom left |

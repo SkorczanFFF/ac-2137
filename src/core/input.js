@@ -9,6 +9,9 @@ import { bindZoom } from './zoom.js';
 
 const closeUp = touch ? zoom.touch : 1;
 const tap = { time: 200, slip: 10, pause: 300 };
+const refusal = 1300; // after Esc the browser refuses the pointer for 1.25 s
+
+const isScreenOpen = () => Boolean(document.querySelector('#screen:not([hidden])'));
 
 const resetZoom = () => { state.fov = guns[state.gun].fov * closeUp; };
 
@@ -26,8 +29,9 @@ export const bindTrigger = button => {
   for (const end of ['pointerup', 'pointercancel']) button.addEventListener(end, () => { state.firing = false; });
 };
 
-export const lockPointer = canvas => {
-  if (!touch) canvas.requestPointerLock()?.catch(() => {});
+export const lockPointer = (canvas, isLast) => {
+  if (touch || isScreenOpen() || document.pointerLockElement === canvas) return;
+  canvas.requestPointerLock()?.catch(() => { if (!isLast) setTimeout(lockPointer, refusal, canvas, true); });
 };
 
 export const bindInput = canvas => {
@@ -88,8 +92,8 @@ export const bindInput = canvas => {
   bindZoom(canvas, zoomBy);
   const actions = { sensor: switchSensor, follow: followSquad, polarity: togglePolarity, zoom: resetZoom };
   addEventListener('keydown', ({ code, key, repeat }) => {
-    if (repeat || document.querySelector('#screen:not([hidden])')) return;
-    const gun = Object.keys(guns)[Number(key) - 1];
+    if (repeat || isScreenOpen()) return;
+    const gun = Object.keys(state.ammo)[Number(key) - 1];
     if (gun) selectGun(gun);
     for (const [name, act] of Object.entries(actions)) if (code === `Key${keys[name]}`) act();
   });

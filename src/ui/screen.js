@@ -1,6 +1,13 @@
 import { drawMaps } from './minimap.js';
 
 const root = document.querySelector('#screen');
+let leave = null;
+
+addEventListener('keydown', event => {
+  if (event.code !== 'Escape' || root.hidden || !leave) return;
+  event.stopImmediatePropagation();
+  if (!event.repeat) leave();
+});
 
 export const openScreen = (name, draw, actions, onInput) => {
   const paint = () => {
@@ -15,7 +22,7 @@ export const openScreen = (name, draw, actions, onInput) => {
     const { action, value } = event.target.closest('[data-action]')?.dataset ?? {};
     actions[action]?.(value);
   };
-  root.onkeydown = ({ code }) => { if (code === 'Escape') actions.back?.(); };
+  leave = actions.back;
   root.oninput = event => onInput?.(event.target, paint);
   paint();
 };

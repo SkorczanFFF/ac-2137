@@ -95,9 +95,15 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   if (terrain.ice) field.thaw = createThaw(terrain.ice, mission, field);
   const floods = createFloods(scene, mission, terrain, field, drown);
   const battle = { risks: floods.risks, units: field.units, objective, route, thaw: field.thaw, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
-  const weapons = createWeapons(state, camera, tracers, mission.goal, (from, to, gun) => {
+  const strike = (at, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
-    battle.playerKills.push(...detonate(buildings.intercept(from, to), gun, true));
+    battle.playerKills.push(...detonate(at, gun, true));
+  };
+  const weapons = createWeapons(state, camera, tracers, mission.goal, (from, to, gun) => {
+    const at = buildings.intercept(from, to);
+    if (!gun.fuse) return strike(at, gun);
+    const bottom = buildings.bore(at);
+    tracers.add({ from: at, to: bottom, flight: gun.fuse, size: gun.tracer, dark: true, arrive: () => strike(bottom, gun) });
   });
 
   return Object.assign(battle, {

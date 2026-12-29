@@ -450,10 +450,16 @@
     "g40": "Grupy, pickupy i motorówki. Dobre działo na większość celów.",
     "g105": "Duże skupiska. Pocisk leci około 3 s, więc celuj przed ruchomy cel i z dala od swoich."
   },
+  "boost": {
+    "title": "Siła ognia",
+    "power": "moc",
+    "pace": "szybkość"
+  },
   "wreckingGun": {
     "g25": "Na ściany za słabe.",
     "g40": "Wybija pokój po pokoju. Dobre, gdy 105 mm się ładuje.",
-    "g105": "Największa dziura. Celuj w najniższe piętra: wysoki budynek przewróci się w stronę dziury."
+    "g105": "Największa dziura. Celuj w najniższe piętra: wysoki budynek przewróci się w stronę dziury.",
+    "b250": "Bomba: spada około 5 s, przebija dach i stropy i wybucha na samym dole. Na kamienicę wystarczy jedna."
   },
   "controls": {
     "title": "STEROWANIE",
@@ -462,7 +468,7 @@
       ["Lewy przycisk", "ogień, można przytrzymać"],
       ["Kółko", "przybliżenie"],
       ["Z", "domyślne przybliżenie działa"],
-      ["1 2 3", "wybór działa"],
+      ["{guns}", "wybór działa"],
       ["C", "kamera: termowizja lub telewizja nocna"],
       ["T, F", "kolory termowizji, śledzenie swoich lub celu"],
       ["P, Esc", "pauza"]
@@ -573,7 +579,7 @@
     "freefire": {
       "name": "Wolne strzelanie",
       "place": "Morwin, pusta dzielnica: burz, co chcesz.",
-      "briefing": "Dzielnica jest pusta, a pocisków nie zabraknie. Nie ma tu celu ani porażki: sprawdź, jak padają kamienice, wieżowce i kościół. Wychodzisz, kiedy chcesz, przez pauzę."
+      "briefing": "Dzielnica jest pusta, a pocisków nie zabraknie. Nie ma tu celu ani porażki: sprawdź, jak padają kamienice, wieżowce i kościół. Moc i szybkość broni ustawisz suwakami tutaj albo w pauzie; mocniejsze 25 mm też przebija ściany. Wychodzisz, kiedy chcesz, przez pauzę."
     },
     "lonetower": {
       "name": "Samotny wieżowiec",

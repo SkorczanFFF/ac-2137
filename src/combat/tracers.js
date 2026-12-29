@@ -14,18 +14,18 @@ const capacity = 500;
 
 export const createTracers = scene => {
   const flying = new Set();
-  const mesh = new InstancedMesh(
-    new CapsuleGeometry(0.5, 1, 1, 6).scale(1, 0.5, 1),
-    new MeshBasicMaterial({ ...glowing, color: signal(1, lights.tracer) }),
-    capacity,
-  );
-  mesh.frustumCulled = false;
-  scene.add(mesh);
+  const geometry = new CapsuleGeometry(0.5, 1, 1, 6).scale(1, 0.5, 1);
+  const [bright, shaded] = [{ ...glowing, color: signal(1, lights.tracer) }, { color: signal(0, 0) }].map(look => {
+    const mesh = new InstancedMesh(geometry, new MeshBasicMaterial(look), capacity);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  });
 
   return {
     isIdle: () => !flying.size,
-    add({ from, to, velocity, size, arrive }) {
-      flying.add({ from, to, size, arrive, age: 0, flight: from.distanceTo(to) / velocity });
+    add({ from, to, velocity, flight = from.distanceTo(to) / velocity, size, dark, arrive }) {
+      flying.add({ from, to, size, arrive, age: 0, flight, mesh: dark ? shaded : bright });
     },
     update(dt) {
       for (const tracer of flying) {
@@ -36,16 +36,17 @@ export const createTracers = scene => {
       }
     },
     draw() {
-      let count = 0;
-      for (const { from, to, age, flight, size: [width, length] } of flying) {
+      const counts = new Map([[bright, 0], [shaded, 0]]);
+      for (const { from, to, age, flight, mesh, size: [width, length] } of flying) {
+        const count = counts.get(mesh);
         position.lerpVectors(from, to, age / flight);
         if (count === capacity || !isVisible(position, length)) continue;
         quaternion.setFromUnitVectors(up, direction.subVectors(to, from).normalize());
         const thickness = visibleWidth(width);
         mesh.setMatrixAt(count, matrix.compose(position, quaternion, scale.set(thickness, length, thickness)));
-        count += 1;
+        counts.set(mesh, count + 1);
       }
-      showInstances(mesh, count);
+      counts.forEach((count, mesh) => showInstances(mesh, count));
     },
   };
 };

@@ -1,5 +1,4 @@
 import { Vector3 } from 'three';
-import { guns } from '../config/guns.js';
 
 export const state = {
   time: 0,
@@ -13,7 +12,7 @@ export const state = {
   jolt: { x: 0, y: 0 },
   gun: null,
   fov: 0,
-  ammo: Object.fromEntries(Object.entries(guns).map(([id, gun]) => [id, { rounds: gun.magazine, stock: Infinity, reload: 0, wait: 0 }])),
+  ammo: {},
   sensor: 'infrared',
   whiteHot: true,
   firing: false,

@@ -218,6 +218,10 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
       }
       return from.clone().lerp(to, nearest / flight);
     },
+    bore(at) {
+      const building = list.find(house => house.alive && house.frame && house.box.containsPoint(toLocal(house, at, local)));
+      return building ? ruins.bore(building, local) : at;
+    },
     blast(at, charge, guilty) {
       const losses = list.flatMap(building => {
         if (!building.alive) return [];

@@ -11,12 +11,13 @@ import { exit, missionId, restart } from './navigation.js';
 import { report } from './report.js';
 import { closeScreen, openScreen } from './screen.js';
 import { openSettings } from './settings.js';
+import { boostSliders, slide } from './sliders.js';
 
 const portrait = matchMedia('(orientation: portrait)');
 
 const buttons = () => `
   <nav>
-    <button class="action main" data-action="resume" data-key="${keys.pause}" data-first>${t('resume')}</button>
+    <button class="action main" data-action="back" data-key="${keys.pause}" data-first>${t('resume')}</button>
     <button class="action" data-action="settings">${t('settings.title')}</button>
     <button class="action" data-action="restart">${t('restart')}</button>
     <button class="action" data-action="exit">${t(exit.name)}</button>
@@ -41,6 +42,7 @@ const draw = ({ state: { status, time, kills, radio, center, ammo }, mission: { 
     ${menu}
   </section>
   <section>
+    ${isFree ? boostSliders() : ''}
     <p class="plate">${t(isContract ? 'contract.report' : 'report')}</p>
     ${report(status)}
     <dl>${rows([
@@ -65,11 +67,11 @@ export const bindPause = game => {
 
   const ask = (key, confirm) => isFree ? confirm() : openScreen('console', () => draw(game, question(key)), { back: open, confirm });
   const open = () => openScreen('console', () => draw(game, buttons()), {
-    resume,
+    back: resume,
     settings: () => openSettings(open, () => ask('restart', restart)),
     restart: () => ask('restart', restart),
     exit: () => ask(exit.name, exit.open),
-  });
+  }, slide);
   const resume = () => {
     paused = false;
     closeScreen();

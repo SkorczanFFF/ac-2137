@@ -1,4 +1,4 @@
-import { guns } from '../config/guns.js';
+import { gunsFor } from '../config/guns.js';
 import { t } from '../core/i18n.js';
 import { loadMap } from '../maps/index.js';
 import { loadMission } from '../missions/index.js';
@@ -10,6 +10,7 @@ import { clock, controls, rows } from './format.js';
 import { drawMaps } from './minimap.js';
 import { exit, missionId, restart } from './navigation.js';
 import { planOf } from './plan.js';
+import { boostSliders, slide } from './sliders.js';
 
 const painted = () => Promise.race([
   new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
@@ -28,8 +29,8 @@ const briefing = () => `
     <p>${t(`mission.${missionId}.place`)}</p>
     <p class="story">${t(`mission.${missionId}.briefing`)}</p>
   </header>
-  ${isFree ? '' : conditions()}
-  <section><h3 class="plate">${t('arsenal')}</h3><dl class="arsenal">${rows(Object.entries(guns).map(([id, { name }]) => [name, t(`${isContract ? 'wreckingGun' : 'gun'}.${id}`)]))}</dl></section>
+  ${isFree ? `<section>${boostSliders()}</section>` : conditions()}
+  <section><h3 class="plate">${t('arsenal')}</h3><dl class="arsenal">${rows(Object.entries(gunsFor(isFree)).map(([id, { name }]) => [name, t(`${isContract ? 'wreckingGun' : 'gun'}.${id}`)]))}</dl></section>
   <section><h3 class="plate">${t('controls.title')}</h3>${controls()}</section>
 `;
 
@@ -66,7 +67,9 @@ export const createLoader = root => {
   return {
     show,
     async brief() {
-      root.querySelector('article').innerHTML = briefing();
+      const article = root.querySelector('article');
+      article.innerHTML = briefing();
+      article.oninput = ({ target }) => slide(target);
       root.classList.add('briefed');
       menu.textContent = t(exit.name);
       dial.dataset.map = missionId;

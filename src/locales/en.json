@@ -450,10 +450,16 @@
     "g40": "Groups, pickups and motorboats. The right gun for most targets.",
     "g105": "Large groups. The shell flies for about 3 s, so aim ahead of moving targets and away from friendlies."
   },
+  "boost": {
+    "title": "Firepower",
+    "power": "power",
+    "pace": "speed"
+  },
   "wreckingGun": {
     "g25": "Too weak for walls.",
     "g40": "Breaks one room at a time. Good while the 105 mm reloads.",
-    "g105": "The biggest hole. Aim at the lowest floors: a tall building topples towards the hole."
+    "g105": "The biggest hole. Aim at the lowest floors: a tall building topples towards the hole.",
+    "b250": "A bomb that falls for about 5 s, goes through the roof and the floors and blows up at the bottom. One is enough for a town house."
   },
   "controls": {
     "title": "CONTROLS",
@@ -462,7 +468,7 @@
       ["Left button", "fire, can be held"],
       ["Wheel", "zoom"],
       ["Z", "default zoom of the gun"],
-      ["1 2 3", "choose a gun"],
+      ["{guns}", "choose a gun"],
       ["C", "camera: infrared or night TV"],
       ["T, F", "thermal colours, track friendlies or the target"],
       ["P, Esc", "pause"]
@@ -573,7 +579,7 @@
     "freefire": {
       "name": "Free Fire",
       "place": "Morwin, an empty district: wreck what you like.",
-      "briefing": "The district is empty and the shells will not run out. There is no target and no way to lose: see how town houses, towers and the church come down. Leave whenever you like, through the pause."
+      "briefing": "The district is empty and the shells will not run out. There is no target and no way to lose: see how town houses, towers and the church come down. Set the power and speed of the guns with the sliders here or in the pause; a stronger 25 mm goes through walls too. Leave whenever you like, through the pause."
     },
     "lonetower": {
       "name": "The Lone Tower",

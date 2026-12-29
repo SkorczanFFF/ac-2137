@@ -46,11 +46,13 @@ body:has(#screen:not([hidden])) #hud { visibility: hidden; }
   .fire i { inset: 0; }
   #hud .fire.loading { color: var(--soft); }
   #hud .fire:active { background: #ffb34799; }
-  .guns { width: 96px; height: 96px; }
-  #hud .guns button { position: absolute; left: 24px; top: 24px; width: 48px; height: 48px; min-height: 0; padding: 0; font-size: 15px; line-height: 1; text-align: center; border-radius: 50%; box-shadow: 0 0 0 3px var(--night); transform: rotate(var(--turn)) translateX(-90px) rotate(calc(-1 * var(--turn))); }
+  .guns { --step: 45deg; --far: 90px; width: 96px; height: 96px; }
+  .guns:has(> button:nth-child(4)) { --step: 30deg; --far: 122px; }
+  #hud .guns button { position: absolute; left: 24px; top: 24px; width: 48px; height: 48px; min-height: 0; padding: 0; font-size: 15px; line-height: 1; text-align: center; border-radius: 50%; box-shadow: 0 0 0 3px var(--night); transform: rotate(var(--turn)) translateX(calc(-1 * var(--far))) rotate(calc(-1 * var(--turn))); }
   #hud .guns button:nth-child(1) { --turn: 0deg; }
-  #hud .guns button:nth-child(2) { --turn: 45deg; }
-  #hud .guns button:nth-child(3) { --turn: 90deg; }
+  #hud .guns button:nth-child(2) { --turn: var(--step); }
+  #hud .guns button:nth-child(3) { --turn: calc(2 * var(--step)); }
+  #hud .guns button:nth-child(4) { --turn: calc(3 * var(--step)); }
   .guns b { display: block; float: none; margin-top: 2px; font-size: 12px; }
   .guns i { inset: -6px; height: auto; margin: 0; }
   #hud .tools button { display: grid; place-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; }

@@ -1,8 +1,9 @@
 import { MathUtils, Vector3 } from 'three';
 import { rooms } from '../config/destruction.js';
-import { guns } from '../config/guns.js';
-import { emit } from '../core/events.js';
+import { boost, gunsFor } from '../config/guns.js';
+import { emit, on } from '../core/events.js';
 import { mode } from '../core/profile.js';
+import { settings } from '../core/settings.js';
 import { surfaceAt } from '../world/terrain.js';
 
 const muzzle = new Vector3(9, -7, 0);
@@ -14,17 +15,31 @@ export const impact = ({ plane, aim, wind }, gun) => {
   return { at, scatter: gun.spread * mode.spread * range / 1000 };
 };
 
-const stockFor = ({ type, shells }) => {
-  if (type !== 'contract') return mode.stock;
-  return shells && Object.fromEntries(Object.entries(guns).map(([id, { damage }]) => [id, damage > rooms.armor ? shells[id] ?? 0 : Infinity]));
+const stockOf = ({ type, shells }, id, { damage }) => {
+  if (type !== 'contract') return mode.stock?.[id] ?? Infinity;
+  return shells && damage > rooms.armor ? shells[id] ?? 0 : Infinity;
+};
+
+const boosted = (id, gun) => {
+  const [power, pace] = ['power', 'pace'].map(kind => settings[`${id}.${kind}`] ?? 1);
+  const wave = power ** boost.wave;
+  return { ...gun, damage: gun.damage * power, blast: gun.blast * wave, push: gun.push * wave, rpm: gun.rpm * pace, reload: gun.reload / pace, kick: gun.kick / pace };
 };
 
 export const createWeapons = (state, camera, tracers, goal, detonate) => {
-  const stock = stockFor(goal);
-  if (stock) for (const [id, { magazine }] of Object.entries(guns)) {
-    const rounds = Math.min(magazine, stock[id]);
-    Object.assign(state.ammo[id], { rounds, stock: stock[id] - rounds });
+  const isFree = goal.type === 'contract' && !goal.wins;
+  const own = Object.entries(gunsFor(isFree));
+  let arms = own;
+  if (isFree) {
+    const tune = () => { arms = own.map(([id, gun]) => [id, boosted(id, gun)]); };
+    tune();
+    on('settings', tune);
   }
+  state.ammo = Object.fromEntries(own.map(([id, gun]) => {
+    const stock = stockOf(goal, id, gun);
+    const rounds = Math.min(gun.magazine, stock);
+    return [id, { rounds, stock: stock - rounds, reload: 0, wait: 0 }];
+  }));
 
   const fire = (id, gun) => {
     const angle = Math.random() * Math.PI * 2;
@@ -39,17 +54,18 @@ export const createWeapons = (state, camera, tracers, goal, detonate) => {
       to,
       velocity: gun.velocity,
       size: gun.tracer,
+      dark: Boolean(gun.fuse),
       arrive: () => detonate(from, to, gun),
     });
     state.shake = Math.max(state.shake, gun.shake);
     state.jolt.x += MathUtils.randFloatSpread(gun.kick);
     state.jolt.y += gun.kick;
-    emit('fired', { gun: id });
+    emit('fired', { gun: id, rpm: gun.rpm });
   };
 
   return {
     update(dt) {
-      for (const [id, gun] of Object.entries(guns)) {
+      for (const [id, gun] of arms) {
         const ammo = state.ammo[id];
         ammo.wait = Math.max(ammo.wait - dt, -dt);
         if (ammo.reload > 0) {

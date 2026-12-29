@@ -36,8 +36,8 @@ const set = (element, name, value) => {
 
 const toolButton = ([id, icon]) => `<button data-tool="${id}" data-key="${keys[id]}"><svg viewBox="0 0 24 24">${icon}</svg><span></span></button>`;
 
-const gunButton = ([id, { name }], i) => {
-  const [caliber, unit] = name.split(' ');
+const gunButton = (id, i) => {
+  const [caliber, unit] = guns[id].name.split(' ');
   return `<button data-gun="${id}" data-key="${i + 1}">${caliber}<small> ${unit}</small><b></b><i></i></button>`;
 };
 
@@ -52,7 +52,7 @@ export const createHud = (root, game) => {
     <svg class="orbit" viewBox="-50 -50 100 100"><circle r="${dial}" stroke-dasharray="3 5"/>${mark('threat').repeat(threatMarks)}${['convoy', 'aim', 'plane'].map(mark).join('')}</svg>
     <div class="wind" ${mode.windGrip ? '' : 'hidden'}><svg viewBox="-12 -12 24 24"><path d="M0 10V-10M-5 -4L0 -10L5 -4"/></svg><span></span></div>
     <div class="tools">${Object.entries(tools).map(toolButton).join('')}</div>
-    <div class="guns">${Object.entries(guns).map(gunButton).join('')}</div>
+    <div class="guns">${Object.keys(game.state.ammo).map(gunButton).join('')}</div>
     <button class="fire"><i></i><span></span></button>
   `;
   const find = selector => root.querySelector(selector);

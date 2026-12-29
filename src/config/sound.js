@@ -17,6 +17,11 @@ export const sounds = {
     { wave: 'triangle', from: 890, to: 870, gain: 0.05, attack: 0.002, decay: 0.3, delay: 0.95 },
     { wave: 'noise', filter: 'bandpass', from: 2700, to: 2300, q: 5, gain: 0.18, attack: 0.002, decay: 0.12, delay: 0.95 },
   ] },
+  b250: { limit: 2, cutoff: 3000, layers: [
+    { wave: 'noise', filter: 'bandpass', from: 1100, to: 700, q: 4, gain: 0.5, attack: 0.002, decay: 0.12 },
+    { wave: 'sine', from: 70, to: 40, gain: 0.7, attack: 0.004, decay: 0.5, delay: 0.05 },
+    { wave: 'triangle', from: 1250, to: 420, gain: 0.07, attack: 1.2, decay: 3.6, delay: 0.3 },
+  ] },
   reload: { limit: 3, cutoff: 5000, layers: [
     { wave: 'noise', filter: 'bandpass', from: 2400, to: 2000, q: 4, gain: 0.32, attack: 0.002, decay: 0.05 },
     { wave: 'noise', filter: 'bandpass', from: 1300, to: 900, q: 3, gain: 0.45, attack: 0.002, decay: 0.09, delay: 0.14 },
@@ -72,7 +77,7 @@ export const sounds = {
   ] },
 };
 
-export const reloadPitch = { g25: 1.35, g40: 1, g105: 0.7 };
+export const reloadPitch = { g25: 1.35, g40: 1, g105: 0.7, b250: 0.55 };
 
 export const engines = {
   wave: 'sawtooth',

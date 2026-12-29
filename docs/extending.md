@@ -506,6 +506,17 @@ A contract (Demolka, Wrecking) is one order in an empty district: this building 
 
 `{ "type": "contract" }` alone is free fire: no goal, no end and no limit for any gun, in realistic mode too.
 
+In free fire the player sets the power and speed of the guns from 100% to 400%, in the briefing and in the pause. `boosts` in `src/config/guns.js` says which gun has which slider, and `boost` holds their range. Power multiplies the damage, and the radius and the push of the blast grow with its cube root (`wave`). Speed multiplies the rate of fire, shortens the reload and lowers the recoil of a single shot. The values are kept with the other settings and count only in free fire (`boosted` in `src/combat/weapons.js`). A direct hit takes at least `direct` of the strength of a room; a shell with less damage than `full` in `rooms` takes less in proportion, so the 25 mm needs more hits.
+
+A gun marked `free: true` in `src/config/guns.js` exists only in free fire. `gunsFor` gives the guns of a mission, and `state.ammo` holds only those, so the buttons, the keys, the briefing and the ammunition follow it. The bomb `b250` is one of them. Two more fields make it a bomb:
+
+| Field | Meaning |
+|---|---|
+| `fuse` | seconds from the hit to the explosion. The gun drops a dark body instead of a glowing shell. In a building with a `frame` it goes straight down through the rooms that stand (`bore` in `ruins.js`), throws dust at the roof and at every floor, and explodes in the middle of the lowest one. Anywhere else it explodes where it hit |
+| `reach` | for an explosion inside a building: the part of `blast` in which it breaks rooms of that building, `rooms.reach` when missing. The next buildings get the usual part |
+
+With the plain sliders one bomb brings down a `house` or a `townhouse`, and one half of a `tenement`, a `rowhouse` or `flats`. A `theatre` loses 12-25% of its rooms and falls after three or four, a `tower` loses 7-19% and falls after two to four, a `highrise` loses up to 5%. The bomb falls for about 5.5 s and the next one is ready after 8 s.
+
 The goal is judged when no shell is in the air and nothing leans or falls any more:
 
 | Result | When |

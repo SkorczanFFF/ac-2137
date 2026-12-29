@@ -39,7 +39,7 @@ export const createSound = async (state, weather) => {
     addEventListener('keydown', wake);
   };
 
-  on('fired', ({ gun }) => play(gun, { spacing: 60 / guns[gun].rpm }));
+  on('fired', ({ gun, rpm }) => play(gun, { spacing: 60 / rpm }));
   on('reloaded', ({ gun }) => play('reload', { pitch: reloadPitch[gun] }));
   on('shot', ({ at }) => play('shot', hear(at)));
   on('destroyed', ({ at }) => play('wreck', hear(at)));
