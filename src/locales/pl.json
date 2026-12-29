@@ -17,6 +17,7 @@
   "victims": "NIEWINNI",
   "kills": "Trafieni wrogowie",
   "follow": "ŚLEDŹ SWOICH",
+  "toTarget": "DO CELU",
   "won": "MISJA WYKONANA",
   "lost": "MISJA PRZEGRANA",
   "lostConvoy": "Straciliśmy za dużo pojazdów.",
@@ -56,9 +57,11 @@
   "lostCivilians": "Za mało cywilów weszło na pokład.",
   "lostBridge": "Most runął, zanim wszyscy przeszli.",
   "lostChannel": "Kanał zamknięty, statek nie ma którędy płynąć.",
+  "lostTarget": "Cel runął, ale nie tak, jak trzeba.",
   "lostGate": "Brama runęła i odcięła jedyny wyjazd.",
   "lostBehind": "Za mało ludzi z oddziału zdążyło wsiąść.",
   "destroyed": "ZNISZCZONE",
+  "spared": "CHRONIONE",
   "stopped": "ZATRZYMANE",
   "escaped": "UCIEKŁO",
   "wonDefense": "Pozycja utrzymana do końca.",
@@ -67,6 +70,9 @@
   "lostTime": "Zabrakło czasu.",
   "lostIntercept": "Uciekło za dużo ciężarówek.",
   "lostTrain": "Pociąg z paliwem uciekł.",
+  "wonContract": "Cel zburzony, chronione budynki stoją.",
+  "lostSpared": "Runął chroniony budynek.",
+  "lostShells": "Skończyły się pociski, a cel nadal stoi.",
   "radioWest": "Ruch na zachodzie! Wychodzą ze swojego posterunku przy drodze!",
   "radioNorth": "Duża grupa od północy! Zaraz tu będą!",
   "radioEast": "Podchodzą od wschodu, zza kontenerów!",
@@ -311,8 +317,18 @@
   "tagline": "Anioł stróż kalibru 105 mm",
   "completed": "Ukończone",
   "unlocked": "ODBLOKOWANO",
+  "contract": {
+    "title": "Demolka",
+    "about": "Cel ma runąć, a sąsiednie budynki stać. Trzy znaki na karcie: wykonane, czysto, oszczędnie.",
+    "won": "ZLECENIE WYKONANE",
+    "lost": "ZLECENIE NIEWYKONANE",
+    "report": "PRZEBIEG ZLECENIA",
+    "best": "NAJLEPSZY WYNIK",
+    "shells": "105 mm, limit „oszczędnie”"
+  },
   "campaignDone": "KAMPANIA UKOŃCZONA",
   "loseProgress": "Postęp w tej misji przepadnie.",
+  "loseContract": "Postęp w tym zleceniu przepadnie.",
   "play": "GRAJ",
   "report": "PRZEBIEG MISJI",
   "airborne": "W powietrzu",
@@ -324,7 +340,10 @@
     "convoy": "swoi",
     "threat": "wróg",
     "aim": "celownik",
-    "plane": "samolot"
+    "plane": "samolot",
+    "plan": "OZNACZENIA",
+    "target": "cel",
+    "spared": "chronione"
   },
   "state": {
     "locked": "ZABLOKOWANA",
@@ -340,14 +359,35 @@
     "defenders": "minimum żywych obrońców",
     "seconds": "czas misji",
     "escaped": "tyle ucieczek oznacza porażkę",
-    "victims": "zabitych przez Ciebie swoich lub cywilów oznacza porażkę"
+    "victims": "zabitych przez Ciebie swoich lub cywilów oznacza porażkę",
+    "target": "do zburzenia",
+    "targetStreet": "ulica do zasypania gruzem",
+    "spared": "pod ochroną, żaden nie może runąć",
+    "sparedStreet": "ulica ma zostać przejezdna",
+    "g40": "limit pocisków 40 mm",
+    "g105": "limit pocisków 105 mm"
+  },
+  "tick": {
+    "title": "TRZY ZNAKI",
+    "done": "Wykonane",
+    "doneAbout": "cel zburzony",
+    "clean": "Czysto",
+    "cleanAbout": "chronione budynki bez dziur",
+    "thrifty": "Oszczędnie",
+    "thriftyAbout": "pocisków 105 mm najwyżej"
   },
   "recognition": "Swoi i ich pojazdy błyskają światłem, które najlepiej widać w telewizji nocnej. Cywile nie mają broni ani świateł. Każda ofiara wśród swoich i cywilów liczy się przeciwko Tobie. Czerwony, przerywany celownik ostrzega, że są w zasięgu wybuchu.",
+  "signs": "W locie krzyżyk wisi nad celem, a małe kwadraty nad chronionymi budynkami. Czerwony, przerywany celownik ostrzega, że chroniony budynek jest w zasięgu wybuchu.",
   "arsenal": "UZBROJENIE",
   "gun": {
     "g25": "Szybka seria na pojedynczych ludzi.",
     "g40": "Grupy, pickupy i motorówki. Dobre działo na większość celów.",
     "g105": "Duże skupiska. Pocisk leci około 3 s, więc celuj przed ruchomy cel i z dala od swoich."
+  },
+  "wreckingGun": {
+    "g25": "Na ściany za słabe.",
+    "g40": "Wybija pokój po pokoju. Dobre, gdy 105 mm się ładuje.",
+    "g105": "Największa dziura. Celuj w najniższe piętra: wysoki budynek przewróci się w stronę dziury."
   },
   "controls": {
     "title": "STEROWANIE",
@@ -358,7 +398,7 @@
       ["Z", "domyślne przybliżenie działa"],
       ["1 2 3", "wybór działa"],
       ["C", "kamera: termowizja lub telewizja nocna"],
-      ["T, F", "kolory termowizji, śledzenie swoich"],
+      ["T, F", "kolory termowizji, śledzenie swoich lub celu"],
       ["P, Esc", "pauza"]
     ],
     "touch": [
@@ -366,7 +406,7 @@
       ["Dwa palce", "przybliżenie"],
       ["Dwa stuknięcia", "domyślne przybliżenie działa"],
       ["OGIEŃ", "strzał, można przytrzymać"],
-      ["Przyciski", "działa wokół przycisku OGIEŃ; na dole po lewej kamera, śledzenie swoich i kolory; pauza u góry"]
+      ["Przyciski", "działa wokół przycisku OGIEŃ; na dole po lewej kamera, śledzenie swoich lub celu, kolory; pauza u góry"]
     ]
   },
   "settings": {
@@ -453,6 +493,36 @@
       "name": "Własna misja",
       "place": "Mapa z edytora",
       "briefing": "Ta misja jest zapisana tylko w tej przeglądarce. Zmienisz ją w edytorze map."
+    },
+    "freefire": {
+      "name": "Wolne strzelanie",
+      "place": "Morwin, pusta dzielnica: burz, co chcesz.",
+      "briefing": "Dzielnica jest pusta, a pocisków nie zabraknie. Nie ma tu celu ani porażki: sprawdź, jak padają kamienice, wieżowce i kościół. Wychodzisz, kiedy chcesz, przez pauzę."
+    },
+    "lonetower": {
+      "name": "Samotny wieżowiec",
+      "place": "Zburz wieżowiec, zanim skończą się pociski.",
+      "briefing": "Wieżowiec stoi sam i nie ma na co się przewrócić, ale pocisków jest mało. Runie dopiero wtedy, gdy straci jedno z dwóch najniższych pięter, więc celuj nisko i wal w jedną ścianę."
+    },
+    "betweenblocks": {
+      "name": "Między blokami",
+      "place": "Przewróć wieżowiec tak, żeby nie spadł na bloki.",
+      "briefing": "Bloki stoją blisko, z trzech stron. Wolne miejsce jest tylko na zachodzie i tam wieżowiec ma upaść. Poczekaj, aż samolot pokaże Ci właściwą ścianę."
+    },
+    "middlesections": {
+      "name": "Środek bloku",
+      "place": "Wyburz środek bloku, a oba końce zostaw.",
+      "briefing": "Dwa środkowe segmenty mają zniknąć, a skrajne mają stać. Przylegają do siebie ścianami, więc celuj w środek segmentu, nie w jego krawędź."
+    },
+    "boulevardshut": {
+      "name": "Zamknięty bulwar",
+      "place": "Zwal wieżowiec w poprzek bulwaru.",
+      "briefing": "Niedokończony wieżowiec ma upaść na południe i zasypać gruzem jezdnię, a domy wokół mają stać. Osłab tylko ścianę od strony bulwaru: w tę stronę się przewróci."
+    },
+    "boulevardopen": {
+      "name": "Otwarty bulwar",
+      "place": "Zburz wieżowiec przy bulwarze, a jezdnię zostaw przejezdną.",
+      "briefing": "Tym razem na jezdni nie może zostać gruz, a po obu stronach wieżowca stoją domy. Wolne miejsce jest tylko od strony rzeki, więc osłab ścianę, która na nią patrzy."
     }
   }
 }

@@ -319,6 +319,7 @@
     "stage": "Etap",
     "after": "Sekunda etapu",
     "fallen": "Zniszczony cel",
+    "razed": "Zniszczone wszystkie budynki",
     "standing": "Cel jeszcze stoi",
     "leaning": "Budynek się chyli",
     "damaged": "Cel uszkodzony",
@@ -349,7 +350,8 @@
     "evacuation": "Ewakuacja cywilów",
     "defense": "Obrona do końca czasu",
     "demolition": "Zniszczenie zbiorników",
-    "intercept": "Zatrzymanie kolumny"
+    "intercept": "Zatrzymanie kolumny",
+    "contract": "Demolka"
   },
   "goalNumber": {
     "squad": "Minimum ludzi",
@@ -430,6 +432,10 @@
     "noSpan": "W tym miejscu nie ma przęsła mostu zwodzonego.",
     "noFrame": "Tylko budynek ze szkieletem może być uszkodzony od początku.",
     "untilRoad": "Tylko żołnierze, którzy nacierają drogą, mogą trzymać się jej do wybranego metra.",
-    "noWindows": "Świecące okna ma tylko budynek, w którym można się schronić, i tylko na mapie z oknami (light.lit)."
+    "noWindows": "Świecące okna ma tylko budynek, w którym można się schronić, i tylko na mapie z oknami (light.lit).",
+    "alreadyMet": "Ten cel jest spełniony od początku. Dodaj budynek, który ma runąć, albo drogę do zasypania.",
+    "tooThrifty": "Próg oszczędności jest wyższy niż liczba pocisków 105 mm: {max}.",
+    "sparedTarget": "Ten sam budynek ma runąć i ma być chroniony. Zmniejsz albo przesuń znacznik.",
+    "contractStages": "Zlecenie nie może mieć etapów ani być etapem."
   }
 }

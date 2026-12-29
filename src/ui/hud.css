@@ -2,6 +2,9 @@
 #hud svg { position: absolute; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 1.5; }
 #hud button { background: var(--pad); border: 0; pointer-events: auto; }
 body:has(#screen:not([hidden])) #hud { visibility: hidden; }
+#hud .signs { left: 0; top: 0; width: 100%; height: 100%; }
+.signs .spared[transform] { fill: var(--ink); stroke: #000a; stroke-width: 1; }
+.signs .target { stroke: var(--alert); stroke-width: 3; }
 #hud .reticle { left: 50%; top: 50%; width: 1px; height: 1px; stroke-width: 2; }
 .reticle .casing { stroke: #000a; stroke-width: 5; }
 #hud .reticle.hit { stroke: #fff; stroke-width: 3; }
@@ -21,7 +24,7 @@ body:has(#screen:not([hidden])) #hud { visibility: hidden; }
 .radio, .hint { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; padding: 6px 12px; font-size: 16px; text-align: center; color: #fff; background: var(--pad); }
 .radio { bottom: 136px; max-width: min(560px, 100% - 336px); }
 .hint { bottom: 92px; max-width: 90vw; }
-:is(.radio, .hint):empty { display: none; }
+:is(.radio, .hint, .status):empty { display: none; }
 .guns { position: absolute; right: var(--right); bottom: var(--bottom); display: grid; gap: 8px; }
 #hud .guns button { position: relative; width: 132px; min-height: 48px; padding: 10px 12px; text-align: left; }
 #hud :is(.guns, .tools) .on { color: var(--night); background: var(--ink); }

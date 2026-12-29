@@ -14,7 +14,8 @@ export const tally = ({ value, total, timed, percent }) => {
   return percent ? `${value}%` : `${value}/${total}`;
 };
 
-const margin = ({ timed, percent }) => {
+const margin = ({ key, timed, percent }) => {
+  if (key === 'spared') return 0;
   if (timed) return 60;
   return percent ? 25 : 1;
 };

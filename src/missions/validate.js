@@ -7,7 +7,7 @@ import { people } from '../config/people.js';
 import { surfaces } from '../config/scene.js';
 import { arrivals, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
-import { conditionTypes } from '../core/triggers.js';
+import { conditionTypes, housesAt } from '../core/triggers.js';
 import { createPath } from '../world/paths.js';
 import { bank, waterDepth } from '../world/polygon.js';
 import { escortsOf } from './stages.js';
@@ -87,11 +87,16 @@ const trigger = (value, path) => [
   ...isObject(value) && !Object.keys(value).length ? problem('emptyTrigger', path) : [],
 ];
 
+const contract = {
+  wins: trigger, spares: list(id, limits.spares), thrifty: whole(limits.shells),
+  shells: shape({ g105: whole(limits.shells) }, { g40: whole(limits.shells) }),
+};
 const goalShape = keys => Object.fromEntries(keys.map(key => [key, number(limits.goal[key])]));
 const goal = (value, path) => {
   const type = isObject(value) && Object.hasOwn(goalNumbers, value.type) ? value.type : null;
   if (!type) return oneOf(Object.keys(goalNumbers))(value?.type, `${path}.type`);
-  return shape({ type: () => [], ...goalShape(Object.keys(goalNumbers[type])) }, goalShape(goalOptions[type] ?? []))(value, path);
+  const isLimited = type === 'contract' && Object.keys(value).length > 1;
+  return shape({ type: () => [], ...isLimited ? contract : goalShape(Object.keys(goalNumbers[type])) }, goalShape(goalOptions[type] ?? []))(value, path);
 };
 
 const on = oneOf([true]);
@@ -169,6 +174,7 @@ const available = mission => {
     evacuation: { civilians: headcount(groups, ({ kind, when }) => !people[kind].arms && when), defenders: goal.squad ? defenders : defenders + squad, squad: escortsOf(mission).some(({ boards }) => boards) ? squad : 0 },
     defense: { defenders: defenders + squad, vehicles: fleet('friendly').length },
     demolition: { defenders: defenders + squad },
+    contract: {},
     intercept: { escaped: fleet('hostile').filter(({ road }) => road).length + trains.filter(({ side, stop }) => side === 'hostile' && stop === undefined).length, squad },
   };
 };
@@ -178,6 +184,19 @@ const hasTransport = ({ vehicles: cars, trains = [] }) => {
   return Math.max(...counts) === 1;
 };
 
+const contractSense = ({ goal: { wins, spares, shells, thrifty }, marks = {}, stages }, objects) => {
+  if (stages) return problem('contractStages', 'stages');
+  if (!wins) return [];
+  const at = name => Object.hasOwn(marks, name) ? housesAt(marks[name], objects) : [];
+  const targets = [wins.fallen, wins.razed].flatMap(at);
+  return [
+    ...Object.keys(wins).some(name => conditionTypes[name].wrecks) ? [] : problem('alreadyMet', 'goal.wins'),
+    ...thrifty > shells.g105 ? problem('tooThrifty', 'goal.thrifty', { max: shells.g105 }) : [],
+    ...spares.flatMap((name, i) => oneOf(Object.keys(marks))(name, `goal.spares[${i}]`)),
+    ...spares.flatMap((name, i) => at(name).some(house => targets.includes(house)) ? problem('sparedTarget', `goal.spares[${i}]`) : []),
+  ];
+};
+
 const goalSense = (mission, { objects }) => {
   const { goal, escort } = mission;
   return [
@@ -185,6 +204,7 @@ const goalSense = (mission, { objects }) => {
     ...goal.type === 'escort' && !escort ? problem('noEscort', 'escort') : [],
     ...goal.type === 'evacuation' && !hasTransport(mission) ? problem('noFerry', 'vehicles') : [],
     ...goal.type === 'demolition' && !objects.some(({ model }) => buildings[model]?.charge) ? problem('noTargets', 'goal.type') : [],
+    ...goal.type === 'contract' ? contractSense(mission, objects) : [],
   ];
 };
 
@@ -335,11 +355,12 @@ const stageSense = (mission, map) => placesOf(mission).flatMap(({ stage: { id: n
 ]);
 
 export const triggersOf = mission => {
-  const { radio, losses = [], groups, vehicles: cars, trains = [], lifts = [] } = mission;
+  const { goal, radio, losses = [], groups, vehicles: cars, trains = [], lifts = [] } = mission;
   const stages = placesOf(mission);
   const before = last => stages.filter(({ turn }) => turn < last).map(({ stage }) => stage.id);
   const every = before(Infinity);
   return [
+    { when: goal.wins, path: 'goal.wins', known: every },
     ...radio.map(({ when }, i) => ({ when, path: `radio[${i}].when`, known: every })),
     ...losses.flatMap(({ when, until }, i) => [[when, 'when'], [until, 'until']].map(([when, field]) => ({ when, path: `losses[${i}].${field}`, known: every }))),
     ...groups.flatMap(({ when, retreat }, i) => [[when, 'when'], [retreat, 'retreat']].map(([when, field]) => ({ when, path: `groups[${i}].${field}`, known: every }))),
@@ -375,11 +396,15 @@ const markSense = (mission, map) => Object.entries(mission.marks ?? {}).flatMap(
   const isNamed = condition => triggersOf(mission).some(({ when }) => when[condition] === name);
   const isNear = item => Math.hypot(item.x - x, item.z - z) < radius;
   const isTarget = item => buildings[item.model]?.health < Infinity && isNear(item);
+  const { wins, spares } = mission.goal;
+  const isStreet = Object.values(map.roads).some(({ width, points }) => createPath(points).nearest({ x, z }).gap < width / 2);
+  const isHouse = isNamed('razed') || wins?.fallen === name || spares?.includes(name) && !isStreet;
+  const houses = housesAt({ at: [x, z], radius }, map.objects);
   const isLift = mission.lifts?.some(({ span }) => span === name);
   return [
     ...placed({ ...map, sea: null }, [x, z], `marks.${name}.at`),
-    ...['fallen', 'standing', 'damaged'].some(isNamed) && !mission.trains?.length && !map.objects.some(isTarget) ? problem('emptyMark', `marks.${name}`) : [],
-    ...isNamed('leaning') && !map.objects.some(item => buildings[item.model]?.frame && isNear(item)) ? problem('emptyLeaning', `marks.${name}`) : [],
+    ...['fallen', 'standing', 'damaged'].some(isNamed) && !mission.trains?.length && !map.objects.some(isTarget) || isHouse && !houses.length ? problem('emptyMark', `marks.${name}`) : [],
+    ...isNamed('leaning') && !houses.length ? problem('emptyLeaning', `marks.${name}`) : [],
     ...(isLift || ['raised', 'lowered'].some(isNamed)) && !map.objects.some(item => isSpan(item) && isNear(item)) ? problem('noSpan', `marks.${name}`) : [],
   ];
 });

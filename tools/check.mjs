@@ -41,6 +41,7 @@ const texts = loadAll('locales');
 const languages = new Set(Object.keys(texts).map(name => name.replace('editor.', '')));
 const maps = loadAll('maps');
 const missions = loadAll('missions');
+const contracts = loadAll('missions/contracts');
 const tell = item => describe(item, texts['editor.pl'].problem);
 
 for (const language of languages) for (const part of ['', 'editor.']) compareTexts(`${part}pl`, part + language);
@@ -57,9 +58,15 @@ for (const [name, map] of Object.entries(maps)) {
   if (map) validateMap(map).forEach(item => report(`maps/${name}.json`, tell(item)));
 }
 
-for (const [name, mission] of Object.entries(missions)) {
-  const place = `missions/${name}.json`;
+const listed = mentions(['missions/index.js'], /contractIds = \[([^\]]+)\]/g).flatMap(ids => ids.match(/[\w-]+/g));
+for (const name of new Set(Object.keys(contracts)).symmetricDifference(new Set(listed))) report('missions/index.js', `zlecenie ${name} musi być w contractIds i w missions/contracts`);
+
+for (const [name, mission] of [...Object.entries(missions), ...Object.entries(contracts)]) {
+  const isContract = contracts[name] === mission;
+  const place = `missions/${isContract ? 'contracts/' : ''}${name}.json`;
   if (!mission) continue;
+  if (isContract && missions[name]) report(place, 'misja ma już tę nazwę');
+  if (isContract !== (mission.goal?.type === 'contract')) report(place, 'cel contract mają zlecenia w missions/contracts i tylko one');
   if (!Object.hasOwn(maps, mission.map)) report(place, `nie ma mapy ${mission.map}`);
   else validateMission({ name, map: maps[mission.map], mission }, texts.pl ?? {}).filter(item => !item.path.startsWith('map.')).forEach(item => report(place, tell(item)));
   for (const language of languages) {
@@ -84,5 +91,5 @@ if (existsSync(library)) {
 for (const id of [...Object.keys(buildings), ...trees.models]) if (!Object.hasOwn(models, id)) report('config/destruction.js', `nieznany model ${id}`);
 for (const [kind, { model }] of Object.entries(vehicles)) if (!Object.hasOwn(models, model)) report('config/vehicles.js', `${kind}: nieznany model ${model}`);
 
-console.log(problems.length ? [...new Set(problems)].join('\n') : `W porządku: mapy ${Object.keys(maps).length}, misje ${Object.keys(missions).length}, modele ${Object.keys(models).length}.`);
+console.log(problems.length ? [...new Set(problems)].join('\n') : `W porządku: mapy ${Object.keys(maps).length}, misje ${Object.keys(missions).length}, zlecenia ${Object.keys(contracts).length}, modele ${Object.keys(models).length}.`);
 process.exitCode = problems.length ? 1 : 0;

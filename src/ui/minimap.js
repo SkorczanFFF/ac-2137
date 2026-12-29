@@ -1,13 +1,50 @@
 import { loadMap } from '../maps/index.js';
 import { loadMission } from '../missions/index.js';
+import { outOfHull } from '../world/hull.js';
 import { outlinesOf } from '../world/polygon.js';
+import { isHouse, planOf, reachOf } from './plan.js';
 
 const reach = 0.4;
 const dash = 10;
+const leastCross = 0.26;
 
-const minimap = ({ area, sea, roads, rails = {}, objects }, view) => {
+const waterOf = ({ sea }) => sea ? outlinesOf(sea).map(points => `<polygon points="${points}"/>`).join('') : '';
+
+const wreckingPlan = async (mission, map) => {
+  const { models } = await import('../config/assets.js');
+  const [x, z] = mission.objective;
+  const sight = reachOf(mission);
+  const { target, spared } = planOf(mission, map.objects);
+  const cornersOf = (house, least = 0) => {
+    const half = [0, 2].map(axis => Math.max(...models[house.model].shapes.map(({ at, size }) => Math.abs(at[axis]) + size[axis] / 2)));
+    const stretch = Math.max(least / Math.hypot(...half), 1);
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(sides => Object.values(outOfHull(house, sides.map((side, i) => side * half[i] * stretch))).map(value => value.toFixed(1)));
+  };
+  const outline = house => `M${cornersOf(house).join('L')}Z`;
+  const crossed = house => {
+    const [a, b, c, d] = cornersOf(house, sight * leastCross);
+    return `${outline(house)}M${a}L${c}M${b}L${d}`;
+  };
+  const housesIn = places => places.flatMap(({ houses }) => houses);
+  const streets = (name, places) => places.filter(({ houses }) => !houses.length).map(({ mark: { at: [x, z], radius } }) => `<circle class="${name}" cx="${x}" cy="${z}" r="${radius}"/>`).join('');
+  const others = map.objects.filter(house => isHouse(house) && ![target, spared].some(places => housesIn(places).includes(house)));
+  return `
+    <svg class="terrain plan" viewBox="${x - sight} ${z - sight} ${sight * 2} ${sight * 2}">
+      ${waterOf(map)}
+      ${Object.values(map.roads).map(({ points, width }) => `<polyline points="${points}" style="stroke-width: ${width}"/>`).join('')}
+      <path class="other" d="${others.map(outline).join('')}"/>
+      <path class="spared" d="${housesIn(spared).map(outline).join('')}"/>
+      ${streets('spared', spared)}
+      <path class="target" d="${housesIn(target).map(crossed).join('')}"/>
+      ${streets('target', target)}
+    </svg>
+  `;
+};
+
+const minimap = (map, view) => {
+  const { area, roads, rails = {}, objects } = map;
   const edge = area * reach;
-  const water = sea ? outlinesOf(sea).map(points => `<polygon points="${points}"/>`).join('') : '';
+  const water = waterOf(map);
   const marks = objects.map(({ x, z, turn }) => `M${x} ${z}l${(Math.cos(turn) * dash).toFixed(1)} ${(-Math.sin(turn) * dash).toFixed(1)}`);
   return `
     <svg class="terrain" viewBox="${view ?? `${-edge} ${-edge} ${edge * 2} ${edge * 2}`}">
@@ -20,8 +57,10 @@ const minimap = ({ area, sea, roads, rails = {}, objects }, view) => {
 };
 
 const sketch = async frame => {
-  const { map } = await loadMission(frame.dataset.map);
-  frame.insertAdjacentHTML('afterbegin', minimap(await loadMap(map), frame.dataset.view));
+  const mission = await loadMission(frame.dataset.map);
+  const map = await loadMap(mission.map);
+  const { view } = frame.dataset;
+  frame.insertAdjacentHTML('afterbegin', mission.goal.wins && !view ? await wreckingPlan(mission, map) : minimap(map, view));
 };
 
 export const drawMaps = root => root.querySelectorAll('[data-map]').forEach(frame => sketch(frame).catch(() => {}));

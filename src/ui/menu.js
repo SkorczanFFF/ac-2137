@@ -1,10 +1,12 @@
 import { t } from '../core/i18n.js';
 import { choices, settings } from '../core/settings.js';
 import { campaign, missionIds } from '../missions/index.js';
-import { bestTime, missionState, wonCount } from '../missions/progress.js';
+import { bestTime, missionState, ticksOf, wonCount } from '../missions/progress.js';
+import { freeId, orders, tickRow } from './contract.js';
 import { clock, missionTitle } from './format.js';
 import { needsInstall } from './fullscreen.js';
-import { openEditor, openMission } from './navigation.js';
+import { icons as common } from './icons.js';
+import { openEditor, openMission, sectionId } from './navigation.js';
 import { openScreen } from './screen.js';
 import { openSettings } from './settings.js';
 
@@ -51,6 +53,27 @@ const cards = () => [
   ...missionIds.filter(id => !campaign.includes(id)).map(card),
 ].join('');
 
+const hasWrecking = () => missionState(missionIds[1]) !== 'locked';
+const wreckingIcon = `<svg class="wreck" viewBox="0 0 24 24">${common.wrecking}</svg>`;
+const wreckingTitle = () => `${wreckingIcon}${t('contract.title')} ${orders.filter(id => ticksOf(id)?.done).length}/${orders.length}`;
+
+const wreckingCard = id => `
+  <button class="card" data-action="play" data-value="${id}">
+    <span class="map" data-map="${id}"></span>
+    <strong>${t(`mission.${id}.name`)}</strong>
+    <span>${t(`mission.${id}.place`)}</span>
+    <span class="state">${id === freeId ? wreckingIcon : tickRow(ticksOf(id))}</span>
+  </button>
+`;
+
+const wrecking = () => `
+  <section class="wrecking" id="${sectionId}">
+    <h2 class="plate">${wreckingTitle()}</h2>
+    <p>${t('contract.about')}</p>
+    <div class="cards">${[freeId, ...orders].map(wreckingCard).join('')}</div>
+  </section>
+`;
+
 const featured = () => {
   const next = missionIds.find(id => missionState(id) === 'next');
   const id = next ?? missionIds[0];
@@ -63,6 +86,7 @@ const featured = () => {
       <p class="story">${t(`mission.${id}.briefing`)}</p>
       <button class="action main" data-action="play" data-value="${id}" data-first>${t('play')}</button>
       <p>${t('settings.mode')}: ${t(`settings.${settings.mode}`)}</p>
+      ${hasWrecking() ? `<button class="action lead" data-action="wrecking">${wreckingTitle()}</button>` : ''}
     </section>
   `;
 };
@@ -79,8 +103,18 @@ const draw = () => `
     <section>
       <p class="plate">${t('completed')} ${wonCount()}/${missionIds.length}</p>
       <div class="cards">${cards()}</div>
+      ${hasWrecking() ? wrecking() : ''}
     </section>
   </div>
 `;
 
-export const openMenuScreen = () => openScreen('menu', draw, { play: openMission, editor: openEditor, settings: () => openSettings(openMenuScreen) });
+const showWrecking = behavior => {
+  const section = document.getElementById(sectionId);
+  section?.scrollIntoView({ behavior });
+  section?.querySelector('.card').focus({ preventScroll: true });
+};
+
+export const openMenuScreen = () => {
+  openScreen('menu', draw, { play: openMission, editor: openEditor, settings: () => openSettings(openMenuScreen), wrecking: () => showWrecking('auto') });
+  if (location.hash === `#${sectionId}`) showWrecking('instant');
+};

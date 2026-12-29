@@ -10,6 +10,7 @@ export const limits = {
   objects: [0, 800], turn: [-7, 7], scars: [1, 40],
   victims: [1, 50], groups: [0, 40], count: [1, 60], people: 400, radius: [1, 300],
   goal: { squad: [0, 72], vehicles: [0, 30], civilians: [0, 400], defenders: [0, 400], seconds: [1, 1200], escaped: [1, 30] },
+  shells: [1, 500], spares: [1, 12],
   vehicles: [0, 30], course: [1, 24], offset: [-300, 300], teams: [1, 6], teamCount: [1, 12], ahead: [-200, 200], lateral: [0, 60], pace: [0.5, 6],
   lifts: [0, 4], liftTime: [1, 600],
   trains: [0, 4], trainSpeed: [1, 30], wagons: [0, 20], wagon: [1, 20],

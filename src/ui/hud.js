@@ -6,9 +6,12 @@ import { emit } from '../core/events.js';
 import { t } from '../core/i18n.js';
 import { bindTrigger, followSquad, selectGun, switchSensor, togglePolarity } from '../core/input.js';
 import { mode } from '../core/profile.js';
+import { isContract, isFree, isOrder } from './contract.js';
 import { mark } from './dial.js';
 import { isCritical, tally } from './format.js';
 import { icons } from './icons.js';
+import { reachOf } from './plan.js';
+import { createSigns } from './signs.js';
 
 const dial = 42;
 const cross = '<circle r="3"/><path d="M-70 0H-18M18 0H70M0 18V54"/><path d="M-46 -34A57 57 0 0 1 46 -34"/>';
@@ -38,8 +41,9 @@ const gunButton = ([id, { name }], i) => {
   return `<button data-gun="${id}" data-key="${i + 1}">${caliber}<small> ${unit}</small><b></b><i></i></button>`;
 };
 
-export const createHud = root => {
+export const createHud = (root, game) => {
   root.innerHTML = `
+    <svg class="signs"></svg>
     <div class="data"><span></span><span></span></div>
     <div class="status"></div>
     <div class="radio"></div>
@@ -61,18 +65,22 @@ export const createHud = root => {
   const [sensor, follow, polarity, pause] = Object.keys(tools).map(tool => find(`[data-tool=${tool}]`));
   const label = (button, text) => set(button.lastChild, 'text', text);
   const reticle = find('.reticle');
+  const signs = createSigns(find('.signs'), set, game);
+  const reach = isOrder ? reachOf(game.mission) : radar;
   const [threats, bearings] = ['.threat', '.bearing'].map(selector => [...root.querySelectorAll(selector)]);
   const gunButtons = [...root.querySelectorAll('[data-gun]')].map(button => ({ button, id: button.dataset.gun, left: button.querySelector('b'), bar: button.querySelector('i') }));
   gunButtons.forEach(({ button, id }) => { button.onpointerdown = () => selectGun(id); });
   bindTrigger(trigger);
+  follow.hidden = isFree;
+  if (isContract) set(convoy, 'visibility', 'hidden');
   sensor.onpointerdown = switchSensor;
   polarity.onpointerdown = togglePolarity;
   follow.onpointerdown = followSquad;
   pause.onpointerdown = () => emit('pause');
 
   const place = (element, x, z, center, rotation = 0) => {
-    const dx = (x - center.x) / radar;
-    const dz = (z - center.z) / radar;
+    const dx = (x - center.x) / reach;
+    const dz = (z - center.z) / reach;
     const scale = dial / Math.max(1, Math.hypot(dx, dz));
     set(element, 'transform', `translate(${(dx * scale).toFixed(1)} ${(dz * scale).toFixed(1)}) rotate(${degrees(rotation)})`);
   };
@@ -101,7 +109,7 @@ export const createHud = root => {
     label(polarity, t(state.whiteHot ? 'whiteHot' : 'blackHot'));
     set(polarity, 'class', state.whiteHot ? '' : 'flipped');
     set(polarity, 'style', state.sensor === 'infrared' ? '' : 'display: none');
-    label(follow, t('follow'));
+    label(follow, t(isContract ? 'toTarget' : 'follow'));
     set(follow, 'class', state.track ? 'on' : '');
     label(trigger, t('fire'));
     label(pause, t('pause'));
@@ -111,7 +119,7 @@ export const createHud = root => {
       const { rounds, stock, reload } = state.ammo[id];
       const share = reload > 0 ? 1 - reload : rounds / guns[id].magazine;
       set(button, 'class', `${id === state.gun ? 'on' : ''} ${reload > 0 ? 'loading' : ''} ${rounds + stock ? '' : 'empty'}`);
-      set(left, 'text', mode.stock ? rounds + stock : '');
+      set(left, 'text', Number.isFinite(stock) ? rounds + stock : '');
       set(bar, 'style', `--share: ${share.toFixed(2)}`);
       if (id === state.gun) set(charge, 'style', `--share: ${share.toFixed(2)}`);
     }
@@ -120,17 +128,20 @@ export const createHud = root => {
     const { x, z } = state.wind;
     set(arrow, 'transform', bearing(x, z));
     set(breeze, 'text', `${t('wind')} ${Math.hypot(x, z).toFixed(0)}\xa0M/S`);
-    place(plane, state.plane.x, state.plane.z, state.center, -state.heading);
-    place(aim, state.aim.x, state.aim.z, state.center);
-    place(convoy, state.objective.center.x, state.objective.center.z, state.center);
+    const center = isOrder ? state.objective.center : state.center;
+    place(plane, state.plane.x, state.plane.z, center, -state.heading);
+    place(aim, state.aim.x, state.aim.z, center);
+    place(convoy, state.objective.center.x, state.objective.center.z, center);
     const inView = range * Math.tan(state.fov * Math.PI / 360);
+    signs.draw();
+    const foes = isContract ? signs.targets() : state.threats;
     threats.forEach((element, i) => {
-      const threat = state.threats[i];
+      const threat = foes[i];
       const [dx, dz] = threat ? [threat.x - state.aim.x, threat.z - state.aim.z] : [0, 0];
       set(element, 'visibility', threat ? 'visible' : 'hidden');
       set(bearings[i], 'visibility', Math.hypot(dx, dz) > inView ? 'visible' : 'hidden');
       if (!threat) return;
-      place(element, threat.x, threat.z, state.center);
+      place(element, threat.x, threat.z, center);
       set(bearings[i], 'transform', bearing(dx, dz));
     });
     set(reticle, 'class', `reticle${state.danger ? ' danger' : ''}${state.time - state.confirmed < blinkTime ? ' hit' : ''}`);

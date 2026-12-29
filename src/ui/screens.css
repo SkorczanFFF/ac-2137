@@ -21,6 +21,12 @@ dt { color: var(--soft); }
 .terrain .shore polygon { stroke: var(--dim); stroke-width: 2; }
 .terrain polyline { stroke: var(--soft); stroke-width: 1.5; }
 .terrain .rail { stroke: var(--dim); stroke-width: 1; }
+.plan polyline { stroke: var(--night); vector-effect: none; stroke-linejoin: round; }
+.plan .other { stroke: var(--dim); stroke-width: 1; }
+.plan .spared { fill: var(--dim); stroke: var(--ink); stroke-width: 1.5; }
+.plan .target { stroke: var(--alert); stroke-width: 2.5; }
+.plan circle { stroke-dasharray: 5 4; }
+.plan circle.spared { fill: none; }
 .map { position: relative; display: block; overflow: hidden; background: var(--tint); }
 
 .dial { position: relative; width: 100%; aspect-ratio: 1; }
@@ -41,6 +47,15 @@ dt { color: var(--soft); }
 .report i { position: relative; grid-column: 1 / -1; height: 5px; margin-top: .3em; background: linear-gradient(var(--ink) 0 0) 0 / calc(var(--share) * 100%) no-repeat var(--tint); }
 .report div:has(small:not(:empty)) i::after { content: ''; position: absolute; left: calc(var(--lost) * 100% - 1px); top: -3px; width: 2px; height: 11px; background: var(--alert); }
 .report .critical { --ink: var(--alert); padding: .4em .6em; border: 1px solid var(--alert); color: var(--alert); }
+
+.ticks { gap: .7em; }
+.tick { width: 1.4em; height: 1.4em; fill: none; stroke: var(--ink); stroke-width: 3; }
+.tick:has(circle) { stroke: var(--soft); stroke-width: 2; }
+dl.ticks div { display: grid; grid-template-columns: auto 1fr auto; justify-content: start; align-items: center; gap: 0 .8em; }
+dl.ticks dt { color: var(--ink); }
+.console .ticks div:has(circle) dt { color: var(--soft); }
+dl.ticks dd { grid-area: 2 / 2; color: var(--soft); }
+dl.ticks b { grid-area: 1 / 3 / span 2; font-size: 1.3em; font-weight: 400; }
 
 .keys dt { align-self: start; width: max-content; padding: .1em .5em; color: var(--ink); border: 1px solid var(--dim); }
 .keys dd { color: var(--soft); }
@@ -67,6 +82,7 @@ dt { color: var(--soft); }
 .menu .scroll { display: grid; grid-template-columns: min(26em, 36%) minmax(0, 1fr); gap: 1.4em 2.4em; scrollbar-gutter: stable; }
 .menu .scroll > section { display: grid; align-content: start; gap: .6em; }
 .menu .featured { position: sticky; top: 0; grid-template-rows: auto clamp(4em, 100dvh - 38em, 16em); align-self: start; }
+.menu .featured:has(.lead) { grid-template-rows: auto clamp(4em, 100dvh - 42em, 16em); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(23em, 100%), 1fr)); gap: .5em; }
 .card { display: grid; grid-template: auto auto 1fr / 9em minmax(0, 1fr) auto; gap: .2em 1em; padding: .5em; text-align: left; background: none; border: 1px solid var(--dim); }
 .card:not(:disabled):hover { background: var(--tint); border-color: var(--ink); }
@@ -80,6 +96,11 @@ dt { color: var(--soft); }
 .card > span:not(.map) { grid-column: 2 / -1; color: var(--soft); }
 .card .state { display: flex; flex-wrap: wrap; align-self: end; gap: 0 1.2em; }
 .card .state b { font-weight: 400; color: var(--ink); }
+.wreck { width: 1.7em; height: 1.7em; color: var(--ink); fill: none; stroke: currentColor; stroke-width: 1.8; }
+.lead { display: flex; justify-content: center; align-items: center; gap: .8em; text-transform: uppercase; }
+.wrecking { display: grid; gap: .8em; margin-top: 1.4em; scroll-margin-top: 4px; }
+#screen .wrecking h2 { font-size: 1.5em; }
+.card .ticks { display: flex; gap: .4em; }
 .menu header a { padding: 14px 4px; color: var(--soft); }
 
 #screen.settings { grid-template-columns: min(64em, 100%); }
@@ -106,7 +127,7 @@ dt { color: var(--soft); }
   #screen:is(.menu, .settings) { gap: .8em; }
   .action.main { min-height: 48px; }
   .console > section, .console .plot { gap: .5em; }
-  .menu .featured { grid-template-rows: auto 4em; }
+  .menu .featured, .menu .featured:has(.lead) { grid-template-rows: auto 4em; gap: .4em; }
   .menu .scroll { grid-template-columns: minmax(0, 19em) minmax(0, 1fr); gap: 1em 1.4em; }
   .menu .story { display: none; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(min(17em, 100%), 1fr)); }
@@ -117,7 +138,8 @@ dt { color: var(--soft); }
   .menu header { flex-wrap: wrap; justify-content: space-between; gap: .6em 1em; }
   .menu header p { flex: 1 0 100%; order: 1; }
   .menu .scroll { grid-template-columns: minmax(0, 1fr); }
-  .menu .featured { position: static; grid-template-rows: auto 10em; }
+  .menu .featured, .menu .featured:has(.lead) { position: static; grid-template-rows: auto 10em; }
   .card { grid-template-columns: 6em minmax(0, 1fr) auto; }
   .menu .story { display: none; }
 }
+@media (prefers-reduced-motion: no-preference) { .menu .scroll { scroll-behavior: smooth; } }

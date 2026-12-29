@@ -27,7 +27,7 @@ const play = async () => {
   };
   const game = await loadGame({ canvas: find('#view'), hud: find('#hud'), report: loader.show, fail, missionId });
   on('finished', () => {
-    showResult(game.state);
+    showResult(game);
     setTimeout(game.pause, outro);
   });
   await loader.ready();

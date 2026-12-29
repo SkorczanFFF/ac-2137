@@ -1,7 +1,9 @@
 import { localId } from '../core/local.js';
+import { contractIds } from '../missions/index.js';
 
 const query = new URLSearchParams(location.search);
 export const missionId = query.get('mission');
+export const sectionId = 'demolka';
 
 const open = (page, mission) => {
   if (mission) query.set('mission', mission);
@@ -12,7 +14,7 @@ const open = (page, mission) => {
 };
 
 export const openMission = id => open('.', id);
-export const openMenu = () => open('.');
+export const openMenu = () => open(contractIds.includes(missionId) ? `.#${sectionId}` : '.');
 export const openEditor = () => open('editor.html');
 export const restart = () => location.reload();
 

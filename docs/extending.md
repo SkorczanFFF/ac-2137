@@ -130,6 +130,7 @@ Goal types (`goal.type`):
 | `evacuation` | the transport with civilians has reached the end of its route, or the enemy is beaten | `civilians`, `defenders`, and optionally `squad`: how many of the escort must be aboard |
 | `defense` | the time has passed, or the enemy is beaten | `seconds`, `defenders`, `vehicles` |
 | `demolition` | every building with a `charge` is destroyed; the wagons of `trains` do not count | `seconds`, `defenders` |
+| `contract` | what must fall has fallen; only in a [contract](#a-contract) | its own fields |
 | `intercept` | no enemy truck and no enemy train without a `stop` is on its way any more | `escaped`: how many escapes lose the mission, and optionally `squad`: how many of the escort must survive |
 
 The enemy is beaten when only the share given by `beaten` in `src/config/tactics.js` is still alive and has not fled, including those who have not arrived yet.
@@ -240,6 +241,7 @@ The `when` trigger needs all its conditions at once. In an evacuation, `when` on
 | `"stage": "hospital"` | this stage has begun, also when a later one is on |
 | `"after": 20` | this many seconds have passed since the `stage` named next to it began, on the same clock as `time` |
 | `"fallen": "north-gate"` | an object or a wagon of a train at this mark has been destroyed; a building with a `frame` counts once no part of it is higher than half of its storeys |
+| `"razed": "middle"` | every building with a `frame` at this mark has been destroyed, where `fallen` needs only one |
 | `"standing": "tower"` | nothing at this mark has been destroyed or leans yet |
 | `"leaning": "highrise"` | a high building at this mark is about to fall: it leans for 6 to 10 seconds first |
 | `"blocked": "avenue"` | the rubble of a toppled building lies in this mark, or an enemy ship without weapons stands or is sunk there; give a road a mark as wide as the road |
@@ -284,6 +286,55 @@ A list inside the list is a branch: the first stage in it whose `when` is met is
 | `quench` | a mark where everything that burns goes out, for example a burning `wellhead` |
 
 An ambush by a road the escort does not start on needs that `road`, so that it lies facing it. Enemies of a branch that was not taken stay on the map asleep and still count as not beaten.
+
+## A contract
+
+A contract (Demolka, Wrecking) is one order in an empty district: this building must fall, those must stand, and the heavy shells are counted. It is a mission file in `src/missions/contracts`:
+
+```json
+{
+  "map": "city",
+  "victims": 1,
+  "objective": [435, -160],
+  "goal": { "type": "contract", "wins": { "fallen": "tower" }, "spares": ["north", "south"], "shells": { "g40": 42, "g105": 22 }, "thrifty": 12 },
+  "marks": { "tower": { "at": [435, -160], "radius": 8 }, "north": { "at": [402, -183], "radius": 16 }, "south": { "at": [410, -140], "radius": 28 } },
+  "radio": [{ "when": { "leaning": "tower" }, "say": "radioCityLeans" }],
+  "groups": [],
+  "vehicles": []
+}
+```
+
+| Field of the goal | Meaning |
+|---|---|
+| `wins` | a trigger like any other, with at least one of the conditions that `conditionTypes` marks with `wrecks`: `fallen`, `razed` or `blocked` (a road to bury in rubble). The rest are met by waiting or from the start |
+| `spares` | marks with what must survive. Every building with a `frame` inside is protected, so one ring can hold a whole street. A mark without such a building, with its middle on a road, protects the road: no rubble may block it |
+| `shells` | shells for the whole contract: `g105` and optionally `g40`. A gun left out is not available. Realistic mode multiplies them by `shells` in `src/config/modes.js`, because wind and spread cost some. The 25 mm does not open rooms and never runs out |
+| `thrifty` | the most 105 mm shells for the third tick |
+
+`{ "type": "contract" }` alone is free fire: no goal, no end and no limit for any gun, in realistic mode too.
+
+The goal is judged when no shell is in the air and nothing leans or falls any more:
+
+| Result | When |
+|---|---|
+| `lostSpared` | a protected building has fallen, that is, no part of it is higher than half of its storeys. This one is checked first |
+| `lostTarget` | rubble blocks a protected road, or every building named by `fallen` or `razed` has fallen and `wins` is still not met |
+| `wonContract` | `wins` is met |
+| `lostShells` | the counted shells are used up and `wins` is not met |
+
+A win gives the tick `done`, `clean` when no protected building has lost a room, and `thrifty`. A loss gives none. `state.result` then has `ticks` and `shells`, the number of 105 mm shells used, and `progress.js` keeps the ticks of the best attempt (`ticksOf`, `saveTicks`) apart from the times of the missions. `state.ammo` holds the shells left, and `state.danger` is true while the chosen gun would hit a protected building. A contract has no stages. Nobody is left in the district, so all its windows are dark, whatever the `lit` of the map says. Its rooms all have their plain strength, without `rooms.luck`, so the same hits always do the same, and the clock does not hurry although there is no enemy.
+
+To add one:
+
+1. Write the file and add its name to `contractIds` in `src/missions/index.js`, in the order of the menu. It must not have the name of a mission. It counts neither for the campaign nor for the locks. The first name is the free fire.
+2. Add `name`, `place` (the order in one sentence) and `briefing` to `mission.<name>` in `pl.json` and `en.json`.
+3. Run `npm run check`. Besides the usual things it reports a mark without a building, a building that must fall and is protected too, a `thrifty` above the shells and a goal that is met from the start.
+4. Give the player a way to lose: something protected that the building can reach when it falls, or few shells. A target far from everything needs the tight limit.
+5. Play it at `/?mission=<name>` and measure the shells before you set them. A careful player should have about a third left, and a careless one should win about every second time.
+
+What to know about the buildings: a `tower` or the `highrise` topples to the side with the most holes when one of its two lowest storeys gives way, and reaches about as far as it was tall. Broken higher up it sinks on the spot, like all lower buildings. The aircraft starts in the east and needs 84 s for a lap, so the south wall shows only after about 50 s. Leave 40 mm shells for the edges of a section: a 105 mm shell that strays by 3 m opens the next one.
+
+An editor panel needs only this data: `limits.shells` and `limits.spares` are the ranges, `conditionTypes` the conditions for `wins`, and `validateMission` gives the errors with the path of each field. The editor offers the goal already, as free fire.
 
 ## A new model
 
@@ -440,7 +491,7 @@ Outside a convoy, a vehicle with a weapon finds targets and changes position by 
 
 ## A new condition
 
-1. Add its function to `conditions` in `src/core/triggers.js`, and to `conditionTypes` below it what it `takes`: `seconds`, `metres`, a `mark` or a `stage`. The check and the editor read this table. `editable` marks the conditions that the form of a trigger can set, one at a time.
+1. Add its function to `conditions` in `src/core/triggers.js`, and to `conditionTypes` below it what it `takes`: `seconds`, `metres`, a `mark` or a `stage`. The check and the editor read this table. `editable` marks the conditions that the form of a trigger can set, one at a time, and `wrecks` those that can win a [contract](#a-contract), because only destruction meets them.
 2. Add its name to `condition` in both editor files.
 3. If it needs something else in the mission, such as an escort or a train, add that to `triggerSense` in `src/missions/validate.js`.
 

@@ -19,6 +19,8 @@ A browser game built with three.js. You fly a circling aircraft above a battlefi
 
 Missions unlock one after another. The briefing lists the conditions of each one. Killing too many civilians or friendlies yourself always means defeat.
 
+Wrecking, below the missions in the menu, is a mode without enemies: bring down the marked building with a counted number of shells and leave its neighbours standing. Free Fire has no goal and no limit. The contracts open after the first mission won.
+
 ## Getting started
 
 You need Node.js 26.

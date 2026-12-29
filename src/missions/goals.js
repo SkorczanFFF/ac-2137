@@ -1,7 +1,7 @@
 import { tactics } from '../config/tactics.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
-import { conditions } from '../core/triggers.js';
+import { conditions, housesAt } from '../core/triggers.js';
 import { hasStopped } from '../units/trains.js';
 
 const castOffTime = 6;
@@ -164,6 +164,42 @@ export const goals = {
         if (squad.value < goal.squad) return { won: false, reason: 'lostSquad' };
         if (escaped.value >= goal.escaped) return { won: false, reason: trains.some(train => train.escaped) ? 'lostTrain' : 'lostIntercept' };
         return stopped.value + escaped.value === total && { won: true, reason: 'wonIntercept' };
+      },
+    };
+  },
+
+  contract({ goal: { wins, spares, shells, thrifty }, marks }, { obstacles, isDue, isStill }) {
+    if (!wins) return { status: [], waits: true, update() {}, outcome() {} };
+    const housesOf = ids => [...new Set(ids.flatMap(id => housesAt(marks[id], obstacles)))];
+    const targets = housesOf([wins.fallen, wins.razed].filter(Boolean));
+    const kept = housesOf(spares);
+    const streets = spares.filter(id => !housesOf([id]).length);
+    const whole = kept.map(({ left }) => left);
+    const destroyed = counter('destroyed', targets.length, 0);
+    const spared = counter('spared', kept.length);
+    const fallen = houses => houses.filter(house => house.fallen).length;
+    const leftOf = id => state.ammo[id].rounds + state.ammo[id].stock;
+    const close = (won, reason) => {
+      const used = shells.g105 - leftOf('g105');
+      const isClean = kept.every(({ left }, i) => left === whole[i]);
+      return { won, reason, ticks: { done: won, clean: won && isClean, thrifty: won && used <= thrifty }, shells: used };
+    };
+    return {
+      kept,
+      waits: true,
+      status: [...targets.length ? [destroyed] : [], ...kept.length ? [spared] : []],
+      update() {
+        destroyed.value = fallen(targets);
+        spared.value = kept.length - fallen(kept);
+        if (spared.value < spared.total) spared.lost = spared.total - 1;
+      },
+      outcome() {
+        if (!isStill()) return null;
+        if (spared.value < spared.total) return close(false, 'lostSpared');
+        if (streets.some(blocked => isDue({ blocked }))) return close(false, 'lostTarget');
+        if (isDue(wins)) return close(true, 'wonContract');
+        if (targets.length && destroyed.value === destroyed.total) return close(false, 'lostTarget');
+        return !Object.keys(shells).some(leftOf) && close(false, 'lostShells');
       },
     };
   },

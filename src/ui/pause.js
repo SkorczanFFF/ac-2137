@@ -3,6 +3,7 @@ import { touch } from '../core/device.js';
 import { on } from '../core/events.js';
 import { t } from '../core/i18n.js';
 import { modeId } from '../core/profile.js';
+import { isContract, isFree, isOrder } from './contract.js';
 import { field } from './dial.js';
 import { clock, controls, rows } from './format.js';
 import { fillScreen } from './fullscreen.js';
@@ -23,14 +24,16 @@ const buttons = () => `
 `;
 
 const question = key => `
-  <p class="question">${t('loseProgress')}</p>
+  <p class="question">${t(isContract ? 'loseContract' : 'loseProgress')}</p>
   <nav>
     <button class="action main" data-action="back" data-first>${t('back')}</button>
     <button class="action risky" data-action="confirm">${t(key)}</button>
   </nav>
 `;
 
-const draw = ({ status, time, kills, radio, center }, menu) => `
+const firedShells = ({ shells }, { g105: { rounds, stock } }) => shells.g105 - rounds - stock;
+
+const draw = ({ state: { status, time, kills, radio, center, ammo }, mission: { goal } }, menu) => `
   <section>
     <p class="plate">${t('pause')}</p>
     <h2>${t(`mission.${missionId}.name`)}</h2>
@@ -38,11 +41,12 @@ const draw = ({ status, time, kills, radio, center }, menu) => `
     ${menu}
   </section>
   <section>
-    <p class="plate">${t('report')}</p>
+    <p class="plate">${t(isContract ? 'contract.report' : 'report')}</p>
     ${report(status)}
     <dl>${rows([
+      ...isOrder ? [[t('contract.shells'), `${firedShells(goal, ammo)}/${goal.thrifty}`]] : [],
       [t('airborne'), clock(time)],
-      [t('kills'), kills],
+      ...isContract ? [] : [[t('kills'), kills]],
       [t('settings.mode'), t(`settings.${modeId}`)],
     ])}</dl>
     ${radio ? `<p class="plate">${t('lastCall')}</p><q>${t(radio.key)}</q>` : ''}
@@ -59,8 +63,8 @@ export const bindPause = game => {
 
   const hold = () => { if (touch && portrait.matches) game.pause(); };
 
-  const ask = (key, confirm) => openScreen('console', () => draw(game.state, question(key)), { back: open, confirm });
-  const open = () => openScreen('console', () => draw(game.state, buttons()), {
+  const ask = (key, confirm) => isFree ? confirm() : openScreen('console', () => draw(game, question(key)), { back: open, confirm });
+  const open = () => openScreen('console', () => draw(game, buttons()), {
     resume,
     settings: () => openSettings(open, () => ask('restart', restart)),
     restart: () => ask('restart', restart),

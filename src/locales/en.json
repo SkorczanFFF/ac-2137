@@ -17,6 +17,7 @@
   "victims": "INNOCENTS",
   "kills": "Enemies hit",
   "follow": "TRACK FRIENDLIES",
+  "toTarget": "TO TARGET",
   "won": "MISSION COMPLETE",
   "lost": "MISSION FAILED",
   "lostConvoy": "We lost too many vehicles.",
@@ -56,9 +57,11 @@
   "lostCivilians": "Too few civilians made it aboard.",
   "lostBridge": "The bridge fell before everyone got across.",
   "lostChannel": "The channel is closed and the ship has no way out.",
+  "lostTarget": "The target came down, but not the way it had to.",
   "lostGate": "The gate fell and cut off the only way out.",
   "lostBehind": "Too few of the squad got aboard in time.",
   "destroyed": "DESTROYED",
+  "spared": "PROTECTED",
   "stopped": "STOPPED",
   "escaped": "ESCAPED",
   "wonDefense": "The position held to the end.",
@@ -67,6 +70,9 @@
   "lostTime": "Time ran out.",
   "lostIntercept": "Too many trucks escaped.",
   "lostTrain": "The fuel train got away.",
+  "wonContract": "The target is down and the protected buildings stand.",
+  "lostSpared": "A protected building fell.",
+  "lostShells": "You ran out of shells and the target still stands.",
   "radioWest": "Movement in the west! They are leaving their outpost by the road!",
   "radioNorth": "Large group on the north road! They will be here soon!",
   "radioEast": "They are closing in from the east, behind the containers!",
@@ -311,6 +317,15 @@
   "tagline": "A guardian angel with a 105 mm gun",
   "completed": "Completed",
   "unlocked": "UNLOCKED",
+  "contract": {
+    "title": "Wrecking",
+    "about": "The target must fall and its neighbours must stand. Three marks on a card: done, clean, thrifty.",
+    "won": "CONTRACT COMPLETE",
+    "lost": "CONTRACT FAILED",
+    "report": "CONTRACT REPORT",
+    "best": "BEST RESULT",
+    "shells": "Shells, “thrifty” limit"
+  },
   "campaignDone": "CAMPAIGN COMPLETE",
   "play": "PLAY",
   "report": "MISSION REPORT",
@@ -323,9 +338,13 @@
     "convoy": "friendlies",
     "threat": "enemy",
     "aim": "sight",
-    "plane": "aircraft"
+    "plane": "aircraft",
+    "plan": "SIGNS",
+    "target": "target",
+    "spared": "protected"
   },
   "loseProgress": "Your progress in this mission will be lost.",
+  "loseContract": "Your progress in this contract will be lost.",
   "state": {
     "locked": "LOCKED",
     "next": "NEXT",
@@ -340,14 +359,35 @@
     "defenders": "minimum defenders alive",
     "seconds": "mission time",
     "escaped": "escapes that lose the mission",
-    "victims": "friendlies or civilians killed by you lose the mission"
+    "victims": "friendlies or civilians killed by you lose the mission",
+    "target": "to bring down",
+    "targetStreet": "street to bury in rubble",
+    "spared": "protected, none may fall",
+    "sparedStreet": "street to keep open",
+    "g40": "limit of 40 mm shells",
+    "g105": "limit of 105 mm shells"
+  },
+  "tick": {
+    "title": "THREE MARKS",
+    "done": "Done",
+    "doneAbout": "target brought down",
+    "clean": "Clean",
+    "cleanAbout": "no holes in protected buildings",
+    "thrifty": "Thrifty",
+    "thriftyAbout": "105 mm shells at most"
   },
   "recognition": "Friendlies and their vehicles carry flashing lights, best seen on night TV. Civilians have no weapons and no lights. Every friendly or civilian you kill counts against you. A red, dashed reticle warns that they are inside the blast.",
+  "signs": "In flight a cross hangs over the target and small squares over protected buildings. A red, dashed reticle warns that a protected building is inside the blast.",
   "arsenal": "WEAPONS",
   "gun": {
     "g25": "Fast bursts against single people.",
     "g40": "Groups, pickups and motorboats. The right gun for most targets.",
     "g105": "Large groups. The shell flies for about 3 s, so aim ahead of moving targets and away from friendlies."
+  },
+  "wreckingGun": {
+    "g25": "Too weak for walls.",
+    "g40": "Breaks one room at a time. Good while the 105 mm reloads.",
+    "g105": "The biggest hole. Aim at the lowest floors: a tall building topples towards the hole."
   },
   "controls": {
     "title": "CONTROLS",
@@ -358,7 +398,7 @@
       ["Z", "default zoom of the gun"],
       ["1 2 3", "choose a gun"],
       ["C", "camera: infrared or night TV"],
-      ["T, F", "thermal colours, track friendlies"],
+      ["T, F", "thermal colours, track friendlies or the target"],
       ["P, Esc", "pause"]
     ],
     "touch": [
@@ -366,7 +406,7 @@
       ["Two fingers", "zoom"],
       ["Double tap", "default zoom of the gun"],
       ["FIRE", "shoot, can be held"],
-      ["Buttons", "guns around FIRE; camera, friendly tracking and colours at the bottom left; pause at the top"]
+      ["Buttons", "guns around FIRE; camera, tracking and colours at the bottom left; pause at the top"]
     ]
   },
   "settings": {
@@ -453,6 +493,36 @@
       "name": "Custom mission",
       "place": "Map from the editor",
       "briefing": "This mission is stored only in this browser. Change it in the map editor."
+    },
+    "freefire": {
+      "name": "Free Fire",
+      "place": "Morwin, an empty district: wreck what you like.",
+      "briefing": "The district is empty and the shells will not run out. There is no target and no way to lose: see how town houses, towers and the church come down. Leave whenever you like, through the pause."
+    },
+    "lonetower": {
+      "name": "The Lone Tower",
+      "place": "Bring down the tower before the shells run out.",
+      "briefing": "The tower stands alone with nothing near to fall on, but shells are few. It comes down only when it loses one of its two lowest floors, so aim low and keep hitting one wall."
+    },
+    "betweenblocks": {
+      "name": "Between the Blocks",
+      "place": "Topple the tower without dropping it on the blocks.",
+      "briefing": "Blocks of flats stand close by on three sides. The only free ground is to the west, and that is where the tower must land. Wait until the aircraft shows you the right wall."
+    },
+    "middlesections": {
+      "name": "The Middle Sections",
+      "place": "Take out the middle of the block and leave both ends.",
+      "briefing": "The two middle sections must go and the outer ones must stand. They share walls, so aim at the centre of a section, not at its edge."
+    },
+    "boulevardshut": {
+      "name": "The Closed Boulevard",
+      "place": "Drop the tower across the boulevard.",
+      "briefing": "The unfinished tower must fall south and bury the road in rubble while the houses around it stand. Weaken only the wall that faces the boulevard: that is the way it will topple."
+    },
+    "boulevardopen": {
+      "name": "The Open Boulevard",
+      "place": "Bring down the tower by the boulevard and keep the road clear.",
+      "briefing": "This time no rubble may end up on the road, and houses stand on both sides of the tower. The only free ground is by the river, so weaken the wall that faces it."
     }
   }
 }

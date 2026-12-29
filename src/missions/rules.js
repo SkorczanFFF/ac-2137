@@ -1,4 +1,5 @@
 import { impact } from '../combat/weapons.js';
+import { rooms } from '../config/destruction.js';
 import { guns } from '../config/guns.js';
 import { tactics } from '../config/tactics.js';
 import { emit } from '../core/events.js';
@@ -7,6 +8,7 @@ import { state } from '../core/state.js';
 import { clock, isAt } from '../core/triggers.js';
 import { enterOrbit } from '../render/flight.js';
 import { flatDistance, hullGap, isFoe } from '../units/targets.js';
+import { isNear } from '../world/hull.js';
 import { grounded } from '../world/terrain.js';
 import { goals } from './goals.js';
 
@@ -27,7 +29,7 @@ export const createRules = (mission, battle) => {
 
   const setGoal = () => {
     goal = goals[stage.goal.type](stage, battle);
-    state.status = [...goal.status, victims];
+    state.status = [...goal.status, ...units.length ? [victims] : []];
   };
 
   const renewsGoal = ({ goal: fresh, escort, transport }) => {
@@ -83,6 +85,14 @@ export const createRules = (mission, battle) => {
     if (unit.vehicle) return hullGap(unit, at);
     if (unit.house?.train) return hullGap(unit.house, at);
     return unit.sheltered ? flatDistance(unit.house, at) - unit.house.radius : unit.position.distanceTo(at);
+  };
+
+  const endangers = houses => {
+    const gun = guns[state.gun];
+    if (!houses || gun.damage <= rooms.armor) return false;
+    const { at, scatter } = impact(state, gun);
+    const hit = battle.intercept(state.plane, at);
+    return houses.some(house => house.alive && isNear(house, hit, gun.blast * rooms.reach + scatter));
   };
 
   const spotThreats = () => {
@@ -150,9 +160,9 @@ export const createRules = (mission, battle) => {
       const due = messages.find(({ when }) => isDue(when));
       if (due && say(due.say, false, 4)) messages.splice(messages.indexOf(due), 1);
       spotThreats();
-      if (!state.threats.length && !stage.waits) state.rush += surveyStep * tactics.rush;
+      if (!state.threats.length && !stage.waits && !goal.waits) state.rush += surveyStep * tactics.rush;
       const blasts = expectedBlasts();
-      state.danger = units.some(unit => unit.alive && unit.side !== 'hostile' && !unit.aboard && blasts.some(({ at, reach }) => gapTo(unit, at) < reach));
+      state.danger = units.some(unit => unit.alive && unit.side !== 'hostile' && !unit.aboard && blasts.some(({ at, reach }) => gapTo(unit, at) < reach)) || endangers(goal.kept);
       goal.update();
       judge();
     },

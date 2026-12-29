@@ -59,7 +59,7 @@ const createShell = (scene, { near, far, detail, material }, plan, holes, most) 
   };
 };
 
-export const createRuins = (scene, library, list, { rubble, effects, climate: { ground, contrast }, events }) => {
+export const createRuins = (scene, library, list, { rubble, effects, climate: { ground, contrast }, isSteady, events }) => {
   const kinds = groupBy(list.filter(({ frame }) => frame), ({ model }) => model);
   const plans = new Map([...kinds].map(([model, [{ frame }]]) => {
     const plan = createPlan(library[model].near, models[model]);
@@ -82,7 +82,7 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
     const { length } = plan.rooms;
     building.ruin = {
       building, plan, strengths: plan.strengths, first: used, base: new Matrix4().compose(spot.set(x, footing(x, z), z), tilt.setFromAxisAngle(up, turn), one),
-      health: Float32Array.from(plan.rooms, ({ isCore }) => health * between(rules.luck) * (isCore ? frames[frame].core : 1)), gone: new Uint8Array(length), crushed: new Uint8Array(length), dark: new Uint8Array(length), soot: new Float32Array(length), born: new Float32Array(length).fill(-Infinity),
+      health: Float32Array.from(plan.rooms, ({ isCore }) => health * (isSteady ? 1 : between(rules.luck)) * (isCore ? frames[frame].core : 1)), gone: new Uint8Array(length), crushed: new Uint8Array(length), dark: new Uint8Array(length), soot: new Float32Array(length), born: new Float32Array(length).fill(-Infinity),
       bodies: plan.parts.map(part => ({ part, storeys: part.storeys, fall: null, heap: [] })), marks: [], slabs: [], burning: [], lying: [], blocks: null, told: 1, tired: 0, look: 0, guilty: false, isOpen: false,
     };
     used += length;
@@ -309,6 +309,7 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
   list.filter(({ frame, scars }) => frame && scars).forEach(scar);
 
   return {
+    isStill: () => ruins.every(({ bodies }) => bodies.every(({ fall }) => !fall)),
     meet({ model, box, ruin }, { origin, direction }, entry) {
       const plan = plans.get(model);
       const start = entry.distanceTo(origin) + 0.01;

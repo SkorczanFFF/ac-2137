@@ -25,7 +25,7 @@ const loadOrder = [
 ];
 
 const createFrame = (game, hud) => {
-  const updateHud = createHud(hud);
+  const updateHud = createHud(hud, game);
   return dt => {
     simulate(game, dt);
     updateVisibility(game.camera, state.plane.distanceTo(state.aim));
@@ -67,6 +67,7 @@ export const loadGame = async ({ canvas, hud, report, fail, missionId }) => {
 
   return {
     state,
+    mission,
     start() {
       bindInput(canvas);
       this.resume();

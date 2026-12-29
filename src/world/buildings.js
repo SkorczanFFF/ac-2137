@@ -37,11 +37,11 @@ const heapsIn = (building, { min, max }) => {
   });
 };
 
-export const createBuildings = (scene, library, obstacles, { rubble, effects, climate, cover, crush }) => {
+export const createBuildings = (scene, library, obstacles, { rubble, effects, climate, cover, isSteady, crush }) => {
   const list = [...obstacles];
   const falling = new Set();
   const veils = [];
-  const ruins = createRuins(scene, library, list, { rubble, effects, climate, events: { sweep: event => sweep(event), land: event => land(event) } });
+  const ruins = createRuins(scene, library, list, { rubble, effects, climate, isSteady, events: { sweep: event => sweep(event), land: event => land(event) } });
 
   const dust = building => effects.dust(baseOf(building), building.box.max.x + building.box.max.z);
 
@@ -179,6 +179,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
   list.filter(({ health }) => health < Infinity).forEach(rubble.prepare);
 
   return {
+    isStill: () => !falling.size && ruins.isStill(),
     intercept(from, to) {
       const flight = from.distanceTo(to);
       let nearest = flight;

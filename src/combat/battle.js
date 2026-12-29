@@ -25,7 +25,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const craters = createCraters(scene, map, ground.clock);
   const effects = createEffects(scene);
   const tracers = createTracers(scene);
-  const buildings = createBuildings(scene, library, obstacles, { rubble: createRubble(scene, physics, map.climate), effects, climate: map.climate, cover, crush: event => crush(event) });
+  const buildings = createBuildings(scene, library, obstacles, { rubble: createRubble(scene, physics, map.climate), effects, climate: map.climate, cover, isSteady: mission.goal.type === 'contract', crush: event => crush(event) });
   const trees = createTrees(cover, posts, ({ x, z, index, box }) => {
     ground.darken(index);
     effects.strobe(grounded(x, z), box.max.y, 1);
@@ -74,12 +74,14 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const crowd = createPeople(scene, roster, field);
   field.units.push(...crowd.list, ...vehicles.list, ...vehicles.trains.cars);
   const battle = { units: field.units, objective, route, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
-  const weapons = createWeapons(state, camera, tracers, (from, to, gun) => {
+  const weapons = createWeapons(state, camera, tracers, mission.goal, (from, to, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
     battle.playerKills.push(...detonate(buildings.intercept(from, to), gun, true));
   });
 
   return Object.assign(battle, {
+    isStill: () => tracers.isIdle() && buildings.isStill(),
+    intercept: buildings.intercept,
     redirect({ objective: place, escort, transport }) {
       if (transport) {
         crowd.disembark(field.ferry);

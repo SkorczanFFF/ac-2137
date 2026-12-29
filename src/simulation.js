@@ -27,7 +27,7 @@ export const worldOrder = [
     state.area = game.map.area;
   }],
   ['loadModels', async game => {
-    game.library = await loadLibrary(game.map.climate);
+    game.library = await loadLibrary(game.map.climate, game.mission.goal.type === 'contract');
     Object.assign(game, createObjects(game.scene, game.library, game.terrain, game.map));
   }],
   ['loadPhysics', async game => {

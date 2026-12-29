@@ -17,7 +17,7 @@ const varyings = `
   flat varying float litShare;
 `;
 
-export const glaze = (material, share) => {
+export const glaze = (material, share, isDeserted) => {
   const { onBeforeCompile } = material;
   material.onBeforeCompile = shader => {
     onBeforeCompile(shader);
@@ -43,7 +43,7 @@ export const glaze = (material, share) => {
         vec2 frame = abs(bays.xy - cell - vec2(0.5, ${decimal((sill + height / 2) / storey)})) - vec2(${decimal(width / 2 / gap)}, ${decimal(height / 2 / storey)});
         vec2 pane = inside * clamp(0.5 - frame / max(fwidth(bays.xy), 0.0001), 0.0, 1.0);
         vec2 room = cell + home.xy + side * 17.0;
-        float lit = step(hash(room), litShare < -0.5 ? share : litShare);
+        float lit = ${isDeserted ? '0.0' : 'step(hash(room), litShare < -0.5 ? share : litShare)'};
         float bulb = hash(room.yx + 5.0);
         diffuseColor.r += pane.x * pane.y * mix(${decimal(dark * degree)}, ${decimal(bright * degree)}, lit);
         diffuseColor.g *= 1.0 - ${decimal(1 - glass)} * pane.x * pane.y;

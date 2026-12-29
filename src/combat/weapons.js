@@ -1,4 +1,5 @@
 import { MathUtils, Vector3 } from 'three';
+import { rooms } from '../config/destruction.js';
 import { guns } from '../config/guns.js';
 import { emit } from '../core/events.js';
 import { mode } from '../core/profile.js';
@@ -13,8 +14,17 @@ export const impact = ({ plane, aim, wind }, gun) => {
   return { at, scatter: gun.spread * mode.spread * range / 1000 };
 };
 
-export const createWeapons = (state, camera, tracers, detonate) => {
-  if (mode.stock) for (const [id, gun] of Object.entries(guns)) state.ammo[id].stock = mode.stock[id] - gun.magazine;
+const stockFor = ({ type, shells }) => {
+  if (type !== 'contract') return mode.stock;
+  return shells && Object.fromEntries(Object.entries(guns).map(([id, { damage }]) => [id, damage > rooms.armor ? shells[id] ?? 0 : Infinity]));
+};
+
+export const createWeapons = (state, camera, tracers, goal, detonate) => {
+  const stock = stockFor(goal);
+  if (stock) for (const [id, { magazine }] of Object.entries(guns)) {
+    const rounds = Math.min(magazine, stock[id]);
+    Object.assign(state.ammo[id], { rounds, stock: stock[id] - rounds });
+  }
 
   const fire = (id, gun) => {
     const angle = Math.random() * Math.PI * 2;

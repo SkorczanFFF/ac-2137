@@ -1,0 +1,22 @@
+{
+  "map": "city",
+  "victims": 1,
+  "objective": [-4, 90],
+  "goal": {
+    "type": "contract",
+    "wins": { "fallen": "highrise", "blocked": "boulevard" },
+    "spares": ["north", "east", "west"],
+    "shells": { "g40": 42, "g105": 26 },
+    "thrifty": 12
+  },
+  "marks": {
+    "highrise": { "at": [-4, 90], "radius": 5 },
+    "boulevard": { "at": [-4, 139], "radius": 13 },
+    "north": { "at": [-10, 45], "radius": 26 },
+    "east": { "at": [39, 72], "radius": 14 },
+    "west": { "at": [-55, 110], "radius": 14 }
+  },
+  "radio": [{ "when": { "leaning": "highrise" }, "say": "radioCityLeans" }],
+  "groups": [],
+  "vehicles": []
+}

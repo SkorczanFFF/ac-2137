@@ -23,6 +23,7 @@ export const createTracers = scene => {
   scene.add(mesh);
 
   return {
+    isIdle: () => !flying.size,
     add({ from, to, velocity, size, arrive }) {
       flying.add({ from, to, size, arrive, age: 0, flight: from.distanceTo(to) / velocity });
     },

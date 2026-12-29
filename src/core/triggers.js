@@ -7,6 +7,7 @@ export const clock = () => state.time + state.rush;
 
 const begun = id => state.stages.findLast(stage => !id || stage.id === id);
 export const isAt = ({ at: [x, z], radius }, place) => Math.hypot(place.x - x, place.z - z) < radius;
+export const housesAt = (mark, things) => things.filter(thing => buildings[thing.model]?.frame && isAt(mark, thing));
 const hasHalted = (id, place, { marks, trains }) => trains.some(train => train.side === 'hostile' && haltOf(train, marks[id]) === place);
 const isAcross = (ship, { at: [x, z], radius }) => ship.side === 'hostile' && ship.afloat && !ship.arms && (!ship.alive || ship.sailed) && hullGap(ship, { x, y: ship.position.y, z }) < radius;
 const isDamaged = ({ alive, veil, health, left, model }) => alive && !veil && (left < 1 || health < buildings[model]?.health / 2);
@@ -20,6 +21,7 @@ export const conditions = {
   stage: id => Boolean(begun(id)),
   after: (seconds, _, { stage }) => clock() >= begun(stage)?.since + seconds,
   fallen: (id, { marks, obstacles }) => obstacles.some(thing => thing.fallen && isAt(marks[id], thing)),
+  razed: (id, { marks, obstacles }) => housesAt(marks[id], obstacles).every(({ fallen }) => fallen),
   standing: (id, { marks, obstacles }) => !obstacles.some(thing => (thing.fallen || thing.leaning) && isAt(marks[id], thing)),
   leaning: (id, { marks, obstacles }) => obstacles.some(thing => thing.leaning && isAt(marks[id], thing)),
   damaged: (id, { marks, obstacles }) => obstacles.some(thing => isDamaged(thing) && isAt(marks[id], thing)),
@@ -38,11 +40,12 @@ export const conditionTypes = {
   voyage: { takes: 'metres' },
   stage: { takes: 'stage' },
   after: { takes: 'seconds' },
-  fallen: { takes: 'mark' },
+  fallen: { takes: 'mark', wrecks: true },
+  razed: { takes: 'mark', wrecks: true },
   standing: { takes: 'mark' },
   leaning: { takes: 'mark' },
   damaged: { takes: 'mark' },
-  blocked: { takes: 'mark' },
+  blocked: { takes: 'mark', wrecks: true },
   cleared: { takes: 'mark' },
   reached: { takes: 'mark' },
   halted: { takes: 'mark' },

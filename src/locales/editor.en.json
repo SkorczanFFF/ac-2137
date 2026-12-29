@@ -319,6 +319,7 @@
     "stage": "Stage",
     "after": "Stage second",
     "fallen": "Target destroyed",
+    "razed": "All buildings destroyed",
     "standing": "Target still stands",
     "leaning": "Building leans",
     "damaged": "Target damaged",
@@ -349,7 +350,8 @@
     "evacuation": "Civilian evacuation",
     "defense": "Hold until time runs out",
     "demolition": "Destroy the fuel tanks",
-    "intercept": "Stop the column"
+    "intercept": "Stop the column",
+    "contract": "Wrecking"
   },
   "goalNumber": {
     "squad": "Minimum people",
@@ -430,6 +432,10 @@
     "noSpan": "There is no lift span here.",
     "noFrame": "Only a building with a frame can start damaged.",
     "untilRoad": "Only soldiers who advance along a road can keep to it up to a chosen metre.",
-    "noWindows": "Only a building people can shelter in has lit windows, and only on a map with windows (light.lit)."
+    "noWindows": "Only a building people can shelter in has lit windows, and only on a map with windows (light.lit).",
+    "alreadyMet": "This goal is met from the start. Add a building that must fall or a road to bury.",
+    "tooThrifty": "The thrifty limit is above the number of 105 mm shells: {max}.",
+    "sparedTarget": "The same building must fall and is protected. Make the mark smaller or move it.",
+    "contractStages": "A contract cannot have stages or be one."
   }
 }

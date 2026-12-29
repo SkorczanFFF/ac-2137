@@ -32,10 +32,10 @@ const withSignals = (geometry, { warmer: [cold, hot], albedo, skin = 'building' 
   return geometry.setAttribute('color', new BufferAttribute(colors, 3));
 };
 
-export const loadLibrary = async climate => {
+export const loadLibrary = async (climate, isDeserted) => {
   const { scene } = await new GLTFLoader().loadAsync('/models.glb');
   const { lit } = climate.light;
-  const glazed = lit && glaze(createModelMaterial({}), lit);
+  const glazed = lit && glaze(createModelMaterial({}), lit, isDeserted);
   return Object.fromEntries(Object.entries(models).map(([id, model]) => {
     const lived = lit && hasWindows(id);
     const [near, far] = ['near', 'far'].map(level => {
