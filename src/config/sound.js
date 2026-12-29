@@ -91,6 +91,7 @@ export const engines = {
 export const outside = {
   rain: { filter: 'bandpass', frequency: 2600, q: 0.4 },
   gale: { filter: 'bandpass', frequency: 360, q: 1.6, sway: 140, pace: 0.11 },
+  blaze: { filter: 'bandpass', frequency: 1100, q: 0.5, sway: 600, pace: 5.7 },
 };
 
 export const air = { speed: 340, longestDelay: 0.6, reference: 1500, loudest: 1.6 };

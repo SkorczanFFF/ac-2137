@@ -20,4 +20,6 @@ export const conditionTypes = {
   flooded: { takes: 'mark' },
   broken: { takes: 'mark' },
   whole: { takes: 'mark' },
+  burnt: { takes: 'mark' },
+  ablaze: { takes: 'mark' },
 };

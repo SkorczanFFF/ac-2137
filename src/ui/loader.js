@@ -38,8 +38,8 @@ const given = ({ goal = {} }) => Object.fromEntries(Object.entries(goal).filter(
 const limits = mission => {
   const stages = stagesOf(mission);
   const { type, ...numbers } = Object.assign({}, ...[mission, ...stages].map(given));
-  return rows(Object.entries({ ...numbers, victims: mission.victims })
-    .filter(([key]) => !(stages.length && key === 'seconds'))
+  return rows(Object.entries({ ...numbers, grain: mission.grain && `${mission.grain}%`, victims: mission.victims })
+    .filter(([key, value]) => value && !(stages.length && key === 'seconds'))
     .map(([key, value]) => [key === 'seconds' ? clock(value) : value, t(`limit.${key}`)]));
 };
 

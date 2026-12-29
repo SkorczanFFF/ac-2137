@@ -25,7 +25,7 @@ Groups, vehicles and `trains` are set in the units step, and `losses` and `lifts
 
 Triggers, places and stages:
 
-- A trigger starts with one condition. "And at the same time" adds the next one, and "none" removes one. A condition that cannot be met yet is grey: `broken` and `whole` need ice, `route` an escort, `voyage` a transport, `stage` a stage. A condition about a place takes the nearest one, or asks for a new one on the map. The metres of the selected item are a flag that can be dragged.
+- A trigger starts with one condition. "And at the same time" adds the next one, and "none" removes one. A condition that cannot be met yet is grey: `broken` and `whole` need ice, `burnt` and `ablaze` grain that burns, `route` an escort, `voyage` a transport, `stage` a stage. A condition about a place takes the nearest one, or asks for a new one on the map. The metres of the selected item are a flag that can be dragged.
 - "Marked places" in the mission step are the `marks`. A new name follows wherever the old one was used. The form lists what uses the place, and so does the warning before it is deleted. The `haven` is chosen below the list, and in a stage where people go home on foot.
 - "Stages" in the mission step is the list of `stages` in their order, with the start and the changes of each. "Add another way" turns a stage into a branch, and a branch with one way left becomes a plain stage again. The form of a stage also lists everything that waits for it.
 
@@ -118,6 +118,9 @@ A field lies on the ground, under the roads. Its rows run in the direction `turn
 | `warmth` | difference of temperature from the land, multiplied by the `contrast` of the map |
 | `pass`, `streaks` | width of one pass of the machine in metres, and how much the passes differ |
 | `tracks` | distance between the wheel tracks left in a growing crop, or 0 for none |
+| `burns` | optional, `true` for a dry crop that catches fire, only `ripe` so far |
+
+Any explosion with a blast of at least 5 m, so a 40 or 105 mm shell but not 25 mm, sets a crop with `burns` on fire. The fire runs with the wind at about 2 m/s, creeps to the sides and against it, and stops at roads, tracks, water, the edge of the field and burnt ground. People in its way run to burnt ground or the nearest edge, attackers break off, and nobody walks into it. Whoever it catches dies, and vehicles burn out. Sparks fly with the wind, so a building starts to burn when a wide front comes at it from the windward side, but not from a fire the wind blows away from it. A strip burnt in time stops the front in front of it. The numbers are in `src/config/wildfire.js`. How a mission uses the fire is described [below](#burning-grain).
 
 A map can have 60 fields of up to 24 points, 400 ha in total.
 
@@ -222,6 +225,7 @@ Windows belong to the building, not to the map: a model with a [`windows`](#wind
 | `victims` | number of civilians and friendlies killed by the player that ends the mission |
 | `escort` | the `road` of the escort, its section `from` and `to` in metres, its `pace` in metres per second, the `kind` of people and the `teams`: `name`, `count`, and how far `ahead` of the convoy and to its side (`lateral`) each walks; with `needed`, the mission is lost when fewer of that team are alive, for people nobody can replace |
 | `objective` | the point of the goal when there is no escort |
+| `wind` | optional wind in metres per second along x and z, as in `[6, 1.5]`; without it each game has a random one of 3 to 8 m/s |
 | `groups` | groups of people: `kind`, `count`, the place `at` and its `radius`, the trigger `when` and the `order`: `guard`, `ambush` or `advance`, and when missing `ambush` with a trigger and `guard` without one; `road` is the road of an attack, `until` the metre to which it keeps to that road, `sector` and `inner` are the direction of defence and the second line, `retreat` is a trigger at which the squad falls back to `inner` even when nobody forces it to, `ride` puts the group in a wagon of a train, `white` gives soldiers snow clothes: night TV hardly shows them on snow, infrared does |
 | `vehicles` | the `kind` of vehicles in the convoy (`offset`) or on the map (`at`, `turn`, and the trigger `when`), there with a road (`road`), a transport route (`voyage`) or, on the water, a line of the map (`waterway`); a ship with `cuts` breaks the [ice](#ice) |
 | `radio` | messages: the trigger `when` and the text `say`, a key that starts with `radio` |
@@ -230,6 +234,8 @@ Windows belong to the building, not to the map: a model with a [`windows`](#wind
 | `lifts` | optional spans of lift bridges that go up, described below |
 | `floods` | optional water that covers a lake without a `depth`, described below |
 | `breaks` | optional ice that breaks up by plan, see [below](#breaking-ice) |
+| `grain` | optional: how many percent of the crop that burns must survive, see [below](#burning-grain) |
+| `fires` | optional fires in such a crop that start by plan, see [below](#burning-grain) |
 | `haven` | optional: the mark where people who go home on foot are safe, see `rescue` below |
 | `marks` | named circles for the conditions that ask about a place: `{ "north-gate": { "at": [-84, -32], "radius": 8 } }` |
 | `stages` | what comes after the first goal, see "Stages" |
@@ -454,6 +460,26 @@ A ship with `cuts` breaks the ice by itself and leaves a channel that many metre
 { "kind": "freighter", "at": [700, 420], "waterway": "lane", "when": { "time": 30 }, "cuts": 16 }
 ```
 
+## Burning grain
+
+On a map with [`ripe` grain](#fields) a mission has its own `wind`, because otherwise each game has a random one. `grain` puts the share of the crop still standing on the screen, all fields of the map together, and the mission is lost below that number, whoever lit the fire. `fires` light it by plan, for example when the enemy gets to a place:
+
+```json
+"wind": [-5.5, -2.5],
+"grain": 35,
+"fires": [{ "when": { "stage": "turn", "reached": "north-end" }, "at": [-42, -156], "radius": 8 }],
+"losses": [{ "when": { "ablaze": "granary" }, "say": "lostGranary" }]
+```
+
+- A `wind` in a [stage](#stages) turns the fires that already burn. It takes a few seconds, and `[0, 0]` is calm: the fire only creeps.
+- The condition `burnt` is met once fire has come to the grain in a mark, `ablaze` once a building in it has caught fire from the grain.
+- Each fire remembers who lit it, also when it spreads. Whoever dies in a fire of the player counts as killed by the player, a civilian as a victim. The dead of a fire from `fires` or an enemy do not count.
+- A small flame beside the sight says that the chosen gun would light grain there.
+- The clock hurries while no enemy is active and the fire does not, so give stages about fire `waits`.
+- A field the enemy will light needs a way out: warn on the radio before the wind turns, and leave time to burn a strip in front of what must not catch fire.
+
+The mission step of the editor has the wind, the grain and the fires, and a stage has its own wind. A point on the map turns the wind.
+
 ## Stages
 
 A mission can go on after its `goal`. Each entry of `stages` is the next stage, and only the last one can win the mission. Every stage can lose it.
@@ -487,6 +513,7 @@ A list inside the list is a branch: the first stage in it whose `when` is met is
 | `waits` | `true` keeps the clock from hurrying in this stage while no enemy is active: for a squad that waits for the player's choice, so that its `after` means real seconds |
 | `quench` | a mark where everything that burns goes out, for example a burning `wellhead` |
 | `weather` | the weather from now on, with the fields of [the map](#weather) except `snowRoofs`, or `null` for a clear sky. It changes over about 8 seconds; another kind, or a squall, comes only when the old weather has gone. The seconds of its `passes` count from the start of the stage; keep the first one about 90 seconds away when the weather before it has to go first, because the clock hurries while no enemy is active |
+| `wind` | the wind from now on, as in the mission; it changes over a few seconds |
 
 An ambush by a road the escort does not start on needs that `road`, so that it lies facing it. Enemies of a branch that was not taken stay on the map asleep and still count as not beaten.
 
@@ -831,4 +858,5 @@ node tools/simulate.mjs pass good arcade desktop verbose
 - `SIM_FELL=boats:malthouse,granary:granary:wave` lets the player fell the building with `scars` at a mark, from the stage before the colon, and up to the stage after the second one if there is one. Without it nobody makes the ways over rubble.
 - `SIM_BRIDGE` is a second from which the player shoots down a bridge, even with people on it.
 - In a mission with stages the player shoots at the first open mark with a `fallen` or `broken` condition, or at the one named in `SIM_MARK`; `SIM_MARK=none` leaves them all alone. With `SIM_STOP=1` the player stops a moving enemy train inside the area while a stage with a `short` condition can still begin.
+- In a mission with `grain` the player uses the 25 mm wherever a shell would light it. `SIM_BURN="home:212:-60,home:212:60"` lights it with the 40 mm at these places, each a stage, x and z.
 - It runs the game code without graphics, so it says nothing about looks, frame rate or how aiming feels.

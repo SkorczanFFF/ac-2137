@@ -10,6 +10,7 @@ export const limits = {
   fields: [0, 60], fieldPoints: [3, 24], fieldsArea: 400, yards: [0, 20], quay: 1, ice: [0, 12], holds: [3, 20],
   roadsLength: 60000, railsLength: 40000, waterwaysLength: 40000, layers: [0, 24], density: [0, 60], clear: [0, 300], near: [5, 500], zoneRadius: [5, 3000], plants: 150000,
   objects: [0, 800], extras: [0, 24], turn: [-7, 7], scars: [1, 40],
+  wind: [-12, 12], grain: [1, 99], fires: [0, 12], fireRadius: [4, 40],
   victims: [1, 50], groups: [0, 40], count: [1, 60], people: 400, radius: [1, 300],
   goal: { squad: [0, 72], vehicles: [0, 30], civilians: [0, 400], defenders: [0, 400], seconds: [1, 1200], escaped: [1, 30] },
   shells: [1, 500], spares: [1, 12],

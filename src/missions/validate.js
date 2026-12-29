@@ -119,9 +119,10 @@ const wreckingOrder = shape({
 });
 
 const on = oneOf([true]);
+const wind = tuple(number(limits.wind), number(limits.wind));
 const departure = (value, path) => (isObject(value) ? trigger : number(limits.trigger))(value, path);
 const section = { road: id, from: number(limits.trigger), to: number(limits.trigger) };
-const stage = shape({ id }, { when: trigger, goal, objective: point, area: number(limits.area), escort: shape(section, { boards: on }), transport: oneOf(transports), blackout: on, signalsOff: on, waits: on, quench: id, weather: nullable(shape(sky.required, sky.optional)) });
+const stage = shape({ id }, { when: trigger, goal, objective: point, area: number(limits.area), escort: shape(section, { boards: on }), transport: oneOf(transports), blackout: on, signalsOff: on, waits: on, quench: id, weather: nullable(shape(sky.required, sky.optional)), wind });
 const step = (value, path) => (Array.isArray(value) ? list(stage, limits.branches) : stage)(value, path);
 
 const messages = texts => list(shape({ when: trigger, say: oneOf(radioKeysOf(texts)) }), limits.radio);
@@ -148,6 +149,9 @@ const missionShape = texts => shape({
     teams: list(shape({ name: id, count: whole(limits.teamCount), ahead: number(limits.ahead), lateral: number(limits.lateral) }, { needed: whole(limits.teamCount) }), limits.teams),
   }),
   objective: point,
+  wind,
+  grain: whole(limits.grain),
+  fires: list(shape({ when: trigger, at: point, radius: number(limits.fireRadius) }), limits.fires),
   trains: list(shape(
     { id, side: oneOf(sides), rail: id, at: number(limits.trigger), speed: number(limits.trainSpeed), wagons: list(oneOf(wagons), limits.wagons) },
     { stop: number(limits.trigger), to: number(limits.trigger), when: trigger, brakes: on, voyage: shape({ departs: departure, gangway: point }, { wait: number(limits.trigger), to: number(limits.trigger) }) },
@@ -427,7 +431,7 @@ const stageSense = (mission, map) => placesOf(mission).flatMap(({ stage: { id: n
 ]);
 
 export const triggersOf = mission => {
-  const { goal, radio, losses = [], groups = [], vehicles: cars = [], trains = [], lifts = [], floods = [], breaks = [] } = mission;
+  const { goal, radio, losses = [], groups = [], vehicles: cars = [], trains = [], lifts = [], floods = [], breaks = [], fires = [] } = mission;
   const stages = placesOf(mission);
   const before = last => stages.filter(({ turn }) => turn < last).map(({ stage }) => stage.id);
   const every = before(Infinity);
@@ -443,6 +447,7 @@ export const triggersOf = mission => {
     ...lifts.map(({ when }, i) => ({ when, path: `lifts[${i}].when`, known: every })),
     ...floods.flatMap(({ when, alarm }, i) => [[when, 'when'], [alarm, 'alarm']].map(([when, field]) => ({ when, path: `floods[${i}].${field}`, known: every }))),
     ...breaks.map(({ when }, i) => ({ when, path: `breaks[${i}].when`, known: every })),
+    ...fires.map(({ when }, i) => ({ when, path: `fires[${i}].when`, known: every })),
     ...stages.map(({ stage: { id: begins, when }, turn, path }) => ({ when, path: `${path}.when`, known: before(turn), begins })),
   ].filter(({ when }) => isObject(when));
 };
@@ -470,6 +475,13 @@ const triggerSense = (mission, map) => {
   });
 };
 
+const isByGrain = ({ fields = [] }, { at: [x, z], radius }) => fields.some(({ crop, points }) => crops[crop].burns && depthInside(points, x, z) > -radius);
+
+const grainSense = ({ grain, fires = [] }, map) => [
+  ...fires.flatMap((fire, i) => isByGrain(map, fire) ? [] : problem('noGrain', `fires[${i}]`)),
+  ...grain && !map.fields?.some(({ crop }) => crops[crop].burns) ? problem('noGrain', 'grain') : [],
+];
+
 const markSense = (mission, map) => Object.entries(mission.marks ?? {}).flatMap(([name, mark]) => {
   const { at: [x, z] } = mark;
   const isNamed = condition => triggersOf(mission).some(({ when }) => when[condition] === name);
@@ -484,6 +496,8 @@ const markSense = (mission, map) => Object.entries(mission.marks ?? {}).flatMap(
     ...(['fallen', 'standing', 'damaged'].some(isNamed) || mission.floods?.some(({ bursts }) => bursts === name)) && !mission.trains?.length && !map.objects.some(isTarget) || isRazed && !houses.length ? problem('emptyMark', `marks.${name}`) : [],
     ...isNamed('leaning') && !houses.length ? problem('emptyLeaning', `marks.${name}`) : [],
     ...isNamed('flooded') && !mission.floods?.some(({ lake }) => depthInside(map.lakes?.[lake]?.points ?? [[x, z]], x, z) > 0) ? problem('dryMark', `marks.${name}`) : [],
+    ...isNamed('burnt') && !isByGrain(map, mark) ? problem('noGrain', `marks.${name}`) : [],
+    ...isNamed('ablaze') && !map.objects.some(isTarget) ? problem('emptyMark', `marks.${name}`) : [],
     ...(isLift || ['raised', 'lowered'].some(isNamed)) && !map.objects.some(item => isSpan(item) && isAt(mark, item)) ? problem('noSpan', `marks.${name}`) : [],
   ];
 });
@@ -558,6 +572,7 @@ const missionSense = (mission, map) => {
     ...floods.flatMap((flood, i) => floodSense(flood, i, map)),
     ...markSense(mission, map),
     ...breakSense(mission, map),
+    ...grainSense(mission, map),
     ...(mission.lifts ?? []).flatMap(({ span }, i) => oneOf(Object.keys(mission.marks ?? {}))(span, `lifts[${i}].span`)),
     ...floods.flatMap(({ bursts }, i) => bursts ? oneOf(Object.keys(marks))(bursts, `floods[${i}].bursts`) : []),
     ...groups.flatMap(({ kind, at, radius, order, when, road: along, inner, retreat }, i) => [

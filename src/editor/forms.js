@@ -10,6 +10,7 @@ import { button } from './dom.js';
 import { extendLine, isNeeded, removeLine, removeOutline, renameLine, renameOutline } from './drawing.js';
 import { angle, choiceField, fine, idField, named, note, numberField, optionField, placeFields as place, precise, row, switchField } from './fields.js';
 import { floodForm } from './floods.js';
+import { fireForm } from './wildfire.js';
 import { groundAt } from './ground.js';
 import { heightFields, heightForm } from './heights.js';
 import { locate } from './items.js';
@@ -147,6 +148,7 @@ const forms = {
 
   breaks: breakForm,
   floods: floodForm,
+  fires: fireForm,
   marks: markForm,
   stages: stageForm,
 };

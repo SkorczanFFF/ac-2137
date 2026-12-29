@@ -10,6 +10,7 @@ import { createRails } from './rails.js';
 import { createStreets } from './streets.js';
 import { createStrip } from './strip.js';
 import { surfaceMaterial } from './surface.js';
+import { createWildfire } from './wildfire.js';
 import { createYard } from './yards.js';
 
 const tiles = 16;
@@ -125,9 +126,10 @@ export const createGround = (terrain, map) => {
   const { roads, sea, climate, fields = [], yards = [] } = map;
   const clock = { value: 0 };
   const streets = createStreets(terrain, map);
+  const wildfire = terrain.wildfire = createWildfire(map, terrain, clock);
   const land = createLand(terrain, climate, streets);
   const group = new Group().add(...land);
-  for (const field of fields) group.add(createField(land[0].geometry.attributes, terrain, field, climate, streets));
+  for (const field of fields) group.add(createField(land[0].geometry.attributes, terrain, field, climate, streets, wildfire));
   for (const [id, { width, surface, hidden }] of Object.entries(roads)) if (!surface && !hidden) group.add(createRoad(terrain.roads[id], width, climate, streets, terrain));
   for (const yard of yards) group.add(createYard(yard, climate, streets));
   for (const street of streets?.paint ?? []) group.add(street);
@@ -136,5 +138,5 @@ export const createGround = (terrain, map) => {
   if (sea) group.add(createSea(terrain, climate, clock));
   for (const lake of terrain.lakes) group.add(createLake(land[0].geometry.attributes.position, terrain, lake, climate, clock));
   if (terrain.ice) group.add(createCracks(terrain, climate));
-  return { group, clock, darken: streets?.darken };
+  return { group, clock, darken: streets?.darken, wildfire };
 };

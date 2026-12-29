@@ -39,7 +39,16 @@ const goalOf = () => (state.stages ?? []).map(({ id }) => stages.find(stage => s
 let goalType = goalOf();
 const isStore = o => o.alive && o.charge && !('isRolling' in o);
 const holes = {};
+// SIM_BURN="wagon:-200:0,home:212:-60" lights the grain at these places in these stages, otherwise the player spares it.
+const burns = (process.env.SIM_BURN ?? '').split(',').filter(Boolean).map(text => {
+  const [stage, x, z] = text.split(':');
+  const at = [Number(x), Number(z)];
+  return { stage, burn: true, x: at[0], z: at[1], get alive() { return !battle.wildfire.hasBurnt({ at, radius: 5 }); } };
+});
+const kindles = (place, gun) => Boolean(mission.grain) && battle.wildfire.kindles(place, guns[gun].blast, 6);
 const choices = () => {
+  const due = burns.filter(({ stage, alive }) => alive && stage === state.stages.at(-1)?.id);
+  if (due.length) return due;
   // SIM_RASH opens the water without waiting for the people below.
   if (!process.env.SIM_RASH && state.status.some(({ key, value }) => key.startsWith('risk') && value)) return [];
   const next = [mission.stages?.[state.stages.length - 1] ?? []].flat();
@@ -100,8 +109,8 @@ const choose = () => {
     const gap = near(friends.map(u => flat(u.position, place)));
     const reach = thing.charge ? thing.charge.blast : 0;
     const gun = thing.charge ? (!scare ? 'g105' : state.time - (scared.get(thing) ?? -99) > 12 ? 'g40' : null) : crowd >= 3 && gap > guns.g105.blast + 4 ? 'g105' : gap > guns.g40.blast + 3 ? 'g40' : gap > guns.g25.blast + 2.5 ? 'g25' : null;
-    if (!gun) continue;
-    if (score < lowest) { lowest = score; best = { thing, gun, scare }; }
+    if (!gun || !thing.burn && kindles(place, gun) && gap <= guns.g25.blast + 2.5) continue;
+    if (score < lowest) { lowest = score; best = { thing, gun: thing.burn ? 'g40' : kindles(place, gun) ? 'g25' : gun, scare }; }
   }
   return best;
 };
@@ -117,7 +126,7 @@ const play = () => {
     const next = choose();
     if (next?.thing !== plan?.thing) seen = 0;
     plan = next; target = plan?.thing ?? null; wait = player.think;
-    if (plan) { const ready = state.ammo[plan.gun]; if (ready.reload > 0 && plan.gun === 'g105') plan.gun = 'g40'; if (state.ammo[plan.gun].reload > 0 && !plan.thing.charge) plan.gun = plan.gun === 'g40' ? 'g25' : 'g40'; selectGun(plan.gun); }
+    if (plan) { const ready = state.ammo[plan.gun]; if (ready.reload > 0 && plan.gun === 'g105') plan.gun = 'g40'; if (state.ammo[plan.gun].reload > 0 && !plan.thing.charge && !plan.thing.burn && !kindles(placeOf(plan.thing), 'g40')) plan.gun = plan.gun === 'g40' ? 'g25' : 'g40'; selectGun(plan.gun); }
     offset.set((Math.random() - 0.5) * 2 * player.error, 0, (Math.random() - 0.5) * 2 * player.error);
   }
   state.firing = false;

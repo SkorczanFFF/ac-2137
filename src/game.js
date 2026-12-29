@@ -23,7 +23,7 @@ const loadOrder = [
     game.shadows = createShadows(game.renderer, game.scene);
     await game.thermal.compile(game.scene, game.camera);
   }],
-  ['loadSound', async game => { game.sound = await createSound(state, game.weather); }],
+  ['loadSound', async game => { game.sound = await createSound(state, game.weather, game.ground.wildfire); }],
 ];
 
 const createFrame = (game, hud) => {

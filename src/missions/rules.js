@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { impact } from '../combat/weapons.js';
 import { rooms } from '../config/destruction.js';
 import { guns } from '../config/guns.js';
@@ -16,11 +17,13 @@ import { goals } from './goals.js';
 const surveyStep = 0.25;
 const praised = 4;
 const blackoutTime = 2;
+const windTime = 3;
 
 export const createRules = (mission, battle, weather) => {
   const { units, obstacles, objective, isDue, playerKills } = battle;
   const victims = { key: 'victims', value: 0, total: mission.victims, lost: mission.victims };
   const messages = [...mission.radio];
+  const breeze = new Vector3();
   const ahead = [...mission.stages ?? []];
   const { losses = [] } = mission;
   const spans = obstacles.filter(({ deck }) => deck);
@@ -31,7 +34,9 @@ export const createRules = (mission, battle, weather) => {
 
   const experts = (mission.escort?.teams ?? []).filter(({ needed }) => needed).map(({ name, count, needed }) => ({ key: 'experts', value: count, total: count, lost: needed - 1, name }));
 
-  const setStatus = () => { state.status = [...goal.status, ...experts, ...risks, ...units.length ? [victims] : []]; };
+  const grain = mission.grain && { key: 'grain', value: 100, total: 100, percent: true, lost: mission.grain - 1 };
+
+  const setStatus = () => { state.status = [...goal.status, ...grain ? [grain] : [], ...experts, ...risks, ...units.length ? [victims] : []]; };
 
   const setGoal = () => {
     goal = goals[stage.goal.type](stage, battle);
@@ -40,6 +45,7 @@ export const createRules = (mission, battle, weather) => {
 
   const recount = () => {
     for (const team of experts) team.value = objective.members.filter(member => member.team === team.name && member.alive).length;
+    if (grain) grain.value = Math.floor(battle.wildfire.left() * 100);
     const now = battle.risks();
     const isSame = now.length === risks.length;
     risks = now;
@@ -66,7 +72,7 @@ export const createRules = (mission, battle, weather) => {
 
   setGoal();
   state.objective = objective;
-  enterOrbit(state, objective.center);
+  enterOrbit(state, objective.center, mission.wind);
 
   const countKills = () => {
     if (!playerKills.length) return;
@@ -108,6 +114,12 @@ export const createRules = (mission, battle, weather) => {
     const { at, scatter } = impact(state, gun);
     const hit = battle.intercept(state.plane, at);
     return houses.some(house => house.alive && isNear(house, hit, gun.blast * rooms.reach + scatter));
+  };
+
+  const kindles = () => {
+    const gun = guns[state.gun];
+    const { at, scatter } = impact(state, gun);
+    return battle.wildfire.kindles(at, gun.blast, scatter);
   };
 
   const spotThreats = () => {
@@ -169,6 +181,7 @@ export const createRules = (mission, battle, weather) => {
     const loss = losses.find(({ when, until }) => isDue(when) && !(until && isDue(until)));
     if (loss) return { won: false, reason: loss.say };
     if (experts.some(({ value, lost }) => value <= lost)) return { won: false, reason: 'lostExperts' };
+    if (grain?.value <= grain?.lost) return { won: false, reason: 'lostGrain' };
     if (isStranded()) return { won: false, reason: 'lostFerry' };
     if (isChannelClosed()) return { won: false, reason: 'lostChannel' };
     if (isAdrift()) return { won: false, reason: 'lostIce' };
@@ -192,6 +205,7 @@ export const createRules = (mission, battle, weather) => {
     update(dt) {
       if (state.result) return;
       countKills();
+      if (stage.wind) state.wind.lerp(breeze.set(stage.wind[0], 0, stage.wind[1]), 1 - Math.exp(-dt / windTime));
       if (stage.blackout) state.lights = Math.max(state.lights - dt / blackoutTime, 0);
       survey -= dt;
       if (survey > 0) return;
@@ -201,6 +215,7 @@ export const createRules = (mission, battle, weather) => {
       spotThreats();
       if (!state.threats.length && !stage.waits && !goal.waits) state.rush += surveyStep * tactics.rush;
       const blasts = expectedBlasts();
+      state.kindles = Boolean(battle.wildfire) && kindles();
       state.danger = units.some(unit => unit.alive && (unit.side !== 'hostile' || unit.poses) && !unit.aboard && blasts.some(({ at, reach }) => gapTo(unit, at) < reach)) || endangers(goal.kept);
       goal.update();
       recount();

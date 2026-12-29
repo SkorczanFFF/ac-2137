@@ -14,5 +14,5 @@ export const startOutside = (context, noise, output) => {
     }
     return [name, level.gain];
   }));
-  return ({ look, here }) => { for (const [name, gain] of Object.entries(levels)) gain.value = here * (look.sound[name] ?? 0); };
+  return ({ look, here }, roar) => { for (const [name, gain] of Object.entries(levels)) gain.value = name === 'blaze' ? roar : here * (look?.sound[name] ?? 0); };
 };

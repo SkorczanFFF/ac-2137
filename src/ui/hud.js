@@ -15,6 +15,7 @@ import { createSigns } from './signs.js';
 
 const dial = 42;
 const cross = '<circle r="3"/><path d="M-70 0H-18M18 0H70M0 18V54"/><path d="M-46 -34A57 57 0 0 1 46 -34"/>';
+const flame = 'M34 48C24 44 24 34 30 29C30 33 32 34 33 34C32 27 35 21 40 18C39 25 47 29 46 38C45 44 41 47 34 48Z';
 const threatMarks = 12;
 const blinkTime = 0.3;
 const tools = {
@@ -48,9 +49,9 @@ export const createHud = (root, game) => {
     <div class="status"></div>
     <div class="radio"></div>
     <div class="hint"></div>
-    <svg class="reticle"><g class="casing">${cross}</g>${cross}${'<path class="bearing" d="M-6 -80L0 -100L6 -80L0 -85Z"/>'.repeat(threatMarks)}</svg>
+    <svg class="reticle"><g class="casing">${cross}</g>${cross}${'<path class="bearing" d="M-6 -80L0 -100L6 -80L0 -85Z"/>'.repeat(threatMarks)}<path class="flame" d="${flame}"/></svg>
     <svg class="orbit" viewBox="-50 -50 100 100"><circle r="${dial}" stroke-dasharray="3 5"/>${mark('threat').repeat(threatMarks)}${['convoy', 'aim', 'plane'].map(mark).join('')}</svg>
-    <div class="wind" ${mode.windGrip ? '' : 'hidden'}><svg viewBox="-12 -12 24 24"><path d="M0 10V-10M-5 -4L0 -10L5 -4"/></svg><span></span></div>
+    <div class="wind" ${mode.windGrip || game.ground.wildfire ? '' : 'hidden'}><svg viewBox="-12 -12 24 24"><path d="M0 10V-10M-5 -4L0 -10L5 -4"/></svg><span></span></div>
     <div class="tools">${Object.entries(tools).map(toolButton).join('')}</div>
     <div class="guns">${Object.keys(game.state.ammo).map(gunButton).join('')}</div>
     <button class="fire"><i></i><span></span></button>
@@ -144,6 +145,6 @@ export const createHud = (root, game) => {
       place(element, threat.x, threat.z, center);
       set(bearings[i], 'transform', bearing(dx, dz));
     });
-    set(reticle, 'class', `reticle${state.danger ? ' danger' : ''}${state.time - state.confirmed < blinkTime ? ' hit' : ''}`);
+    set(reticle, 'class', `reticle${state.danger ? ' danger' : ''}${state.kindles ? ' kindles' : ''}${state.time - state.confirmed < blinkTime ? ' hit' : ''}`);
   };
 };

@@ -348,6 +348,7 @@ export const createVehicles = (scene, library, mission, field) => {
       });
     },
     closures,
+    singe: (isUnder, damage) => list.filter(vehicle => !vehicle.afloat && !vehicle.escaped && isUnder(vehicle.position) && hurt(vehicle, damage)),
     drowned,
     drown(isUnder) {
       const swept = list.filter(vehicle => vehicle.alive && !vehicle.afloat && !vehicle.escaped && isUnder(vehicle.position));

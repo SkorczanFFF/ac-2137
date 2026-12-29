@@ -5,6 +5,7 @@ import { quality } from '../core/profile.js';
 import { fieldDetail } from './detail.js';
 import { depthInside } from './polygon.js';
 import { surfaceMaterial } from './surface.js';
+import { scorch } from './wildfire.js';
 
 const headland = 12;
 
@@ -36,11 +37,12 @@ const plainField = ({ ground, contrast, albedo }) => ({
   albedo: `${albedo.land.toFixed(3)} * shade * (1.0 + broad * 0.3 + streak - track * 0.25 + fine * 0.1)`,
 });
 
-export const createField = (land, terrain, { crop, turn, points }, climate, streets) => {
+export const createField = (land, terrain, { crop, turn, points }, climate, streets, wildfire) => {
   const { prepare, uniforms, ...paint } = (quality.detail ? fieldDetail : plainField)(climate);
+  const { burns, ...look } = crops[crop];
   const field = {
     ...paint,
-    uniforms: { ...uniforms, turn: { value: turn }, ...Object.fromEntries(Object.entries(crops[crop]).map(([name, value]) => [name, { value }])) },
+    uniforms: { ...uniforms, turn: { value: turn }, ...Object.fromEntries(Object.entries(look).map(([name, value]) => [name, { value }])) },
     inputs: { depth: 'float' },
     prepare: `
       vec2 rows = vec2(at.x * cos(turn) - at.y * sin(turn), at.x * sin(turn) + at.y * cos(turn));
@@ -52,5 +54,6 @@ export const createField = (land, terrain, { crop, turn, points }, climate, stre
     `,
     alpha: 'smoothstep(0.0, 1.5, depth + grain(at / 5.0))',
   };
-  return Object.assign(new Mesh(drape(land, terrain, points), surfaceMaterial(streets ? streets.trim(field) : field)), { renderOrder: groundOrder.field });
+  const shown = burns ? scorch(field, wildfire, climate) : field;
+  return Object.assign(new Mesh(drape(land, terrain, points), surfaceMaterial(streets ? streets.trim(shown) : shown)), { renderOrder: groundOrder.field, ...burns && { dispose: wildfire.dispose } });
 };

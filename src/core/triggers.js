@@ -34,6 +34,8 @@ export const conditions = {
   lowered: (id, { marks, spans }) => spans.some(span => span.isDown && span.alive && isAt(marks[id], span)),
   flooded: (id, { marks: { [id]: { at: [x, z] } } }) => isFlooded({ x, z }),
   broken: (id, { marks, ice }) => Boolean(ice?.hasHole(marks[id])),
+  burnt: (id, { marks, wildfire }) => Boolean(wildfire?.hasBurnt(marks[id])),
+  ablaze: (id, { marks, obstacles }) => obstacles.some(thing => thing.caught && isAt(marks[id], thing)),
   whole: (id, { marks, ice }) => Boolean(ice) && !ice.hasHole(marks[id]),
 };
 

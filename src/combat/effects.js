@@ -2,13 +2,14 @@ import { BufferAttribute, CircleGeometry, Color, IcosahedronGeometry, InstancedM
 import { blasts, heavyBlast } from '../config/destruction.js';
 import { lights, plume, splash as water } from '../config/scene.js';
 import { quality } from '../core/profile.js';
+import { state } from '../core/state.js';
 import { glowing } from '../render/blending.js';
 import { showInstances } from '../render/visibility.js';
 import { heightAt, normalAt, onWater } from '../world/terrain.js';
 import { shove } from './blast.js';
 import { createBlaze } from './blaze.js';
 import { throwFragments } from './fragments.js';
-import { churn, throwWater } from './splash.js';
+import { between, churn, throwWater } from './splash.js';
 
 const up = new Vector3(0, 1, 0);
 const holder = new Object3D();
@@ -158,6 +159,9 @@ export const createEffects = scene => {
       const position = new Vector3(at.x + random() * 2 * size, at.y + 1.2, at.z + random() * 2 * size);
       smoke.add({ position, velocity: new Vector3(random() * 1.5, 4 + Math.random() * 3, random() * 1.5).multiplyScalar(size), drag: 0.6, from: 1.1 * size, to: 3.2 * size, heat: 0.45 / Math.sqrt(size), light: lights.fire, smoke: 0.4, life: 1.1 + Math.random() * 0.9 });
       if (size > 1) smoke.add({ position, velocity: new Vector3(...plume.drift).multiplyScalar(0.6 + Math.random() * 0.8), from: size, to: plume.spread * size * Math.random(), smoke: plume.density * Math.random(), life: plume.life });
+    },
+    fume(at, { from, to, light, density, rise, life }) {
+      smoke.add({ position: at, velocity: new Vector3(state.wind.x, between(...rise), state.wind.z), from, to: between(...to), light, smoke: density, life: between(...life) });
     },
     wake(at, width) {
       churn(at, width, drop => smoke.add({ ...drop, light: 0.2 }));

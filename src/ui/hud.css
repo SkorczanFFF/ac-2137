@@ -9,6 +9,8 @@ body:has(#screen:not([hidden])) #hud { visibility: hidden; }
 .reticle .casing { stroke: #000a; stroke-width: 5; }
 #hud .reticle.hit { stroke: #fff; stroke-width: 3; }
 #hud .reticle.danger { stroke: var(--alert); stroke-width: 3; stroke-dasharray: 7 5; }
+#hud .flame { display: none; fill: #ffb347; stroke: #000; stroke-width: 1.5; stroke-dasharray: none; paint-order: stroke; }
+#hud .kindles .flame { display: block; }
 #hud .bearing { fill: var(--alert); stroke: #000; stroke-width: 1.5; stroke-dasharray: none; paint-order: stroke; }
 #hud .orbit { right: var(--right); top: var(--top); width: 96px; height: 96px; border-radius: 50%; background: var(--pad); }
 #hud .orbit .threat { stroke-width: 2; }

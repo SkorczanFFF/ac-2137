@@ -20,6 +20,7 @@ import { t } from './texts.js';
 import { markField, placeMark, triggerFields, whenText } from './when.js';
 import { view } from './view.js';
 import { weatherFields, weatherText } from './weather.js';
+import { windFields, windText } from './wildfire.js';
 
 const shapes = { from: 'start', to: 'finish' };
 const linked = /^stages\.|^(marks|lakes)\.[^.]+$/;
@@ -86,11 +87,13 @@ const stageFields = {
   quench: stage => markField(t('stage.quench'), stage, 'quench', t('no')),
   waits: stage => switchField(t('stage.waits'), stage, 'waits'),
   weather: stage => weatherFields(stage, true),
+  wind: stage => windFields(stage, t('asBefore')),
 };
 
 const changeText = (key, stage) => {
   if (key === 'goal') return t(`goal.${stage.goal.type}`);
   if (key === 'weather') return weatherText(stage.weather);
+  if (key === 'wind') return windText(stage.wind);
   const value = stage.escort && key === 'escort' ? stage.escort.road : stage[key];
   const text = t(`stage.${key}`);
   return typeof value === 'object' || value === true ? text : `${text}: ${key === 'transport' ? t(`transport.${value}`) : value}`;

@@ -8,6 +8,7 @@ export const crops = {
   stubble: { shade: 1.4, warmth: 0.8, pass: 6, streaks: 0.35, tracks: 0 },
   plough: { shade: 0.65, warmth: 1.2, pass: 3, streaks: 0.5, tracks: 0 },
   grain: { shade: 0.8, warmth: -1, pass: 3, streaks: 0.15, tracks: 18 },
+  ripe: { shade: 1.7, warmth: -0.8, pass: 3, streaks: 0.15, tracks: 18, burns: true },
   meadow: { shade: 1.15, warmth: -0.6, pass: 8, streaks: 0.3, tracks: 0 },
 };
 

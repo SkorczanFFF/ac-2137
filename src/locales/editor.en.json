@@ -140,6 +140,7 @@
     "stubble": "stubble",
     "plough": "ploughed",
     "grain": "grain",
+    "ripe": "ripe grain, burns",
     "meadow": "meadow"
   },
   "rows": "Direction of rows or slabs (°)",
@@ -343,6 +344,16 @@
   "breakRow": "Ice breaks up, {width} m wide",
   "breakSpeed": "Speed (m/s)",
   "extendBreak": "Extend the line",
+  "wind": "Wind",
+  "anyWind": "Random, light",
+  "ownWind": "Set",
+  "windForce": "Force (m/s)",
+  "windTurn": "Blows towards (°)",
+  "fires": "Grain fire",
+  "fire": "Fire",
+  "addFire": "Start a fire",
+  "grain": "Grain that must survive (%)",
+  "needGrain": "This map has no ripe grain. Add it in the Terrain step.",
   "floods": "Floods",
   "addFlood": "Add a flood",
   "floodRow": "Flood {name}",
@@ -583,7 +594,9 @@
     "lowered": "Span is down",
     "flooded": "Under water",
     "broken": "Hole in the ice here",
-    "whole": "No hole in the ice here"
+    "whole": "No hole in the ice here",
+    "burnt": "Fire has come to the grain here",
+    "ablaze": "A building here is on fire"
   },
   "takes": {
     "seconds": "Seconds",
@@ -599,7 +612,8 @@
     "blackout": "City lights go out",
     "signalsOff": "Our blinking lights go off",
     "quench": "The fire goes out at",
-    "waits": "The clock does not hurry"
+    "waits": "The clock does not hurry",
+    "wind": "Wind"
   },
   "weatherKind": {
     "rain": "Rain",
@@ -757,6 +771,7 @@
     "iceWithoutSea": "Ice needs a sea or a pond.",
     "dryIce": "This ice lies on no water.",
     "noIce": "There is no ice here.",
+    "noGrain": "There is no ripe grain here.",
     "cutsOnLand": "Only a boat or a ship can cut ice.",
     "needCuts": "This ship fetches people through ice and no ship opens it. Let it cut the ice."
   }

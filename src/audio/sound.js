@@ -12,7 +12,7 @@ let mixer;
 
 const setVolume = value => mixer?.setVolume(value);
 
-export const createSound = async (state, weather) => {
+export const createSound = async (state, weather, wildfire) => {
   const noise = createNoise();
   const kit = await renderKit(noise);
   let context;
@@ -34,7 +34,7 @@ export const createSound = async (state, weather) => {
     context = new AudioContext();
     mixer = createMixer(context, kit);
     startEngines(context, noise, mixer.bus);
-    if (weather.all.length) outside = startOutside(context, noise, mixer.bus);
+    if (weather.all.length || wildfire) outside = startOutside(context, noise, mixer.bus);
     addEventListener('pointerup', wake);
     addEventListener('keydown', wake);
   };
@@ -62,7 +62,7 @@ export const createSound = async (state, weather) => {
   on('settings', ({ volume }) => { if (awake) setVolume(volume); });
 
   return {
-    update() { outside?.(weather); },
+    update() { outside?.(weather, wildfire?.roar() ?? 0); },
     resume() {
       awake = true;
       clearTimeout(sleep);

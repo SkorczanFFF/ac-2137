@@ -40,7 +40,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const route = roads[mission.escort?.road];
   const roster = createRoster(mission, route, roads, { obstacles, cover });
   const objective = roster.escort ?? { center: grounded(...mission.objective) };
-  const field = { units: [], obstacles, spans: obstacles.filter(({ rises }) => rises), cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, rails: terrain.rails, waterways: terrain.waterways, objective, marks: mission.marks, haven: mission.haven && grounded(...mission.marks[mission.haven].at), ice: terrain.ice };
+  const field = { units: [], obstacles, spans: obstacles.filter(({ rises }) => rises), cover, physics, effects, climate: map.climate, clock: ground.clock, route, roads, rails: terrain.rails, waterways: terrain.waterways, objective, marks: mission.marks, haven: mission.haven && grounded(...mission.marks[mission.haven].at), ice: terrain.ice, wildfire: ground.wildfire, fires: [...mission.fires ?? []] };
   field.isDue = createTriggers(field);
   field.wayfinder = createWayfinder(field, terrain.half);
   field.upstairs = createUpstairs(field, buildings.intercept);
@@ -58,6 +58,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
     effects.explode(burst, charge);
     emit('exploded', { at, blast: charge.blast });
     trees.blast(at, charge);
+    ground.wildfire?.ignite(at, charge.blast, Boolean(guilty));
     const losses = buildings.blast(at, charge, guilty);
     const people = [...crowd.blast(at, charge), ...crowd.bury(losses, charge.push)];
     const destroyed = vehicles.blast(at, charge);
@@ -78,6 +79,11 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
     const swept = vehicles.drown(isDeep);
     battle.playerKills.push(...crowd.crush(isDeep, new Vector3(), 0), ...crowd.bury([...houses, ...swept.map(house => ({ house, share: 1 }))], 0), ...swept);
   };
+  const burn = (isUnder, damage, guilty) => {
+    const destroyed = vehicles.singe(isUnder, damage);
+    const killed = [...crowd.crush(isUnder, new Vector3(), 0), ...destroyed, ...wreck(destroyed, guilty)];
+    if (guilty) battle.playerKills.push(...killed);
+  };
   const collide = car => {
     const nose = new Vector3(Math.sin(car.heading), 0, Math.cos(car.heading)).multiplyScalar(car.size.z / 2).add(car.position);
     crush({ losses: buildings.ram(nose, rails.ram), isUnder: place => place !== car.position && isNear(car.block, place, rails.ram.margin), at: car.position });
@@ -96,7 +102,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   field.units.push(...crowd.list, ...vehicles.list, ...vehicles.trains.cars);
   if (terrain.ice) field.thaw = createThaw(terrain.ice, mission, field);
   const floods = createFloods(scene, mission, terrain, field, { drown, burst: at => detonate(at, flooding.burst, false) });
-  const battle = { risks: floods.risks, units: field.units, objective, route, thaw: field.thaw, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
+  const battle = { risks: floods.risks, units: field.units, objective, route, thaw: field.thaw, wildfire: ground.wildfire, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
   const strike = (at, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
     battle.playerKills.push(...detonate(at, gun, true));
@@ -128,6 +134,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
       vehicles.trains.leads().forEach(collide);
       if (field.thaw) crowd.bury([...field.thaw.update(dt), ...vehicles.drowned.splice(0)].map(house => ({ house, share: 1 })), 0);
       battle.playerKills.push(...field.upstairs.update(dt, crowd.crush));
+      ground.wildfire?.update(dt, field, state.wind, burn);
       for (const layer of [floods, crowd, field.wayfinder, effects]) layer.update(dt);
     },
     draw() {

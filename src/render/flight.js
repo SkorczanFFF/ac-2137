@@ -26,11 +26,12 @@ const shortest = angle => MathUtils.euclideanModulo(angle + Math.PI, Math.PI * 2
 const bearingOf = ({ plane, center }) => Math.atan2(center.z - plane.z, plane.x - center.x);
 const radiusAt = (bearing, { x, z }) => flight.radius * (1 + flight.oval * Math.cos(2 * (bearing - Math.atan2(-z, x))));
 
-export const enterOrbit = (state, place) => {
+export const enterOrbit = (state, place, wind) => {
   state.aim.copy(place);
   state.center.set(place.x + flight.slack, 0, place.z);
   state.plane.set(state.center.x + flight.radius, flight.altitude, place.z);
-  state.wind.set(Math.random() - 0.5, 0, Math.random() - 0.5).setLength(MathUtils.randFloat(...flight.wind));
+  if (wind) state.wind.set(wind[0], 0, wind[1]);
+  else state.wind.set(Math.random() - 0.5, 0, Math.random() - 0.5).setLength(MathUtils.randFloat(...flight.wind));
   state.heading = 0;
   state.turn = levelTurn;
 };

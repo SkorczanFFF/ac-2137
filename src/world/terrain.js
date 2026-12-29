@@ -61,7 +61,7 @@ export const buildTerrain = map => {
   const line = cells + 1;
   const cell = map.size / cells;
   const half = map.size / 2;
-  const roads = Object.fromEntries(Object.entries(map.roads).map(([id, { width, heights, points }]) => [id, { width, heights, ...createPath(points) }]));
+  const roads = Object.fromEntries(Object.entries(map.roads).map(([id, { width, heights, hidden, points }]) => [id, { width, heights, hidden, ...createPath(points) }]));
   const rails = Object.fromEntries(Object.entries(map.rails ?? {}).map(([id, points]) => [id, createPath(points)]));
   const waterways = Object.fromEntries(Object.entries(map.waterways ?? {}).map(([id, points]) => [id, createPath(points)]));
   const ways = [...Object.values(roads), ...Object.values(rails), ...(map.yards ?? []).map(({ points }) => createArea(points))];
@@ -149,7 +149,7 @@ export const onWater = ({ x, y, z }) => y === levelAt(x, z) && heightAt(x, z) < 
 
 export const floodAt = (x, z) => terrain.lakes.reduce((most, lake) => !lake.depth && insideLake(lake, x, z) > 0 ? Math.max(most, levelOf(lake, x, z) - heightAt(x, z)) : most, -Infinity);
 
-export const isDoomed = ({ x, z }) => terrain.lakes.some(lake => !lake.depth && lake.swell.gain.value > 0 && insideLake(lake, x, z) > 0 && topOf(lake) - heightAt(x, z) > flooding.ford);
+export const isDoomed = ({ x, z }) => Boolean(terrain.wildfire?.isDoomed({ x, z })) || terrain.lakes.some(lake => !lake.depth && lake.swell.gain.value > 0 && insideLake(lake, x, z) > 0 && topOf(lake) - heightAt(x, z) > flooding.ford);
 
 export const isFlooded = ({ x, z }) => floodAt(x, z) > flooding.ford;
 

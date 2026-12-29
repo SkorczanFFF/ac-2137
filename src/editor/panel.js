@@ -27,6 +27,7 @@ import { t } from './texts.js';
 import { addPlants, addPond, addSea, placeGroup, placeObject, placeObjective, placeSquare, placeStamp, placeVehicle, removeEscort, setEscort, setGoal } from './tools.js';
 import { addLift, addLoss, hasSpans, placeTrain, spanMarks } from './units.js';
 import { weatherFields } from './weather.js';
+import { grainSection, windFields } from './wildfire.js';
 import { cardFields, radioKeys, rename } from './words.js';
 
 const teamStart = { name: 'team', count: 3, ahead: 0, lateral: 4 };
@@ -145,6 +146,7 @@ const sections = {
       ...Object.keys(goalNumbers[goal.type]).map(name => numberField(t(`goalNumber.${name}`), goal, name, limits.goal[name])),
       ...(goalOptions[goal.type] ?? []).map(name => numberField(t(`goalOption.${name}`), goal, name, limits.goal[name], { start: 1 })),
       numberField(t('victims'), mission, 'victims', limits.victims),
+      windFields(mission, t('anyWind')),
       button(t(objective ? 'moveObjective' : 'addObjective'), () => {
         updateSession({ layer: 'units' });
         placeObjective();
@@ -174,6 +176,7 @@ const sections = {
       ],
       breakSection(doc.data, list),
       floodSection(doc.data, list),
+      grainSection(doc.data, list),
       radioSection(mission),
     ];
   },

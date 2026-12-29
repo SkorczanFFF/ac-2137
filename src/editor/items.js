@@ -14,6 +14,7 @@ import { detourHandles, groupHandles, trainHandles } from './unit-handles.js';
 import { freeId, settleRiders, trim } from './unit-rules.js';
 import { view } from './view.js';
 import { squallHandle } from './weather.js';
+import { fireHandles, windHandle } from './wildfire.js';
 
 const layers = ['map', 'terrain', 'roads', 'objects', 'plants', 'units', 'mission'];
 export const layersOf = mission => isContract(mission) ? ['objects', 'mission'] : layers;
@@ -23,7 +24,7 @@ export const tints = { hostile: '#ff6a4d', friendly: '#7cc4ff', neutral: '#f2f2e
 const midpointGap = 44;
 const turnReach = 34;
 const scarReach = 58;
-const homes = { stamps: 'map', sea: 'map', roads: 'map', squares: 'map', vegetation: 'map', objects: 'map', groups: 'mission', vehicles: 'mission', radio: 'mission', escort: 'mission', objective: 'mission', marks: 'mission', stages: 'mission', trains: 'mission', lifts: 'mission', breaks: 'mission', losses: 'mission', floods: 'mission' };
+const homes = { stamps: 'map', sea: 'map', roads: 'map', squares: 'map', vegetation: 'map', objects: 'map', groups: 'mission', vehicles: 'mission', radio: 'mission', escort: 'mission', objective: 'mission', marks: 'mission', stages: 'mission', trains: 'mission', lifts: 'mission', breaks: 'mission', losses: 'mission', floods: 'mission', fires: 'mission' };
 const shortest = { sea: limits.seaPoints[0], roads: limits.roadPoints[0], rails: limits.roadPoints[0], waterways: limits.roadPoints[0], vehicles: limits.course[0], breaks: limits.breakPoints[0], floods: limits.pourPoints[0] };
 const isPoint = /\.(points|course|ponds)\.|^(rails|waterways)\./;
 const needed = /^escort\.|\.gangway$/;
@@ -39,7 +40,7 @@ export const locate = (data, id) => {
 };
 
 const dropEmpty = mission => {
-  for (const key of ['marks', 'stages', 'floods']) if (mission[key] && !Object.keys(mission[key]).length) delete mission[key];
+  for (const key of ['marks', 'stages', 'floods', 'fires']) if (mission[key] && !Object.keys(mission[key]).length) delete mission[key];
   return true;
 };
 
@@ -262,6 +263,8 @@ const collect = {
       ...storyHandles(data, selected),
       ...breakHandles(data, selected),
       ...floodHandles(data, selected),
+      ...fireHandles(data, selected),
+      ...windHandle(data, selected),
       ...squallHandle(data, 'mission', selected),
     ];
   },

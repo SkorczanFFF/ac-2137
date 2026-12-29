@@ -22,6 +22,7 @@ const names = {
   breaks: ({ width }) => t('breakRow', { width }),
   losses: ({ say }) => lineText(say),
   floods: ({ lake }) => t('floodRow', { name: lake }),
+  fires: () => t('fire'),
   escort: (_, mark) => t(`escort.${mark}`),
   objective: () => t('objective'),
   radio: ({ say }) => lineText(say),
@@ -30,7 +31,7 @@ const names = {
   ...Object.fromEntries(Object.keys(outlines).map(kind => [kind, ({ crop, points }, name) => t(`outlineRow.${kind}`, { name, crop: crop && t(`crop.${crop}`), area: hectares(points).toFixed(1) })])),
 };
 const layerOf = { stamps: 'terrain', sea: 'terrain', waterways: 'terrain', roads: 'roads', rails: 'roads', squares: 'roads', objects: 'objects', vegetation: 'plants', groups: 'units', vehicles: 'units', trains: 'units', ...Object.fromEntries(Object.keys(outlines).map(kind => [kind, 'terrain'])) };
-const twinned = new RegExp(`^(groups|breaks|floods|vehicles|squares|stamps|${Object.keys(outlines).join('|')}|sea\\.ponds)\\.(\\d+)`);
+const twinned = new RegExp(`^(groups|breaks|floods|fires|vehicles|squares|stamps|${Object.keys(outlines).join('|')}|sea\\.ponds)\\.(\\d+)`);
 
 export const partOf = (data, id) => {
   const [group, key] = id.split('.');
@@ -45,7 +46,7 @@ export const valueText = (name, value) => `${value}${units[conditionTypes[name]?
 const startOf = ({ when = {} }) => Object.entries(when).map(([name, value]) => valueText(name, value));
 const labelOf = (data, id) => {
   const { group, key, item } = partOf(data, id);
-  return [names[group](item, key), ...['groups', 'vehicles', 'trains'].includes(group) ? startOf(item) : []].join(', ');
+  return [names[group](item, key), ...['groups', 'vehicles', 'trains', 'fires'].includes(group) ? startOf(item) : []].join(', ');
 };
 
 export const nameOf = (data, id) => {

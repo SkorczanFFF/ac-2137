@@ -17,6 +17,7 @@ export const state = {
   whiteHot: true,
   firing: false,
   danger: false,
+  kindles: false,
   kills: 0,
   confirmed: -1,
   shake: 0,

@@ -12,12 +12,14 @@ import { t } from './texts.js';
 import { defaults, startTrigger } from './tools.js';
 import { spotOf } from './unit-handles.js';
 import { view } from './view.js';
+import { hasGrain } from './wildfire.js';
 
 const markRadius = 12;
 const someWay = 100;
 const hasHostileTrain = ({ trains = [] }) => trains.some(({ side }) => side === 'hostile');
 const hasIce = () => doc.data.map.ice?.length;
-const needs = { route: ({ escort }) => escort, voyage: () => courseOf(doc.data), halted: hasHostileTrain, short: hasHostileTrain, broken: hasIce, whole: hasIce, flooded: ({ floods }) => floods?.length, crossable: ({ haven }) => haven || courseOf(doc.data) };
+const isRipe = () => hasGrain(doc.data.map);
+const needs = { route: ({ escort }) => escort, voyage: () => courseOf(doc.data), halted: hasHostileTrain, short: hasHostileTrain, broken: hasIce, whole: hasIce, flooded: ({ floods }) => floods?.length, burnt: isRipe, ablaze: isRipe, crossable: ({ haven }) => haven || courseOf(doc.data) };
 
 export const whenText = when => Object.entries(when).map(([name, value]) => `${t(`condition.${name}`)}: ${valueText(name, value)}`).join(' + ');
 

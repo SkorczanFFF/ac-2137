@@ -100,6 +100,9 @@ export const createBlaze = scene => {
       const breadth = Math.sin(velocity.clone().multiplyScalar(0.5).add(lift).angleTo(state.plane.clone().sub(at)));
       smoke({ position: position.clone().setY(position.y + 1.5 * size), velocity, drag: 0.5, drift: lift, offset: lift.clone().multiplyScalar(-state.time), from: 0.8 * size, to: 4.5 * size, heat: 0.02, cooling: 1.5 * pace, glow: 1, fading: 0.35 * size ** 1.3, density: soot.density * Math.max(breadth, 0.25) * size ** 0.5, albedo: soot.albedo, scale: 7 * size, life: between(5, 8) * pace });
     },
+    fume(at, { from, to, light, density, rise, life }) {
+      smoke({ position: at, drift: wind(1, between(...rise)), offset: somewhere(), from, to: between(...to), glow: light, fading: life[1], density, albedo: 0.35, scale: 40, life: between(...life) });
+    },
     spray: splash,
     wake(at, width) {
       churn(at, width, drop => smoke({ ...drop, offset: somewhere(), density: 0.6, albedo: 0.7, scale: width * 2 }));
