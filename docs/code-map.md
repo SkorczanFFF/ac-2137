@@ -2,7 +2,7 @@
 
 ## Rules
 
-- **One source of truth.** Numbers that shape the game live in `src/config`, maps and missions in JSON, texts in `src/locales`. The code reads them and never repeats them. A technical number that only one file needs is a constant at its top.
+- **One source of truth.** Everything about one building, vehicle body or tree is one entry in `src/models/models.json`: its shape, strength, rooms and windows. Other numbers that shape the game live in `src/config`, maps and missions in JSON, texts in `src/locales`. The code reads them and never repeats them. A technical number that only one file needs is a constant at its top.
 - **Almost no comments.** Names carry the meaning. A comment is only for a reason that the code cannot show.
 - **The simplest working solution.** No framework and no layers added just in case.
 - **Simulation apart from drawing.** `update(dt)` changes the world, `draw()` only shows it.
@@ -42,7 +42,7 @@ updateHud          texts and buttons, only what has changed
 | `people.js` | body, walking and running (`gait`), kinds of people, their weapons and pace |
 | `vehicles.js` | vehicles, boats, the ferry, trains, tyre tracks, vehicle explosions and wrecks |
 | `tactics.js` | all tactics: distances, times, retreat thresholds, treating the wounded, convoy, pickups, boats |
-| `destruction.js` | strength and traits of buildings, frames, rooms, loads and falls, tank explosions, the push of a blast, materials and rubble, craters and how they cool, falling and swaying trees |
+| `destruction.js` | rules that all buildings share: frames, rooms, loads and falls, and `buildings`, their strength read from `models.json`; tank explosions, the push of a blast, materials and rubble, craters and how they cool, falling and swaying trees |
 | `assets.js` | gives the game the models from `src/models`, their groups in the editor (`kinds`) and the kinds of surface on high quality (`skins`) |
 | `ground.js` | kinds of ground on high quality (soil, sand, snow) and how a map gets its own, and the crops of the fields |
 | `ice.js` | ice: how long it holds a vehicle, what breaks it, how things sink, and its look with the cracks |
@@ -129,7 +129,7 @@ updateHud          texts and buttons, only what has changed
 | `combat` | `battle.js` puts the whole fight together, next to it the player's shots (`weapons.js`), people's fire (`firefight.js`), `tracers.js` and `blast.js` with the damage and the push of an explosion; `effects.js` draws flashes, fire and smoke on low quality and leaves fire and smoke to `blaze.js` (what burns) and `billows.js` (how it is drawn) on high; `splash.js` throws up water and `fragments.js` glowing fragments on both |
 | `physics` | the Rapier world (`physics.js`): ragdolls, wrecks, rubble; `solids.js` makes the trunks, rocks and buildings around a fresh ragdoll solid until it comes to rest |
 | `render` | `thermal.js` draws both cameras, `scene.js` sets the sky and moon, `shadows.js` casts the moon shadows, `weather.js` draws the weather as a part of the camera pass, moves the light in a flash and covers roofs with snow, `skin.js` adds surface detail to the models, `windows.js` lights the windows, `holes.js` cuts open rooms out of a model, `visibility.js` hides what cannot be seen, `flight.js` flies the aircraft and moves the sight, `blending.js` says how glowing and solid things mix with the smoke behind them, `hash.js` gives noise to the shaders and `noise.js` to the textures |
-| `models` | `models.json` holds every model as shapes and numbers, `geometry.js` draws them near and far without files or Node, so the build and a page can both use it, `validate.js` says what a correct model is |
+| `models` | `models.json` holds everything about every model: shapes, strength, rooms and windows, `geometry.js` draws them near and far without files or Node, so the build and a page can both use it, `validate.js` says what a correct model is |
 | `missions` | mission data (`index.js` lists and loads it), contracts of the wrecking mode (`contracts`), the place in the menu and the folder of a mission (`order.js`), its texts among those of the game (`texts.js`), goals (`goals.js`), common rules, a bridge down or a channel closed on the way and the change of stages (`rules.js`), stages of a mission as one list (`stages.js`), player progress, the ticks of the contracts and the state of each mission (`progress.js`), what a correct map and mission is (`validate.js`, also for `npm run check` and saving) |
 | `maps` | map data; `index.js` loads the map of a mission, and `furnish.js` adds the buildings that a contract brings along |
 | `ui` | campaign menu with map thumbnails (`minimap.js`), briefing (`loader.js`), HUD, pause, result, settings, the cards and ticks of the contracts (`contract.js`), which buildings a contract marks (`plan.js`) and their marks over the picture (`signs.js`), moving between missions, the menu and the editor (`navigation.js`), full screen and the notice to turn the phone (`fullscreen.js`), the sliders of the settings and of the guns in free fire (`sliders.js`), icons shared with the editor (`icons.js`); `screen.js` shows one screen at a time, and the screens share the dial with its legend (`dial.js`), the mission counters (`report.js`) and numbers as text (`format.js`) |

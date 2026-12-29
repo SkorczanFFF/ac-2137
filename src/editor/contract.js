@@ -1,6 +1,6 @@
-import { buildings } from '../config/destruction.js';
 import { limits } from '../config/limits.js';
 import { conditionTypes } from '../config/conditions.js';
+import { isHouse } from '../core/marks.js';
 import { furnish } from '../maps/furnish.js';
 import { commit } from './document.js';
 import { button, make } from './dom.js';
@@ -14,7 +14,7 @@ const wrecking = Object.keys(conditionTypes).filter(name => conditionTypes[name]
 
 const pairOf = ({ objects }, [x, z] = [0, 0]) => {
   const nearest = (houses, from) => houses.toSorted((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0];
-  const houses = objects.filter(({ model }) => buildings[model]?.frame);
+  const houses = objects.filter(isHouse);
   const target = nearest(houses, { x, z });
   const neighbour = target && nearest(houses.filter(house => Math.hypot(house.x - target.x, house.z - target.z) > ring * 2), target);
   return neighbour && { target, neighbour };

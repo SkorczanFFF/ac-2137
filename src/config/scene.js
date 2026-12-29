@@ -4,7 +4,7 @@ export const lights = { strobe: 7, flash: 6, fire: 1.6, spark: 3, tracer: 4 };
 
 export const cityLights = { window: 1.6, lamp: { level: 1.5, most: 1.6, height: 7, reach: 24, arm: 4, step: 17, narrow: 14, apart: 3 } };
 
-export const windows = { gap: 3, sill: 0.9, size: [1.3, 1.5], glass: 0.45, warmth: [-1.5, 0.8], widest: 64 };
+export const windows = { gap: 3, sill: 0.9, size: [1.3, 1.5], arch: 0, lean: 0.3, glass: 0.45, warmth: [-1.5, 0.8], widest: 64 };
 
 export const smokeAlbedo = 0.5;
 

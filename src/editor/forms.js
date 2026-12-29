@@ -1,9 +1,9 @@
 import { hasWindows, models } from '../config/assets.js';
-import { buildings } from '../config/destruction.js';
 import { crops } from '../config/ground.js';
 import { ice } from '../config/ice.js';
 import { limits } from '../config/limits.js';
 import { surfaces } from '../config/scene.js';
+import { isHouse } from '../core/marks.js';
 import { doc } from './document.js';
 import { breakForm } from './breaks.js';
 import { button } from './dom.js';
@@ -29,7 +29,7 @@ const scarredRooms = 8;
 
 const modelField = item => choiceField(t('modelName'), item.model, named('model', Object.keys(models)), value => {
   item.model = value;
-  if (!buildings[value]?.frame) delete item.scars;
+  if (!isHouse(item)) delete item.scars;
   if (!hasWindows(value)) delete item.lit;
 });
 
@@ -112,14 +112,14 @@ const forms = {
 
   objects: item => [
     modelField(item), place(item, 'x', 'z'), numberField(t('turn'), item, 'turn', limits.turn, angle),
-    buildings[item.model]?.frame && [
+    isHouse(item) && [
       optionField(t('scars'), item, 'scars', () => ({ side: item.turn, rooms: scarredRooms })),
       item.scars && row(numberField(t('scarredRooms'), item.scars, 'rooms', limits.scars), numberField(t('scarredSide'), item.scars, 'side', limits.turn, angle)),
     ],
-    hasWindows(item.model) && (doc.data.map.climate.light.lit || item.lit !== undefined ? [
+    hasWindows(item.model) && [
       optionField(t('ownLight'), item, 'lit', () => limits.lit[1]),
       item.lit !== undefined && numberField(t('lit'), item, 'lit', limits.lit, precise),
-    ] : note(t('darkMap'))),
+    ],
   ],
 
   vegetation: layer => [

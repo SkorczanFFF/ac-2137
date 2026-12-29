@@ -1,6 +1,8 @@
 import { BufferAttribute, Color, MathUtils } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { hasWindows, models, skins } from '../config/assets.js';
+import { rooms } from '../config/destruction.js';
+import { windows as rules } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { dress } from '../render/skin.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
@@ -37,14 +39,15 @@ export const loadLibrary = async (climate, isDeserted) => {
   const { light: { lit }, weather, ground } = climate;
   const roofed = () => weather?.snowRoofs ? coverRoofs(createModelMaterial({}), heat(ground)) : createModelMaterial({});
   const settled = roofed();
-  const isGlazed = Boolean(lit) || isDeserted;
-  const glazed = isGlazed && glaze(roofed(), lit ?? 0, isDeserted);
+  const usual = { ...rules, rise: rooms.storey, lit: lit ?? 0 };
+  const glazed = glaze(roofed(), usual, isDeserted);
   return Object.fromEntries(Object.entries(models).map(([id, model]) => {
-    const lived = isGlazed && hasWindows(id);
+    const { windows } = model;
+    const style = hasWindows(id) && { ...usual, ...windows };
     const [near, far] = ['near', 'far'].map(level => {
       const { geometry } = scene.getObjectByName(`${id}_${level}`);
-      return withSignals(lived ? withFacades(geometry) : geometry, model, climate);
+      return withSignals(style ? withFacades(geometry, style) : geometry, model, climate);
     });
-    return [id, { near, far, detail: model.detail, material: lived ? glazed : settled }];
+    return [id, { near, far, detail: model.detail, material: !style ? settled : Object.keys(windows).length ? glaze(roofed(), style, isDeserted) : glazed }];
   }));
 };

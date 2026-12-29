@@ -10,7 +10,7 @@ import { surfaces } from '../config/scene.js';
 import { arrivals, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { weathers } from '../config/weather.js';
-import { housesAt } from '../core/marks.js';
+import { housesAt, isAt, isBreakable, isHouse, isMarked } from '../core/marks.js';
 import { furnish } from '../maps/furnish.js';
 import { createPath } from '../world/paths.js';
 import { bank, depthInside, iceDepth, outlinesOf, waterDepth, watersOf } from '../world/polygon.js';
@@ -297,11 +297,10 @@ const iceSense = ({ sea, ice = [] }) => {
 
 const thingSense = (map, things) => things.flatMap((item, i) => {
   const { model: kind, x, z, scars, lit } = item;
-  const { frame } = buildings[kind] ?? {};
   return [
-    ...placed(frame ? ashore(map) : map, [x, z], `objects[${i}]`, { afloat: models[kind].afloat || isSpan(item) }),
-    ...scars && !frame ? problem('noFrame', `objects[${i}].scars`) : [],
-    ...lit !== undefined && !(map.climate.light.lit && hasWindows(kind)) ? problem('noWindows', `objects[${i}].lit`) : [],
+    ...placed(isHouse(item) ? ashore(map) : map, [x, z], `objects[${i}]`, { afloat: models[kind].afloat || isSpan(item) }),
+    ...scars && !isHouse(item) ? problem('noFrame', `objects[${i}].scars`) : [],
+    ...lit !== undefined && !hasWindows(kind) ? problem('noWindows', `objects[${i}].lit`) : [],
   ];
 });
 
@@ -470,21 +469,21 @@ const triggerSense = (mission, map) => {
   });
 };
 
-const markSense = (mission, map) => Object.entries(mission.marks ?? {}).flatMap(([name, { at: [x, z], radius, models: only }]) => {
+const markSense = (mission, map) => Object.entries(mission.marks ?? {}).flatMap(([name, mark]) => {
+  const { at: [x, z] } = mark;
   const isNamed = condition => triggersOf(mission).some(({ when }) => when[condition] === name);
-  const isNear = item => Math.hypot(item.x - x, item.z - z) < radius;
-  const isTarget = item => buildings[item.model]?.health < Infinity && isNear(item) && (!only || only.includes(item.model));
+  const isTarget = item => isBreakable(item) && isMarked(mark, item);
   const { wins, spares } = mission.goal;
   const isStreet = Object.values(map.roads).some(({ width, points }) => createPath(points).nearest({ x, z }).gap < width / 2);
-  const isHouse = isNamed('razed') || wins?.fallen === name || spares?.includes(name) && !isStreet;
-  const houses = housesAt(mission.marks[name], map.objects);
+  const isRazed = isNamed('razed') || wins?.fallen === name || spares?.includes(name) && !isStreet;
+  const houses = housesAt(mark, map.objects);
   const isLift = mission.lifts?.some(({ span }) => span === name);
   return [
     ...placed({ ...map, sea: null, lakes: {} }, [x, z], `marks.${name}.at`),
-    ...['fallen', 'standing', 'damaged'].some(isNamed) && !mission.trains?.length && !map.objects.some(isTarget) || isHouse && !houses.length ? problem('emptyMark', `marks.${name}`) : [],
+    ...['fallen', 'standing', 'damaged'].some(isNamed) && !mission.trains?.length && !map.objects.some(isTarget) || isRazed && !houses.length ? problem('emptyMark', `marks.${name}`) : [],
     ...isNamed('leaning') && !houses.length ? problem('emptyLeaning', `marks.${name}`) : [],
     ...isNamed('flooded') && !mission.floods?.some(({ lake }) => depthInside(map.lakes?.[lake]?.points ?? [[x, z]], x, z) > 0) ? problem('dryMark', `marks.${name}`) : [],
-    ...(isLift || ['raised', 'lowered'].some(isNamed)) && !map.objects.some(item => isSpan(item) && isNear(item)) ? problem('noSpan', `marks.${name}`) : [],
+    ...(isLift || ['raised', 'lowered'].some(isNamed)) && !map.objects.some(item => isSpan(item) && isAt(mark, item)) ? problem('noSpan', `marks.${name}`) : [],
   ];
 });
 

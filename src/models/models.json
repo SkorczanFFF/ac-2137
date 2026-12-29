@@ -98,6 +98,7 @@
     "warm": "funnel",
     "warmer": [6, 46],
     "albedo": 0.42,
+    "strength": { "health": 600, "walls": 0.7, "shelter": true, "cover": 1, "long": true },
     "skin": "metal",
     "afloat": true,
     "shapes": [
@@ -182,6 +183,7 @@
     "cover": 0.5,
     "warmer": [9, 9],
     "albedo": 0.13,
+    "tree": true,
     "skin": "foliage",
     "shapes": [
       { "at": [0, 0, 0], "size": [0.6, 9.5, 0.6], "top": [0.5, 0.5] },
@@ -198,6 +200,7 @@
     "cover": 0.5,
     "warmer": [7, 7],
     "albedo": 0.16,
+    "tree": true,
     "skin": "foliage",
     "shapes": [
       { "at": [0, 0, 0], "size": [0.4, 2, 0.4] },
@@ -217,6 +220,7 @@
     "cover": 0.45,
     "warmer": [7, 7],
     "albedo": 0.16,
+    "tree": true,
     "skin": "foliage",
     "shapes": [
       { "at": [0, 0, 0], "size": [0.8, 8.4, 0.8], "top": [0.6, 0.6], "sides": 5 },
@@ -239,6 +243,7 @@
     "cover": 0.5,
     "warmer": [8, 8],
     "albedo": 0.14,
+    "tree": true,
     "skin": "foliage",
     "shapes": [
       { "at": [0, 0, 0], "size": [0.8, 5, 0.8], "top": [0.6, 0.6] },
@@ -298,6 +303,8 @@
     "warm": "ground",
     "warmer": [2, 14],
     "albedo": 0.5,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.6, "shelter": true },
+    "windows": {},
     "shapes": [
       { "at": [0, 0, -2.5], "size": [12, 3.2, 7] },
       { "at": [-2.8, 0, 3.4], "size": [5.4, 3, 5.4] },
@@ -317,6 +324,8 @@
     "warm": "ground",
     "warmer": [2, 12],
     "albedo": 0.42,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.7, "shelter": true },
+    "windows": {},
     "material": "steel",
     "structure": {
       "albedo": 0.34,
@@ -351,6 +360,8 @@
     "warm": "ground",
     "warmer": [2, 17],
     "albedo": 0.46,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.9, "shelter": true },
+    "windows": { "gap": 2.6, "rise": 4.5, "sill": 1.2, "size": [1.7, 2.6] },
     "structure": {
       "albedo": 0.34,
       "open": [
@@ -391,6 +402,8 @@
     "warm": "ground",
     "warmer": [1, 12],
     "albedo": 0.46,
+    "strength": { "health": 330, "frame": "hall", "walls": 0.6, "shelter": true },
+    "windows": { "gap": 3.8, "rise": 5.5, "sill": 3.9, "size": [2.4, 1] },
     "material": "steel",
     "structure": {
       "albedo": 0.34,
@@ -452,6 +465,8 @@
     "warm": "ground",
     "warmer": [2, 13],
     "albedo": 0.4,
+    "strength": { "health": 330, "frame": "hall", "walls": 0.7, "shelter": true },
+    "windows": {},
     "material": "concrete",
     "structure": {
       "albedo": 0.36,
@@ -494,6 +509,8 @@
     "warm": "ground",
     "warmer": [2, 16],
     "albedo": 0.44,
+    "strength": { "health": 330, "frame": "hall", "reserve": 1.8, "walls": 0.5, "shelter": true },
+    "windows": { "gap": 3.65, "rise": 4.5, "sill": 1.1, "size": [2.7, 2.7] },
     "material": "concrete",
     "structure": {
       "albedo": 0.34,
@@ -553,6 +570,8 @@
     "warm": "ground",
     "warmer": [3, 20],
     "albedo": 0.4,
+    "strength": { "health": 330, "frame": "hall", "reserve": 1.5, "walls": 0.6, "shelter": true },
+    "windows": { "gap": 4.2, "rise": 4.5, "sill": 1.3, "size": [3, 2.5] },
     "structure": {
       "albedo": 0.28,
       "open": [
@@ -613,6 +632,8 @@
     "warm": "ground",
     "warmer": [2, 15],
     "albedo": 0.46,
+    "strength": { "health": 330, "frame": "hall", "reserve": 1.8, "walls": 0.5, "shelter": true },
+    "windows": { "gap": 4.9, "rise": 4.5, "sill": 1.2, "size": [3.6, 2.6] },
     "material": "concrete",
     "structure": {
       "albedo": 0.3,
@@ -674,6 +695,8 @@
     "warm": "ground",
     "warmer": [1, 11],
     "albedo": 0.48,
+    "strength": { "health": 330, "frame": "hall", "walls": 0.6, "shelter": true },
+    "windows": { "gap": 4.35, "rise": 3, "sill": 1.3, "size": [1.8, 0.9], "lean": 0.1 },
     "material": "steel",
     "structure": {
       "albedo": 0.4,
@@ -739,6 +762,7 @@
     "warm": "top",
     "warmer": [1, 26],
     "albedo": 0.5,
+    "strength": { "health": 1200, "walls": 0.5 },
     "skin": "metal",
     "material": "concrete",
     "shapes": [
@@ -764,6 +788,7 @@
     "warm": "top",
     "warmer": [1, 34],
     "albedo": 0.45,
+    "strength": { "health": 420, "walls": 0.4 },
     "skin": "metal",
     "material": "brick",
     "shapes": [
@@ -786,6 +811,7 @@
     "warm": "top",
     "warmer": [6, 90],
     "albedo": 0.3,
+    "strength": { "walls": 1, "blaze": 5 },
     "skin": "metal",
     "shapes": [
       { "at": [0, 0, 0], "size": [2.8, 0.7, 2.8], "sides": 8 },
@@ -803,6 +829,7 @@
     "warm": "none",
     "warmer": [-2, -2],
     "albedo": 0.5,
+    "strength": { "health": 160, "walls": 0.4 },
     "skin": "metal",
     "shapes": [
       { "at": [0, 0, -1.2], "size": [2, 0.5, 7.6] },
@@ -828,6 +855,7 @@
     "warm": "ground",
     "warmer": [9, 17],
     "albedo": 0.62,
+    "strength": { "health": 200, "walls": 0.4, "charge": { "blast": 26, "push": 11, "damage": 420 } },
     "skin": "metal",
     "shapes": [
       { "at": [0, 0, -0.72], "size": [15.3, 8.4, 15.3], "sides": 20 },
@@ -857,6 +885,7 @@
     "warm": "none",
     "warmer": [-2, -2],
     "albedo": 0.42,
+    "strength": { "health": 260, "walls": 0.5 },
     "skin": "metal",
     "material": "brick",
     "shapes": [
@@ -885,6 +914,7 @@
     "warm": "none",
     "warmer": [5, 5],
     "albedo": 0.4,
+    "strength": { "health": 420, "walls": 1, "deck": true, "cover": 2 },
     "skin": "stone",
     "material": "concrete",
     "shapes": [
@@ -901,6 +931,7 @@
     "warm": "none",
     "warmer": [-4, -4],
     "albedo": 0.5,
+    "strength": { "health": 30, "walls": 0.4, "shelter": true },
     "skin": "metal",
     "material": "cloth",
     "shapes": [
@@ -986,6 +1017,7 @@
     "warm": "none",
     "warmer": [-2, -2],
     "albedo": 0.5,
+    "strength": { "health": 60, "walls": 0.7, "low": true },
     "skin": "vehicle"
   },
   "hatchback": {
@@ -997,6 +1029,7 @@
     "warm": "none",
     "warmer": [-2, -2],
     "albedo": 0.3,
+    "strength": { "health": 60, "walls": 0.7, "low": true },
     "skin": "vehicle"
   },
   "jeep": {
@@ -1008,6 +1041,7 @@
     "warm": "none",
     "warmer": [-2, -2],
     "albedo": 0.22,
+    "strength": { "health": 60, "walls": 0.7, "low": true },
     "skin": "vehicle"
   },
   "taxi": {
@@ -1019,6 +1053,7 @@
     "warm": "none",
     "warmer": [-2, -2],
     "albedo": 0.65,
+    "strength": { "health": 60, "walls": 0.7, "low": true },
     "skin": "vehicle"
   },
   "tractor": {
@@ -1030,6 +1065,7 @@
     "warm": "none",
     "warmer": [-2, -2],
     "albedo": 0.32,
+    "strength": { "health": 60, "walls": 0.7, "low": true },
     "skin": "vehicle"
   },
   "garbageTruck": {
@@ -1041,6 +1077,7 @@
     "warm": "none",
     "warmer": [-2, -2],
     "albedo": 0.4,
+    "strength": { "health": 60, "walls": 0.7, "low": true },
     "skin": "vehicle"
   },
   "barrier": {
@@ -1050,6 +1087,7 @@
     "warm": "none",
     "warmer": [5, 5],
     "albedo": 0.55,
+    "strength": { "health": 320, "walls": 1, "low": true, "cold": true },
     "skin": "stone",
     "material": "concrete",
     "shapes": [
@@ -1068,6 +1106,7 @@
     "warm": "ground",
     "warmer": [-1, 11],
     "albedo": 0.55,
+    "strength": { "health": 160, "walls": 0.4, "charge": { "blast": 18, "push": 10, "damage": 300 } },
     "material": "steel",
     "shapes": [
       { "at": [0, 4.4, 3], "size": [13, 0.7, 8] },
@@ -1092,6 +1131,7 @@
     "warm": "top",
     "warmer": [10, 90],
     "albedo": 0.3,
+    "strength": { "health": 20, "walls": 1, "low": true },
     "skin": "metal",
     "shapes": [{ "at": [0, 0, 0], "size": [0.65, 0.95, 0.65] }]
   },
@@ -1102,6 +1142,8 @@
     "warm": "ground",
     "warmer": [2, 12],
     "albedo": 0.5,
+    "strength": { "health": 440, "frame": "panel", "walls": 0.7, "shelter": true },
+    "windows": {},
     "material": "concrete",
     "structure": { "rooms": [3, 2], "core": [[1, 0]] },
     "shapes": [
@@ -1130,6 +1172,8 @@
     "warm": "ground",
     "warmer": [2, 12],
     "albedo": 0.55,
+    "strength": { "health": 520, "frame": "core", "reserve": 1.95, "walls": 0.7, "shelter": true },
+    "windows": {},
     "material": "concrete",
     "structure": { "rooms": [3, 3], "core": [[1, 1]], "splits": [] },
     "shapes": [
@@ -1183,6 +1227,8 @@
     "warm": "ground",
     "warmer": [2, 14],
     "albedo": 0.42,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.7, "shelter": true },
+    "windows": {},
     "structure": {
       "open": [
         { "from": [0, 3, 0], "to": [1, 3, 1], "things": [
@@ -1219,6 +1265,8 @@
     "warm": "ground",
     "warmer": [2, 14],
     "albedo": 0.46,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.7, "shelter": true },
+    "windows": {},
     "shapes": [
       { "at": [0, 0, -0.15], "size": [8.6, 9, 8.9] },
       { "at": [0, 0, 4.25], "size": [8.884, 9.9, 0.55] },
@@ -1238,6 +1286,8 @@
     "warm": "ground",
     "warmer": [2, 14],
     "albedo": 0.5,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.6, "shelter": true },
+    "windows": {},
     "shapes": [
       { "at": [-0.7, 0, -0.4], "size": [9.6, 6, 8] },
       { "at": [4.6, 0, 2.9], "size": [3.4, 6.8, 3.4], "sides": 8 },
@@ -1259,6 +1309,8 @@
     "warm": "ground",
     "warmer": [2, 14],
     "albedo": 0.5,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.7, "shelter": true },
+    "windows": {},
     "structure": {
       "albedo": 0.4,
       "open": [
@@ -1290,6 +1342,8 @@
     "warm": "ground",
     "warmer": [4, 16],
     "albedo": 0.7,
+    "strength": { "health": 440, "frame": "panel", "walls": 0.7, "shelter": true },
+    "windows": {},
     "material": "concrete",
     "structure": {
       "rooms": [3, 2],
@@ -1326,6 +1380,8 @@
     "warm": "ground",
     "warmer": [2, 8],
     "albedo": 0.36,
+    "strength": { "health": 330, "frame": "brick", "reserve": 1.7, "walls": 0.6 },
+    "windows": { "gap": 2.6, "rise": 8, "sill": 2.4, "size": [1.1, 4.8], "arch": 1, "lit": 0 },
     "skin": "stone",
     "structure": {
       "rooms": [5, 8],
@@ -1388,6 +1444,7 @@
     "warm": "funnel",
     "warmer": [-4, 46],
     "albedo": 0.4,
+    "strength": { "health": 90, "walls": 1, "low": true },
     "skin": "metal",
     "shapes": [
       { "at": [0, 0.3, 2.4], "size": [2.5, 2.1, 6.6] },
@@ -1418,6 +1475,7 @@
     "warm": "none",
     "warmer": [-2, -2],
     "albedo": 0.5,
+    "strength": { "health": 160, "walls": 0.7 },
     "skin": "vehicle",
     "shapes": [
       { "at": [0, 0, -4], "size": [1.9, 0.5, 2.8] },
@@ -1441,6 +1499,7 @@
     "warm": "top",
     "warmer": [2, 34],
     "albedo": 0.4,
+    "strength": { "health": 20, "walls": 1, "low": true },
     "skin": "metal",
     "shapes": [{ "at": [0, 0, 0], "size": [0.3, 8.4, 0.3] }, { "at": [0, 8.4, 0], "size": [0.45, 0.25, 2.2] }]
   },
@@ -1451,6 +1510,7 @@
     "warm": "none",
     "warmer": [4, 4],
     "albedo": 0.42,
+    "strength": { "health": 60, "walls": 1, "low": true },
     "skin": "stone",
     "shapes": [
       { "at": [-2.9, 0, 0.1], "size": [4.4, 1.9, 2], "turn": 0.25 },
@@ -1476,6 +1536,7 @@
     "warm": "none",
     "warmer": [5, 5],
     "albedo": 0.42,
+    "strength": { "health": 1000, "walls": 1, "deck": true, "cover": 1 },
     "skin": "stone",
     "material": "concrete",
     "shapes": [
@@ -1500,6 +1561,8 @@
     "warm": "ground",
     "warmer": [1, 6],
     "albedo": 0.26,
+    "strength": { "health": 600, "frame": "core", "walls": 0.5 },
+    "windows": {},
     "skin": "stone",
     "material": "concrete",
     "structure": {
@@ -1570,6 +1633,8 @@
     "warm": "ground",
     "warmer": [3, 10],
     "albedo": 0.3,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.8 },
+    "windows": { "gap": 2.8, "rise": 5, "sill": 1.6, "size": [0.5, 1.6], "lit": 0 },
     "skin": "stone",
     "structure": {
       "splits": [],
@@ -1630,6 +1695,8 @@
     "warm": "ground",
     "warmer": [3, 10],
     "albedo": 0.4,
+    "strength": { "health": 500, "walls": 0.4, "deck": true, "cover": 1 },
+    "windows": { "gap": 2.8, "rise": 5.5, "sill": 1.4, "size": [0.8, 2.2], "arch": 0.4, "lit": 0 },
     "skin": "stone",
     "shapes": [
       { "at": [-2.85, 0, 0], "size": [0.3, 6.5, 7] },
@@ -1649,6 +1716,8 @@
     "warm": "ground",
     "warmer": [3, 10],
     "albedo": 0.4,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.7 },
+    "windows": { "gap": 3, "rise": 4.2, "sill": 1.6, "size": [0.6, 1.7], "arch": 0.3, "lit": 0 },
     "skin": "stone",
     "structure": {
       "splits": [],
@@ -1678,6 +1747,8 @@
     "warm": "ground",
     "warmer": [3, 12],
     "albedo": 0.55,
+    "strength": { "health": 550, "frame": "brick", "reserve": 3, "walls": 0.7, "shelter": true },
+    "windows": { "gap": 2.5, "rise": 10, "sill": 1.6, "size": [1.4, 6.2], "arch": 0.7, "lit": 0.9 },
     "skin": "stone",
     "structure": {
       "albedo": 0.32,
@@ -1719,6 +1790,8 @@
     "warm": "ground",
     "warmer": [3, 10],
     "albedo": 0.32,
+    "strength": { "health": 330, "frame": "brick", "reserve": 2.2, "walls": 0.4 },
+    "windows": { "gap": 3, "rise": 8, "sill": 2.4, "size": [1.2, 5], "arch": 1, "lean": 0.1 },
     "skin": "stone",
     "structure": {
       "storey": 5.5,
@@ -1770,6 +1843,7 @@
     "warm": "ground",
     "warmer": [4, 10],
     "albedo": 0.45,
+    "strength": { "health": 200, "walls": 0.8, "low": true, "cold": true },
     "skin": "stone",
     "shapes": [
       { "at": [0, 0, 0], "size": [9, 0.5, 9] },
@@ -1797,6 +1871,8 @@
     "warm": "ground",
     "warmer": [2, 14],
     "albedo": 0.42,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.7, "shelter": true },
+    "windows": {},
     "structure": {
       "open": [
         { "from": [0, 4, 0], "to": [1, 5, 1], "things": [
@@ -1834,6 +1910,8 @@
     "warm": "ground",
     "warmer": [2, 14],
     "albedo": 0.48,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.7, "shelter": true },
+    "windows": {},
     "structure": {
       "open": [
         { "from": [0, 4, 0], "to": [1, 5, 1], "things": [
@@ -1869,6 +1947,8 @@
     "warm": "ground",
     "warmer": [2, 14],
     "albedo": 0.42,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.7, "shelter": true },
+    "windows": {},
     "shapes": [
       { "at": [0, 0, 0], "size": [11.6, 13, 11.6] },
       { "at": [3.7, 0, 3.7], "size": [4.4, 17.5, 4.4] },
@@ -1889,6 +1969,7 @@
     "warm": "none",
     "warmer": [2, 6],
     "albedo": 0.34,
+    "strength": { "health": 1100, "armor": 100, "walls": 0.3, "deck": true, "cover": 0.4, "cold": true, "sloped": true },
     "skin": "stone",
     "material": "concrete",
     "shapes": [
@@ -1911,6 +1992,8 @@
     "warm": "ground",
     "warmer": [2, 13],
     "albedo": 0.36,
+    "strength": { "health": 330, "frame": "brick", "reserve": 2.6, "roof": 250, "walls": 0.6, "shelter": true },
+    "windows": {},
     "structure": {
       "albedo": 0.3,
       "open": [
@@ -1948,6 +2031,8 @@
     "warm": "ground",
     "warmer": [2, 9],
     "albedo": 0.4,
+    "strength": { "health": 500, "walls": 0.4, "deck": true, "cover": 1 },
+    "windows": { "gap": 2.6, "rise": 3, "sill": 1.1, "size": [0.5, 1.2], "lit": 0 },
     "skin": "stone",
     "shapes": [
       { "at": [-4.6, 0, 0], "size": [3.4, 5.6, 11.6] },
@@ -1970,6 +2055,8 @@
     "warm": "ground",
     "warmer": [2, 9],
     "albedo": 0.34,
+    "strength": { "health": 330, "frame": "brick", "reserve": 1.5, "roof": 150, "walls": 0.6 },
+    "windows": { "gap": 3, "rise": 4.6, "sill": 2, "size": [0.5, 1], "lit": 0 },
     "skin": "stone",
     "structure": { "rooms": [2, 3], "splits": [] },
     "shapes": [
@@ -1994,6 +2081,7 @@
     "warm": "ground",
     "warmer": [1, 5],
     "albedo": 0.42,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.6, "shelter": true },
     "skin": "building",
     "structure": {
       "rooms": [2, 2],
@@ -2030,6 +2118,8 @@
     "warm": "ground",
     "warmer": [1, 6],
     "albedo": 0.46,
+    "strength": { "health": 200, "frame": "brick", "walls": 0.4, "shelter": true },
+    "windows": {},
     "material": "wood",
     "structure": {
       "rooms": [2, 1],
@@ -2054,6 +2144,7 @@
     "warm": "none",
     "warmer": [1, 5],
     "albedo": 0.36,
+    "strength": { "health": 2100, "walls": 0.4, "deck": true, "cover": 0.8 },
     "skin": "stone",
     "material": "concrete",
     "shapes": [
@@ -2073,6 +2164,7 @@
     "warm": "none",
     "warmer": [1, 5],
     "albedo": 0.32,
+    "strength": { "walls": 1, "long": true },
     "skin": "stone",
     "material": "concrete",
     "shapes": [
@@ -2093,6 +2185,7 @@
     "warm": "none",
     "warmer": [-3, -3],
     "albedo": 0.15,
+    "strength": { "health": 260, "walls": 0.3 },
     "skin": "metal",
     "shapes": [
       { "at": [0, 0, 0], "size": [2.72, 2.4, 5.8] },
@@ -2119,6 +2212,7 @@
     "warm": "engine",
     "warmer": [5, 86],
     "albedo": 0.36,
+    "strength": { "health": 600, "walls": 0.72, "cover": 1, "long": true },
     "skin": "metal"
   },
   "parkedLocomotive": {
@@ -2130,6 +2224,7 @@
     "warm": "ground",
     "warmer": [-5, 0.5],
     "albedo": 0.36,
+    "strength": { "health": 600, "walls": 0.72, "cover": 1, "long": true },
     "skin": "metal"
   },
   "boxcar": {
@@ -2141,6 +2236,7 @@
     "warm": "ground",
     "warmer": [-5, 0.5],
     "albedo": 0.4,
+    "strength": { "health": 220, "walls": 0.72, "cover": 1, "long": true },
     "skin": "metal"
   },
   "tankWagon": {
@@ -2152,6 +2248,7 @@
     "warm": "ground",
     "warmer": [-5, 0.5],
     "albedo": 0.6,
+    "strength": { "health": 140, "walls": 0.72, "cover": 1, "long": true, "charge": { "blast": 20, "push": 10, "damage": 300 } },
     "skin": "metal"
   },
   "containerWagon": {
@@ -2163,6 +2260,7 @@
     "warm": "ground",
     "warmer": [-5, 0.5],
     "albedo": 0.28,
+    "strength": { "health": 260, "walls": 0.72, "cover": 1, "long": true },
     "skin": "metal"
   },
   "stationHall": {
@@ -2172,6 +2270,8 @@
     "warm": "ground",
     "warmer": [3, 14],
     "albedo": 0.32,
+    "strength": { "health": 330, "frame": "brick", "reserve": 2.2, "walls": 0.6, "shelter": true },
+    "windows": { "gap": 3.2, "rise": 7, "sill": 1.2, "size": [1.6, 4.6], "arch": 0.8 },
     "structure": {
       "splits": [1, 3],
       "albedo": 0.4,
@@ -2207,6 +2307,8 @@
     "warm": "ground",
     "warmer": [3, 14],
     "albedo": 0.32,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.6, "shelter": true },
+    "windows": {},
     "shapes": [
       { "at": [0, 0, 0], "size": [18, 9.5, 12] },
       { "at": [0, 9.5, 0], "size": [18.8, 4.6, 12.8], "top": [0.6, 0.1] },
@@ -2221,6 +2323,7 @@
     "warm": "ground",
     "warmer": [2, 7],
     "albedo": 0.26,
+    "strength": { "health": 420, "walls": 0.4, "shelter": true },
     "skin": "metal",
     "shapes": [
       { "at": [0, 0, 0], "size": [5.6, 0.7, 20] },
@@ -2242,6 +2345,8 @@
     "warm": "ground",
     "warmer": [2, 11],
     "albedo": 0.3,
+    "strength": { "health": 330, "frame": "hall", "walls": 0.7, "shelter": true },
+    "windows": { "gap": 4, "rise": 7, "sill": 1.6, "size": [2, 4.2], "arch": 1 },
     "skin": "stone",
     "structure": {
       "albedo": 0.28,
@@ -2273,6 +2378,7 @@
     "warm": "none",
     "warmer": [2, 2],
     "albedo": 0.34,
+    "strength": { "health": 300, "walls": 1, "low": true },
     "skin": "stone",
     "shapes": [
       { "at": [0, 0, 0], "size": [20.4, 0.6, 20.4], "sides": 16 },
@@ -2289,6 +2395,8 @@
     "warm": "top",
     "warmer": [2, 13],
     "albedo": 0.34,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.6, "shelter": true },
+    "windows": { "gap": 1.7, "sill": 1.2, "size": [1.4, 1.4] },
     "shapes": [
       { "at": [0, 0, 0], "size": [6, 4.8, 9] },
       { "at": [0, 4.8, 0], "size": [7.4, 3, 10.4] },
@@ -2307,6 +2415,7 @@
     "warm": "none",
     "warmer": [2, 2],
     "albedo": 0.3,
+    "strength": { "health": 1100, "walls": 0.4, "deck": true, "cover": 0.4 },
     "skin": "metal",
     "shapes": [
       { "at": [0, 5.6, 0], "size": [11.4, 0.9, 48] },
@@ -2328,6 +2437,7 @@
     "warm": "none",
     "warmer": [2, 14],
     "albedo": 0.34,
+    "strength": { "health": 700, "walls": 0.4, "hoist": true },
     "skin": "metal",
     "shapes": [
       { "at": [0, 0, 0], "size": [18, 9.1, 9], "material": "concrete" },
@@ -2361,6 +2471,7 @@
     "warm": "none",
     "warmer": [2, 2],
     "albedo": 0.36,
+    "strength": { "walls": 1, "deck": true, "rises": 24 },
     "skin": "metal",
     "shapes": [
       { "at": [0, 0.4, 0], "size": [10.6, 1.2, 42], "material": "concrete" },
@@ -2395,6 +2506,7 @@
     "warm": "none",
     "warmer": [2, 8],
     "albedo": 0.4,
+    "strength": { "health": 260, "walls": 0.5 },
     "skin": "metal",
     "shapes": [
       { "at": [-5, 0, -5], "size": [1.2, 9, 1.2] },
@@ -2505,6 +2617,8 @@
     "warm": "none",
     "warmer": [3, 40],
     "albedo": 0.7,
+    "strength": { "health": 330, "walls": 0.5 },
+    "windows": { "gap": 1.2, "rise": 4, "sill": 1.6, "size": [0.6, 1.1] },
     "material": "brick",
     "shapes": [
       { "at": [0, 0, 0], "size": [7.4, 2, 7.4], "top": [0.92, 0.92], "sides": 10, "material": "stone" },
@@ -2524,6 +2638,8 @@
     "warm": "ground",
     "warmer": [2, 6],
     "albedo": 0.42,
+    "strength": { "health": 600, "frame": "core", "walls": 0.5 },
+    "windows": {},
     "skin": "stone",
     "material": "concrete",
     "structure": {
@@ -2613,6 +2729,7 @@
     "warm": "none",
     "warmer": [1, 6],
     "albedo": 0.34,
+    "strength": { "health": 220, "walls": 0.7, "shelter": true, "cover": 1, "long": true },
     "skin": "metal",
     "material": "wood",
     "sunk": 0.9,
@@ -2642,6 +2759,7 @@
     "warm": "none",
     "warmer": [1, 1],
     "albedo": 0.8,
+    "strength": { "health": 320, "walls": 1, "low": true, "cold": true },
     "skin": "stone",
     "material": "ice",
     "sunk": 0.4,
@@ -2666,6 +2784,7 @@
     "warm": "none",
     "warmer": [2, 6],
     "albedo": 0.36,
+    "strength": { "health": 2400, "armor": 100, "walls": 0.3, "deck": true, "cover": 0.2, "cold": true, "sloped": true },
     "skin": "stone",
     "material": "concrete",
     "shapes": [
@@ -2695,6 +2814,7 @@
     "warm": "none",
     "warmer": [1, 3],
     "albedo": 0.42,
+    "strength": { "health": 450, "armor": 100, "walls": 0.2 },
     "skin": "stone",
     "material": "wood",
     "shapes": [
@@ -2725,6 +2845,8 @@
     "warm": "ground",
     "warmer": [2, 13],
     "albedo": 0.46,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.6, "shelter": true },
+    "windows": {},
     "shapes": [
       { "at": [0, 0, 0], "size": [16, 6.6, 9] },
       { "at": [0, 0, 0], "size": [16.6, 1, 9.6], "heat": -0.5 },
@@ -2754,6 +2876,8 @@
     "warm": "ground",
     "warmer": [2, 16],
     "albedo": 0.46,
+    "strength": { "health": 330, "frame": "hall", "reserve": 1.8, "walls": 0.6, "shelter": true },
+    "windows": { "gap": 3.415, "rise": 6, "sill": 1.5, "size": [1.9, 3.9], "arch": 0.9 },
     "structure": {
       "rooms": [8, 4],
       "albedo": 0.34,
@@ -2804,6 +2928,8 @@
     "warm": "ground",
     "warmer": [2, 10],
     "albedo": 0.44,
+    "strength": { "health": 330, "frame": "brick", "walls": 0.6, "shelter": true },
+    "windows": {},
     "structure": {
       "albedo": 0.34,
       "open": [
@@ -2875,6 +3001,7 @@
     "warm": "none",
     "warmer": [2, 2],
     "albedo": 0.5,
+    "strength": { "health": 40, "walls": 0.4, "low": true, "charge": { "blast": 6, "push": 6, "damage": 60 } },
     "skin": "stone",
     "material": "wood",
     "shapes": [
@@ -2892,6 +3019,7 @@
     "warm": "none",
     "warmer": [-2, -2],
     "albedo": 0.22,
+    "strength": { "health": 40, "walls": 0.4, "low": true, "charge": { "blast": 12, "push": 8, "damage": 150 } },
     "skin": "metal",
     "shapes": [
       { "at": [-1.3, 0, -0.5], "size": [0.75, 1.1, 0.75], "sides": 6 },

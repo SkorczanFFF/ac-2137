@@ -7,6 +7,7 @@ import { quality } from '../core/profile.js';
 import { createHoles, pierce } from '../render/holes.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
 import { addLod, isVisible, moveInstance, showInstances } from '../render/visibility.js';
+import { stretchOf } from '../render/windows.js';
 import { createDrop, createFall, isLeaning, moveFall, samplePoints } from './falls.js';
 import { adriftIn, assess, measureStrengths } from './loads.js';
 import { bare, cap, lay, pile, shear } from './masonry.js';
@@ -18,7 +19,6 @@ const between = ([low, high]) => MathUtils.lerp(low, high, Math.random());
 
 const hidden = new Matrix4().makeScale(0, 0, 0);
 const up = new Vector3(0, 1, 0);
-const one = new Vector3(1, 1, 1);
 const stride = 0.25;
 const probes = Array.from({ length: 210 }, (_, k) => {
   const line = Math.floor((Math.sqrt(8 * k + 1) - 1) / 2);
@@ -98,11 +98,11 @@ export const createRuins = (scene, library, list, { rubble, effects, climate: { 
 
   const enter = building => {
     if (building.ruin) return building.ruin;
-    const { x, z, turn, model, health, frame, settled } = building;
+    const { x, z, turn, model, health, frame, settled, lit } = building;
     const plan = plans.get(model);
     const { length } = plan.rooms;
     building.ruin = {
-      building, plan, strengths: plan.strengths, first: used, base: new Matrix4().compose(spot.set(x, footing(x, z, settled), z), tilt.setFromAxisAngle(up, turn), one),
+      building, plan, strengths: plan.strengths, first: used, base: new Matrix4().compose(spot.set(x, footing(x, z, settled), z), tilt.setFromAxisAngle(up, turn), new Vector3(1, stretchOf(lit), 1)),
       health: Float32Array.from(plan.rooms, ({ isCore }) => health * (isSteady ? 1 : between(rules.luck)) * (isCore ? frames[frame].core : 1)), gone: new Uint8Array(length), crushed: new Uint8Array(length), dark: new Uint8Array(length), soot: new Float32Array(length), born: new Float32Array(length).fill(-Infinity),
       bodies: plan.parts.map(part => ({ part, storeys: part.storeys, fall: null, loose: null, heap: [] })), marks: [], slabs: [], burning: [], lying: [], blocks: null, told: 1, tired: 0, look: 0, guilty: false, isOpen: false,
     };

@@ -1,6 +1,7 @@
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { defaultOrder, startOrders } from '../config/tactics.js';
+import { isAt } from '../core/marks.js';
 import { isSpan } from '../missions/validate.js';
 import { bank, waterDepth } from '../world/polygon.js';
 import { commit, doc } from './document.js';
@@ -183,7 +184,7 @@ export const setWagon = (train, i, model) => {
 
 export const hasSpans = ({ objects }) => objects.some(isSpan);
 export const spanMarks = ({ map, mission }) => Object.entries(mission.marks ?? {})
-  .filter(([, { at: [x, z], radius }]) => map.objects.some(item => isSpan(item) && Math.hypot(item.x - x, item.z - z) < radius))
+  .filter(([, mark]) => map.objects.some(item => isSpan(item) && isAt(mark, item)))
   .map(([name]) => name);
 
 const addTo = (key, item) => {

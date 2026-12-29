@@ -18,6 +18,7 @@ export const limits = {
   lifts: [0, 4], liftTime: [1, 600], breaks: [0, 4], breakPoints: [2, 24], breakWidth: [6, 3000], breakSpeed: [0.5, 40], cuts: [6, 40],
   trains: [0, 4], trainSpeed: [1, 30], wagons: [0, 20], wagon: [1, 20],
   stages: [0, 12], branches: [1, 4], marks: [0, 24], markModels: [1, 8],
-  model: { shapes: [1, 120], place: [-60, 60], length: [0.05, 80], taper: [0, 5], sides: [3, 24], seed: [0, 9999], heat: [-2, 2], triangles: [4, 1200], detail: [1, 10], warmer: [-10, 100], cover: [0.1, 5], sunk: [0, 60], storey: [2, 8], rooms: [1, 12], cores: [0, 12], splits: [0, 3], spaces: [0, 4], things: [0, 24], copies: [1, 24], step: [0, 60], storeys: [0, 30], pieces: [0, 120], warmth: [-20, 90] },
+  model: { shapes: [1, 120], place: [-60, 60], length: [0.05, 80], taper: [0, 5], sides: [3, 24], seed: [0, 9999], heat: [-2, 2], triangles: [4, 1200], detail: [1, 10], warmer: [-10, 100], cover: [0.1, 5], sunk: [0, 60], storey: [2, 8], rooms: [1, 12], cores: [0, 12], splits: [0, 3], spaces: [0, 4], things: [0, 24], copies: [1, 24], step: [0, 60], storeys: [0, 30], pieces: [0, 120], warmth: [-20, 90], gap: [0.5, 20], rise: [1, 20], sill: [0, 20], arch: [0, 5], lean: [0, 1], pane: [0.1, 15] },
+  building: { health: [10, 10000], walls: [0, 1], reserve: [1, 10], armor: [0, 1000], cover: [0.1, 5], rises: [1, 60], blaze: [0.1, 10], blast: [1, 60], push: [0, 40], damage: [1, 2000] },
   radio: [0, 30], losses: [0, 10], trigger: [0, 20000], problems: 40, bytes: 2000000,
 };

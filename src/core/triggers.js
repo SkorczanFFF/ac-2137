@@ -1,8 +1,7 @@
-import { buildings } from '../config/destruction.js';
 import { hullGap } from '../units/targets.js';
 import { isFlooded } from '../world/terrain.js';
 import { haltOf } from '../units/trains.js';
-import { housesAt, isAt, isMarked } from './marks.js';
+import { housesAt, isAt, isCracked, isMarked } from './marks.js';
 import { state } from './state.js';
 
 export const clock = () => state.time + state.rush;
@@ -10,7 +9,7 @@ export const clock = () => state.time + state.rush;
 const begun = id => state.stages.findLast(stage => !id || stage.id === id);
 const hasHalted = (id, place, { marks, trains }) => trains.some(train => train.side === 'hostile' && haltOf(train, marks[id]) === place);
 const isAcross = (ship, { at: [x, z], radius }) => ship.side === 'hostile' && ship.afloat && !ship.arms && (!ship.alive || ship.sailed) && hullGap(ship, { x, y: ship.position.y, z }) < radius;
-const isDamaged = ({ alive, veil, health, left, model }) => alive && !veil && (left < 1 || health < buildings[model]?.health / 2);
+const isDamaged = thing => thing.alive && !thing.veil && (thing.left < 1 || isCracked(thing));
 const isActive = ({ side, alive, squad }) => side === 'hostile' && alive && squad.awake;
 const isHeld = (id, { marks, units }) => units.some(unit => isActive(unit) && isAt(marks[id], unit.position));
 

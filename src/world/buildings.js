@@ -1,7 +1,8 @@
 import { Box3, MathUtils, Matrix4, Mesh, Quaternion, Ray, Raycaster, Vector3 } from 'three';
 import { blastDamage } from '../combat/blast.js';
-import { armor, buildings as kinds, falls, floods, leaks, rooms, rubble as rules } from '../config/destruction.js';
+import { armor, falls, floods, leaks, rooms, rubble as rules } from '../config/destruction.js';
 import { emit } from '../core/events.js';
+import { isCracked } from '../core/marks.js';
 import { isVisible, moveInstance } from '../render/visibility.js';
 import { intoHull, outOfHull } from './hull.js';
 import { createRuins } from './ruins.js';
@@ -228,10 +229,10 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
         const gap = building.box.distanceToPoint(toLocal(building, at, local));
         if (gap >= charge.blast) return [];
         if (building.frame) return batter(building, at, charge, guilty);
-        const isWhole = building.health >= kinds[building.model]?.health / 2;
+        const wasCracked = isCracked(building);
         building.health -= Math.max(blastDamage(gap, charge) - (building.armor ?? armor), 0);
-        if (building.health < kinds[building.model]?.health / 2) {
-          if (building.armor && isWhole) crack(building, at);
+        if (isCracked(building)) {
+          if (building.armor && !wasCracked) crack(building, at);
           if (!building.cold) building.fire = rules.fire;
         }
         if (building.health > 0) return [];

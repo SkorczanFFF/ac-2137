@@ -1,7 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { kinds, models } from '../src/config/assets.js';
 import { conditionTypes } from '../src/config/conditions.js';
-import { buildings, trees } from '../src/config/destruction.js';
 import { goalNumbers } from '../src/config/goals.js';
 import { people } from '../src/config/people.js';
 import { surfaces } from '../src/config/scene.js';
@@ -100,7 +99,6 @@ if (existsSync(library)) {
   if (extras?.inputs !== fingerprint(root)) report('public/models.glb', 'starszy niż modele, uruchom npm run assets');
   for (const id of Object.keys(models)) for (const level of ['near', 'far']) if (!names.has(`${id}_${level}`)) report('public/models.glb', `brak modelu ${id}_${level}`);
 } else report('public/models.glb', 'brak pliku');
-for (const id of [...Object.keys(buildings), ...trees.models]) if (!Object.hasOwn(models, id)) report('config/destruction.js', `nieznany model ${id}`);
 for (const [kind, { model }] of Object.entries(vehicles)) if (!Object.hasOwn(models, model)) report('config/vehicles.js', `${kind}: nieznany model ${model}`);
 
 console.log(problems.length ? [...new Set(problems)].join('\n') : `W porządku: mapy ${Object.keys(maps).length}, misje ${Object.keys(missions).length}, zlecenia ${Object.keys(contracts).length}, modele ${Object.keys(models).length}.`);

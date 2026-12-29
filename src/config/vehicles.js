@@ -1,3 +1,5 @@
+import { buildings } from './destruction.js';
+
 export const vehicles = {
   truck: { model: 'truck', side: 'friendly', health: 260, speed: 7, strobe: 1.1 },
   firetruck: { model: 'firetruck', side: 'friendly', health: 320, speed: 7, strobe: 1.1 },
@@ -13,7 +15,7 @@ export const vehicles = {
     model: 'speedboat', side: 'hostile', health: 80, speed: 14, alarm: 'radioBoats', afloat: true, draft: 0.5,
     arms: { range: 140, interval: 0.14, burst: 8, pause: 2.8, damage: 2.2, muzzle: 2.4, accuracy: { person: 0.014, vehicle: 0.35 } },
   },
-  ferry: { model: 'ferry', side: 'friendly', health: 600, speed: 5, strobe: 1.1, lamp: 20, afloat: true, draft: 3 },
+  ferry: { model: 'ferry', side: 'friendly', health: buildings.ferry.health, speed: 5, strobe: 1.1, lamp: 20, afloat: true, draft: 3 },
   tug: { model: 'tug', side: 'friendly', health: 450, speed: 4, strobe: 1.1, lamp: 12.4, afloat: true, draft: 1.8 },
   freighter: { model: 'freighter', side: 'hostile', health: 1800, speed: 2.5, afloat: true, draft: 3 },
   powderBarge: { model: 'powderBarge', side: 'hostile', health: 260, speed: 3.4, afloat: true, draft: 1, charge: { blast: 30, push: 12, damage: 600 } },

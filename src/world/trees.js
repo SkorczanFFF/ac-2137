@@ -1,4 +1,5 @@
 import { Matrix4, Vector3 } from 'three';
+import { isTree } from '../config/assets.js';
 import { trees as rules } from '../config/destruction.js';
 import { moveInstance } from '../render/visibility.js';
 import { heightAt } from './terrain.js';
@@ -50,7 +51,7 @@ export const createTrees = (cover, posts, darken) => {
       for (const tree of [...cover.nearby(at, reach), ...posts]) {
         const gap = Math.hypot(tree.x - at.x, tree.z - at.z);
         const falls = gap <= felled;
-        if (gap > reach || !tree.radius || !(tree.lamp ? falls : rules.models.includes(tree.model))) continue;
+        if (gap > reach || !tree.radius || !(tree.lamp ? falls : isTree(tree.model))) continue;
         const peak = blast * sway.lean * (1 - (gap - felled) / (reach - felled));
         const body = moving.get(tree) ?? stir(tree);
         if (!falls && body.shock?.peak >= peak) continue;

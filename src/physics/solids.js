@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
-import { trees } from '../config/destruction.js';
+import { isTree } from '../config/assets.js';
 import { footing } from '../world/terrain.js';
 
 const up = new Vector3(0, 1, 0);
@@ -13,7 +13,7 @@ export const createSolids = (RAPIER, world, library, group) => {
 
   const shapeOf = ({ model, radius, scale, box, heap }) => {
     const half = box.max.y * scale / 2;
-    if (heap || trees.models.includes(model)) return { shape: RAPIER.ColliderDesc.cylinder(half, radius), lift: half };
+    if (heap || isTree(model)) return { shape: RAPIER.ColliderDesc.cylinder(half, radius), lift: half };
     return { shape: RAPIER.ColliderDesc.convexHull(pointsOf(library[model].far, scale)), lift: 0 };
   };
 

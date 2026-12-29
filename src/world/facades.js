@@ -1,18 +1,15 @@
 import { BufferAttribute, Vector3 } from 'three';
-import { rooms } from '../config/destruction.js';
 import { windows as rules } from '../config/scene.js';
 
-const steepest = 0.3;
 const slack = 0.4;
-const { storey } = rooms;
 const leastFilled = 0.3;
 const corners = [0, 1, 2].map(() => new Vector3());
 const edge = new Vector3();
 const normal = new Vector3();
 
-const wallOf = (walls, [a, b, c]) => {
+const wallOf = (walls, lean, [a, b, c]) => {
   const area = normal.subVectors(b, a).cross(edge.subVectors(c, a)).length() / 2;
-  if (!area || Math.abs(normal.normalize().y) > steepest) return null;
+  if (!area || Math.abs(normal.normalize().y) > lean) return null;
   const { x, z } = normal.setY(0).normalize();
   const key = [x * 8, z * 8, normal.dot(a) * 4].map(Math.round).join();
   if (!walls.has(key)) walls.set(key, { id: walls.size, x: -z, z: x, area: 0, left: Infinity, right: -Infinity, base: Infinity, top: -Infinity });
@@ -25,18 +22,18 @@ const wallOf = (walls, [a, b, c]) => {
   return wall;
 };
 
-const bayOf = (wall, { x, y, z }) => {
+const bayOf = (wall, { gap, rise }, { x, y, z }) => {
   if (!wall || wall.area < (wall.right - wall.left) * (wall.top - wall.base) * leastFilled) return [0, 0, 0, 0];
   const { id, left, right, base, top } = wall;
-  const columns = Math.max(Math.floor((right - left - slack) / rules.gap), 0);
-  const across = (x * wall.x + z * wall.z - (left + right) / 2) / rules.gap + columns / 2;
-  return [across, (y - base) / storey, id * rules.widest + columns, Math.floor((top - base + slack) / storey)];
+  const columns = Math.max(Math.floor((right - left - slack) / gap), 0);
+  const across = (x * wall.x + z * wall.z - (left + right) / 2) / gap + columns / 2;
+  return [across, (y - base) / rise, id * rules.widest + columns, Math.floor((top - base + slack) / rise)];
 };
 
-export const withFacades = geometry => {
+export const withFacades = (geometry, style) => {
   const { index, attributes } = geometry;
   const walls = new Map();
-  const owners = Array.from({ length: index.count / 3 }, (_, i) => wallOf(walls, corners.map((corner, k) => corner.fromBufferAttribute(attributes.position, index.getX(i * 3 + k)))));
+  const owners = Array.from({ length: index.count / 3 }, (_, i) => wallOf(walls, style.lean, corners.map((corner, k) => corner.fromBufferAttribute(attributes.position, index.getX(i * 3 + k)))));
   const places = new Map();
   const picked = [];
   const bays = [];
@@ -46,7 +43,7 @@ export const withFacades = geometry => {
     const key = `${vertex} ${wall?.id}`;
     if (!places.has(key)) {
       places.set(key, picked.push(vertex) - 1);
-      bays.push(...bayOf(wall, corners[0].fromBufferAttribute(attributes.position, vertex)));
+      bays.push(...bayOf(wall, style, corners[0].fromBufferAttribute(attributes.position, vertex)));
     }
     return places.get(key);
   }));

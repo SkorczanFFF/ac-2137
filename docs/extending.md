@@ -58,7 +58,7 @@ They are under `mission.<name>` in `src/locales/pl.json` and `en.json`, and a ra
 |---|---|
 | `size`, `area` | side of the map and the radius in which the player can aim (m) |
 | `seed`, `relief` | random seed and height of the mountains |
-| `climate` | temperatures of the `ground`, `road` and `water` in °C, the `contrast` of the ground, by how many degrees the walls are colder (`shade`) and the `window` that infrared shows; for night TV the brightness (`albedo`) of `land`, `road` and `water`, and the `light`: `moon`, the direction it shines `from`, `sky`, its own `window` and optionally `lit`, the share of lit windows, from 0 to 1; `weather` is optional, see [below](#weather) |
+| `climate` | temperatures of the `ground`, `road` and `water` in °C, the `contrast` of the ground, by how many degrees the walls are colder (`shade`) and the `window` that infrared shows; for night TV the brightness (`albedo`) of `land`, `road` and `water`, and the `light`: `moon`, the direction it shines `from`, `sky`, its own `window` and optionally `lit`, the share of lit windows, from 0 (when missing) to 1; `weather` is optional, see [below](#weather) |
 | `roads` | roads: width and points, optionally `lamps`, and for city streets `surface` and `tram` (below); a road that joins another ends on its axis, because the menu thumbnail shows every gap, and the check reports one that stops just short; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
 | `squares` | optional round squares: the middle, `radius`, and optionally the radius of the `island` in the middle and `lamps` |
 | `rails` | optional railway tracks: a name and points each, with their own limit; where tracks cross or meet, each keeps its own line, and a track that leaves another begins on it and in its direction, so that the rails part as at a turnout |
@@ -82,7 +82,7 @@ A `crane` runs along its z on rails 10 m apart, with the jib over +z. It topples
 
 A slab of flats is a row of `flats` or `tower` 13 m apart, each at `x + 13 * cos(turn)`, `z - 13 * sin(turn)` from the last one. Every section stands and collapses on its own. At `turn` 0 the balconies look towards +z and the entrances towards -z.
 
-A building with a `frame` in `src/config/destruction.js` can start the mission damaged:
+A building with a `frame` in its [`strength`](#strength-of-a-building) can start the mission damaged:
 
 ```json
 { "model": "highrise", "x": -4, "z": 90, "turn": 0, "scars": { "side": 1.57, "rooms": 14 } }
@@ -211,7 +211,7 @@ A road without `surface` is dirt with wheel ruts, and one wider than `widestDirt
 
 Buildings have to stand further from the middle of a street than half its width and the pavement. The same goes for `clear` of the plants, which is also measured from the middle. Nothing grows on a road that is wider than that.
 
-Windows appear on models that people can shelter in (`shelter` in `src/config/destruction.js`) and that have no `skin` of their own, on every wall wide and high enough for one. A map without `light.lit` shows none, except in a contract. Their rows are `rooms.storey` apart and start at the bottom of the wall, so begin a wall at a multiple of it, or a hole in the wall shows floors across the windows. A house that people live in can stand out with its own `lit`, for example `1` on a map whose `light.lit` is 0.01. A building opened by a shell goes back to the share of the map. Lamps and windows shine as brightly as `lights` in `src/core/state.js` says: 1 is full light, 0 a blackout. Fires do not depend on it.
+Windows belong to the building, not to the map: a model with a [`windows`](#windows-of-a-model) field has them on every map, on every wall wide and high enough for one. The map only says how many of them shine (`light.lit`, none when missing). Their rows are one storey (`rooms.storey` in `src/config/destruction.js`) apart and start at the bottom of the wall, so begin a wall at a multiple of it, or a hole in the wall shows floors across the windows. A house that people live in can stand out with its own `lit`, for example `1` on a map whose `light.lit` is 0.01. A building opened by a shell goes back to the share of the map. Lamps and windows shine as brightly as `lights` in `src/core/state.js` says: 1 is full light, 0 a blackout. Fires do not depend on it.
 
 ## Mission fields
 
@@ -543,7 +543,9 @@ The form (`src/editor/contract.js`) follows the data: `limits.shells` and `limit
 
 ## A new model
 
-Models are plain data in `src/models/models.json`, and `npm run assets` draws them into `public/models.glb`. The drawing itself is `buildModel` in `src/models/geometry.js`. It needs no files and no Node, so a page can call it with the same data and get the near and the far model at once.
+Models are plain data in `src/models/models.json`, and one entry holds everything about a model: how it looks, how strong it is, its rooms and its windows. No other file repeats any of it. The rules that all buildings share, such as how loads work or what a brick house breaks into, are in `src/config/destruction.js`.
+
+`npm run assets` draws the shapes into `public/models.glb`. The drawing itself is `buildModel` in `src/models/geometry.js`. It needs no files and no Node, so a page can call it with the same data and get the near and the far model at once.
 
 1. Add an entry:
 
@@ -555,6 +557,8 @@ Models are plain data in `src/models/models.json`, and `npm run assets` draws th
   "warm": "ground",
   "warmer": [2, 12],
   "albedo": 0.45,
+  "strength": { "health": 330, "frame": "brick", "walls": 0.6, "shelter": true },
+  "windows": {},
   "shapes": [
     { "at": [0, 0, 0], "size": [6, 3, 4] },
     { "at": [0, 3, 0], "size": [6.6, 1.6, 4.6], "top": [1, 0] },
@@ -564,7 +568,7 @@ Models are plain data in `src/models/models.json`, and `npm run assets` draws th
 ```
 
 2. Add its name to `model` in `src/locales/editor.pl.json` and `editor.en.json`.
-3. Run `npm run assets`, then `npm run check`, which reports every wrong field, and also a `public/models.glb` built before the last change of the models or of the code that draws them.
+3. Run `npm run assets`, then `npm run check`, which reports every wrong field, and also a `public/models.glb` built before the last change of the shapes or of the code that draws them. A change of `strength`, `structure` or `windows` needs no `npm run assets`.
 
 The front looks towards +z. Keep the order walls, floors, roof, small parts.
 
@@ -591,21 +595,26 @@ The front looks towards +z. Keep the order walls, floors, roof, small parts.
 | `cover` | radius of a trunk or rock, which gives cover and which people walk around |
 | `sunk` | how deep the model sits in the ground |
 | `afloat` | `true` for a model that stands only on water |
+| `tree` | `true` for a tree that sways and falls over in an explosion; give it a `cover` |
+| `strength` | how it takes hits and what it does in the game, see [below](#strength-of-a-building); a model without it cannot be destroyed |
 | `structure` | how the building is divided into rooms, see [below](#buildings-that-break-room-by-room) |
+| `windows` | shape and spacing of its windows, see [below](#windows-of-a-model) |
 
 The cars and trains come from packs: instead of `shapes` they have `file`, the path in `assets-src`, and `fit`, the size in metres; one axis keeps the proportions, more axes stretch the model. The licence of a pack must allow use in a game. Models whose pack is not in `assets-src` stay as they are in `public/models.glb`.
 
-Add a tree that should sway and fall over in an explosion to `trees.models` in `src/config/destruction.js`, and give it a `cover`. A building that should collapse needs an entry in `buildings` in the same file:
+### Strength of a building
+
+A building that should collapse has a `strength`, and only `walls` is required in it. The code reads it as `buildings` from `src/config/destruction.js`.
 
 | Field | Meaning |
 |---|---|
-| `health`, `walls` | strength, and the part of the height left standing as walls at the moment of collapse |
+| `health`, `walls` | points of damage it takes, for ever when `health` is missing, and the part of the height left standing as walls at the moment of collapse |
 | `frame`, `reserve` | the building breaks room by room, see below; `health` is then the strength of one room |
 | `roof` | the armor of a roof stronger than the walls, in points of damage, for a building with a `frame`: a shell of up to this `damage` does nothing to it, and a stronger one loses that much |
 | `armor` | for a building without a `frame`: a shell takes this much less damage from it, 9 when missing. With 100 only the 105 mm gun hurts it. At half its `health` it cracks and water comes out of the lower side; it burns too, unless it is `cold` |
 | `shelter` | civilians hide inside, and squads with `arrival` can step out |
 | `charge` | explodes when destroyed and sets off nearby charges |
-| `fire`, `blaze` | for how many seconds it burns from the start, and how big the fire is |
+| `blaze` | it burns from the start until something quenches it, and the number is the size of the fire |
 | `low` | people see and shoot over it, but still walk around it |
 | `sloped` | without a `frame`: a shell stops on the walls of the model itself and not on the box around it, for wide slopes such as a dam |
 | `cold` | it never burns, and its pieces and dust are no warmer than the ground: ice, stone or bare concrete |
@@ -683,12 +692,32 @@ The rooms are read from the shape of the model. A model can describe them itself
 
 | Field | Meaning |
 |---|---|
-| `storey` | height of a storey in metres, `rooms.storey` when missing; the windows always follow `rooms.storey`, so give another height only to a model without them |
+| `storey` | height of a storey in metres, `rooms.storey` when missing; the windows do not follow it, so give the model its own `rise` in [`windows`](#windows-of-a-model) too |
 | `rooms` | number of rooms along x and along z on one storey; about 6.5 m each when missing |
 | `core` | rooms with the stairs and lifts, as `[x, z]` counted from 0 at the corner with the lowest x and z; they carry more and take more shells, by the `core` of the frame |
 | `splits` | first rooms along x of the parts that stand and fall on their own, counted from 0: with 6 rooms, `[3]` makes two towers and `[]` one part; two halves when missing |
 | `albedo` | brightness of the inside |
 | `open` | the parts that are one open space, see [below](#halls-and-other-open-spaces) |
+
+#### Windows of a model
+
+A model with `windows` has windows, and one without the field has none. Every field in it is optional and takes its value from `windows` in `src/config/scene.js` when missing, so `{}` gives the usual windows of a block of flats.
+
+```json
+"windows": { "gap": 3, "rise": 8, "sill": 2.4, "size": [1.2, 5], "arch": 1, "lean": 0.1, "lit": 0.4 }
+```
+
+| Field | Meaning |
+|---|---|
+| `gap` | metres from the middle of one window to the middle of the next; the windows stand centred on the wall |
+| `rise` | metres from one row to the next, `rooms.storey` when missing; a wall lower than this has none |
+| `sill` | metres from the bottom of the row to the bottom of the window |
+| `size` | width and height of a window in metres; keep the width below `gap` and `sill` with the height below `rise` |
+| `arch` | height of the rounded top in metres, 0 for a square one |
+| `lean` | how far a wall may lean and still have windows, from 0 for upright walls only; a low value keeps them off a spire or a curved roof |
+| `lit` | share of the windows that shine, in place of the `lit` of the climate; 0 for a ruin or loopholes. In contracts all are dark |
+
+The windows are painted on the walls, so they add no triangles, and they go with the wall when a room is opened.
 
 #### Halls and other open spaces
 

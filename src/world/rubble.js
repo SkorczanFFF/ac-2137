@@ -7,7 +7,7 @@ import { heat, sensorMaterial, signal } from '../render/thermal.js';
 import { isVisible, showInstances } from '../render/visibility.js';
 import { breakModel, materialOf } from './debris.js';
 import { createGravel } from './gravel.js';
-import { grounded, heightAt, isAfloat } from './terrain.js';
+import { heightAt, isAfloat } from './terrain.js';
 
 const up = new Vector3(0, 1, 0);
 const one = new Vector3(1, 1, 1);
@@ -110,7 +110,7 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
     for (const { chunk } of reached.sort((a, b) => a.gap - b.gap)) if (!release(chunk, away.setScalar(0))) return;
   };
 
-  const uprightOf = ({ x, z, turn }) => new Matrix4().compose(grounded(x, z), tilt.setFromAxisAngle(up, turn), one);
+  const uprightOf = ({ x, z, turn, level }) => new Matrix4().compose(local.set(x, level, z), tilt.setFromAxisAngle(up, turn), one);
 
   const put = (building, piece, shape, from, at) => add(building, piece.material, shape, at.applyMatrix4(from), new Quaternion().setFromRotationMatrix(from).multiply(piece.turn));
 
@@ -191,12 +191,12 @@ export const createRubble = (scene, physics, { ground, contrast }) => {
       }
     },
     spill(building, { min, max }, origin, push, times = 1) {
-      const { x, z, turn, model } = building;
+      const { x, z, turn, model, level } = building;
       const material = materialOf(model);
       const charge = { push, blast: push * rules.reach };
       const yaw = tilt.setFromAxisAngle(up, turn).clone();
       for (let i = 0; i < quality.spill * times; i++) {
-        const at = new Vector3(...[min.x, min.y, min.z].map((from, axis) => MathUtils.lerp(from, max.getComponent(axis), Math.random()))).applyQuaternion(yaw).add(grounded(x, z));
+        const at = new Vector3(...[min.x, min.y, min.z].map((from, axis) => MathUtils.lerp(from, max.getComponent(axis), Math.random()))).applyQuaternion(yaw).add(local.set(x, level, z));
         const chunk = add(building, material, shapeOf({ kind: 'plate', size: [...rules.crumb, 0], material }), at, new Quaternion().random());
         drop(chunk, shove(origin, at, charge, chunk.load, away).add(local.set(jitter(3), 0, jitter(3))));
       }

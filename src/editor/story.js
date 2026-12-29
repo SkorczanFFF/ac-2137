@@ -1,6 +1,6 @@
-import { buildings } from '../config/destruction.js';
 import { goalNumbers, goalOptions } from '../config/goals.js';
 import { limits } from '../config/limits.js';
+import { isAt, isBreakable } from '../core/marks.js';
 import { furnish } from '../maps/furnish.js';
 import { isContract } from '../missions/order.js';
 import { stagesOf } from '../missions/stages.js';
@@ -189,8 +189,8 @@ const toggleModel = (mark, model) => {
 };
 
 const modelFields = mark => {
-  const { at: [x, z], radius, models = [] } = mark;
-  const near = furnish(doc.data.map, doc.data.mission).objects.filter(item => buildings[item.model]?.health < Infinity && Math.hypot(item.x - x, item.z - z) < radius);
+  const { models = [] } = mark;
+  const near = furnish(doc.data.map, doc.data.mission).objects.filter(item => isBreakable(item) && isAt(mark, item));
   const names = [...new Set([...models, ...near.map(({ model }) => model)])];
   return names.length > 0 && [
     title(t('markModels')),

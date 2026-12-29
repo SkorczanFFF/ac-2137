@@ -1,5 +1,5 @@
 import { kinds, skins } from '../config/assets.js';
-import { materials } from '../config/destruction.js';
+import { frames, materials } from '../config/destruction.js';
 import { limits } from '../config/limits.js';
 import { checks } from '../missions/validate.js';
 import { warmth } from './geometry.js';
@@ -24,8 +24,17 @@ const structure = shape({}, {
   storey: number(limits.model.storey), rooms: tuple(whole(limits.model.rooms), whole(limits.model.rooms)),
   core: list(tuple(whole([0, limits.model.rooms[1]]), whole([0, limits.model.rooms[1]])), limits.model.cores), splits: list(whole(limits.model.rooms), limits.model.splits), open: list(open, limits.model.spaces), albedo: number(limits.albedo),
 });
+const windows = shape({}, {
+  ...Object.fromEntries(['gap', 'rise', 'sill', 'arch', 'lean'].map(name => [name, number(limits.model[name])])), size: tuple(number(limits.model.pane), number(limits.model.pane)), lit: number(limits.lit),
+});
+const { building: most } = limits;
+const strength = shape({ walls: number(most.walls) }, {
+  health: number(most.health), frame: oneOf(Object.keys(frames)), reserve: number(most.reserve), roof: number(most.armor), armor: number(most.armor),
+  cover: number(most.cover), rises: number(most.rises), blaze: number(most.blaze), charge: shape({ blast: number(most.blast), push: number(most.push), damage: number(most.damage) }),
+  ...Object.fromEntries(['shelter', 'deck', 'long', 'low', 'cold', 'sloped', 'hoist'].map(name => [name, flag])),
+});
 const required = { kind: oneOf(kinds), triangles: tuple(triangles, triangles), detail: number(limits.model.detail), warm: oneOf(Object.keys(warmth)), warmer: tuple(warmer, warmer), albedo: number(limits.albedo) };
-const optional = { skin: oneOf(Object.keys(skins)), material, cover: number(limits.model.cover), sunk: number(limits.model.sunk), afloat: flag, structure };
+const optional = { skin: oneOf(Object.keys(skins)), material, cover: number(limits.model.cover), sunk: number(limits.model.sunk), afloat: flag, tree: flag, strength, structure, windows };
 const drawn = shape({ ...required, shapes: list(solid, limits.model.shapes) }, optional);
 const packed = shape({ ...required, file: text, fit: shape({}, { x: length, y: length, z: length }) }, optional);
 
