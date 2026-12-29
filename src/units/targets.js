@@ -20,7 +20,7 @@ export const openSpot = (center, radius, cover) => {
   return center.clone();
 };
 
-export const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+export const flatDistance = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.z - b.z) ** 2);
 
 export const hullGap = ({ position, heading, size, afloat, train }, point) => {
   const isLong = afloat || train;

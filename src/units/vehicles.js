@@ -69,6 +69,8 @@ export const createVehicles = (scene, library, mission, field) => {
   const all = [...list, ...trains.cars];
   const blocks = trains.cars.map(({ block }) => block);
   field.obstacles.push(...blocks);
+  const fixtures = field.obstacles.filter(({ deck, hull }) => deck || long);
+  let heaps = [];
   field.cover.join(blocks);
   const fleets = [...groupBy(all, vehicle => vehicle.model)].map(([model, members]) => {
     const { near, far, detail } = library[model];
@@ -97,18 +99,16 @@ export const createVehicles = (scene, library, mission, field) => {
     vehicle.heading = heading + vehicle.slant;
   };
 
-  const heaps = () => field.obstacles.filter(({ heap }) => heap);
-
   const isBuried = (vehicle, road) => {
     const ahead = road.at(vehicle.along + tactics.convoy.lookAhead, vehicle.lane);
-    return heaps().some(heap => flatDistance(heap, ahead) < heap.radius + vehicle.size.x / 2);
+    return heaps.some(heap => flatDistance(heap, ahead) < heap.radius + vehicle.size.x / 2);
   };
 
   const findLane = (vehicle, road, direction, blocks) => {
     const { lane, detours, berth, clearance, sight, shoulder, steepest, wreckGap } = tactics.convoy;
     const here = road.at(vehicle.along);
     const wrecks = list.filter(other => other !== vehicle && !other.afloat && !other.escaped && blocks(other)).map(({ position }) => ({ position, girth: 0 }));
-    const hurdles = [...wrecks, ...heaps().map(heap => ({ position: heap, girth: heap.radius - vehicle.size.x }))].filter(({ position }) => flatDistance(position, here) < sight).map(({ position, girth }) => {
+    const hurdles = [...wrecks, ...heaps.map(heap => ({ position: heap, girth: heap.radius - vehicle.size.x }))].filter(({ position }) => flatDistance(position, here) < sight).map(({ position, girth }) => {
       const along = vehicle.along + (position.x - here.x) * Math.sin(here.heading) + (position.z - here.z) * Math.cos(here.heading);
       const { x, z, heading } = road.at(along);
       return { along, girth, aside: (position.x - x) * Math.cos(heading) - (position.z - z) * Math.sin(heading) };
@@ -122,7 +122,7 @@ export const createVehicles = (scene, library, mission, field) => {
     return [...detours.flatMap(detour => [detour, -detour].sort((a, b) => strain(a) - strain(b))), lane].find(side => room(side) > clearance && (side === lane || isOpen(side)));
   };
 
-  const isBroken = ({ position }, ahead) => field.obstacles.some(thing => thing.deck && !thing.alive && flatDistance(thing, ahead) < tactics.convoy.wreckGap || thing.long && !thing.isRolling && crossesHull(thing, position, ahead));
+  const isBroken = ({ position }, ahead) => fixtures.some(thing => thing.deck ? !thing.alive && flatDistance(thing, ahead) < tactics.convoy.wreckGap : !thing.isRolling && crossesHull(thing, position, ahead));
 
   const isGapAhead = ({ position }, points) => spans.some(span => (span.isShut || !span.alive) && !isOnSpan(span, position) && points.some(point => isOnSpan(span, point)));
 
@@ -338,6 +338,7 @@ export const createVehicles = (scene, library, mission, field) => {
     crush: isUnder => all.filter(vehicle => !vehicle.escaped && (vehicle.afloat ? pointsOf(vehicle) : [vehicle.position]).some(isUnder) && hurt(vehicle, Infinity)),
     update(dt) {
       closures.update(dt);
+      heaps = field.obstacles.filter(({ heap }) => heap);
       for (const vehicle of list) {
         if (!vehicle.alive) {
           burn(vehicle, dt);
