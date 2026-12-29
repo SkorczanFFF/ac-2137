@@ -19,12 +19,15 @@
 ```
 simulate(dt)
   updateFlight     the aircraft flies and carries the sight, then aim and camera
+  weather.update   thickness, the band of a squall, flashes
   battle.update    shots, tracers, physics, buildings, trees, vehicles, people, effects
   rules.update     victims, radio, threats, sight warning, mission goal, result
 updateVisibility   what is visible and in how much detail
+sky                moonlight, dimmed by the weather and moved by a flash
 battle.draw        writes people, vehicles, tracers and effects into buffers
 shadows.follow     the moon shadows go where the sight points (high quality)
 thermal.render     the scene into the camera image, then the image onto the screen
+sound.update       rain and wind as loud as the weather is thick
 updateHud          texts and buttons, only what has changed
 ```
 
@@ -50,6 +53,7 @@ updateHud          texts and buttons, only what has changed
 | `quality.js` | low and high quality: lines of the camera image, edge smoothing, shadows, limits of particles and rubble |
 | `scene.js` | temperature range, brightness of flashes and fire, street lamps and windows, size of lanes, kerbs and tram tracks, the width above which a plain road is concrete, light of explosions, moon shadows, smoke and soot, water thrown up by shells, order of ground layers, flight, radar, zoom |
 | `sound.js` | sound recipes and volume levels |
+| `weather.js` | kinds of weather: veil, drops and flakes, light and sound of each, how fast it changes, squalls, lightning, snow on roofs, how much worse people shoot in it |
 
 ### `core`: shared basics
 
@@ -60,7 +64,7 @@ updateHud          texts and buttons, only what has changed
 | `triggers.js` | start conditions: mission time (it runs faster while no enemy is active), metre of the road or of the transport's route, stage and its time, what happened at a mark; `conditionTypes` says what each of them takes |
 | `radio.js` | messages, so that they do not talk over each other |
 | `input.js`, `zoom.js` | mouse, keyboard, touch, touchpad |
-| `device.js` | whether the player uses a touch screen |
+| `device.js` | whether the player uses a touch screen, and whether the system asks for less motion |
 | `settings.js`, `profile.js`, `storage.js` | player settings, the quality, mode and sway that follow from them, saving |
 | `i18n.js` | `t('key')` returns the text in the chosen language; `useTexts` adds the texts of a mission passed from the editor |
 | `local.js` | the mission passed from the editor to the game, with its map and texts |
@@ -76,6 +80,7 @@ updateHud          texts and buttons, only what has changed
 | `fields.js` | farmland: the ground inside an outline, drawn once more with the rows and shade of its crop |
 | `yards.js` | paved yards and quays: a flat concrete slab with a kerb and a wall down to the water |
 | `rails.js` | railway tracks on the ground, all in one mesh |
+| `weather.js` | the weather without drawing: how thick it is at a place and a moment, the band of a squall, changes between stages, flashes, how well people hit in it |
 | `ground.js`, `surface.js` | meshes of the ground, roads and sea, and their material |
 | `streets.js`, `strip.js` | city streets: a texture with the distance to the nearest kerb and the light of the lamps, which the material of the land turns into asphalt and pavements, and strips laid over it with markings and tram tracks; a strip of triangles along a curve, for roads, markings and rails |
 | `facades.js` | divides the walls of buildings into floors and windows |
@@ -113,7 +118,7 @@ updateHud          texts and buttons, only what has changed
 |---|---|
 | `combat` | `battle.js` puts the whole fight together, next to it the player's shots (`weapons.js`), people's fire (`firefight.js`), `tracers.js` and `blast.js` with the damage and the push of an explosion; `effects.js` draws flashes, fire and smoke on low quality and leaves fire and smoke to `blaze.js` (what burns) and `billows.js` (how it is drawn) on high; `splash.js` throws up water and `fragments.js` glowing fragments on both |
 | `physics` | the Rapier world (`physics.js`): ragdolls, wrecks, rubble; `solids.js` makes the trunks, rocks and buildings around a fresh ragdoll solid until it comes to rest |
-| `render` | `thermal.js` draws both cameras, `scene.js` sets the sky and moon, `shadows.js` casts the moon shadows, `skin.js` adds surface detail to the models, `windows.js` lights the windows, `holes.js` cuts open rooms out of a model, `visibility.js` hides what cannot be seen, `flight.js` flies the aircraft and moves the sight, `blending.js` says how glowing and solid things mix with the smoke behind them, `hash.js` gives noise to the shaders and `noise.js` to the textures |
+| `render` | `thermal.js` draws both cameras, `scene.js` sets the sky and moon, `shadows.js` casts the moon shadows, `weather.js` draws the weather as a part of the camera pass, moves the light in a flash and covers roofs with snow, `skin.js` adds surface detail to the models, `windows.js` lights the windows, `holes.js` cuts open rooms out of a model, `visibility.js` hides what cannot be seen, `flight.js` flies the aircraft and moves the sight, `blending.js` says how glowing and solid things mix with the smoke behind them, `hash.js` gives noise to the shaders and `noise.js` to the textures |
 | `models` | `models.json` holds every model as shapes and numbers, `geometry.js` draws them near and far without files or Node, so the build and a page can both use it, `validate.js` says what a correct model is |
 | `missions` | mission data (`index.js` lists and loads it), contracts of the wrecking mode (`contracts`), the place in the menu and the folder of a mission (`order.js`), its texts among those of the game (`texts.js`), goals (`goals.js`), common rules, a bridge down or a channel closed on the way and the change of stages (`rules.js`), stages of a mission as one list (`stages.js`), player progress, the ticks of the contracts and the state of each mission (`progress.js`), what a correct map and mission is (`validate.js`, also for `npm run check` and saving) |
 | `maps` | map data |

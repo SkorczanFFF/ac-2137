@@ -4,6 +4,7 @@ import { hasWindows, models, skins } from '../config/assets.js';
 import { quality } from '../core/profile.js';
 import { dress } from '../render/skin.js';
 import { heat, sensorMaterial, signal } from '../render/thermal.js';
+import { coverRoofs } from '../render/weather.js';
 import { glaze } from '../render/windows.js';
 import { withFacades } from './facades.js';
 
@@ -11,7 +12,6 @@ export const createModelMaterial = defines => {
   const material = sensorMaterial({ vertexColors: true, flatShading: true });
   return quality.detail ? dress(Object.assign(material, { defines })) : material;
 };
-const plain = createModelMaterial({});
 
 const color = new Color();
 
@@ -34,14 +34,16 @@ const withSignals = (geometry, { warmer: [cold, hot], albedo, skin = 'building' 
 
 export const loadLibrary = async (climate, isDeserted) => {
   const { scene } = await new GLTFLoader().loadAsync('/models.glb');
-  const { lit } = climate.light;
-  const glazed = lit && glaze(createModelMaterial({}), lit, isDeserted);
+  const { light: { lit }, weather, ground } = climate;
+  const roofed = () => weather?.snowRoofs ? coverRoofs(createModelMaterial({}), heat(ground)) : createModelMaterial({});
+  const settled = roofed();
+  const glazed = lit && glaze(roofed(), lit, isDeserted);
   return Object.fromEntries(Object.entries(models).map(([id, model]) => {
     const lived = lit && hasWindows(id);
     const [near, far] = ['near', 'far'].map(level => {
       const { geometry } = scene.getObjectByName(`${id}_${level}`);
       return withSignals(lived ? withFacades(geometry) : geometry, model, climate);
     });
-    return [id, { near, far, detail: model.detail, material: lived ? glazed : plain }];
+    return [id, { near, far, detail: model.detail, material: lived ? glazed : settled }];
   }));
 };

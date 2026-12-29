@@ -8,9 +8,7 @@ export const createShadows = (renderer, scene) => {
   if (!quality.shadows) return { follow() {} };
   const moon = scene.getObjectByProperty('isDirectionalLight', true);
   const { shadow, target } = moon;
-  const toMoon = moon.position.clone().normalize();
-  const right = new Vector3().crossVectors(up, toMoon).normalize();
-  const top = new Vector3().crossVectors(toMoon, right);
+  const [toMoon, right, top] = [new Vector3(), new Vector3(), new Vector3()];
 
   Object.assign(renderer.shadowMap, { enabled: true, needsUpdate: true });
   shadow.intensity = rules.strength;
@@ -25,6 +23,9 @@ export const createShadows = (renderer, scene) => {
   return {
     follow({ position, fov, aspect }, { aim, sensor }) {
       renderer.shadowMap.autoUpdate = sensor === 'television';
+      toMoon.subVectors(moon.position, target.position).normalize();
+      right.crossVectors(up, toMoon).normalize();
+      top.crossVectors(toMoon, right);
       const range = position.distanceTo(aim);
       const height = 2 * Math.tan(MathUtils.degToRad(fov / 2)) * range;
       const reach = Math.hypot(height * aspect, height * range / (position.y - aim.y)) / 2;

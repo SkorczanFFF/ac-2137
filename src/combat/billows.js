@@ -181,7 +181,8 @@ export const createBillows = (scene, size) => {
   const clock = { value: 0 };
   const common = { noise: { value: noiseTexture() }, moon: { value: moon.position.clone().normalize() }, clock };
   const fire = createLayer(scene, 'fire', MaxEquation, { ...common, ambient: { value: scene.background.r } }, size);
-  const smoke = createLayer(scene, 'smoke', AddEquation, { ...common, moonlight: { value: moon.color.g }, sky: { value: sky.color.g } }, size);
+  const above = { moonlight: { value: moon.color.g }, sky: { value: sky.color.g } };
+  const smoke = createLayer(scene, 'smoke', AddEquation, { ...common, ...above }, size);
   return {
     moon: common.moon.value,
     fire: fire.add,
@@ -193,6 +194,9 @@ export const createBillows = (scene, size) => {
       smoke.update(dt);
     },
     draw() {
+      common.moon.value.subVectors(moon.position, moon.target.position).normalize();
+      above.moonlight.value = moon.color.g;
+      above.sky.value = sky.color.g;
       fire.draw();
       smoke.draw();
     },

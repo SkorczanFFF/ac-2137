@@ -7,6 +7,7 @@ import { loadMission } from './missions/index.js';
 import { createShadows } from './render/shadows.js';
 import { createThermal } from './render/thermal.js';
 import { updateVisibility } from './render/visibility.js';
+import { createSky } from './render/weather.js';
 import { createGame, simulate, worldOrder } from './simulation.js';
 import { createHud } from './ui/hud.js';
 
@@ -17,11 +18,12 @@ const patience = 30;
 const loadOrder = [
   ...worldOrder,
   ['loadSensor', async game => {
-    game.thermal = createThermal(game.renderer, game.map.climate);
+    game.thermal = createThermal(game.renderer, game.map.climate, game.weather);
+    game.sky = createSky(game.scene, game.map.climate.light, game.weather);
     game.shadows = createShadows(game.renderer, game.scene);
     await game.thermal.compile(game.scene, game.camera);
   }],
-  ['loadSound', async game => { game.sound = await createSound(state); }],
+  ['loadSound', async game => { game.sound = await createSound(state, game.weather); }],
 ];
 
 const createFrame = (game, hud) => {
@@ -29,9 +31,11 @@ const createFrame = (game, hud) => {
   return dt => {
     simulate(game, dt);
     updateVisibility(game.camera, state.plane.distanceTo(state.aim));
+    game.sky();
     game.battle.draw();
     game.shadows.follow(game.camera, state);
     game.thermal.render(game.scene, game.camera, state);
+    game.sound.update();
     updateHud(state);
   };
 };

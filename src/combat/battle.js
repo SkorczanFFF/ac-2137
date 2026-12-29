@@ -21,7 +21,7 @@ import { createWeapons } from './weapons.js';
 
 const impactShake = 0.4;
 
-export const createBattle = ({ state, scene, camera, library, map, terrain, ground, obstacles, cover, posts, physics }, mission) => {
+export const createBattle = ({ state, scene, camera, library, map, terrain, ground, obstacles, cover, posts, physics, weather }, mission) => {
   const craters = createCraters(scene, map, ground.clock);
   const effects = createEffects(scene);
   const tracers = createTracers(scene);
@@ -61,7 +61,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
     const nose = new Vector3(Math.sin(car.heading), 0, Math.cos(car.heading)).multiplyScalar(car.size.z / 2).add(car.position);
     crush({ losses: buildings.ram(nose, rails.ram), isUnder: place => place !== car.position && isNear(car.block, place, rails.ram.margin), at: car.position });
   };
-  field.fire = createFirefight(tracers, effects, (foe, damage, origin) => {
+  field.fire = createFirefight(tracers, effects, weather, (foe, damage, origin) => {
     if (!foe.vehicle) crowd.shoot(foe, origin);
     else if (vehicles.hurt(foe, damage)) wreck([foe]);
   });

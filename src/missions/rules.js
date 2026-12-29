@@ -16,7 +16,7 @@ const surveyStep = 0.25;
 const praised = 4;
 const blackoutTime = 2;
 
-export const createRules = (mission, battle) => {
+export const createRules = (mission, battle, weather) => {
   const { units, obstacles, objective, isDue, playerKills } = battle;
   const victims = { key: 'victims', value: 0, total: mission.victims, lost: mission.victims };
   const messages = [...mission.radio];
@@ -43,6 +43,7 @@ export const createRules = (mission, battle) => {
     state.stages.push({ id: next.id, since: clock() });
     battle.redirect(next);
     if (next.area) state.area = next.area;
+    if (next.weather !== undefined) weather.change(next.weather);
     if (next.quench) for (const thing of obstacles) if (isAt(mission.marks[next.quench], thing)) thing.fire = 0;
     if (!renewsGoal(next)) return;
     setGoal();

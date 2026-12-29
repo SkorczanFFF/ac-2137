@@ -45,6 +45,12 @@ export const sounds = {
     { wave: 'noise', filter: 'lowpass', from: 420, to: 70, gain: 1.2, attack: 1.2, decay: 6 },
     { wave: 'noise', filter: 'bandpass', from: 900, to: 260, q: 0.8, gain: 0.35, attack: 2, decay: 4 },
   ] },
+  thunder: { limit: 3, cutoff: 700, layers: [
+    { wave: 'noise', filter: 'lowpass', from: 700, to: 120, gain: 0.5, attack: 0.03, decay: 1.1 },
+    { wave: 'noise', filter: 'lowpass', from: 260, to: 50, gain: 1.4, attack: 0.5, decay: 5.5, delay: 0.1 },
+    { wave: 'noise', filter: 'lowpass', from: 200, to: 45, gain: 1.1, attack: 0.7, decay: 5, delay: 1.9 },
+    { wave: 'sine', from: 44, to: 24, gain: 0.5, attack: 0.3, decay: 4 },
+  ] },
   shot: { limit: 4, cutoff: 2400, layers: [
     { wave: 'noise', filter: 'bandpass', from: 1900, to: 900, q: 0.9, gain: 0.32, attack: 0.002, decay: 0.09 },
   ] },
@@ -75,6 +81,11 @@ export const engines = {
   gain: 0.035,
   wind: { filter: 'bandpass', frequency: 520, q: 0.5, gain: 0.08 },
   rise: 2,
+};
+
+export const outside = {
+  rain: { filter: 'bandpass', frequency: 2600, q: 0.4 },
+  gale: { filter: 'bandpass', frequency: 360, q: 1.6, sway: 140, pace: 0.11 },
 };
 
 export const air = { speed: 340, longestDelay: 0.6, reference: 1500, loudest: 1.6 };

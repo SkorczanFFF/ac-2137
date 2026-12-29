@@ -8,6 +8,7 @@ import { people } from '../config/people.js';
 import { surfaces } from '../config/scene.js';
 import { arrivals, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
+import { weathers } from '../config/weather.js';
 import { conditionTypes, housesAt } from '../core/triggers.js';
 import { createPath } from '../world/paths.js';
 import { bank, depthInside, waterDepth } from '../world/polygon.js';
@@ -56,11 +57,15 @@ export const checks = { number, whole, oneOf, flag, tuple, list, shape };
 
 const celsius = number(limits.celsius);
 const [albedo, light, direction] = [limits.albedo, limits.light, limits.direction].map(number);
+const sky = {
+  required: { kind: oneOf(Object.keys(weathers)), strength: number(limits.strength) },
+  optional: { gusts: number(limits.gusts), lightning: number(limits.lightning), squall: shape({ turn: number(limits.turn), width: number(limits.squallWidth), speed: number(limits.squallSpeed), passes: list(number(limits.trigger), limits.passes) }) },
+};
 const climate = shape({
   ground: number(limits.ground), road: celsius, water: celsius, contrast: number(limits.contrast), shade: number(limits.shade), window: tuple(celsius, celsius),
   albedo: shape({ land: albedo, road: albedo, water: albedo }),
   light: shape({ moon: light, from: tuple(direction, number(limits.moonHeight), direction), sky: light, window: tuple(light, light) }, { lit: number(limits.lit) }),
-});
+}, { weather: shape(sky.required, { ...sky.optional, snowRoofs: flag }) });
 
 const coordinate = number([-limits.size[1], limits.size[1]]);
 const point = tuple(coordinate, coordinate);
@@ -105,7 +110,7 @@ const goal = (value, path) => {
 const on = oneOf([true]);
 const departure = (value, path) => (isObject(value) ? trigger : number(limits.trigger))(value, path);
 const section = { road: id, from: number(limits.trigger), to: number(limits.trigger) };
-const stage = shape({ id }, { when: trigger, goal, objective: point, area: number(limits.area), escort: shape(section, { boards: on }), transport: oneOf(['train', 'vehicle']), blackout: on, waits: on, quench: id });
+const stage = shape({ id }, { when: trigger, goal, objective: point, area: number(limits.area), escort: shape(section, { boards: on }), transport: oneOf(['train', 'vehicle']), blackout: on, waits: on, quench: id, weather: nullable(shape(sky.required, sky.optional)) });
 const step = (value, path) => (Array.isArray(value) ? list(stage, limits.branches) : stage)(value, path);
 
 const missionShape = texts => shape({

@@ -2,6 +2,7 @@ import { Color, HalfFloatType, LinearMipmapLinearFilter, Mesh, MeshLambertMateri
 import { heatRange, smokeAlbedo } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { hashShader } from './hash.js';
+import { createVeil, weatherShader } from './weather.js';
 
 export const heat = celsius => (celsius - heatRange.min) / (heatRange.max - heatRange.min);
 export const signal = (warmth, brightness, target = new Color()) => target.setRGB(warmth, brightness, 0);
@@ -18,6 +19,7 @@ const shared = `
   uniform float seed;
   uniform float whiteHot;
   ${hashShader}
+  ${weatherShader}
   #ifdef RICH
   uniform sampler2D lens;
   vec2 spread(float level) {
@@ -47,12 +49,18 @@ const views = {
       vec2 wide = spread(4.0);
       float value = mix(warm(at), glow / 8.0, 0.2);
       value += press((value - glow / 8.0) * 0.7, 0.1) + press((value - near.x) * 0.7, 0.12) + press((near.x - wide.x) * 0.5, 0.08);
-      value += near.y * 0.3 + spread(3.0).y * 0.4 + spread(5.0).y * 0.7;
+      #ifdef WEATHER
+      value = weather(value, air.y, veil.w, air.w);
+      #endif
+      value += (near.y * 0.3 + spread(3.0).y * 0.4 + spread(5.0).y * 0.7) HALO;
       value = mix(value, sqrt(max(value, 0.0)), 0.25);
-      value += grain(cell, seed) * 0.09 + (hash(vec2(cell.y, seed)) + hash(vec2(cell.y, 3.0)) - 1.0) * 0.012;
+      value += grain(cell, seed) * 0.09 GRAIN + (hash(vec2(cell.y, seed)) + hash(vec2(cell.y, 3.0)) - 1.0) * 0.012;
       #else
       float value = mix(warm(at), glow / 8.0, 0.3) + max(glow / 8.0 - 0.8, 0.0) * 0.5;
-      value += (hash(cell + seed) - 0.5) * 0.07;
+      #ifdef WEATHER
+      value = weather(value, air.y, veil.w, air.w);
+      #endif
+      value += (hash(cell + seed) - 0.5) * 0.07 GRAIN;
       value += (hash(vec2(cell.y, 3.0)) - 0.5) * 0.015;
       #endif
       return mix(1.0 - value, value, whiteHot);
@@ -72,12 +80,15 @@ const views = {
         glow += bright(at + spin * vec2(cos(a), sin(a)) * texel * (1.0 + 1.25 * float(i)));
       }
       float value = mix(bright(at), glow / 8.0, 0.3) + max(glow / 8.0 - 0.8, 0.0) * 0.8;
+      #ifdef WEATHER
+      value = weather(value, air.x, 1.0, air.z);
+      #endif
       #ifdef RICH
-      value += spread(1.0).y * 0.15 + spread(3.0).y * 0.3 + spread(5.0).y * 0.4;
+      value += (spread(1.0).y * 0.15 + spread(3.0).y * 0.3 + spread(5.0).y * 0.4) HALO;
       #endif
       value = value * 1.45 / (value + 0.6);
       float grain = hash(floor(cell / 2.0) + seed * 1.7) + hash(cell - seed) - 1.0;
-      return value + grain * (0.13 - 0.06 * min(value, 1.0)) + 0.03;
+      return value + grain * (0.13 - 0.06 * min(value, 1.0)) GRAIN + 0.03;
     }
   `,
 };
@@ -103,15 +114,18 @@ const measure = sensor => `
   }
 `;
 
-const createScreen = (plane, uniforms, main) => new Scene().add(...Object.entries(views).map(([sensor, view]) => Object.assign(new Mesh(plane, new ShaderMaterial({
+const plainShader = 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+const createScreen = (plane, uniforms, main, veil) => new Scene().add(...Object.entries(views).map(([sensor, view]) => Object.assign(new Mesh(plane, new ShaderMaterial({
   depthTest: false,
   uniforms,
-  defines,
-  vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  defines: { ...defines, ...veil?.defines },
+  vertexShader: veil?.vertexShader ?? plainShader,
   fragmentShader: shared + view + main(sensor),
 })), { name: sensor })));
 
-export const createThermal = (renderer, { window: warmth, light }) => {
+export const createThermal = (renderer, climate, weather) => {
+  const { window: warmth, light } = climate;
   const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: quality.samples });
   const lens = quality.detail ? new WebGLRenderTarget(1, 1, { type: HalfFloatType, format: RGFormat, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter }) : null;
   const uniforms = {
@@ -124,8 +138,9 @@ export const createThermal = (renderer, { window: warmth, light }) => {
     seed: { value: 0 },
     whiteHot: { value: 1 },
   };
+  const veil = weather?.all.length ? createVeil(climate, weather, uniforms) : null;
   const plane = new PlaneGeometry(2, 2);
-  const passes = [[null, createScreen(plane, uniforms, develop)]];
+  const passes = [[null, createScreen(plane, uniforms, develop, veil)]];
   if (lens) passes.unshift([lens, createScreen(plane, uniforms, measure)]);
   const flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
@@ -152,6 +167,7 @@ export const createThermal = (renderer, { window: warmth, light }) => {
       uniforms.seed.value = state.time * 91.7 % 97;
       uniforms.whiteHot.value = Number(state.whiteHot);
       power.value = state.lights ?? 1;
+      veil?.update(camera, state);
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       for (const [output, screen] of passes) {

@@ -61,7 +61,7 @@ They are under `mission.<name>` in `src/locales/pl.json` and `en.json`, and a ra
 |---|---|
 | `size`, `area` | side of the map and the radius in which the player can aim (m) |
 | `seed`, `relief` | random seed and height of the mountains |
-| `climate` | temperatures of the `ground`, `road` and `water` in °C, the `contrast` of the ground, by how many degrees the walls are colder (`shade`) and the `window` that infrared shows; for night TV the brightness (`albedo`) of `land`, `road` and `water`, and the `light`: `moon`, the direction it shines `from`, `sky`, its own `window` and optionally `lit`, the share of lit windows, from 0 to 1 |
+| `climate` | temperatures of the `ground`, `road` and `water` in °C, the `contrast` of the ground, by how many degrees the walls are colder (`shade`) and the `window` that infrared shows; for night TV the brightness (`albedo`) of `land`, `road` and `water`, and the `light`: `moon`, the direction it shines `from`, `sky`, its own `window` and optionally `lit`, the share of lit windows, from 0 to 1; `weather` is optional, see [below](#weather) |
 | `roads` | roads: width and points, for city streets also `surface`, `tram` and `lamps` (below); a road that joins another ends on its axis, because the menu thumbnail shows every gap, and the check reports one that stops just short; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
 | `squares` | optional round squares: the middle, `radius`, and optionally the radius of the `island` in the middle and `lamps` |
 | `rails` | optional railway tracks: a name and points each, with their own limit; where tracks cross or meet, each keeps its own line, and a track that leaves another begins on it and in its direction, so that the rails part as at a turnout |
@@ -129,6 +129,35 @@ A map can have 60 fields of up to 24 points, 400 ha in total.
 A yard is a flat slab of concrete with a kerb: a container yard, a quay or a pier. The ground under it becomes level, no plants grow on it, and a road may end on it. It covers dirt roads and leaves tracks and city streets in sight. `turn` is the direction of its slabs, as for the rows of a field.
 
 For a quay, take the points of the shore from `sea`. The slab then ends in a wall straight at the water and hides the soft bank. A point may lie up to 1 m (`quay` in `src/config/limits.js`) beyond the shore. People and vehicles keep away from the water as on any other shore. A map can have 20 yards of up to 24 points.
+
+### Weather
+
+```json
+"climate": {
+  "weather": { "kind": "storm", "strength": 0.9, "gusts": 1.2, "lightning": 11 }
+}
+```
+
+A map without `weather` has a clear sky and pays nothing for it. The weather is drawn over the picture of both cameras: a veil that drifts over the ground, and drops or flakes in front of the lens.
+
+| Field | Meaning |
+|---|---|
+| `kind` | `rain`, `blizzard`, `storm` or `fog`, one entry of `weathers` in `src/config/weather.js` each |
+| `strength` | how thick it is, from 0.1 to 1: a blizzard at 0.3 hides nobody, at 1 it hides nearly everything |
+| `gusts` | optional, how uneven it is and how hard it drives, from 0 to 2; 1 without it, and 0 is an even veil with drops that fall straight |
+| `lightning` | optional, the average number of seconds between two flashes, at least 3; thunder follows 2 to 9 seconds later. Who asked the system for less motion sees one soft brightening instead of flashes (`lessMotion` in `src/core/device.js`) |
+| `squall` | optional, turns the weather into a band that crosses the map, see below |
+| `snowRoofs` | optional, `true` puts snow on the roofs of all buildings; they are then as cold as the ground in infrared |
+
+Weather changes neither the ground nor the temperatures, so set the rest of the climate to match: `land` around 0.7 for snow, a darker `road` and a smaller `contrast` for rain. In a blizzard of strength 1, and in the middle of any squall as strong, everybody hits half as often (`blindness` in `src/config/weather.js`), friend and foe alike. Other weather only makes them harder to see.
+
+```json
+"weather": { "kind": "blizzard", "strength": 1, "squall": { "turn": 0.6, "width": 300, "speed": 6, "passes": [120, 320, 520] } }
+```
+
+The band of a `squall` is `width` metres wide and moves at `speed` metres a second towards `turn`, measured like the `turn` of a building. Each number in `passes` is the second in which its middle crosses the middle of the map. The seconds run on the clock of the triggers `time` and `after`, so a warning on the radio 20 seconds before the band can be `"when": { "time": 75 }`: this band reaches the middle at 95 and leaves it at 145. Leave a pause between two passes longer than the band is wide. Outside the band the sky is clear.
+
+A stage can change the weather, see [Stages](#stages). `snowRoofs` stays with the map.
 
 ### City streets
 
@@ -323,6 +352,7 @@ A list inside the list is a branch: the first stage in it whose `when` is met is
 | `blackout` | `true` turns the city lights off for good |
 | `waits` | `true` keeps the clock from hurrying in this stage while no enemy is active: for a squad that waits for the player's choice, so that its `after` means real seconds |
 | `quench` | a mark where everything that burns goes out, for example a burning `wellhead` |
+| `weather` | the weather from now on, with the fields of [the map](#weather) except `snowRoofs`, or `null` for a clear sky. It changes over about 8 seconds; another kind, or a squall, comes only when the old weather has gone. The seconds of its `passes` count from the start of the stage; keep the first one about 90 seconds away when the weather before it has to go first, because the clock hurries while no enemy is active |
 
 An ambush by a road the escort does not start on needs that `road`, so that it lies facing it. Enemies of a branch that was not taken stay on the map asleep and still count as not beaten.
 

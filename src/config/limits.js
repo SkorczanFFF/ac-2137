@@ -2,6 +2,7 @@ import { heatRange } from './scene.js';
 
 export const limits = {
   size: [1000, 8000], seed: [0, 9999], area: [200, 4000], relief: [0, 3], celsius: [-60, 120], ground: [heatRange.min + 1, heatRange.max], contrast: [0, 3], shade: [0, 10], albedo: [0, 1], light: [0, 5], lit: [0, 1], direction: [-1, 1], moonHeight: [0.1, 1],
+  strength: [0.1, 1], gusts: [0, 2], lightning: [3, 120], squallWidth: [100, 2000], squallSpeed: [1, 40], passes: [1, 8],
   roads: [0, 20], roadPoints: [2, 200], roadWidth: [3, 60], roadMargin: 300, looseEnd: [1, 25], rails: [0, 40], waterways: [0, 12],
   squares: [0, 12], squareRadius: [8, 80], island: [0, 60],
   stamps: [0, 64], stampRadius: [10, 3000], stampHeight: [-100, 400], seaPoints: [3, 128], ponds: [0, 8], seaDepth: [1, 60], shore: [0, 30],

@@ -5,16 +5,18 @@ import { on } from '../core/events.js';
 import { settings } from '../core/settings.js';
 import { startEngines } from './engines.js';
 import { createMixer } from './mixer.js';
+import { startOutside } from './outside.js';
 import { createNoise, renderKit } from './synth.js';
 
 let mixer;
 
 const setVolume = value => mixer?.setVolume(value);
 
-export const createSound = async state => {
+export const createSound = async (state, weather) => {
   const noise = createNoise();
   const kit = await renderKit(noise);
   let context;
+  let outside;
   let awake = false;
   let sleep;
   let line = [];
@@ -32,6 +34,7 @@ export const createSound = async state => {
     context = new AudioContext();
     mixer = createMixer(context, kit);
     startEngines(context, noise, mixer.bus);
+    if (weather.all.length) outside = startOutside(context, noise, mixer.bus);
     addEventListener('pointerup', wake);
     addEventListener('keydown', wake);
   };
@@ -47,6 +50,10 @@ export const createSound = async state => {
     const heard = hear(at);
     play(blast < heavyBlast ? 'pop' : 'blast', { ...heard, gain: heard.gain * size ** explosion.loudness, pitch: size ** -explosion.pitch });
   });
+  on('thunder', ({ distance }) => {
+    const closeness = Math.min(air.reference / distance, air.loudest);
+    play('thunder', { gain: closeness, muffle: closeness, delay: distance / air.speed });
+  });
   on('radio', () => {
     line.forEach(voice => voice?.stop());
     line = [play('squelch'), play('squelch', { delay: state.radio.until - state.radio.since })];
@@ -55,6 +62,7 @@ export const createSound = async state => {
   on('settings', ({ volume }) => { if (awake) setVolume(volume); });
 
   return {
+    update() { outside?.(weather); },
     resume() {
       awake = true;
       clearTimeout(sleep);

@@ -12,6 +12,7 @@ import { createGround } from './world/ground.js';
 import { loadLibrary } from './world/library.js';
 import { createObjects } from './world/objects.js';
 import { buildTerrain } from './world/terrain.js';
+import { createWeather } from './world/weather.js';
 
 export const createGame = (mission, map) => {
   selectGun(startGun);
@@ -35,15 +36,17 @@ export const worldOrder = [
     game.physics.rehearse(game.obstacles.find(({ solid, radius }) => solid && radius > 0) ?? { x: 0, z: 0, radius: 0 });
   }],
   ['loadUnits', game => {
+    game.weather = createWeather(game.map, game.mission);
     game.battle = createBattle(game, game.mission);
-    game.rules = createRules(game.mission, game.battle);
+    game.rules = createRules(game.mission, game.battle, game.weather);
   }],
 ];
 
-export const simulate = ({ camera, ground, battle, rules }, dt) => {
+export const simulate = ({ camera, ground, weather, battle, rules }, dt) => {
   state.time += dt;
   ground.clock.value = state.time;
   updateFlight(state, camera, dt);
+  weather.update(dt);
   battle.update(dt);
   rules.update(dt);
 };
