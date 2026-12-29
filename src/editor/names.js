@@ -15,7 +15,7 @@ const names = {
   objective: () => t('objective'),
   radio: ({ say }) => t(say),
 };
-const layerOf = { stamps: 'terrain', sea: 'terrain', fields: 'terrain', waterways: 'terrain', roads: 'roads', rails: 'roads', squares: 'roads', objects: 'objects', vegetation: 'plants', groups: 'units', vehicles: 'units', trains: 'units' };
+const layerOf = { stamps: 'terrain', sea: 'terrain', fields: 'terrain', yards: 'terrain', waterways: 'terrain', roads: 'roads', rails: 'roads', squares: 'roads', objects: 'objects', vegetation: 'plants', groups: 'units', vehicles: 'units', trains: 'units' };
 
 export const partOf = (data, id) => {
   const [group, key] = id.split('.');

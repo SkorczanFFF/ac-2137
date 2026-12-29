@@ -20,11 +20,15 @@ export const splash = { height: 1.6, gravity: 9.8, heat: 0.01, albedo: 0.9, foam
 
 export const soot = { density: 0.11, albedo: 0.06 };
 
-export const groundOrder = { field: -5, road: -4, crater: -3, sea: -2, foam: -1 };
+export const groundOrder = { field: -5, road: -4, yard: -3.75, crater: -3, sea: -2, foam: -1 };
 
 export const surfaces = ['asphalt'];
 
 export const widestDirt = 14;
+
+export const slab = { size: 6, joint: 0.1 };
+
+export const yard = { rim: 1.2, wall: 5, lift: 0.03 };
 
 export const street = { reach: 8, corner: 9, pavement: 3, edge: 0.35, lane: 3.5, dash: 3, zebra: [2.5, 3.5], crossing: 0.6, tram: { gauge: 1.52, apart: 3.5, bed: 3.7 } };
 

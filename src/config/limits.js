@@ -5,7 +5,7 @@ export const limits = {
   roads: [0, 20], roadPoints: [2, 200], roadWidth: [3, 60], roadMargin: 300, looseEnd: [1, 25], rails: [0, 40], waterways: [0, 12],
   squares: [0, 12], squareRadius: [8, 80], island: [0, 60],
   stamps: [0, 64], stampRadius: [10, 3000], stampHeight: [-100, 400], seaPoints: [3, 128], ponds: [0, 8], seaDepth: [1, 60], shore: [0, 30],
-  fields: [0, 60], fieldPoints: [3, 24], fieldsArea: 400,
+  fields: [0, 60], fieldPoints: [3, 24], fieldsArea: 400, yards: [0, 20], quay: 1,
   roadsLength: 60000, railsLength: 40000, waterwaysLength: 40000, layers: [0, 24], density: [0, 60], clear: [0, 300], near: [5, 500], zoneRadius: [5, 3000], plants: 150000,
   objects: [0, 800], turn: [-7, 7], scars: [1, 40],
   victims: [1, 50], groups: [0, 40], count: [1, 60], people: 400, radius: [1, 300],

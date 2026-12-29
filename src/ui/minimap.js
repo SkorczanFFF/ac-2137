@@ -42,13 +42,14 @@ const wreckingPlan = async (mission, map) => {
 };
 
 const minimap = (map, view) => {
-  const { area, roads, rails = {}, objects } = map;
+  const { area, roads, rails = {}, yards = [], objects } = map;
   const edge = area * reach;
   const water = waterOf(map);
   const marks = objects.map(({ x, z, turn }) => `M${x} ${z}l${(Math.cos(turn) * dash).toFixed(1)} ${(-Math.sin(turn) * dash).toFixed(1)}`);
   return `
     <svg class="terrain" viewBox="${view ?? `${-edge} ${-edge} ${edge * 2} ${edge * 2}`}">
       <g class="shore">${water}</g>${water}
+      ${yards.map(({ points }) => `<polygon class="yard" points="${points}"/>`).join('')}
       ${Object.values(rails).map(points => `<polyline class="rail" points="${points}"/>`).join('')}
       ${Object.values(roads).map(({ points }) => `<polyline points="${points}"/>`).join('')}
       <path d="${marks.join('')}"/>

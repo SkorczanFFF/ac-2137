@@ -72,11 +72,12 @@ updateHud          texts and buttons, only what has changed
 | `paths.js`, `polygon.js` | roads and tracks as curves, distance from the outlines of the sea and ponds, and the `bank` that people and vehicles keep away from |
 | `hull.js` | the turned box of a long obstacle: who is near it and what line crosses it |
 | `fields.js` | farmland: the ground inside an outline, drawn once more with the rows and shade of its crop |
+| `yards.js` | paved yards and quays: a flat concrete slab with a kerb and a wall down to the water |
 | `rails.js` | railway tracks on the ground, all in one mesh |
 | `ground.js`, `surface.js` | meshes of the ground, roads and sea, and their material |
 | `streets.js`, `strip.js` | city streets: a texture with the distance to the nearest kerb and the light of the lamps, which the material of the land turns into asphalt and pavements, and strips laid over it with markings and tram tracks; a strip of triangles along a curve, for roads, markings and rails |
 | `facades.js` | divides the walls of buildings into floors and windows |
-| `detail.js`, `soil.js` | close look of land, roads and water on high quality, and the textures it is painted with |
+| `detail.js`, `soil.js` | close look of land, roads and water on high quality, the concrete of yards and wide roads on both, and the textures it is painted with |
 | `library.js` | loads `models.glb` and gives the models the temperature of the map and, on high quality, their kind of surface |
 | `objects.js` | places buildings and lamp posts and plants vegetation |
 | `cover.js` | what stands near a point, and free cover for people |

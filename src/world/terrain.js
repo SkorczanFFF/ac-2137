@@ -2,7 +2,7 @@ import { MathUtils, Vector3 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { intoHull, outOfHull } from './hull.js';
 import { createPath } from './paths.js';
-import { bank, waterDepth } from './polygon.js';
+import { bank, createArea, waterDepth } from './polygon.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const valley = [30, 480];
@@ -67,7 +67,7 @@ export const buildTerrain = map => {
   const roads = Object.fromEntries(Object.entries(map.roads).map(([id, { width, points }]) => [id, { width, ...createPath(points) }]));
   const rails = Object.fromEntries(Object.entries(map.rails ?? {}).map(([id, points]) => [id, createPath(points)]));
   const waterways = Object.fromEntries(Object.entries(map.waterways ?? {}).map(([id, points]) => [id, createPath(points)]));
-  const ways = [...Object.values(roads), ...Object.values(rails)];
+  const ways = [...Object.values(roads), ...Object.values(rails), ...(map.yards ?? []).map(({ points }) => createArea(points))];
   const gaps = measureWays(ways, line, cell, half);
   const depthAt = depthFinder(map.sea);
   const heights = gaps.map((gap, i) => sculpt(map, i % line * cell - half, Math.floor(i / line) * cell - half, gap, depthAt));

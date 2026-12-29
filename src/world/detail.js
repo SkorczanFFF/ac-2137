@@ -1,5 +1,5 @@
 import { groundOf, grounds } from '../config/ground.js';
-import { widestDirt } from '../config/scene.js';
+import { slab } from '../config/scene.js';
 import { soilTexture } from './soil.js';
 
 const helpers = `
@@ -73,9 +73,24 @@ export const fieldDetail = climate => {
   };
 };
 
-export const roadDetail = (climate, width, edge) => {
+export const concrete = ({ road, contrast, albedo }, place) => ({
+  prepare: `
+    vec2 lying = ${place};
+    vec2 bay = lying / ${decimal(slab.size)};
+    vec2 seam = (0.5 - abs(fract(bay) - 0.5)) * ${decimal(slab.size)};
+    vec2 blur = fwidth(lying);
+    float joint = max(cover(seam.x, ${decimal(slab.joint)}, blur.x), cover(seam.y, ${decimal(slab.joint)}, blur.y));
+    float tone = hash(floor(bay) + 5.0) - 0.5;
+    float patched = step(0.97, hash(floor(bay) + 41.0));
+    float worn = grain(at / 47.0) + grain(at / 19.0) * 0.6;
+    float stain = smoothstep(0.1, 0.5, grain(at / 11.0) + grain(at / 3.7) * 0.5 + worn * 0.4);
+  `,
+  celsius: `${decimal(road)} + ${decimal(contrast)} * (tone * 0.8 + worn * 1.2 + stain * 0.8 - patched - joint * 1.6 + fine * 0.3)`,
+  albedo: `${decimal(albedo.road)} * 1.15 * (1.0 + tone * 0.15 + worn * 0.16 - patched * 0.12 - stain * 0.2 - joint * 0.35 + fine * 0.05)`,
+});
+
+export const roadDetail = (climate, edge) => {
   const { road, contrast, albedo } = climate;
-  const paved = width > widestDirt;
   return {
     helpers,
     uniforms: { soil: { value: soilTexture(groundOf(climate)) }, edge: { value: edge } },
@@ -85,14 +100,12 @@ export const roadDetail = (climate, width, edge) => {
       vec4 middle = grit(soil, at.yx / 37.0);
       vec4 worn = grit(soil, vec2(side / 14.0, along / 110.0));
       float lane = abs(side + worn.a * 0.12 + middle.a * 0.1);
-      float rut = ${paved ? '0.0' : 'smoothstep(0.65, 0.15, abs(lane - 1.35) + close.r * 0.07) * (0.8 + 0.2 * worn.r)'};
-      float crown = ${paved ? '0.0' : 'smoothstep(0.9, 0.2, lane) * smoothstep(-0.6, 0.8, middle.a + close.a * 0.5)'};
-      vec2 slab = abs(fract(vec2(side, along) / 5.0) - 0.5) * 5.0;
-      float joint = ${paved ? 'smoothstep(0.12, 0.02, 2.5 - max(slab.x, slab.y)) * (1.0 - smoothstep(0.1, 0.25, fwidth(along) + fwidth(side)))' : '0.0'};
+      float rut = smoothstep(0.65, 0.15, abs(lane - 1.35) + close.r * 0.07) * (0.8 + 0.2 * worn.r);
+      float crown = smoothstep(0.9, 0.2, lane) * smoothstep(-0.6, 0.8, middle.a + close.a * 0.5);
     `,
-    celsius: `${decimal(road)} + ${decimal(contrast)} * (close.r * 0.4 + worn.r * 0.4 + 1.6 * rut - 1.2 * crown - joint)`,
-    albedo: `${decimal(albedo.road)} * (1.0 + close.r * 0.06 + worn.r * 0.05 + middle.r * 0.04 - 0.28 * rut - 0.15 * crown - 0.3 * joint)`,
-    slope: `close.gb * ${paved ? 0.03 : 0.12}`,
+    celsius: `${decimal(road)} + ${decimal(contrast)} * (close.r * 0.4 + worn.r * 0.4 + 1.6 * rut - 1.2 * crown)`,
+    albedo: `${decimal(albedo.road)} * (1.0 + close.r * 0.06 + worn.r * 0.05 + middle.r * 0.04 - 0.28 * rut - 0.15 * crown)`,
+    slope: 'close.gb * 0.12',
     alpha: 'smoothstep(edge, edge - 0.9, abs(side) + 0.7 + middle.a * 0.18 + close.r * 0.12 + close.a * 0.1)',
   };
 };

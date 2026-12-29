@@ -16,7 +16,7 @@ The editor cannot set everything yet. Add these by hand in the JSON file:
 
 | Where | What |
 |---|---|
-| map | `rails`, `waterways`, `fields`, `climate.light.from` |
+| map | `rails`, `waterways`, `fields`, `yards`, `climate.light.from` |
 | `objects` | `scars`, `lit` |
 | mission | `trains`, `losses`, `lifts`, `marks`, `stages` |
 | `goal` | the optional `squad` |
@@ -41,6 +41,7 @@ The editor keeps all of them when it saves. Its mission step names the stages, a
 | `stamps` | hills and flat areas of fixed height |
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
 | `fields` | optional farmland: the `crop`, the direction of the rows and the outline of each field, see [below](#fields) |
+| `yards` | optional paved yards and quays: the direction of the slabs and the outline of each, see [below](#yards-and-quays) |
 | `vegetation` | layers of plants: the `model`, its `density` per hectare and the distance from the middle of a road (`clear`), on the whole map, in a strip along the roads (`near`) or in a circle (`zone`); new layers and roads go to the end of their lists, because their place there decides where plants grow |
 | `objects` | buildings and other models: position and rotation, and optionally `scars` from earlier fighting and `lit`, the share of its windows that shine, from 0 to 1, in place of the `lit` of the climate |
 
@@ -91,6 +92,16 @@ A field lies on the ground, under the roads. Its rows run in the direction `turn
 
 A map can have 60 fields of up to 24 points, 400 ha in total.
 
+### Yards and quays
+
+```json
+"yards": [{ "turn": 0.48, "points": [[-36, -128], [-9, -143], [46, -184], [36.7, -198.2], [-18, -157], [-44, -143]] }]
+```
+
+A yard is a flat slab of concrete with a kerb: a container yard, a quay or a pier. The ground under it becomes level, no plants grow on it, and a road may end on it. It covers dirt roads and leaves tracks and city streets in sight. `turn` is the direction of its slabs, as for the rows of a field.
+
+For a quay, take the points of the shore from `sea`. The slab then ends in a wall straight at the water and hides the soft bank. A point may lie up to 1 m (`quay` in `src/config/limits.js`) beyond the shore. People and vehicles keep away from the water as on any other shore. A map can have 20 yards of up to 24 points.
+
 ### City streets
 
 ```json
@@ -98,7 +109,7 @@ A map can have 60 fields of up to 24 points, 400 ha in total.
 "squares": [{ "x": -60, "z": -150, "radius": 34, "island": 11, "lamps": true }]
 ```
 
-A road without `surface` is dirt with wheel ruts, and on high quality one wider than `widestDirt` in `src/config/scene.js`, such as a quay, is concrete slabs. A road with `"surface": "asphalt"` gets lanes, kerbs and a pavement 3 m wide on each side. `tram` puts two pairs of rails in the middle, 7.4 m wide in all, and `lamps` puts up lamp posts, each over its pool of light. People and vehicles pass through the posts, but an explosion knocks over those as near as a tree it would fell, and their pools of light go out. Where streets meet, their kerbs join in a curve, the markings stop, tram tracks run on and zebra crossings appear, except across a street much wider than the one that joins it. A street that reaches no other street, such as one that turns into a dirt road, is cut straight at its end. Streets that meet in a square end in its middle, and any number of them can meet there.
+A road without `surface` is dirt with wheel ruts, and one wider than `widestDirt` in `src/config/scene.js`, such as a runway, is concrete slabs. A place that is not a strip, or that reaches the water, is a [yard](#yards-and-quays). A road with `"surface": "asphalt"` gets lanes, kerbs and a pavement 3 m wide on each side. `tram` puts two pairs of rails in the middle, 7.4 m wide in all, and `lamps` puts up lamp posts, each over its pool of light. People and vehicles pass through the posts, but an explosion knocks over those as near as a tree it would fell, and their pools of light go out. Where streets meet, their kerbs join in a curve, the markings stop, tram tracks run on and zebra crossings appear, except across a street much wider than the one that joins it. A street that reaches no other street, such as one that turns into a dirt road, is cut straight at its end. Streets that meet in a square end in its middle, and any number of them can meet there.
 
 Buildings have to stand further from the middle of a street than half its width and the pavement. The same goes for `clear` of the plants, which is also measured from the middle. Nothing grows on a road that is wider than that.
 

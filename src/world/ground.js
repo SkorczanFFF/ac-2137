@@ -1,12 +1,13 @@
 import { Box3, BufferAttribute, BufferGeometry, DataTexture, Group, LinearFilter, Mesh, PlaneGeometry, RedFormat, Sphere, Vector3 } from 'three';
-import { groundOrder } from '../config/scene.js';
+import { groundOrder, widestDirt } from '../config/scene.js';
 import { quality } from '../core/profile.js';
-import { landDetail, roadDetail, seaDetail, shallows } from './detail.js';
+import { concrete, landDetail, roadDetail, seaDetail, shallows } from './detail.js';
 import { createField } from './fields.js';
 import { createRails } from './rails.js';
 import { createStreets } from './streets.js';
 import { createStrip } from './strip.js';
 import { surfaceMaterial } from './surface.js';
+import { createYard } from './yards.js';
 
 const tiles = 16;
 const seaMargin = 3000;
@@ -43,7 +44,7 @@ const createLand = ({ heights, cells, size, sea }, climate, streets) => {
   return Array.from({ length: tiles * tiles }, (_, i) => new Mesh(tileGeometry(geometry, cells, Math.floor(i / tiles), i % tiles), material));
 };
 
-const plainRoad = ({ road, contrast, albedo }, width, edge) => ({
+const plainRoad = ({ road, contrast, albedo }, edge) => ({
   uniforms: { edge: { value: edge } },
   inputs: { side: 'float' },
   celsius: `${road.toFixed(1)} + ${contrast.toFixed(2)} * (fine * 0.5 + 1.6 * smoothstep(0.7, 0.2, abs(abs(side) - 1.4)))`,
@@ -51,10 +52,17 @@ const plainRoad = ({ road, contrast, albedo }, width, edge) => ({
   alpha: 'smoothstep(edge, edge - 2.0, abs(side) + grain(at / 5.0))',
 });
 
+const pavedRoad = (climate, width) => ({
+  ...concrete(climate, 'vec2(side, along)'),
+  uniforms: { edge: { value: width / 2 } },
+  inputs: { side: 'float', along: 'float' },
+  alpha: 'cover(side, edge, fwidth(side))',
+});
+
 const createRoad = (path, width, climate, streets) => {
   const edge = width / 2 + (quality.detail ? 1.6 : 1);
-  const dirt = (quality.detail ? roadDetail : plainRoad)(climate, width, edge);
-  const mesh = new Mesh(createStrip(path, edge, quality.detail ? Math.ceil(edge / 2) : 1), surfaceMaterial(streets ? streets.trim(dirt) : dirt));
+  const paint = width > widestDirt ? pavedRoad(climate, width) : (quality.detail ? roadDetail : plainRoad)(climate, edge);
+  const mesh = new Mesh(createStrip(path, edge, quality.detail ? Math.ceil(edge / 2) : 1), surfaceMaterial(streets ? streets.trim(paint) : paint));
   mesh.renderOrder = groundOrder.road - 1 / width;
   return mesh;
 };
@@ -81,13 +89,14 @@ const createSea = (terrain, climate, clock) => {
 };
 
 export const createGround = (terrain, map) => {
-  const { roads, sea, climate, fields = [] } = map;
+  const { roads, sea, climate, fields = [], yards = [] } = map;
   const clock = { value: 0 };
   const streets = createStreets(terrain, map);
   const land = createLand(terrain, climate, streets);
   const group = new Group().add(...land);
   for (const field of fields) group.add(createField(land[0].geometry.attributes, terrain, field, climate, streets));
   for (const [id, { width, surface }] of Object.entries(roads)) if (!surface) group.add(createRoad(terrain.roads[id], width, climate, streets));
+  for (const yard of yards) group.add(createYard(yard, climate, streets));
   if (streets) Object.assign(group.add(...streets.paint), { dispose: streets.dispose });
   if (Object.keys(terrain.rails).length) group.add(createRails(terrain.rails, climate));
   if (sea) group.add(createSea(terrain, climate, clock));

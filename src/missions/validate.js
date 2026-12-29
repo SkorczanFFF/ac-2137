@@ -9,7 +9,7 @@ import { arrivals, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { conditionTypes, housesAt } from '../core/triggers.js';
 import { createPath } from '../world/paths.js';
-import { bank, waterDepth } from '../world/polygon.js';
+import { bank, depthInside, waterDepth } from '../world/polygon.js';
 import { escortsOf } from './stages.js';
 
 export const idPattern = /^(?!(?:con|prn|aux|nul|com\d|lpt\d|local)$)[a-z][a-z0-9-]{0,23}$/;
@@ -78,6 +78,7 @@ const mapShape = shape({
   waterways: record(list(point, limits.roadPoints), limits.waterways),
   squares: list(shape({ x: coordinate, z: coordinate, radius: number(limits.squareRadius) }, { island: number(limits.island), lamps: flag }), limits.squares),
   fields: list(shape({ crop: oneOf(Object.keys(crops)), turn: number(limits.turn), points: list(point, limits.fieldPoints) }), limits.fields),
+  yards: list(shape({ turn: number(limits.turn), points: list(point, limits.fieldPoints) }), limits.yards),
 });
 
 const markConditions = Object.keys(conditionTypes).filter(name => conditionTypes[name].takes === 'mark');
@@ -210,12 +211,12 @@ const goalSense = (mission, { objects }) => {
 
 const narrow = ([low, high], path) => low < high ? [] : problem('narrow', path);
 
-const looseEnds = ({ size, roads }) => {
+const looseEnds = ({ size, roads, yards = [] }) => {
   const [slack, reach] = limits.looseEnd;
   const paths = Object.entries(roads).map(([name, { width, points }]) => ({ name, width, points, ...createPath(points) }));
   return paths.flatMap(road => [0, road.points.length - 1].flatMap(i => {
     const [x, z] = road.points[i];
-    if (Math.max(Math.abs(x), Math.abs(z)) > size / 2) return [];
+    if (Math.max(Math.abs(x), Math.abs(z)) > size / 2 || yards.some(({ points }) => depthInside(points, x, z) > 0)) return [];
     const near = paths.filter(other => other !== road && other.nearest({ x, z }).gap - other.width / 2 < reach);
     const tip = road.samples.filter(spot => Math.hypot(spot.x - x, spot.z - z) < reach);
     const joined = near.some(other => tip.some(spot => other.nearest(spot).gap <= Math.max(road.width, other.width) / 2 + slack));
@@ -252,6 +253,7 @@ const mapSense = map => [
   ...Object.entries(map.roads).flatMap(([name, { surface, tram, lamps }]) => !surface && (tram || lamps) ? problem('needAsphalt', `roads.${name}.points[0]`) : []),
   ...(map.squares ?? []).flatMap(({ x, z }, i) => placed(map, [x, z], `squares[${i}]`)),
   ...(map.fields ?? []).flatMap(({ points }, i) => points.flatMap((at, n) => placed(map, at, `fields[${i}].points[${n}]`))),
+  ...(map.yards ?? []).flatMap(({ points }, i) => points.flatMap((at, n) => placed(map, at, `yards[${i}].points[${n}]`, { shore: -limits.quay }))),
   ...map.objects.flatMap((item, i) => placed(map, [item.x, item.z], `objects[${i}]`, { afloat: models[item.model].afloat || isSpan(item) })),
   ...spanSense(map),
   ...map.objects.flatMap(({ model: kind, scars }, i) => scars && !buildings[kind]?.frame ? problem('noFrame', `objects[${i}].scars`) : []),

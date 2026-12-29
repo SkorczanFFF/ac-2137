@@ -33,8 +33,8 @@ export const createWorld = canvas => {
   camera.up.set(0, 0, -1);
 
   const build = async map => {
-    const { size, seed, relief, climate, roads, squares, rails, stamps, sea, fields, objects, vegetation } = map;
-    const wanted = [['climate', climate], ['land', [climate, size, seed, relief, roads, squares, rails, stamps, sea, fields]], ['things', [objects, vegetation]]].map(([key, value]) => [key, JSON.stringify(value)]);
+    const { size, seed, relief, climate, roads, squares, rails, stamps, sea, fields, yards, objects, vegetation } = map;
+    const wanted = [['climate', climate], ['land', [climate, size, seed, relief, roads, squares, rails, stamps, sea, fields, yards]], ['things', [objects, vegetation]]].map(([key, value]) => [key, JSON.stringify(value)]);
     const changed = Object.fromEntries(wanted.map(([key, value]) => [key, keys[key] !== value]));
     Object.assign(keys, Object.fromEntries(wanted));
     if (changed.climate) {

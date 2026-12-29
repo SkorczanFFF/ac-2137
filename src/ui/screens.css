@@ -19,6 +19,7 @@ dt { color: var(--soft); }
 .terrain * { vector-effect: non-scaling-stroke; }
 .terrain polygon { fill: var(--night); stroke: none; }
 .terrain .shore polygon { stroke: var(--dim); stroke-width: 2; }
+.terrain .yard { fill: none; stroke: var(--soft); stroke-width: 1.5; }
 .terrain polyline { stroke: var(--soft); stroke-width: 1.5; }
 .terrain .rail { stroke: var(--dim); stroke-width: 1; }
 .plan polyline { stroke: var(--night); vector-effect: none; stroke-linejoin: round; }
