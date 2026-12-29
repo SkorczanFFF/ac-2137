@@ -67,10 +67,17 @@ export const buildings = {
   crane: { health: 260, walls: 0.5 },
   lighthouse: { health: 330, walls: 0.5 },
   elevator: { health: 600, frame: 'core', walls: 0.5 },
-  damWall: { health: 1100, armor: 100, walls: 0.3, deck: true, cover: 0.4, cold: true },
+  damWall: { health: 1100, armor: 100, walls: 0.3, deck: true, cover: 0.4, cold: true, sloped: true },
   cutter: { health: 220, walls: 0.7, shelter: true, cover: 1, long: true },
   ferry: { health: 600, walls: 0.7, shelter: true, cover: 1, long: true },
   iceRidge: { health: 320, walls: 1, low: true, cold: true },
+  spillway: { health: 2400, armor: 100, walls: 0.3, deck: true, cover: 0.2, cold: true, sloped: true },
+  logjam: { health: 450, armor: 100, walls: 0.2 },
+  lockhouse: { health: 330, frame: 'brick', walls: 0.6, shelter: true },
+  powerhouse: { health: 330, frame: 'hall', reserve: 1.8, walls: 0.6, shelter: true },
+  mill: { health: 330, frame: 'brick', walls: 0.6, shelter: true },
+  crates: { health: 40, walls: 0.4, low: true, charge: { blast: 6, push: 6, damage: 60 } },
+  drums: { health: 40, walls: 0.4, low: true, charge: { blast: 12, push: 8, damage: 150 } },
 };
 
 export const lifts = { reach: 40, patience: 30, gravity: 9.8, slack: 0.3 };

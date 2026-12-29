@@ -1,0 +1,240 @@
+{
+  "map": "dam",
+  "victims": 5,
+  "goal": { "type": "escort", "squad": 3, "vehicles": 0 },
+  "escort": {
+    "road": "main",
+    "from": 985,
+    "to": 1258,
+    "pace": 3.6,
+    "kind": "friendly",
+    "teams": [
+      { "name": "point", "count": 4, "ahead": 16, "lateral": 3 },
+      { "name": "engineers", "count": 2, "ahead": -10, "lateral": 2, "needed": 1 },
+      { "name": "rear", "count": 4, "ahead": -20, "lateral": 3 }
+    ]
+  },
+  "marks": {
+    "dam": { "at": [0, -165], "radius": 185, "models": ["damWall", "spillway"] },
+    "left-jam": { "at": [-83.1, -122.3], "radius": 6 },
+    "right-jam": { "at": [83.1, -122.3], "radius": 6 },
+    "near": { "at": [4, -224], "radius": 75 },
+    "reservoir": { "at": [-20, -480], "radius": 200 },
+    "bridge": { "at": [0, 540], "radius": 20 }
+  },
+  "losses": [
+    { "when": { "fallen": "dam" }, "say": "lostDam" },
+    { "when": { "blocked": "near" }, "say": "lostBarge" },
+    { "when": { "fallen": "left-jam" }, "until": { "stage": "choice" }, "say": "lostJam" },
+    { "when": { "fallen": "right-jam" }, "until": { "stage": "choice" }, "say": "lostJam" }
+  ],
+  "floods": [
+    {
+      "lake": "left-bank",
+      "when": { "stage": "left" },
+      "to": 5.2,
+      "seconds": 15,
+      "from": [-81.7, -113.7],
+      "alarm": { "stage": "choice", "after": 8 },
+      "people": "riskLeft",
+      "pours": { "width": 11.6, "points": [[-88.4, -156.1, 36.7], [-87.7, -151.6, 36.7], [-83.7, -126.2, 3.4], [-82.3, -117.6, 2.7]] }
+    },
+    { "lake": "left-bank", "when": { "stage": "late" }, "to": 5.2, "seconds": 60, "from": [-81.7, -113.7] },
+    {
+      "lake": "right-bank",
+      "when": { "stage": "right" },
+      "to": 5.2,
+      "seconds": 15,
+      "from": [81.7, -113.7],
+      "alarm": { "stage": "choice", "after": 8 },
+      "people": "riskRight",
+      "pours": { "width": 11.6, "points": [[88.4, -156.1, 36.7], [87.7, -151.6, 36.7], [83.7, -126.2, 3.4], [82.3, -117.6, 2.7]] }
+    }
+  ],
+  "stages": [
+    { "id": "power", "goal": { "type": "defense", "seconds": 35, "defenders": 3, "vehicles": 0 } },
+    { "id": "dark", "goal": { "type": "defense", "seconds": 55, "defenders": 3, "vehicles": 0 }, "blackout": true },
+    { "id": "choice", "goal": { "type": "defense", "seconds": 150, "defenders": 3, "vehicles": 0 }, "waits": true },
+    [
+      {
+        "id": "left",
+        "when": { "fallen": "left-jam", "standing": "right-jam" },
+        "goal": { "type": "defense", "seconds": 10, "defenders": 3, "vehicles": 0 },
+        "waits": true
+      },
+      {
+        "id": "right",
+        "when": { "fallen": "right-jam", "standing": "left-jam" },
+        "goal": { "type": "defense", "seconds": 10, "defenders": 3, "vehicles": 0 },
+        "waits": true
+      },
+      { "id": "late", "when": { "after": 150 }, "goal": { "type": "defense", "seconds": 10, "defenders": 3, "vehicles": 0 }, "waits": true }
+    ],
+    { "id": "barge", "goal": { "type": "defense", "seconds": 130, "defenders": 3, "vehicles": 0 }, "waits": true },
+    [
+      {
+        "id": "woods",
+        "when": { "blocked": "reservoir", "stage": "right" },
+        "goal": { "type": "escort", "squad": 3, "vehicles": 0 },
+        "escort": { "road": "forest", "from": 0, "to": 728 },
+        "weather": null
+      },
+      {
+        "id": "road",
+        "when": { "blocked": "reservoir" },
+        "goal": { "type": "escort", "squad": 3, "vehicles": 0 },
+        "escort": { "road": "main", "from": 1258, "to": 2200 },
+        "weather": null
+      }
+    ]
+  ],
+  "radio": [
+    { "when": { "time": 0 }, "say": "radioDam" },
+    { "when": { "time": 7 }, "say": "radioDamGuns" },
+    { "when": { "route": 1110 }, "say": "radioDamGate" },
+    { "when": { "stage": "power" }, "say": "radioDamPower" },
+    { "when": { "stage": "power", "after": 10 }, "say": "radioDamTruck" },
+    { "when": { "stage": "dark" }, "say": "radioDamDark" },
+    { "when": { "stage": "choice" }, "say": "radioDamChoice" },
+    { "when": { "stage": "choice", "after": 6 }, "say": "radioDamHomes" },
+    { "when": { "stage": "choice", "after": 14 }, "say": "radioDamLeft" },
+    { "when": { "stage": "choice", "after": 22 }, "say": "radioDamRight" },
+    { "when": { "stage": "choice", "after": 60 }, "say": "radioDamWait" },
+    { "when": { "stage": "choice", "after": 120 }, "say": "radioDamLast" },
+    { "when": { "stage": "left" }, "say": "radioDamLeftOpen" },
+    { "when": { "stage": "right" }, "say": "radioDamRightOpen" },
+    { "when": { "stage": "late" }, "say": "radioDamLate" },
+    { "when": { "stage": "barge" }, "say": "radioDamBarge" },
+    { "when": { "stage": "barge", "after": 60 }, "say": "radioDamHalfway" },
+    { "when": { "damaged": "dam" }, "say": "radioDamCracked" },
+    { "when": { "stage": "road" }, "say": "radioDamRoad" },
+    { "when": { "stage": "road", "after": 25 }, "say": "radioDamColumn" },
+    { "when": { "stage": "road", "route": 1990 }, "say": "radioDamBarn" },
+    { "when": { "stage": "woods" }, "say": "radioDamWoods" },
+    { "when": { "stage": "woods", "after": 9 }, "say": "radioDamBridge" },
+    { "when": { "stage": "woods", "fallen": "bridge" }, "say": "radioDamBridgeDown" },
+    { "when": { "stage": "woods", "route": 300 }, "say": "radioDamCamp" },
+    { "when": { "stage": "woods", "route": 345 }, "say": "radioDamRocks" },
+    { "when": { "stage": "road", "route": 2130 }, "say": "radioDamCalm" },
+    { "when": { "stage": "woods", "route": 668 }, "say": "radioDamCalm" }
+  ],
+  "groups": [
+    { "kind": "civilian", "count": 6, "at": [-150, 108], "radius": 10 },
+    { "kind": "civilian", "count": 6, "at": [-164, 186], "radius": 10 },
+    { "kind": "civilian", "count": 6, "at": [158, 178], "radius": 10 },
+    { "kind": "civilian", "count": 6, "at": [156, 264], "radius": 8 },
+    { "kind": "hostile", "count": 5, "at": [-198, -146], "radius": 11 },
+    { "kind": "hostile", "count": 6, "at": [16, -186], "radius": 9 },
+    { "kind": "hostile", "count": 5, "at": [194, -147], "radius": 11 },
+    { "kind": "hostile", "count": 6, "at": [0, -98], "radius": 14 },
+    { "kind": "hostile", "count": 5, "at": [140, 532], "radius": 10 },
+    { "kind": "hostile", "count": 6, "at": [200, -141], "radius": 9, "order": "advance", "when": { "stage": "power", "after": 4 } },
+    { "kind": "hostile", "count": 6, "at": [204, -150], "radius": 9, "order": "advance", "when": { "stage": "choice", "after": 25 } },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-690, -288],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "power", "after": 6 },
+      "road": "main",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-760, -314],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "dark", "after": 8 },
+      "road": "main",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [-830, -341],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "choice", "after": 30 },
+      "road": "main",
+      "arrival": "truck"
+    },
+    { "kind": "hostile", "count": 8, "at": [-138, 288], "radius": 18, "order": "advance", "when": { "stage": "woods", "route": 300 } },
+    { "kind": "hostile", "count": 8, "at": [-132, 314], "radius": 16, "order": "advance", "when": { "stage": "woods", "route": 400 } },
+    { "kind": "hostile", "count": 6, "at": [-262, 60], "radius": 14, "road": "forest", "when": { "stage": "woods", "route": 405 } },
+    { "kind": "hostile", "count": 6, "at": [-286, 230], "radius": 14, "road": "forest", "when": { "stage": "woods", "route": 558 } },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [112, 540],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "woods", "after": 32 },
+      "road": "bridge",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [94, 540],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "woods", "after": 32 },
+      "road": "bridge",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [128, 800],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "road", "after": 25 },
+      "road": "north",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [124, 850],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "road", "after": 25 },
+      "road": "north",
+      "arrival": "truck"
+    },
+    {
+      "kind": "hostile",
+      "count": 6,
+      "at": [117, 900],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "road", "after": 60 },
+      "road": "north",
+      "arrival": "truck"
+    },
+    { "kind": "hostile", "count": 6, "at": [200, 8], "radius": 12, "road": "main", "when": { "stage": "road", "route": 1640 } },
+    {
+      "kind": "hostile",
+      "count": 8,
+      "at": [178, 372],
+      "radius": 8,
+      "order": "advance",
+      "when": { "stage": "road", "route": 1990 },
+      "arrival": "building"
+    }
+  ],
+  "vehicles": [
+    { "kind": "technical", "at": [-800, -330], "turn": 1.2, "when": { "stage": "dark", "after": 20 }, "road": "main" },
+    { "kind": "speedboat", "at": [160, -330], "turn": -1.5, "when": { "stage": "choice", "after": 40 }, "waterway": "patrol" },
+    { "kind": "speedboat", "at": [-150, -300], "turn": 2.5, "when": { "stage": "choice", "after": 55 }, "waterway": "patrol" },
+    { "kind": "speedboat", "at": [60, -430], "turn": -1, "when": { "stage": "barge", "after": 15 }, "waterway": "patrol" },
+    { "kind": "speedboat", "at": [-60, -400], "turn": 1, "when": { "stage": "barge", "after": 15 }, "waterway": "patrol" },
+    { "kind": "powderBarge", "at": [-28, -710], "when": { "stage": "barge" }, "waterway": "powder" },
+    { "kind": "technical", "at": [-120, 330], "turn": 1, "when": { "stage": "woods", "route": 330 } },
+    { "kind": "technical", "at": [-100, 270], "turn": 2, "when": { "stage": "woods", "route": 450 } },
+    { "kind": "technical", "at": [127, 820], "turn": 3.1, "when": { "stage": "road", "after": 40 }, "road": "north" },
+    { "kind": "technical", "at": [112, 940], "turn": 3.1, "when": { "stage": "road", "after": 80 }, "road": "north" }
+  ]
+}

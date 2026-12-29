@@ -3,6 +3,7 @@ import { floods as rules } from '../config/destruction.js';
 import { people as kinds } from '../config/people.js';
 import { insideLake } from '../world/lakes.js';
 import { bank } from '../world/polygon.js';
+import { createPour } from '../world/pours.js';
 import { floodAt, grounded, heightAt, isCliff, seaDepth } from '../world/terrain.js';
 import { advance, headingTo, holdPosture } from './movement.js';
 import { flatDistance } from './targets.js';
@@ -31,14 +32,15 @@ export const flee = (person, field, dt) => {
   Object.assign(person, { sheltered: false, house: null });
   holdPosture(person, 0.1, 0, dt);
   advance(person, isSafe ? 0 : hurries ? run : brisk ?? run, headingTo(person.position, refuge), field, dt);
-  if (isSafe) Object.assign(person, { home: refuge, refuge: null });
+  if (isSafe) Object.assign(person, { home: refuge, refuge: null, fled: true });
 };
 
-export const createFloods = ({ floods = [] }, { lakes, half }, { units, effects, isDue }, drown) => {
-  const list = floods.map(({ lake: id, from, ...flood }) => {
+export const createFloods = (scene, { floods = [] }, { lakes, half }, { units, effects, climate, clock, isDue }, drown) => {
+  const list = floods.map(({ lake: id, from, pours, people, ...flood }) => {
     const lake = lakes.find(other => other.id === id);
+    if (pours) scene.add(createPour(pours, climate, lake.swell, clock));
     const [x, z] = from ?? [lake.x, lake.z];
-    return { ...flood, lake, origin: new Vector3(x, 0, z), far: Math.max(...lake.points.map(point => Math.hypot(point[0] - x, point[1] - z))), isSeen: Boolean(from), refuges: new Map(), called: false, began: false, spray: 0 };
+    return { ...flood, lake, origin: new Vector3(x, 0, z), far: Math.max(...lake.points.map(point => Math.hypot(point[0] - x, point[1] - z))), isSeen: Boolean(from), refuges: new Map(), crowd: [], risk: people && { key: people, value: 0, total: 0 }, called: false, began: false, spray: 0 };
   });
   const warned = [];
   let left = 0;
@@ -48,6 +50,12 @@ export const createFloods = ({ floods = [] }, { lakes, half }, { units, effects,
   const warn = (flood, isWarned) => {
     const crowd = units.filter(unit => !unit.vehicle && unit.alive && !unit.aboard && isWarned(unit) && isLow(flood, unit.position));
     warned.push(...crowd.map(person => ({ person, flood })));
+    return crowd;
+  };
+
+  const countRisk = flood => {
+    flood.crowd = flood.crowd.filter(({ alive, fled, position }) => alive && !fled && isLow(flood, position));
+    return Object.assign(flood.risk, { value: flood.crowd.length });
   };
 
   const lead = ({ person, flood }) => {
@@ -76,15 +84,20 @@ export const createFloods = ({ floods = [] }, { lakes, half }, { units, effects,
   };
 
   return {
+    risks() {
+      const isOver = list.some(({ began }) => began);
+      return list.filter(({ risk, called }) => risk && called).map(countRisk).filter(({ value }) => value || !isOver);
+    },
     update(dt) {
       for (const flood of list) {
         const { when, alarm, lake } = flood;
         if (!flood.called && alarm && isDue(alarm)) {
           flood.called = true;
-          warn(flood, ({ side }) => side === 'neutral');
+          flood.crowd = warn(flood, ({ side }) => side === 'neutral');
+          if (flood.risk) flood.risk.total = flood.crowd.length;
         }
         if (!flood.began) {
-          if (!isDue(when)) continue;
+          if (list.some(other => other.lake === lake && other.began) || !isDue(when)) continue;
           flood.began = true;
           begin(flood);
           warn(flood, ({ squad }) => squad?.order !== 'escort');

@@ -9,6 +9,7 @@ export const clock = () => state.time + state.rush;
 const begun = id => state.stages.findLast(stage => !id || stage.id === id);
 export const isAt = ({ at: [x, z], radius }, place) => Math.hypot(place.x - x, place.z - z) < radius;
 export const housesAt = (mark, things) => things.filter(thing => buildings[thing.model]?.frame && isAt(mark, thing));
+const isMarked = (mark, thing) => isAt(mark, thing) && (!mark.models || mark.models.includes(thing.model));
 const hasHalted = (id, place, { marks, trains }) => trains.some(train => train.side === 'hostile' && haltOf(train, marks[id]) === place);
 const isAcross = (ship, { at: [x, z], radius }) => ship.side === 'hostile' && ship.afloat && !ship.arms && (!ship.alive || ship.sailed) && hullGap(ship, { x, y: ship.position.y, z }) < radius;
 const isDamaged = ({ alive, veil, health, left, model }) => alive && !veil && (left < 1 || health < buildings[model]?.health / 2);
@@ -21,11 +22,11 @@ export const conditions = {
   voyage: (meters, { ferry }) => !ferry.fetching && ferry.along >= meters,
   stage: id => Boolean(begun(id)),
   after: (seconds, _, { stage }) => clock() >= begun(stage)?.since + seconds,
-  fallen: (id, { marks, obstacles }) => obstacles.some(thing => thing.fallen && isAt(marks[id], thing)),
+  fallen: (id, { marks, obstacles }) => obstacles.some(thing => thing.fallen && isMarked(marks[id], thing)),
   razed: (id, { marks, obstacles }) => housesAt(marks[id], obstacles).every(({ fallen }) => fallen),
-  standing: (id, { marks, obstacles }) => !obstacles.some(thing => (thing.fallen || thing.leaning) && isAt(marks[id], thing)),
-  leaning: (id, { marks, obstacles }) => obstacles.some(thing => thing.leaning && isAt(marks[id], thing)),
-  damaged: (id, { marks, obstacles }) => obstacles.some(thing => isDamaged(thing) && isAt(marks[id], thing)),
+  standing: (id, { marks, obstacles }) => !obstacles.some(thing => (thing.fallen || thing.leaning) && isMarked(marks[id], thing)),
+  leaning: (id, { marks, obstacles }) => obstacles.some(thing => thing.leaning && isMarked(marks[id], thing)),
+  damaged: (id, { marks, obstacles }) => obstacles.some(thing => isDamaged(thing) && isMarked(marks[id], thing)),
   blocked: (id, { marks, obstacles, units }) => obstacles.some(thing => thing.heap && isAt(marks[id], thing)) || units.some(unit => isAcross(unit, marks[id])),
   cleared: (id, field) => !isHeld(id, field),
   reached: isHeld,

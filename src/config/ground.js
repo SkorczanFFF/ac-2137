@@ -13,4 +13,4 @@ export const crops = {
 
 export const groundOf = ({ ground, albedo }) => albedo.land < 0.5 ? 'soil' : ground < 0 ? 'snow' : 'sand';
 
-export const slopes = { road: 1.2, wall: 8, shore: 1, climb: 1.4 };
+export const slopes = { road: 1.2, wall: 8, shore: 1, climb: 1.4, kerb: 0.6, ledge: 3 };

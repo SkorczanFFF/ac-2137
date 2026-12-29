@@ -1,4 +1,4 @@
-import { Box3, MathUtils, Matrix4, Quaternion, Ray, Vector3 } from 'three';
+import { Box3, MathUtils, Matrix4, Mesh, Quaternion, Ray, Raycaster, Vector3 } from 'three';
 import { blastDamage } from '../combat/blast.js';
 import { armor, buildings as kinds, falls, floods, leaks, rooms, rubble as rules } from '../config/destruction.js';
 import { emit } from '../core/events.js';
@@ -12,6 +12,7 @@ const longestShadow = 2;
 const up = new Vector3(0, 1, 0);
 const one = new Vector3(1, 1, 1);
 const ray = new Ray();
+const caster = new Raycaster();
 const spot = new Vector3();
 const local = new Vector3();
 const tilt = new Quaternion();
@@ -43,6 +44,11 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
   const falling = new Set();
   const veils = [];
   const ruins = createRuins(scene, library, list, { rubble, effects, climate, isSteady, events: { sweep: event => sweep(event), land: event => land(event) } });
+
+  const touch = ({ model }) => {
+    caster.ray.copy(ray);
+    return caster.intersectObject(new Mesh(library[model].near))[0]?.distance ?? Infinity;
+  };
 
   const dust = building => effects.dust(baseOf(building), building.box.max.x + building.box.max.z, 1, building.cold);
 
@@ -204,10 +210,11 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
       const flight = from.distanceTo(to);
       let nearest = flight;
       for (const building of list) {
-        if (!building.alive || Math.hypot(building.x - to.x, building.z - to.z) > building.radius + (building.box.max.y + (building.rises ?? 0)) * longestShadow) continue;
+        const height = building.level + building.box.max.y + (building.rises ?? 0) - to.y;
+        if (!building.alive || Math.hypot(building.x - to.x, building.z - to.z) > building.radius + Math.max(height, 0) * longestShadow) continue;
         toLocal(building, from, ray.origin);
         toLocal(building, to, ray.direction).sub(ray.origin).normalize();
-        if (ray.intersectBox(building.box, local)) nearest = Math.min(nearest, building.frame ? ruins.meet(building, ray, local) : local.distanceTo(ray.origin));
+        if (ray.intersectBox(building.box, local)) nearest = Math.min(nearest, building.frame ? ruins.meet(building, ray, local) : building.sloped ? touch(building) : local.distanceTo(ray.origin));
       }
       return from.clone().lerp(to, nearest / flight);
     },

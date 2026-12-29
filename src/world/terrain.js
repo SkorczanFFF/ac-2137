@@ -105,6 +105,8 @@ export const laySpans = spans => {
 
 const slabAt = (x, z) => terrain.slabs.find(({ points }) => depthInside(points, x, z) > 0);
 
+export const isOnSlab = ({ x, z }) => Boolean(slabAt(x, z));
+
 export const isIce = (x, z) => Boolean(terrain.ice) && landAt(x, z) < frost.level && terrain.ice.solidAt(x, z) > 0 && terrain.ice.waterAt(x, z) > -bank;
 
 export const heightAt = (x, z) => spanAt(x, z)?.level ?? slabAt(x, z)?.level ?? (isIce(x, z) ? frost.level : landAt(x, z));
@@ -152,6 +154,13 @@ export const isWater = (x, z) => terrain.ice ? !isBridged(x, z) && (terrain.ice.
 
 export const isBroken = (x, z) => Boolean(terrain.ice?.isBroken(x, z));
 
-export const isCliff = (from, to) => terrain.slabs.length > 0 && Math.abs(heightAt(from.x, from.z) - heightAt(to.x, to.z)) > slopes.climb * Math.hypot(from.x - to.x, from.z - to.z);
+export const isCliff = (from, to) => {
+  if (!terrain.slabs.length) return false;
+  const kerb = isOnSlab(from) === isOnSlab(to) ? 0 : slopes.kerb;
+  return Math.abs(heightAt(from.x, from.z) - heightAt(to.x, to.z)) > Math.max(slopes.climb * Math.hypot(from.x - to.x, from.z - to.z), kerb);
+};
+
+// Off a dam or a quay, down to ground from which there may be no way back up.
+export const isDrop = (from, to) => isOnSlab(from) && !isOnSlab(to) && heightAt(from.x, from.z) - heightAt(to.x, to.z) > slopes.ledge;
 
 export const isAfloat = ({ x, z }) => Boolean(terrain.ice) && heightAt(x, z) < -frost.underfoot;

@@ -62,7 +62,7 @@ They are under `mission.<name>` in `src/locales/pl.json` and `en.json`, and a ra
 | `size`, `area` | side of the map and the radius in which the player can aim (m) |
 | `seed`, `relief` | random seed and height of the mountains |
 | `climate` | temperatures of the `ground`, `road` and `water` in °C, the `contrast` of the ground, by how many degrees the walls are colder (`shade`) and the `window` that infrared shows; for night TV the brightness (`albedo`) of `land`, `road` and `water`, and the `light`: `moon`, the direction it shines `from`, `sky`, its own `window` and optionally `lit`, the share of lit windows, from 0 to 1; `weather` is optional, see [below](#weather) |
-| `roads` | roads: width and points, for city streets also `surface`, `tram` and `lamps` (below); a road that joins another ends on its axis, because the menu thumbnail shows every gap, and the check reports one that stops just short; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
+| `roads` | roads: width and points, optionally `lamps`, and for city streets `surface` and `tram` (below); a road that joins another ends on its axis, because the menu thumbnail shows every gap, and the check reports one that stops just short; a road leaving the map ends outside the terrain, that is further than `size / 2`, because the player sees much further than they aim |
 | `squares` | optional round squares: the middle, `radius`, and optionally the radius of the `island` in the middle and `lamps` |
 | `rails` | optional railway tracks: a name and points each, with their own limit; where tracks cross or meet, each keeps its own line, and a track that leaves another begins on it and in its direction, so that the rails part as at a turnout |
 | `waterways` | optional lines on the water that boats and ships follow: a name and points each, as `rails`; the whole line has to lie on the water |
@@ -180,7 +180,9 @@ A lake with a `depth` is water at its `level`: the ground inside is dug out, the
 
 A yard with a `height` is a slab at that height with a steep drop around it. People and vehicles do not step over ground steeper than `slopes.climb` in `src/config/ground.js`, so they stay on it. A road that crosses it needs the same height there.
 
-A dam is the three together: the yard is its crest, the outline of the lake runs along one side of the yard, and `damWall` segments, 20.6 m wide with y 0 at the crest, stand every 20 m along its middle. A road with `heights` leads over the crest and down.
+A dam is the three together: the yard is its crest, the outline of the lake runs along one side of the yard, and `damWall` segments, 20.6 m wide with y 0 at the crest, stand every 20 m along its middle. A road with `heights` leads over the crest and down; keep it level with the yard where it crosses the edge of the yard, because people and trucks climb at most 0.6 m there. A second, short road with `lamps` along the crest lights only that part.
+
+A `spillway` stands on the same point and `turn` as one `damWall`: steps down its lower side, which its `z` faces. A `logjam` lies at the foot of the steps, 43 m from the middle of the dam. Two shells of 105 mm break it and nothing smaller does, so a mark over it can start a flood with `fallen`. A `lockhouse` needs room beside the road, so widen the yard there and lead the outline of the lake around it. The `powerhouse`, 50 m long, and the `mill`, with its wheel towards -x in the water, stand on the ground below.
 
 ### Ice
 
@@ -206,7 +208,7 @@ A map can have 12 outlines, `holds` is from 3 to 20. `breaks` and `cuts` of a mi
 "squares": [{ "x": -60, "z": -150, "radius": 34, "island": 11, "lamps": true }]
 ```
 
-A road without `surface` is dirt with wheel ruts, and one wider than `widestDirt` in `src/config/scene.js`, such as a runway, is concrete slabs. A place that is not a strip, or that reaches the water, is a [yard](#yards-and-quays). A road with `"surface": "asphalt"` gets lanes, kerbs and a pavement 3 m wide on each side. `tram` puts two pairs of rails in the middle, 7.4 m wide in all, and `lamps` puts up lamp posts, each over its pool of light. People and vehicles pass through the posts, but an explosion knocks over those as near as a tree it would fell, and their pools of light go out. Where streets meet, their kerbs join in a curve, the markings stop, tram tracks run on and zebra crossings appear, except across a street much wider than the one that joins it. A street that reaches no other street, such as one that turns into a dirt road, is cut straight at its end. Streets that meet in a square end in its middle, and any number of them can meet there.
+A road without `surface` is dirt with wheel ruts, and one wider than `widestDirt` in `src/config/scene.js`, such as a runway, is concrete slabs. A place that is not a strip, or that reaches the water, is a [yard](#yards-and-quays). Traffic only goes from the first point of a road to the last, so for enemies who come the other way add the same points in reverse as a road with `"hidden": true`, which is not drawn. A road with `"surface": "asphalt"` gets lanes, kerbs and a pavement 3 m wide on each side. `tram` puts two pairs of rails in the middle, 7.4 m wide in all, and `lamps` puts up lamp posts, each over its pool of light, also on a dirt road or over a yard. People and vehicles pass through the posts, but an explosion knocks over those as near as a tree it would fell, and their pools of light go out. Where streets meet, their kerbs join in a curve, the markings stop, tram tracks run on and zebra crossings appear, except across a street much wider than the one that joins it. A street that reaches no other street, such as one that turns into a dirt road, is cut straight at its end. Streets that meet in a square end in its middle, and any number of them can meet there.
 
 Buildings have to stand further from the middle of a street than half its width and the pavement. The same goes for `clear` of the plants, which is also measured from the middle. Nothing grows on a road that is wider than that.
 
@@ -219,7 +221,7 @@ Windows appear on models that people can shelter in (`shelter` in `src/config/de
 | `map` | name of the map |
 | `goal` | goal type and its numbers |
 | `victims` | number of civilians and friendlies killed by the player that ends the mission |
-| `escort` | the `road` of the escort, its section `from` and `to` in metres, its `pace` in metres per second, the `kind` of people and the `teams`: `name`, `count`, and how far `ahead` of the convoy and to its side (`lateral`) each walks |
+| `escort` | the `road` of the escort, its section `from` and `to` in metres, its `pace` in metres per second, the `kind` of people and the `teams`: `name`, `count`, and how far `ahead` of the convoy and to its side (`lateral`) each walks; with `needed`, the mission is lost when fewer of that team are alive, for people nobody can replace |
 | `objective` | the point of the goal when there is no escort |
 | `groups` | groups of people: `kind`, `count`, the place `at` and its `radius`, the trigger `when` and the `order`: `guard`, `ambush` or `advance`, and when missing `ambush` with a trigger and `guard` without one; `road` is the road of an attack, `until` the metre to which it keeps to that road, `sector` and `inner` are the direction of defence and the second line, `retreat` is a trigger at which the squad falls back to `inner` even when nobody forces it to, `ride` puts the group in a wagon of a train, `white` gives soldiers snow clothes: night TV hardly shows them on snow, infrared does |
 | `vehicles` | the `kind` of vehicles in the convoy (`offset`) or on the map (`at`, `turn`, and the trigger `when`), there with a road (`road`), a transport route (`voyage`) or, on the water, a line of the map (`waterway`); a ship with `cuts` breaks the [ice](#ice) |
@@ -292,7 +294,7 @@ Give enemies who wait a place that explains them: a roadblock, a camp, a fuel st
 
 - Everything stands at least 7.5 m from the middle of the road, because trucks only follow the road and do not avoid objects. Pickups leave the road, so neighbouring barriers on their way need 10 m between their middles.
 - Of the vehicle models only `car`, `hatchback`, `jeep`, `taxi`, `tractor`, `garbageTruck`, `parkedLocomotive`, `tram` and `helicopter` are scenery, and they are cold in infrared except for the engine of the `helicopter` wreck. The others are units, so as objects they would mislead the player.
-- `station`, `tank` and `tankWagon` explode. Civilians, friendlies and the roads they use have to lie a few metres outside their `blast`, unless that danger is the point of the mission, as in Industrial Zone. A `demolition` mission counts each of them as a target.
+- `station`, `tank`, `tankWagon`, `drums` and, more weakly, `crates` explode. Civilians, friendlies and the roads they use have to lie a few metres outside their `blast`, unless that danger is the point of the mission, as in Industrial Zone. A `demolition` mission counts each of them as a target.
 
 Posts of friendly squads with their radius, friendly vehicles and the section walked by the whole escort have to lie at least 140 m (`contactRange` in `src/config/tactics.js`) inside `area`. Otherwise the enemy could attack them from a place where the player cannot aim, and the check reports it. It leaves out the evacuation transport.
 
@@ -319,6 +321,8 @@ The freighter starts at the point of the line nearest to `at`, sails to the end 
 The evacuation ship stops by itself in front of a ship on its route. A ship that has arrived, is sunk or never sails closes the route for good, one still sailing does not. The evacuation ship then takes its `detour`, so put `until` a little behind the place where it stops: 60 m before the freighter for a `ferry`. A smaller `until` can lose the mission with `lostChannel` while the ship still waits there.
 
 A ship without a `waterway` or a `voyage` lies where `at` puts it: a `freighter` in a dock or a `barge` people live on. A `barge` destroyed by the player is a victim. Keep them off the lines on the water, because they close them.
+
+A `powderBarge` sails like a `freighter` and explodes when sunk, with the `charge` of its entry in `src/config/vehicles.js`; any vehicle can have one. It does not explode by itself at the end of its line. To lose the mission when it comes too near a dam, use `{ "blocked": "near" }` in `losses`, with a mark around the end of the line. A barge sunk inside that mark counts too.
 
 A train is a locomotive with `wagons` behind it:
 
@@ -355,11 +359,26 @@ A flood covers a dry lake of the map:
 "floods": [{ "lake": "left-bank", "when": { "fallen": "left-gate" }, "to": 6, "seconds": 70, "from": [-70, -118], "alarm": { "time": 20 } }]
 ```
 
-At `when` the water starts at the point `from`, or everywhere at once without it, and in `seconds` rises to the height `to`. Everyone on low ground runs for the nearest ground 1 m above it, except the squad of the escort. With `alarm`, civilians leave earlier. Whoever stands in more than 1.1 m of water drowns and vehicles there are lost, tents and other light things are swept away, and people hiding in a building lower than the water and 4 m more drown too. They all count as killed by the player, so drowned civilians are `victims`. Fires in the water go out. The numbers are `floods` in `src/config/destruction.js`.
+At `when` the water starts at the point `from`, or everywhere at once without it, and in `seconds` rises to the height `to`. Everyone on low ground runs for the nearest ground 1 m above it, except the squad of the escort. With `alarm`, civilians leave earlier, and with `people`, the key of a text that starts with `risk`, the screen counts those the water would still reach. Whoever stands in more than 1.1 m of water drowns and vehicles there are lost, tents and other light things are swept away, and people hiding in a building lower than the water and 4 m more drown too. They all count as killed by the player, so drowned civilians are `victims`. Fires in the water go out. The numbers are `floods` in `src/config/destruction.js`.
 
-Water deeper than 0.6 m closes a road: vehicles stop in front of it, the transport takes its `detour`, and the mission is lost with `lostFlood` when the rest of the way of the escort or of the transport is under water. Trains take no notice of it. A lake can have one flood, and the water never falls.
+`pours` shows where the water comes from, for example over a `spillway`: a stream `width` metres wide that starts with the flood and runs to the end of the mission through `points`, each `[x, z, height]`, from the top down. It is only a picture.
 
-To lose the mission with the dam, put a mark over it: `"losses": [{ "when": { "fallen": "dam" }, "say": "lostDam" }]`.
+```json
+"pours": { "width": 11.6, "points": [[-88.4, -156.1, 36.7], [-87.7, -151.6, 36.7], [-83.7, -126.2, 3.4], [-82.3, -117.6, 2.7]] }
+```
+
+Water deeper than 0.6 m closes a road: vehicles stop in front of it, the transport takes its `detour`, and the mission is lost with `lostFlood` when the rest of the way of the escort or of the transport is under water. Trains take no notice of it. The water never falls.
+
+A lake can have two or more entries: the first one whose `when` is met floods it, and the others no longer count. This is how a flood starts when the player opens an outlet or when the time is up, each with its own `seconds`. `alarm`, `people` and `pours` are needed in one of them only. `standing` lets only the first of two outlets work:
+
+```json
+"floods": [
+  { "lake": "left-bank", "when": { "fallen": "left-jam", "standing": "right-jam" }, "to": 5.2, "seconds": 15, "alarm": { "stage": "choice", "after": 8 }, "people": "riskLeft" },
+  { "lake": "left-bank", "when": { "stage": "late" }, "to": 5.2, "seconds": 60 }
+]
+```
+
+To lose the mission with the dam, put a mark over it: `"losses": [{ "when": { "fallen": "dam" }, "say": "lostDam" }]`. With `"models": ["damWall", "spillway"]` in the mark only these objects count for `fallen`, `standing`, `leaning` and `damaged`, not the crates and huts on the crest.
 
 The mission can have one such train and one such vehicle. People go to the train first. A stage with `"transport": "vehicle"` sends them to the vehicle instead, and those aboard get off.
 
@@ -549,11 +568,12 @@ Add a tree that should sway and fall over in an explosion to `trees.models` in `
 | `health`, `walls` | strength, and the part of the height left standing as walls at the moment of collapse |
 | `frame`, `reserve` | the building breaks room by room, see below; `health` is then the strength of one room |
 | `roof` | the armor of a roof stronger than the walls, in points of damage, for a building with a `frame`: a shell of up to this `damage` does nothing to it, and a stronger one loses that much |
-| `armor` | for a building without a `frame`: a shell takes this much less damage from it, 9 when missing. With 100 only the 105 mm gun hurts it. At half its `health` it does not burn but cracks, and water comes out of the lower side |
+| `armor` | for a building without a `frame`: a shell takes this much less damage from it, 9 when missing. With 100 only the 105 mm gun hurts it. At half its `health` it cracks and water comes out of the lower side; it burns too, unless it is `cold` |
 | `shelter` | civilians hide inside, and squads with `arrival` can step out |
 | `charge` | explodes when destroyed and sets off nearby charges |
 | `fire`, `blaze` | for how many seconds it burns from the start, and how big the fire is |
 | `low` | people see and shoot over it, but still walk around it |
+| `sloped` | without a `frame`: a shell stops on the walls of the model itself and not on the box around it, for wide slopes such as a dam |
 | `cold` | it never burns, and its pieces and dust are no warmer than the ground: ice, stone or bare concrete |
 | `long` | people, vehicles and sight treat it as a turned box instead of a circle, so they pass between neighbours; destroyed it tips over and stays, so give it `cover: 1`; one of the `rail` kind can also be a wagon of a train |
 | `deck`, `cover` | a bridge span or a gate: whole it lets people through, destroyed it blocks the way in a radius multiplied by `cover` |

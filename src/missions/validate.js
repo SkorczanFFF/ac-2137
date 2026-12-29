@@ -18,6 +18,7 @@ import { isOwnLine } from './texts.js';
 export const idPattern = /^(?!(?:con|prn|aux|nul|com\d|lpt\d|local)$)[a-z][a-z0-9-]{0,23}$/;
 export const radioKeysOf = texts => Object.keys(texts).filter(key => key.startsWith('radio'));
 export const lossKeysOf = texts => Object.keys(texts).filter(key => /^lost[A-Z]/.test(key));
+const riskKeysOf = texts => Object.keys(texts).filter(key => /^risk[A-Z]/.test(key));
 export const escorts = Object.keys(people).filter(kind => people[kind].arms && people[kind].side === 'friendly');
 
 const problem = (code, path, values) => [{ code, path, ...values }];
@@ -75,7 +76,7 @@ export const wagons = Object.keys(buildings).filter(key => buildings[key].long &
 
 const mapShape = shape({
   size: number(limits.size), seed: whole(limits.seed), area: number(limits.area), relief: number(limits.relief), climate,
-  roads: record(shape({ width: number(limits.roadWidth), points: list(point, limits.roadPoints) }, { surface: oneOf(surfaces), tram: flag, lamps: flag, heights: list(tuple(number(limits.trigger), number(limits.wayHeight)), limits.heights) }), limits.roads),
+  roads: record(shape({ width: number(limits.roadWidth), points: list(point, limits.roadPoints) }, { surface: oneOf(surfaces), tram: flag, lamps: flag, hidden: flag, heights: list(tuple(number(limits.trigger), number(limits.wayHeight)), limits.heights) }), limits.roads),
   stamps: list(shape({ x: coordinate, z: coordinate, radius: number(limits.stampRadius), height: number(limits.stampHeight) }), limits.stamps),
   sea: nullable(shape({ depth: number(limits.seaDepth), shore: number(limits.shore), points: shoreline }, { ponds: list(shoreline, limits.ponds) })),
   vegetation: list(shape({ model, density: number(limits.density), clear: number(limits.clear) }, { near: number(limits.near), zone: tuple(coordinate, coordinate, number(limits.zoneRadius)) }), limits.layers),
@@ -129,7 +130,7 @@ const missionShape = texts => shape({
 }, {
   escort: shape({
     road: id, from: number(limits.trigger), to: number(limits.trigger), pace: number(limits.pace), kind: oneOf(escorts),
-    teams: list(shape({ name: id, count: whole(limits.teamCount), ahead: number(limits.ahead), lateral: number(limits.lateral) }), limits.teams),
+    teams: list(shape({ name: id, count: whole(limits.teamCount), ahead: number(limits.ahead), lateral: number(limits.lateral) }, { needed: whole(limits.teamCount) }), limits.teams),
   }),
   objective: point,
   trains: list(shape(
@@ -138,9 +139,9 @@ const missionShape = texts => shape({
   ), limits.trains),
   losses: list(shape({ when: trigger, say: oneOf(lossKeysOf(texts)) }, { until: trigger }), limits.losses),
   haven: id,
-  marks: record(shape({ at: point, radius: number(limits.radius) }), limits.marks),
+  marks: record(shape({ at: point, radius: number(limits.radius) }, { models: list(model, limits.markModels) }), limits.marks),
   lifts: list(shape({ span: id, when: trigger, seconds: number(limits.liftTime) }), limits.lifts),
-  floods: list(shape({ lake: id, when: trigger, to: number(limits.lakeLevel), seconds: number(limits.floodTime) }, { from: point, alarm: trigger }), limits.floods),
+  floods: list(shape({ lake: id, when: trigger, to: number(limits.lakeLevel), seconds: number(limits.floodTime) }, { from: point, alarm: trigger, people: oneOf(riskKeysOf(texts)), pours: shape({ width: number(limits.pourWidth), points: list(tuple(coordinate, coordinate, number(limits.wayHeight)), limits.pourPoints) }) }), limits.floods),
   breaks: list(shape({ when: trigger, points: list(point, limits.breakPoints), width: number(limits.breakWidth), speed: number(limits.breakSpeed) }), limits.breaks),
   stages: list(step, limits.stages),
 });
@@ -292,7 +293,7 @@ const mapSense = map => [
   ...Object.entries(map.waterways ?? {}).flatMap(([name, points]) => waterSense(map, points, `waterways.${name}`)),
   ...Object.entries(map.roads).flatMap(([name, road]) => heightSense(road, `roads.${name}.heights`)),
   ...looseEnds(map),
-  ...Object.entries(map.roads).flatMap(([name, { surface, tram, lamps }]) => !surface && (tram || lamps) ? problem('needAsphalt', `roads.${name}.points[0]`) : []),
+  ...Object.entries(map.roads).flatMap(([name, { surface, tram }]) => !surface && tram ? problem('needAsphalt', `roads.${name}.points[0]`) : []),
   ...(map.squares ?? []).flatMap(({ x, z }, i) => placed(ashore(map), [x, z], `squares[${i}]`)),
   ...(map.fields ?? []).flatMap(({ points }, i) => points.flatMap((at, n) => placed(ashore(map), at, `fields[${i}].points[${n}]`))),
   ...(map.yards ?? []).flatMap(({ points }, i) => points.flatMap((at, n) => placed(ashore(map), at, `yards[${i}].points[${n}]`, { shore: -limits.quay }))),
@@ -373,6 +374,7 @@ const sectionSense = (mission, map) => {
     ...knownRoad(map, road, 'escort.road'),
     ...route && to > route.length ? problem('pastRoad', 'escort.to', { max: Math.floor(route.length) }) : [],
     ...from >= to ? problem('backwards', 'escort.from') : [],
+    ...mission.escort.teams.flatMap(({ count, needed }, i) => needed > count ? problem('goalTooHigh', `escort.teams[${i}].needed`) : []),
     ...route ? inReach(map, marched(mission, route), 'escort.from') : [],
   ];
 };
@@ -441,10 +443,10 @@ const triggerSense = (mission, map) => {
   });
 };
 
-const markSense = (mission, map) => Object.entries(mission.marks ?? {}).flatMap(([name, { at: [x, z], radius }]) => {
+const markSense = (mission, map) => Object.entries(mission.marks ?? {}).flatMap(([name, { at: [x, z], radius, models: only }]) => {
   const isNamed = condition => triggersOf(mission).some(({ when }) => when[condition] === name);
   const isNear = item => Math.hypot(item.x - x, item.z - z) < radius;
-  const isTarget = item => buildings[item.model]?.health < Infinity && isNear(item);
+  const isTarget = item => buildings[item.model]?.health < Infinity && isNear(item) && (!only || only.includes(item.model));
   const { wins, spares } = mission.goal;
   const isStreet = Object.values(map.roads).some(({ width, points }) => createPath(points).nearest({ x, z }).gap < width / 2);
   const isHouse = isNamed('razed') || wins?.fallen === name || spares?.includes(name) && !isStreet;
@@ -469,13 +471,12 @@ const detourSense = (car, map, path) => {
   ];
 };
 
-const floodSense = ({ lake: name, to, from }, i, { floods }, { lakes = {} }) => {
+const floodSense = ({ lake: name, to, from }, i, { lakes = {} }) => {
   const path = `floods[${i}]`;
   if (!Object.hasOwn(lakes, name)) return problem('unknown', `${path}.lake`, { value: name, options: Object.keys(lakes).join(', ') });
   const { level, depth, points } = lakes[name];
   return [
     ...depth ? problem('fullLake', `${path}.lake`) : [],
-    ...floods.findIndex(({ lake }) => lake === name) < i ? problem('sameFlood', `${path}.lake`) : [],
     ...to <= level ? problem('fallingFlood', `${path}.to`, { min: level }) : [],
     ...from && depthInside(points, ...from) < 0 ? problem('floodOutside', `${path}.from`) : [],
   ];
@@ -501,7 +502,7 @@ const missionSense = (mission, map) => {
     ...haven ? Object.hasOwn(marks, haven) ? manned(map, marks[haven].at, `marks.${haven}.at`) : oneOf(Object.keys(marks))(haven, 'haven') : [],
     ...trains.flatMap((train, i) => trainSense(train, i, mission, map)),
     ...stageSense(mission, map),
-    ...(mission.floods ?? []).flatMap((flood, i) => floodSense(flood, i, mission, map)),
+    ...(mission.floods ?? []).flatMap((flood, i) => floodSense(flood, i, map)),
     ...markSense(mission, map),
     ...breakSense(mission, map),
     ...(mission.lifts ?? []).flatMap(({ span }, i) => oneOf(Object.keys(mission.marks ?? {}))(span, `lifts[${i}].span`)),

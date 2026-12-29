@@ -25,11 +25,24 @@ export const createRules = (mission, battle, weather) => {
   const spans = obstacles.filter(({ deck }) => deck);
   let stage = mission;
   let goal;
+  let risks = [];
   let survey = 0;
+
+  const experts = (mission.escort?.teams ?? []).filter(({ needed }) => needed).map(({ name, count, needed }) => ({ key: 'experts', value: count, total: count, lost: needed - 1, name }));
+
+  const setStatus = () => { state.status = [...goal.status, ...experts, ...risks, ...units.length ? [victims] : []]; };
 
   const setGoal = () => {
     goal = goals[stage.goal.type](stage, battle);
-    state.status = [...goal.status, ...units.length ? [victims] : []];
+    setStatus();
+  };
+
+  const recount = () => {
+    for (const team of experts) team.value = objective.members.filter(member => member.team === team.name && member.alive).length;
+    const now = battle.risks();
+    const isSame = now.length === risks.length;
+    risks = now;
+    if (!isSame) setStatus();
   };
 
   const renewsGoal = ({ goal: fresh, escort, transport }) => {
@@ -154,6 +167,7 @@ export const createRules = (mission, battle, weather) => {
     if (victims.value >= victims.total) return { won: false, reason: 'lostVictims' };
     const loss = losses.find(({ when, until }) => isDue(when) && !(until && isDue(until)));
     if (loss) return { won: false, reason: loss.say };
+    if (experts.some(({ value, lost }) => value <= lost)) return { won: false, reason: 'lostExperts' };
     if (isStranded()) return { won: false, reason: 'lostFerry' };
     if (isChannelClosed()) return { won: false, reason: 'lostChannel' };
     if (isAdrift()) return { won: false, reason: 'lostIce' };
@@ -188,6 +202,7 @@ export const createRules = (mission, battle, weather) => {
       const blasts = expectedBlasts();
       state.danger = units.some(unit => unit.alive && unit.side !== 'hostile' && !unit.aboard && blasts.some(({ at, reach }) => gapTo(unit, at) < reach)) || endangers(goal.kept);
       goal.update();
+      recount();
       judge();
     },
   };

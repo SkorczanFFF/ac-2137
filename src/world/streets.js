@@ -83,7 +83,7 @@ const measureKerbs = (shapes, visit) => {
   return kerbs;
 };
 
-const createField = (shapes, size) => {
+const createField = (shapes, pools, size) => {
   const visit = visitCells(size);
   const light = new Float32Array(cells * cells);
   const levels = new Uint8Array(cells * cells * 2);
@@ -94,7 +94,6 @@ const createField = (shapes, size) => {
     light[i] += power * (1 + spread * (lamp.reach / lamp.height) ** 2) ** -1.5 * (1 - spread);
     levels[i * 2 + 1] = Math.round(Math.min(Math.max(light[i], 0) / lamp.most, 1) * 255);
   });
-  const pools = lampsOf(shapes, size).map(([, pool]) => pool);
   for (const pool of pools) shine(pool, 1);
 
   const texture = Object.assign(new DataTexture(levels, cells, cells, RGFormat), { magFilter: LinearFilter, minFilter: LinearFilter, needsUpdate: true });
@@ -168,16 +167,20 @@ const createPaint = (shape, others, { road, contrast, albedo }, size, streets) =
   return Object.assign(mesh, { renderOrder: groundOrder.road });
 };
 
-const streetsOf = (terrain, roads) => Object.entries(roads).filter(([, { surface }]) => surface).map(([id, road]) => alongStreet(terrain.roads[id], road));
+const roadsWith = (terrain, roads, isWanted) => Object.entries(roads).filter(([, road]) => isWanted(road)).map(([id, road]) => alongStreet(terrain.roads[id], road));
+const streetsOf = (terrain, roads) => roadsWith(terrain, roads, ({ surface }) => surface);
+const lampsOn = (terrain, { size, roads, squares = [] }) => lampsOf([...roadsWith(terrain, roads, ({ surface, lamps }) => surface || lamps), ...squares.map(aroundSquare)], size);
 
-export const lampPosts = (terrain, { size, roads, squares = [] }) => lampsOf([...streetsOf(terrain, roads), ...squares.map(aroundSquare)], size)
+export const lampPosts = (terrain, map) => lampsOn(terrain, map)
   .map(([{ x, z }, pool]) => ({ x, z, turn: Math.atan2(pool.x - x, pool.z - z), scale: 1 }));
 
-export const createStreets = (terrain, { size, roads, squares = [], climate }) => {
+export const createStreets = (terrain, map) => {
+  const { size, roads, squares = [], climate } = map;
   const streets = streetsOf(terrain, roads);
   const shapes = [...streets, ...squares.map(aroundSquare)];
-  if (!shapes.length) return null;
-  const { texture, darken } = createField(shapes, size);
+  const pools = lampsOn(terrain, map).map(([, pool]) => pool);
+  if (!shapes.length && !pools.length) return null;
+  const { texture, darken } = createField(shapes, pools, size);
   const uniform = { value: texture };
   const { road, ground, contrast, albedo } = climate;
   const { pavement, edge } = rules;

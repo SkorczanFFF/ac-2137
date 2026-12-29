@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
 import { groupBy } from '../core/group.js';
 import { intoHull, isNear, outOfHull } from './hull.js';
-import { heightAt, isCliff, isWater } from './terrain.js';
+import { heightAt, isCliff, isDrop, isWater } from './terrain.js';
 
 const cellSize = 16;
 const cornerRadius = 3;
@@ -69,7 +69,7 @@ export const createCover = covers => {
         const distance = Math.hypot(dx, dz) || 1;
         const { x, z } = standBehind(cover, dx / distance, dz / distance, seeker.position);
         const score = gap + Math.hypot(x - seeker.position.x, z - seeker.position.z) * 0.5 - Math.min(cover.radius, 2) * 3;
-        if (score >= lowest || isWater(x, z) || isCliff(seeker.position, { x, z }) || !isFree(x, z, cover)) continue;
+        if (score >= lowest || isWater(x, z) || isCliff(seeker.position, { x, z }) || isDrop(seeker.position, { x, z }) || !isFree(x, z, cover)) continue;
         lowest = score;
         best = { cover, x, z };
       }

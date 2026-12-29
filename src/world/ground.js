@@ -128,9 +128,10 @@ export const createGround = (terrain, map) => {
   const land = createLand(terrain, climate, streets);
   const group = new Group().add(...land);
   for (const field of fields) group.add(createField(land[0].geometry.attributes, terrain, field, climate, streets));
-  for (const [id, { width, surface }] of Object.entries(roads)) if (!surface) group.add(createRoad(terrain.roads[id], width, climate, streets, terrain));
+  for (const [id, { width, surface, hidden }] of Object.entries(roads)) if (!surface && !hidden) group.add(createRoad(terrain.roads[id], width, climate, streets, terrain));
   for (const yard of yards) group.add(createYard(yard, climate, streets));
-  if (streets) Object.assign(group.add(...streets.paint), { dispose: streets.dispose });
+  for (const street of streets?.paint ?? []) group.add(street);
+  if (streets) group.dispose = streets.dispose;
   if (Object.keys(terrain.rails).length) group.add(createRails(terrain.rails, climate));
   if (sea) group.add(createSea(terrain, climate, clock));
   for (const lake of terrain.lakes) group.add(createLake(land[0].geometry.attributes.position, terrain, lake, climate, clock));

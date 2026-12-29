@@ -1,6 +1,6 @@
 import { MathUtils, Vector3 } from 'three';
 import { crossesHull, isNear } from '../world/hull.js';
-import { isWater } from '../world/terrain.js';
+import { isOnSlab, isWater } from '../world/terrain.js';
 
 export const between = ([low, high]) => low + Math.random() * (high - low);
 
@@ -13,9 +13,10 @@ export const spot = radius => {
 export const isWalled = (point, cover) => [...cover.nearby(point)].some(thing => thing.hull && thing.solid && isNear(thing, point, 1));
 
 export const openSpot = (center, radius, cover) => {
+  const isHigh = isOnSlab(center);
   for (let tries = 0; tries < 12; tries++) {
     const point = spot(radius).add(center);
-    if (!isWater(point.x, point.z) && ![...cover.nearby(point)].some(thing => isNear(thing, point, 1))) return point;
+    if (isOnSlab(point) === isHigh && !isWater(point.x, point.z) && ![...cover.nearby(point)].some(thing => (thing.solid || !isHigh) && isNear(thing, point, 1))) return point;
   }
   return center.clone();
 };

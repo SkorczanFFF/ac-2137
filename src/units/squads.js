@@ -3,7 +3,7 @@ import { ice as frost } from '../config/ice.js';
 import { tactics } from '../config/tactics.js';
 import { groupBy } from '../core/group.js';
 import { say } from '../core/radio.js';
-import { grounded, isBroken, isWater } from '../world/terrain.js';
+import { grounded, isBroken, isDrop, isWater } from '../world/terrain.js';
 import { board, stepOut } from './arrivals.js';
 import { headingTo, isSkirting } from './movement.js';
 import { between, flatDistance, isBlocked, isFoe, isWalled, nearestTo, openSpot, spot } from './targets.js';
@@ -28,7 +28,7 @@ const firmAt = (road, along, side) => {
 
 const goOpen = (person, near) => {
   person.cover = null;
-  person.goal.copy(isWater(near.x, near.z) ? person.position : near);
+  person.goal.copy(isWater(near.x, near.z) || isDrop(person.position, near) ? person.position : near);
 };
 
 const takeCover = (person, field, threat, near) => {
@@ -65,12 +65,23 @@ const boundForward = (members, field, threat) => {
   }
 };
 
+// A wall between two close enemies would hold both sides there for good, so the squad goes round it.
+const goRound = (squad, { obstacles }, threat) => {
+  for (const member of able(squad)) {
+    if (member.task !== 'fight' || member.needed) continue;
+    const isBlind = !member.foe && flatDistance(member.position, threat) < tactics.closest + tactics.boundLength && isBlocked(member.position, threat, obstacles);
+    if (isBlind) goOpen(member, threat);
+    else if (member.rounding) goOpen(member, member.position);
+    member.rounding = isBlind;
+  }
+};
+
 const alternateBounds = (squad, field, threat, dt) => {
   squad.boundIn -= dt;
   if (squad.boundIn > 0) return;
   squad.boundIn = between(tactics.boundTime);
   const teams = [...groupBy(able(squad).filter(member => member.flank !== 'moving'), member => member.team)];
-  const moving = teams.length > 1 ? teams.filter(([team]) => team !== 'rear') : teams;
+  const moving = teams.length > 1 ? teams.filter(([team, [{ needed }]]) => team !== 'rear' && !needed) : teams;
   squad.turn = (squad.turn + 1) % moving.length || 0;
   if (moving.length) boundForward(moving[squad.turn][1], field, threat);
 };
@@ -233,6 +244,14 @@ const pullBack = (squad, field, threat) => {
   }
 };
 
+// The squad waits for a straggler as long as he is getting closer.
+const isAwaited = (member, slack) => {
+  const gap = flatDistance(member.position, member.goal);
+  if (gap < slack || gap < member.nearest - 1) Object.assign(member, { nearest: gap < slack ? Infinity : gap, astray: 0 });
+  else member.astray += tactics.thinkStep;
+  return gap >= slack && member.astray < tactics.patience;
+};
+
 const orders = {
   escort(squad, field, dt) {
     const before = squad.contact;
@@ -252,7 +271,10 @@ const orders = {
     if (squad.contact && !isFleeing) {
       if (!foes.length) return;
       const bold = members.length >= foes.length * tactics.superiority;
-      if (bold || members.length >= foes.length * tactics.advantage && calmness(members) > tactics.steady) alternateBounds(squad, field, foes[0].position, dt);
+      if (bold || members.length >= foes.length * tactics.advantage && calmness(members) > tactics.steady) {
+        alternateBounds(squad, field, foes[0].position, dt);
+        goRound(squad, field, foes[0].position);
+      }
       else if (foes.length > members.length) report(squad, 'radioPinned');
       return;
     }
@@ -271,7 +293,8 @@ const orders = {
       member.cover = null;
       member.watch = heading + (sectors[member.team] ?? Math.sign(lateral) * Math.PI / 2);
       member.goal.set(x, 0, z);
-      gathered &&= flatDistance(member.position, member.goal) < (isSkirting(member) ? tactics.shore.slack : tactics.gathered) || isFleeing || Boolean(field.thaw?.cutOff([member.position], place).length);
+      const isLate = isAwaited(member, isSkirting(member) ? tactics.shore.slack : tactics.gathered);
+      gathered &&= !isLate || isFleeing || Boolean(field.thaw?.cutOff([member.position], place).length);
     }
     squad.speed = gathered ? isFleeing ? Math.max(squad.pace, frost.flight) : squad.pace : 0;
   },

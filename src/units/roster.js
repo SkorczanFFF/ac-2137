@@ -11,7 +11,7 @@ const createPerson = (kind, position, extra) => ({
   kind, side: kinds[kind].side, position: position.setY(heightAt(position.x, position.z)), goal: position.clone(), heading: 0, watch: 0,
   pace: 0, phase: Math.random() * 6, crouch: 0, prone: 0, task: 'guard', team: 'base', cover: null, scattered: false, flank: null, delay: 0, reaction: 0,
   suppression: 0, panic: 0, rest: Math.random() * 6, decide: Math.random(), wait: Math.random() * 2, left: 0, foe: null,
-  alive: true, down: false, limping: false, care: 0, helper: null, shelter: null, towing: false, sheltered: false, house: null, mates: [], post: null, aboard: false, mark: position.clone(), walked: 0, detour: 0, detourSide: 1, deadFor: 0, blink: Math.random(),
+  alive: true, down: false, limping: false, care: 0, helper: null, shelter: null, towing: false, sheltered: false, house: null, mates: [], post: null, aboard: false, mark: position.clone(), walked: 0, nearest: Infinity, astray: 0, detour: 0, detourSide: 1, deadFor: 0, blink: Math.random(),
   matrices: new Float32Array(body.length * 16), ...extra,
 });
 
@@ -21,11 +21,11 @@ const enlist = squad => {
 };
 
 const escortSquad = ({ kind, teams, from, to, pace }, route) => {
-  const members = teams.flatMap(({ name, count, ahead, lateral }) => Array.from({ length: count }, (_, i) => {
+  const members = teams.flatMap(({ name, count, ahead, lateral, needed }) => Array.from({ length: count }, (_, i) => {
     const loose = () => between([-tactics.looseness, tactics.looseness]);
     const slot = { ahead: ahead - i * tactics.spacing + loose(), lateral: (i % 2 ? -1 : 1) * lateral + loose() };
     const { x, z } = route.at(from + slot.ahead, slot.lateral);
-    return createPerson(kind, new Vector3(x, 0, z), { slot, team: name, task: 'march' });
+    return createPerson(kind, new Vector3(x, 0, z), { slot, team: name, needed, task: 'march' });
   }));
   return enlist(createSquad({ side: kinds[kind].side, order: 'escort', voice: true, members, anchor: from, to, pace, radius: tactics.haltRadius }));
 };

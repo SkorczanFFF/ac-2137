@@ -39,6 +39,8 @@ let goalType = goalOf();
 const isStore = o => o.alive && o.charge && !('isRolling' in o);
 const holes = {};
 const choices = () => {
+  // SIM_RASH opens the water without waiting for the people below.
+  if (!process.env.SIM_RASH && state.status.some(({ key, value }) => key.startsWith('risk') && value)) return [];
   const next = [mission.stages?.[state.stages.length - 1] ?? []].flat();
   if (process.env.SIM_STOP && next.some(({ when }) => when?.short)) return battle.vehicles.trains.leads().filter(({ side, position }) => side === 'hostile' && Math.hypot(position.x, position.z) < state.area);
   const open = next.flatMap(({ when }) => when?.fallen ?? when?.broken ?? []);

@@ -15,6 +15,7 @@ export const tactics = {
   wallGap: 0.35,
   wallMemory: 1.5,
   gathered: 14,
+  patience: 25,
   haltRadius: 14,
   guardShift: 0.04,
   coverSearch: 24,

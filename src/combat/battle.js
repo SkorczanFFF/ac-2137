@@ -91,8 +91,8 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   const crowd = createPeople(scene, roster, field);
   field.units.push(...crowd.list, ...vehicles.list, ...vehicles.trains.cars);
   if (terrain.ice) field.thaw = createThaw(terrain.ice, mission, field);
-  const floods = createFloods(mission, terrain, field, drown);
-  const battle = { units: field.units, objective, route, thaw: field.thaw, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
+  const floods = createFloods(scene, mission, terrain, field, drown);
+  const battle = { risks: floods.risks, units: field.units, objective, route, thaw: field.thaw, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
   const weapons = createWeapons(state, camera, tracers, mission.goal, (from, to, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
     battle.playerKills.push(...detonate(buildings.intercept(from, to), gun, true));
