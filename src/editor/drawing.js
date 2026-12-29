@@ -2,10 +2,12 @@ import { limits } from '../config/limits.js';
 import { escortsOf } from '../missions/stages.js';
 import { commit, doc } from './document.js';
 import { locate, removeItem } from './items.js';
-import { outlines, toShore } from './outlines.js';
+import { nextName, relink } from './links.js';
+import { addOutline, outlines, toShore } from './outlines.js';
 import { session, updateSession } from './session.js';
+import { mayRemove } from './story.js';
 import { t } from './texts.js';
-import { add, defaults, start } from './tools.js';
+import { defaults, start } from './tools.js';
 
 const lines = {
   roads: { key: 'road', make: points => ({ width: defaults.road, points }), needs: escortsOf, follows: ({ groups, vehicles: cars }) => [...groups, ...cars] },
@@ -16,10 +18,12 @@ const pointsId = (kind, name) => kind === 'roads' ? `roads.${name}.points` : `${
 
 export const isNeeded = (kind, name) => lines[kind].needs(doc.data.mission).some(item => item[lines[kind].key] === name);
 
+const rekey = (items, name, next) => Object.fromEntries(Object.entries(items).map(([other, item]) => [other === name ? next : other, item]));
+
 export const renameLine = (kind, name, next) => {
   const { map, mission } = doc.data;
   const { key, needs, follows } = lines[kind];
-  map[kind] = Object.fromEntries(Object.entries(map[kind]).map(([other, line]) => [other === name ? next : other, line]));
+  map[kind] = rekey(map[kind], name, next);
   for (const item of [...needs(mission), ...follows(mission)]) if (item[key] === name) item[key] = next;
   updateSession({ selected: session.selected.replace(`${kind}.${name}.`, `${kind}.${next}.`) });
 };
@@ -42,7 +46,7 @@ export const extendLine = (kind, name) => start(`extend.${kind}.${name}`, t('hin
   return `${id}.${first < last ? 0 : points.length - 1}`;
 });
 
-const draw = (key, hint, least, create, aim = (x, z) => [x, z]) => {
+export const draw = (key, hint, least, create, aim = (x, z) => [x, z]) => {
   let sketch = [];
   let id = null;
   const place = (...spot) => {
@@ -66,20 +70,24 @@ const draw = (key, hint, least, create, aim = (x, z) => [x, z]) => {
 export const newLine = kind => draw(kind, t('hint.line', { name: t(`newLine.${kind}`) }), limits.roadPoints[0], points => {
   const { map } = doc.data;
   map[kind] ??= {};
-  let number = 1;
-  while (map[kind][lines[kind].key + number]) number += 1;
-  const name = lines[kind].key + number;
+  const name = nextName(lines[kind].key, Object.keys(map[kind]));
   map[kind][name] = lines[kind].make(points);
   return pointsId(kind, name);
 });
 
 export const drawOutline = kind => draw(kind, t('hint.outline', { name: t(`newOutline.${kind}`) }), outlines[kind].points[0], points => {
-  const { map } = doc.data;
-  map[kind] ??= [];
-  return `${add(kind, map[kind], { ...outlines[kind].start(points), points })}.points`;
-}, (x, z) => toShore(doc.data.map, x, z));
+  return `${addOutline(doc.data.map, kind, { ...outlines[kind].start(points), points })}.points`;
+}, (x, z) => toShore(doc.data.map, kind, x, z));
 
-export const removeOutline = id => {
+export const renameOutline = (kind, name, next) => {
+  const { map, mission } = doc.data;
+  map[kind] = rekey(map[kind], name, next);
+  relink(mission, kind, name, next);
+  updateSession({ selected: [kind, next, ...session.selected.split('.').slice(2)].join('.') });
+};
+
+export const removeOutline = async id => {
+  if (!await mayRemove(id)) return;
   removeItem(doc.data, id);
   updateSession({ selected: null });
   commit();

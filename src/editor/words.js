@@ -6,7 +6,7 @@ import en from '../locales/en.json';
 import pl from '../locales/pl.json';
 import { arrange, isContract, listOf } from '../missions/order.js';
 import { freeLine, isOwnLine, spokenIn, withTexts } from '../missions/texts.js';
-import { lossKeysOf, radioKeysOf } from '../missions/validate.js';
+import { lossKeysOf, radioKeysOf, riskKeysOf } from '../missions/validate.js';
 import { commit, doc } from './document.js';
 import { button, make } from './dom.js';
 import { choiceField, note, textField } from './fields.js';
@@ -54,9 +54,10 @@ export const lineText = key => {
   const line = doc.data.texts.lines[key];
   return line ? line[settings.language] || t('emptyLine') : t(key);
 };
-export const lineKeys = keysOf => [...new Set([...keysOf(doc.data.texts.lines), ...keysOf(pl)])];
+const lineKeys = keysOf => [...new Set([...keysOf(doc.data.texts.lines), ...keysOf(pl)])];
 export const radioKeys = () => lineKeys(radioKeysOf);
 export const lossKeys = () => lineKeys(lossKeysOf);
+export const riskKeys = () => lineKeys(riskKeysOf);
 
 const writeLine = item => {
   const { name, texts: { lines } } = doc.data;

@@ -17,7 +17,7 @@ const thinness = ({ holds = rules.holds }) => Math.max(1 - holds / rules.holds, 
 
 // The map of the ice: how far the nearest edge of something to stand on is, and how weak the ice is. The rules and the picture read the same one.
 export const createIce = ({ size, sea, ice: sheets = [] }) => {
-  if (!sheets.length) return null;
+  if (!sea || !sheets.length) return null;
   const cells = Math.min(Math.round(size / cellSize), mostCells) | 1;
   const data = new Uint8ClampedArray(cells * cells * 2);
   const texture = Object.assign(new DataTexture(data, cells, cells, RGFormat), { magFilter: LinearFilter, minFilter: LinearFilter, needsUpdate: true });

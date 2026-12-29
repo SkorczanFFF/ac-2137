@@ -28,6 +28,7 @@ const printOf = value => {
 const sourceOf = ({ name, map, mission }) => ({ mission: { name, print: printOf(mission) }, map: { name: mission.map, print: printOf(map) } });
 
 const mapOf = async id => saved.maps[id] ?? await loadMap(id);
+const missionOf = async id => saved.missions[id] ?? await readMission(id);
 
 export const openOnMap = async (id, dataOn) => {
   const data = dataOn(await mapOf(id));
@@ -35,7 +36,7 @@ export const openOnMap = async (id, dataOn) => {
 };
 
 export const openBuiltIn = async id => {
-  const mission = saved.missions[id] ?? await readMission(id);
+  const mission = await missionOf(id);
   const map = await mapOf(mission.map);
   const data = { name: id, map, mission };
   openDocument(data, sourceOf(data));
@@ -104,6 +105,14 @@ const replacedBy = async (path, names, name, opened) => {
   return await isChanged(path, opened.print) ? [t('changedFile', { path })] : [];
 };
 
+const refuseMap = async (others, { map }) => {
+  const lines = await Promise.all(others.map(async ({ name, problems }) => {
+    const mission = await missionOf(name);
+    return problems.map(item => `${t(`mission.${name}.name`)} — ${tell(item, { map, mission })}`);
+  }));
+  return inform(t('sharedMap'), [t('sharedMapAbout'), ...lines.flat()]);
+};
+
 export const saveToProject = async () => {
   const data = structuredClone(doc.data);
   const { name, mission } = data;
@@ -118,6 +127,7 @@ export const saveToProject = async () => {
   const response = await fetch('/editor/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }).catch(() => null);
   const answer = await response?.json().catch(() => null);
   if (answer?.problems) return refuse(answer.problems, data);
+  if (answer?.others) return refuseMap(answer.others, data);
   if (!response?.ok) return inform(t('failed'), [answer?.message ?? t('noServer')]);
   keepSource(sourceOf(data));
   saved.maps[mission.map] = data.map;

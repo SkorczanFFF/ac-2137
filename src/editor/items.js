@@ -1,14 +1,18 @@
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { vehicles } from '../config/vehicles.js';
+import { breakHandles } from './breaks.js';
+import { floodHandles } from './floods.js';
+import { heightHandles } from './heights.js';
 import { isOnRoute, pathOf, routeOf } from './marks.js';
 import { moonHeight, moonOf } from './moon.js';
-import { middleOf, outlines, toShore } from './outlines.js';
+import { addOutline, middleOf, outlines, toShore } from './outlines.js';
 import { startHandles, storyHandles } from './story.js';
 import { t } from './texts.js';
 import { detourHandles, groupHandles, trainHandles } from './unit-handles.js';
 import { freeId, settleRiders, trim } from './unit-rules.js';
 import { view } from './view.js';
+import { squallHandle } from './weather.js';
 
 export const layers = ['map', 'terrain', 'roads', 'objects', 'plants', 'units', 'mission'];
 export const tints = { hostile: '#ff6a4d', friendly: '#7cc4ff', neutral: '#f2f2ee', water: '#79b8d8', plants: '#a5cf74', chosen: '#ffffff' };
@@ -16,8 +20,8 @@ export const tints = { hostile: '#ff6a4d', friendly: '#7cc4ff', neutral: '#f2f2e
 const midpointGap = 44;
 const turnReach = 34;
 const scarReach = 58;
-const homes = { stamps: 'map', sea: 'map', roads: 'map', squares: 'map', vegetation: 'map', objects: 'map', groups: 'mission', vehicles: 'mission', radio: 'mission', escort: 'mission', objective: 'mission', marks: 'mission', stages: 'mission', trains: 'mission', lifts: 'mission', losses: 'mission' };
-const shortest = { sea: limits.seaPoints[0], roads: limits.roadPoints[0], rails: limits.roadPoints[0], waterways: limits.roadPoints[0], vehicles: limits.course[0] };
+const homes = { stamps: 'map', sea: 'map', roads: 'map', squares: 'map', vegetation: 'map', objects: 'map', groups: 'mission', vehicles: 'mission', radio: 'mission', escort: 'mission', objective: 'mission', marks: 'mission', stages: 'mission', trains: 'mission', lifts: 'mission', breaks: 'mission', losses: 'mission', floods: 'mission' };
+const shortest = { sea: limits.seaPoints[0], roads: limits.roadPoints[0], rails: limits.roadPoints[0], waterways: limits.roadPoints[0], vehicles: limits.course[0], breaks: limits.breakPoints[0], floods: limits.pourPoints[0] };
 const isPoint = /\.(points|course|ponds)\.|^(rails|waterways)\./;
 const needed = /^escort\.|\.gangway$/;
 
@@ -31,7 +35,7 @@ export const locate = (data, id) => {
 };
 
 const dropEmpty = mission => {
-  for (const key of ['marks', 'stages']) if (mission[key] && !Object.keys(mission[key]).length) delete mission[key];
+  for (const key of ['marks', 'stages', 'floods']) if (mission[key] && !Object.keys(mission[key]).length) delete mission[key];
   return true;
 };
 
@@ -46,6 +50,7 @@ export const removeItem = (data, id) => {
   }
   if (isPoint.test(id) && holder.length <= (shortest[group] ?? outlines[group].points[0])) return false;
   holder.splice(Number(key), 1);
+  if (group === 'roads' && !holder.length) delete data.map.roads[id.split('.')[1]].heights;
   if (group === 'trains') settleRiders(data.mission);
   if (group === 'stages' && holder !== data.mission.stages && holder.length === 1) data.mission.stages[id.split('.')[1]] = holder[0];
   return dropEmpty(data.mission);
@@ -72,17 +77,19 @@ const copyTrain = (trains, copy) => {
 
 export const copyItem = (data, id) => {
   const { holder, value } = locate(data, id);
-  if (!Array.isArray(holder) || id.split('.').length > 2 || id.startsWith('stages.')) return null;
+  const [group, , inner] = id.split('.');
+  if (inner || ['stages', 'floods'].includes(group) || !Array.isArray(holder) && !outlines[group]) return null;
   const copy = JSON.parse(JSON.stringify(value));
+  if (copy.points) shift(copy.points, copyShift, 0);
+  if (outlines[group]) return addOutline(data.map, group, copy);
   delete copy.voyage;
   if (copy.rail) return copyTrain(holder, copy);
   const at = copy.at ?? copy.zone;
   if (drives(copy) && Object.hasOwn(data.map.roads, copy.road)) copy.at = behindLast(data, copy.road);
   else if (at) at[0] += copyShift;
   else if (copy.x !== undefined) copy.x += copyShift;
-  else if (copy.points) shift(copy.points, copyShift, 0);
   else if (copy.offset !== undefined) copy.offset = bound(copy.offset - copyShift, limits.offset);
-  return `${id.split('.')[0]}.${holder.push(copy) - 1}`;
+  return `${group}.${holder.push(copy) - 1}`;
 };
 
 const spot = (id, item, extra) => ({
@@ -124,14 +131,14 @@ const moonOver = ({ area, climate: { light } }) => {
 
 export const chain = (id, points, closed, tint) => [
   ...points.map((at, i) => pin(`${id}.${i}`, at, { shape: 'square', tint })),
-  ...points.flatMap(([x, z], i) => {
+  ...points.flatMap((point, i) => {
     const next = points[i + 1] ?? (closed ? points[0] : null);
-    if (!next || Math.hypot(next[0] - x, next[1] - z) / view.scale < midpointGap) return [];
-    const middle = [(x + next[0]) / 2, (z + next[1]) / 2];
+    if (!next || Math.hypot(next[0] - point[0], next[1] - point[1]) / view.scale < midpointGap) return [];
+    const middle = point.map((value, axis) => (value + next[axis]) / 2);
     return [{
       id: `${id}.${i}+`, owner: `${id}.${i}`, at: middle, shape: 'plus', tint,
       insert() {
-        points.splice(i + 1, 0, middle.map(Math.round));
+        points.splice(i + 1, 0, middle.map((value, axis) => Number(value.toFixed(axis < 2 ? 0 : 1))));
         return `${id}.${i + 1}`;
       },
     }];
@@ -144,21 +151,22 @@ const track = (id, points, selected) => {
   return crowded && !selected?.startsWith(`${id}.`) ? [handles[Math.floor(points.length / 2)]] : handles;
 };
 
-const shift = (points, dx, dz) => points.forEach(point => { point.splice(0, 2, ...[point[0] + dx, point[1] + dz].map(value => Number(value.toFixed(2)))); });
+export const shift = (points, dx, dz) => points.forEach(point => { point.splice(0, 2, ...[point[0] + dx, point[1] + dz].map(value => Number(value.toFixed(2)))); });
 
-const outlined = (map, selected) => Object.entries(outlines).flatMap(([kind, { tint }]) => (map[kind] ?? []).flatMap((item, i) => {
-  const id = `${kind}.${i}`;
+const outlined = (map, selected) => Object.entries(outlines).flatMap(([kind, { tint }]) => Object.entries(map[kind] ?? {}).flatMap(([key, item]) => {
+  const id = `${kind}.${key}`;
   const { points } = item;
   const [x, z] = middleOf(points);
+  const height = item.level ?? item.height;
   return [
     ...selected === id && item.turn !== undefined ? [dial(`${id}.turn`, id, item, 'turn', [x, z], turnReach)] : [],
-    { id, owner: id, at: [x, z], shape: 'ring', tint, move(a, b) { shift(points, Math.round(a - x), Math.round(b - z)); } },
-    ...chain(`${id}.points`, points, true, tint).map(handle => handle.insert ? handle : { ...handle, move(a, b) { handle.move(...toShore(map, a, b)); } }),
+    { id, owner: id, at: [x, z], shape: 'ring', tint, label: height === undefined ? '' : `${height} m`, move(a, b) { shift(points, Math.round(a - x), Math.round(b - z)); } },
+    ...chain(`${id}.points`, points, true, tint).map(handle => handle.insert ? handle : { ...handle, move(a, b) { handle.move(...toShore(map, kind, a, b)); } }),
   ];
 }));
 
 const collect = {
-  map: ({ map }) => [{ ...edge('area', [0, 0], map.area, limits.area, value => { map.area = value; }), owner: null }, moonOver(map)],
+  map: ({ map }) => [...squallHandle({ map }, 'map'), { ...edge('area', [0, 0], map.area, limits.area, value => { map.area = value; }), owner: null }, moonOver(map)],
 
   terrain: ({ map }, selected) => [
     ...map.stamps.flatMap((stamp, i) => {
@@ -182,7 +190,7 @@ const collect = {
         spot(id, square, { shape: 'ring' }),
       ];
     }),
-    ...Object.entries(map.roads).flatMap(([name, { points }]) => chain(`roads.${name}.points`, points, false)),
+    ...Object.entries(map.roads).flatMap(([name, road]) => [...chain(`roads.${name}.points`, road.points, false), ...heightHandles(name, road)]),
     ...Object.entries(map.rails ?? {}).flatMap(([name, points]) => track(`rails.${name}`, points, selected)),
   ],
 
@@ -228,7 +236,7 @@ const collect = {
         if (car.at) return [
           pin(id, car.at, { shape: 'car', tint, late: car.when?.time }), ...due(id, car, tint),
           ...car.voyage ? [pin(`${id}.voyage.gangway`, car.voyage.gangway, { shape: 'dot', tint, label: t('gangway') }), ...chain(`${id}.voyage.course`, car.voyage.course, false, tint)] : [],
-          ...detourHandles(car, id, selected),
+          ...detourHandles(data, car, id, selected),
         ];
         if (!route || car.offset === undefined) return [];
         const { x, z } = route.at(escort.from + car.offset);
@@ -247,6 +255,9 @@ const collect = {
       ...route ? data.mission.radio.flatMap((message, i) => isOnRoute(message) ? [mark(`radio.${i}`, `radio.${i}`, route, message.when, 'route', { label: String(i + 1) })] : []) : [],
       ...startHandles(data, selected),
       ...storyHandles(data, selected),
+      ...breakHandles(data, selected),
+      ...floodHandles(data, selected),
+      ...squallHandle(data, 'mission', selected),
     ];
   },
 };

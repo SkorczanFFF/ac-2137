@@ -9,7 +9,7 @@
     "south": { "at": [410, -140], "radius": 28 },
     "east": { "at": [479, -176], "radius": 16 }
   },
-  "radio": [{ "when": { "leaning": "tower" }, "say": "radioCityLeans" }],
+  "radio": [{ "when": { "leaning": "tower" }, "say": "radioTowerLeans" }],
   "groups": [],
   "vehicles": []
 }

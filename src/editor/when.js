@@ -10,12 +10,14 @@ import { valueText } from './names.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
 import { defaults, startTrigger } from './tools.js';
+import { spotOf } from './unit-handles.js';
 import { view } from './view.js';
 
 const markRadius = 12;
 const someWay = 100;
 const hasHostileTrain = ({ trains = [] }) => trains.some(({ side }) => side === 'hostile');
-const needs = { route: ({ escort }) => escort, voyage: mission => courseOf({ mission }), halted: hasHostileTrain, short: hasHostileTrain };
+const hasIce = () => doc.data.map.ice?.length;
+const needs = { route: ({ escort }) => escort, voyage: () => courseOf(doc.data), halted: hasHostileTrain, short: hasHostileTrain, broken: hasIce, whole: hasIce, flooded: ({ floods }) => floods?.length };
 
 export const whenText = when => Object.entries(when).map(([name, value]) => `${t(`condition.${name}`)}: ${valueText(name, value)}`).join(' + ');
 
@@ -69,7 +71,7 @@ const canAsk = (name, { known, begins }) => {
 export const triggerFields = (item, optional, { key = 'when', label = t('trigger'), none = t('atStart'), known = stagesOf(doc.data.mission).map(({ id }) => id), begins = false, clear = () => { delete item[key]; } } = {}) => {
   const when = item[key] ?? {};
   const given = Object.keys(when);
-  const scope = { known, begins, at: item.at ?? [view.x, view.z] };
+  const scope = { known, begins, at: [spotOf(doc.data, item), item.at, [view.x, view.z]].find(Array.isArray) };
 
   const write = (old, fresh) => {
     const entries = Object.entries(when);

@@ -1,6 +1,7 @@
 import { commit, doc } from './document.js';
 import { button, iconButton, make, refill } from './dom.js';
-import { copyItem, locate, removeItem } from './items.js';
+import { lakeOf } from './floods.js';
+import { copyItem, handlesOf, locate, removeItem } from './items.js';
 import { nameOf, placeOf } from './names.js';
 import { middleOf } from './outlines.js';
 import { session, updateSession } from './session.js';
@@ -21,9 +22,10 @@ const zoomTo = points => {
 export const select = id => {
   const { value } = locate(doc.data, id);
   if (value === undefined) return;
-  const at = Array.isArray(value) ? value : spotOf(doc.data, value) ?? value.at ?? value.zone ?? (value.x === undefined ? null : [value.x, value.z]);
+  const at = id.includes('.heights.') ? handlesOf(doc.data, 'roads', id).find(handle => handle.id === id).at : Array.isArray(value) ? value : spotOf(doc.data, value) ?? value.at ?? value.zone ?? (value.x === undefined ? null : [value.x, value.z]);
   if (at) Object.assign(view, { x: at[0], z: at[1] });
-  if (value.points) zoomTo(value.points);
+  const { points } = value.lake ? lakeOf(doc.data, value) ?? {} : value;
+  if (points) zoomTo(points);
   updateSession({ selected: id, tool: null, open: true, moved: true });
 };
 

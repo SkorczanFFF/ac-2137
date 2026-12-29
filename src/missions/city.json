@@ -53,7 +53,7 @@
     { "when": { "voyage": 150 }, "say": "radioCityChase" },
     { "when": { "voyage": 240 }, "say": "radioCityEast" },
     { "when": { "voyage": 607, "standing": "tower" }, "say": "radioCityPast" },
-    { "when": { "leaning": "tower" }, "say": "radioCityLeans" },
+    { "when": { "leaning": "tower" }, "say": "radioTowerLeans" },
     { "when": { "blocked": "embankment" }, "say": "radioCityBlocked" }
   ],
   "groups": [

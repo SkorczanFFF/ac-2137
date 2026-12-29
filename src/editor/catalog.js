@@ -6,6 +6,7 @@ import { isContract } from '../missions/order.js';
 import { newContract } from './contract.js';
 import { ask } from './dialog.js';
 import { doc, openDocument } from './document.js';
+import { nextName } from './links.js';
 import { contractNames, mapNames, missionNames, openBuiltIn, openOnMap } from './files.js';
 import { agree } from './problems.js';
 import { t } from './texts.js';
@@ -42,12 +43,7 @@ export const openBlank = async () => {
   });
 };
 
-export const freeName = (name, taken) => {
-  const stem = name.replace(/-\d+$/, '').slice(0, 20);
-  let number = 2;
-  while (taken.includes(`${stem}-${number}`)) number += 1;
-  return `${stem}-${number}`;
-};
+export const freeName = (name, taken) => nextName(`${name.replace(/-\d+$/, '').slice(0, 20)}-`, taken, 2);
 
 const unused = (name, taken) => taken.includes(name) ? freeName(name, taken) : name;
 

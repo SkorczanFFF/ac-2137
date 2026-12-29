@@ -46,6 +46,11 @@ export const commit = () => {
   show();
 };
 
+export const change = action => () => {
+  action();
+  commit();
+};
+
 export const canTravel = step => Boolean(history[index + step]);
 
 export const travel = step => {

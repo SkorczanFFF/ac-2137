@@ -4,13 +4,16 @@ import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { vehicles } from '../config/vehicles.js';
 import { stagesOf } from '../missions/stages.js';
-import { escorts } from '../missions/validate.js';
+import { escorts, sides } from '../missions/validate.js';
+import { watersOf } from '../world/polygon.js';
+import { breakSection } from './breaks.js';
 import { freeName } from './catalog.js';
 import { contractFields } from './contract.js';
-import { commit, doc } from './document.js';
+import { change, doc } from './document.js';
 import { button, iconButton, make } from './dom.js';
 import { drawOutline, newLine } from './drawing.js';
 import { angle, choiceField, fine, fold, idField, named, note, numberField, precise, row, title } from './fields.js';
+import { floodSection } from './floods.js';
 import { formOf } from './forms.js';
 import { compass, moonHeight, moonOf } from './moon.js';
 import { nameOf } from './names.js';
@@ -21,14 +24,11 @@ import { markSection, stageSection } from './story.js';
 import { t } from './texts.js';
 import { addPlants, addPond, addSea, placeGroup, placeObject, placeObjective, placeSquare, placeStamp, placeVehicle, removeEscort, setEscort, setGoal } from './tools.js';
 import { addLift, addLoss, hasSpans, placeTrain, spanMarks } from './units.js';
+import { weatherFields } from './weather.js';
 import { cardFields, radioKeys, rename } from './words.js';
 
 const teamStart = { name: 'team', count: 3, ahead: 0, lateral: 4 };
 
-const change = action => () => {
-  action();
-  commit();
-};
 const toolButton = (text, key, start, props) => button(text, start, { chosen: session.tool?.key === key, ...props });
 const lineButton = kind => toolButton(t(`newLine.${kind}`), kind, () => newLine(kind));
 const palette = (group, tool, keys, start) => make('div', { className: 'palette' }, named(group, keys).map(([key, text]) => toolButton(text, `${tool}.${key}`, () => start(key))));
@@ -55,6 +55,7 @@ const sections = {
         row(numberField(t('water'), climate, 'water', limits.celsius), numberField(t('contrast'), climate, 'contrast', limits.contrast, fine)),
         numberField(t('shade'), climate, 'shade', limits.shade, fine),
         row(numberField(t('coldest'), climate.window, 0, limits.celsius), numberField(t('hottest'), climate.window, 1, limits.celsius))),
+      fold('weather', weatherFields(climate)),
       fold('nightLight',
         row(numberField(t('moon'), climate.light, 'moon', limits.light, precise), numberField(t('sky'), climate.light, 'sky', limits.light, precise)),
         row(numberField(t('moonHeading'), moonOf(climate.light), 'heading', compass, angle), numberField(t('moonHeight'), moonOf(climate.light), 'height', moonHeight, angle)),
@@ -69,7 +70,7 @@ const sections = {
   terrain: ({ map }) => [
     make('div', { className: 'palette' },
       toolButton(t('addStamp'), 'stamp', placeStamp),
-      Object.entries(outlines).map(([kind, { count }]) => toolButton(t(`newOutline.${kind}`), kind, () => drawOutline(kind), { disabled: map[kind]?.length >= count[1] }))),
+      Object.entries(outlines).map(([kind, { count, onWater }]) => toolButton(t(`newOutline.${kind}`), kind, () => drawOutline(kind), { disabled: Object.keys(map[kind] ?? {}).length >= count[1] || onWater && !map.sea }))),
     list(idsOf('stamps', map.stamps)),
     title(t('sea')),
     map.sea ? [
@@ -77,10 +78,11 @@ const sections = {
       button(t('removeSea'), change(() => { map.sea = null; }), { className: 'risky' }),
       button(t('addPond'), addPond, { disabled: map.sea.ponds?.length >= limits.ponds[1] }),
       list((map.sea.ponds ?? []).map((_, i) => `sea.ponds.${i}.0`)),
-      lineButton('waterways'),
     ] : button(t('addSea'), addSea),
+    watersOf(map).length > 0 && lineButton('waterways'),
     lineList('waterways', map.waterways),
-    Object.keys(outlines).map(kind => titled(t(`outlines.${kind}`), list(idsOf(kind, map[kind] ?? [])))),
+    Object.keys(outlines).map(kind => titled(t(`outlines.${kind}`), list(Object.keys(map[kind] ?? {}).map(key => `${kind}.${key}`)))),
+    fold('dam', ...t('damSteps').map(note)),
   ],
 
   roads: ({ map }) => [
@@ -107,7 +109,7 @@ const sections = {
     title(t('addVehicle')),
     palette('vehicle', 'vehicle', Object.keys(vehicles), placeVehicle),
     title(t('addTrain')),
-    Object.keys(rails).length ? palette('kind', 'train', ['hostile', 'friendly'], placeTrain) : note(t('needRail')),
+    Object.keys(rails).length ? palette('kind', 'train', sides, placeTrain) : note(t('needRail')),
     title(t('unitList')),
     list([...idsOf('groups', groups), ...idsOf('vehicles', cars), ...idsOf('trains', trains)]),
   ],
@@ -138,8 +140,9 @@ const sections = {
         row(numberField(t('escort.from'), escort, 'from', limits.trigger), numberField(t('escort.to'), escort, 'to', limits.trigger)),
         row(choiceField(t('escortKind'), escort.kind, named('kind', escorts), value => { escort.kind = value; }), numberField(t('pace'), escort, 'pace', limits.pace, fine)),
         ...escort.teams.map((team, i) => make('fieldset', {},
-          row(idField(t('teamName'), team.name, value => { team.name = value; }), numberField(t('count'), team, 'count', limits.teamCount)),
+          row(idField(t('teamName'), team.name, value => { team.name = value; }, escort.teams.filter(other => other !== team).map(({ name }) => name)), numberField(t('count'), team, 'count', limits.teamCount)),
           row(numberField(t('ahead'), team, 'ahead', limits.ahead), numberField(t('lateral'), team, 'lateral', limits.lateral)),
+          numberField(t('needed'), team, 'needed', [limits.teamCount[0], team.count], { start: limits.teamCount[0] }),
           button(t('removeTeam'), change(() => escort.teams.splice(i, 1)), { className: 'risky', disabled: escort.teams.length <= limits.teams[0] }))),
         button(t('addTeam'), change(() => escort.teams.push({ ...teamStart, name: freeName(teamStart.name, escort.teams.map(({ name }) => name)) })), { disabled: escort.teams.length >= limits.teams[1] }),
       ],
@@ -151,6 +154,8 @@ const sections = {
         list(idsOf('lifts', lifts)),
         spans.length ? button(t('addLift'), addLift, { disabled: lifts.length >= limits.lifts[1] }) : note(t('needSpan')),
       ],
+      breakSection(doc.data, list),
+      floodSection(doc.data, list),
       title(t('radio')),
       list(idsOf('radio', radio)),
       button(t('addRadio'), change(() => updateSession({ selected: `radio.${radio.push({ when: { time: 0 }, say: radioKeys()[0] }) - 1}` })), { disabled: radio.length >= limits.radio[1] }),

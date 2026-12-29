@@ -9,6 +9,7 @@ import { chooseMission, duplicate, openBlank, openContract } from './catalog.js'
 import { ask } from './dialog.js';
 import { canTravel, doc, readDraft, travel } from './document.js';
 import { button, iconButton, make, refill } from './dom.js';
+import { groundAt } from './ground.js';
 import { canSaveToProject, loadFile, saveFile, saveToProject } from './files.js';
 import { layers } from './items.js';
 import { play } from './play.js';
@@ -68,7 +69,7 @@ export const createBar = ({ bar, tabs, status }) => {
   if (!readDraft().data.map) openHelp();
 
   return {
-    point([x, z]) { place.textContent = `X ${x}  Z ${z}  1 px = ${view.scale.toFixed(2)} m`; },
+    point([x, z]) { place.textContent = `X ${x}  Z ${z}  ${t('groundHeight', { height: groundAt([x, z]) })}  1 px = ${view.scale.toFixed(2)} m`; },
     render() {
       const problems = problemsOf(doc.data);
       document.title = `${doc.data.name} · AC-2137`;

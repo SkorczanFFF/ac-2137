@@ -18,16 +18,18 @@ const names = {
   vehicles: ({ kind, offset }) => t(offset === undefined ? 'vehicleRow' : 'convoyRow', { name: t(`vehicle.${kind}`), offset }),
   trains: ({ id, wagons }) => t('trainRow', { name: id, count: wagons.length }),
   lifts: ({ span }) => t('liftRow', { name: span }),
+  breaks: ({ width }) => t('breakRow', { width }),
   losses: ({ say }) => lineText(say),
+  floods: ({ lake }) => t('floodRow', { name: lake }),
   escort: (_, mark) => t(`escort.${mark}`),
   objective: () => t('objective'),
   radio: ({ say }) => lineText(say),
   marks: (_, name) => t('markName', { name }),
   stages: ({ id }) => t('stageName', { name: id }),
-  ...Object.fromEntries(Object.keys(outlines).map(kind => [kind, ({ crop, points }) => t(`outlineRow.${kind}`, { crop: crop && t(`crop.${crop}`), area: hectares(points).toFixed(1) })])),
+  ...Object.fromEntries(Object.keys(outlines).map(kind => [kind, ({ crop, points }, name) => t(`outlineRow.${kind}`, { name, crop: crop && t(`crop.${crop}`), area: hectares(points).toFixed(1) })])),
 };
-const layerOf = { stamps: 'terrain', sea: 'terrain', waterways: 'terrain', lakes: 'terrain', ice: 'terrain', roads: 'roads', rails: 'roads', squares: 'roads', objects: 'objects', vegetation: 'plants', groups: 'units', vehicles: 'units', trains: 'units', ...Object.fromEntries(Object.keys(outlines).map(kind => [kind, 'terrain'])) };
-const twinned = new RegExp(`^(groups|vehicles|squares|stamps|${Object.keys(outlines).join('|')}|sea\\.ponds)\\.(\\d+)`);
+const layerOf = { stamps: 'terrain', sea: 'terrain', waterways: 'terrain', roads: 'roads', rails: 'roads', squares: 'roads', objects: 'objects', vegetation: 'plants', groups: 'units', vehicles: 'units', trains: 'units', ...Object.fromEntries(Object.keys(outlines).map(kind => [kind, 'terrain'])) };
+const twinned = new RegExp(`^(groups|breaks|floods|vehicles|squares|stamps|${Object.keys(outlines).join('|')}|sea\\.ponds)\\.(\\d+)`);
 
 export const partOf = (data, id) => {
   const [group, key] = id.split('.');
@@ -54,6 +56,7 @@ export const placeOf = (data, path) => {
   const [group, key, branch] = id.split('.');
   const { marks = {}, stages = [] } = data.mission;
   if (group === 'texts') return { layer: 'mission', selected: null, name: `${t(`settings.${key}`)}, ${cardName(branch)}` };
+  if (group === 'haven') return { layer: 'mission', selected: null, name: t('haven') };
   if (group === 'marks' && marks[key]) return { layer: 'mission', selected: `marks.${key}`, at: marks[key].at };
   if (group === 'stages' && stages[key]) return { layer: 'mission', selected: Array.isArray(stages[key]) ? `stages.${key}.${Number(branch) || 0}` : `stages.${key}` };
   const places = layers.flatMap(layer => handlesOf(data, layer, null).map(({ owner, at }) => ({ layer, selected: owner, at }))).filter(({ selected }) => selected);

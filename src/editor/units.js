@@ -1,15 +1,15 @@
-import { buildings } from '../config/destruction.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { defaultOrder, startOrders } from '../config/tactics.js';
+import { isSpan } from '../missions/validate.js';
 import { bank, waterDepth } from '../world/polygon.js';
 import { commit, doc } from './document.js';
 import { bound, locate } from './items.js';
-import { pathOf, routeOf } from './marks.js';
+import { berthOf, pathOf, routeOf, voyageOf } from './marks.js';
 import { updateSession } from './session.js';
 import { t } from './texts.js';
 import { add, defaults, newVoyage, start, startTrigger } from './tools.js';
-import { freeId, mayJoinConvoy, optionalKeys, orderOf, settleRiders, trim } from './unit-rules.js';
+import { freeId, mayJoinConvoy, settleRiders, trim } from './unit-rules.js';
 import { lossKeys } from './words.js';
 
 const newTrain = { speed: 12, wagons: ['boxcar', 'boxcar'], run: 400, gangway: 8 };
@@ -17,7 +17,6 @@ const sight = 60;
 const wayRound = { from: 0.3, until: 0.5, side: 40 };
 const newLift = 90;
 
-const past = new WeakMap();
 const rounded = ({ x, z }) => [x, z].map(Math.round);
 const endOf = path => Math.floor(path.length);
 const nearestLine = (lines, [x, z]) => Object.entries(lines).map(([name, points]) => ({ name, ...pathOf(points).nearest({ x, z }) })).sort((a, b) => a.gap - b.gap)[0];
@@ -31,15 +30,10 @@ const settleRoad = group => {
 };
 
 export const setOrder = (group, order) => {
-  const { when } = group;
-  const kept = Object.fromEntries(optionalKeys('groups').map(key => [key, group[key]]));
-  const known = { ...past.get(group), ...when && { when }, [orderOf(group)]: kept };
-  past.set(group, known);
-  const trigger = startOrders[order] ? known.when ?? startTrigger(...group.at) : undefined;
-  Object.assign(group, known[order], { order: order === defaultOrder(trigger) ? undefined : order, when: trigger });
-  if (!trigger) delete group.when;
+  if (startOrders[order]) group.when ??= startTrigger(...group.at);
+  else delete group.when;
+  group.order = order === defaultOrder(group.when) ? undefined : order;
   trim('groups', group);
-  settleRiders(doc.data.mission);
 };
 
 export const setKind = (group, kind) => {
@@ -98,20 +92,18 @@ export const setVehicle = (car, kind) => {
 };
 
 export const setVoyage = (car, isOn) => {
-  if (isOn) car.voyage = past.get(car) ?? newVoyage(car);
-  else {
-    past.set(car, car.voyage);
-    delete car.voyage;
-  }
+  if (isOn) car.voyage = newVoyage({ ...car, at: berthOf(doc.data.map, car) });
+  else delete car.voyage;
   trim('vehicles', car);
 };
 
-export const setDetour = ({ at, voyage }, isOn) => {
+export const setDetour = (car, isOn) => {
+  const { voyage } = car;
   if (!isOn) {
     delete voyage.detour;
     return;
   }
-  const way = pathOf([at, ...voyage.course]);
+  const way = voyageOf(doc.data.map, car);
   const [from, until] = [wayRound.from, wayRound.until].map(share => Math.floor(way.length * share));
   voyage.detour = { when: { time: defaults.time }, from, until, course: [rounded(way.at((way.length + from) / 2, wayRound.side)), [...voyage.course.at(-1)]] };
 };
@@ -189,7 +181,6 @@ export const setWagon = (train, i, model) => {
   settleRiders(doc.data.mission);
 };
 
-const isSpan = ({ model }) => Boolean(buildings[model]?.rises);
 export const hasSpans = ({ objects }) => objects.some(isSpan);
 export const spanMarks = ({ map, mission }) => Object.entries(mission.marks ?? {})
   .filter(([, { at: [x, z], radius }]) => map.objects.some(item => isSpan(item) && Math.hypot(item.x - x, item.z - z) < radius))

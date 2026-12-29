@@ -22,9 +22,11 @@ export const routeOf = ({ map, mission }) => {
 export const isOnRoute = ({ when }) => when?.route !== undefined && !when.stage;
 
 const transportOf = ({ vehicles }) => vehicles.find(({ at, voyage }) => at && voyage);
-export const courseOf = ({ mission }) => {
+export const berthOf = ({ waterways = {} }, { at, waterway }) => Object.hasOwn(waterways, waterway) ? waterways[waterway].at(-1) : at;
+export const voyageOf = (map, car) => pathOf([berthOf(map, car), ...car.voyage.course]);
+export const courseOf = ({ map, mission }) => {
   const transport = transportOf(mission);
-  return transport && [transport.at, ...transport.voyage.course];
+  return transport && [berthOf(map, transport), ...transport.voyage.course];
 };
 
 export const marksOf = mission => {
@@ -53,6 +55,8 @@ export const marksOf = mission => {
   ];
 };
 
+const heightsOf = ({ roads }) => Object.entries(roads).flatMap(([name, { heights = [] }]) => heights.map(pair => ({ holder: pair, key: 0, line: ({ map }) => map.roads[name]?.points })));
+
 const metreOf = (path, { x, z }) => {
   const { along } = path.nearest({ x, z });
   const spot = path.at(along);
@@ -61,7 +65,7 @@ const metreOf = (path, { x, z }) => {
 };
 
 export const keepMarks = (before, after) => {
-  for (const { line, holder, key } of marksOf(after.mission)) {
+  for (const { line, holder, key } of [...marksOf(after.mission), ...heightsOf(after.map)]) {
     const [old, fresh] = [before, after].map(line).map(points => points && pathOf(points));
     if (old && fresh && old !== fresh) holder[key] = metreOf(fresh, old.at(holder[key]));
   }

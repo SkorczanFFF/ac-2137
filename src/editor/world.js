@@ -33,15 +33,16 @@ export const createWorld = canvas => {
   camera.up.set(0, 0, -1);
 
   const build = async map => {
-    const { climate, objects, vegetation, area, waterways, ...land } = map;
+    const { climate: { weather, ...rest }, objects, vegetation, area, waterways, ...land } = map;
+    const climate = [rest, weather?.snowRoofs];
     const wanted = [['climate', climate], ['land', [climate, land]], ['things', [objects, vegetation]]].map(([key, value]) => [key, JSON.stringify(value)]);
     const changed = Object.fromEntries(wanted.map(([key, value]) => [key, keys[key] !== value]));
     Object.assign(keys, Object.fromEntries(wanted));
     if (changed.climate) {
-      built.library = await loadLibrary(climate);
-      built.scene = createScene(climate);
+      built.library = await loadLibrary(map.climate);
+      built.scene = createScene(map.climate);
       built.thermal?.dispose();
-      built.thermal = createThermal(renderer, climate);
+      built.thermal = createThermal(renderer, map.climate);
       built.thermal.resize(view.width / view.height);
     }
     if (changed.land) {

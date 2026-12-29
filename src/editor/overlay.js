@@ -1,14 +1,17 @@
 import { watersOf } from '../world/polygon.js';
-import { pathOf } from './marks.js';
+import { lakeOf } from './floods.js';
 import { tints } from './items.js';
+import { pathOf } from './marks.js';
 import { outlines } from './outlines.js';
 import { session } from './session.js';
 import { carsOf, waysOf } from './unit-handles.js';
 import { toScreen, view } from './view.js';
+import { squallOf, squallReach } from './weather.js';
 
 const faint = 0.35;
 const labelScale = 10;
 const ringSize = 17;
+const arrow = { size: 14, spread: 2.5 };
 const lens = { radius: 52, zoom: 2, lift: 100 };
 const page = getComputedStyle(document.body);
 const [ink, shade] = ['--ink', '--pad'].map(name => page.getPropertyValue(name));
@@ -93,6 +96,19 @@ export const createOverlay = canvas => {
     pen.setLineDash(dash);
   };
 
+  const channel = (points, width, alpha) => {
+    style(tints.water, alpha * 0.3, [], width / view.scale);
+    trace(points);
+    style(tints.water, alpha);
+    trace(points);
+    points.slice(1).forEach(([x, z], i) => {
+      const [fromX, fromZ] = points[i];
+      const heading = Math.atan2(x - fromX, z - fromZ);
+      const [tipX, tipZ] = [fromX + (x - fromX) * 0.75, fromZ + (z - fromZ) * 0.75];
+      trace([-1, 0, 1].map(side => side ? [tipX + Math.sin(heading + side * arrow.spread) * arrow.size * view.scale, tipZ + Math.cos(heading + side * arrow.spread) * arrow.size * view.scale] : [tipX, tipZ]));
+    });
+  };
+
   const base = ({ map, mission }, layer) => {
     const strength = name => name === layer ? 1 : faint;
     const half = map.size / 2;
@@ -109,22 +125,43 @@ export const createOverlay = canvas => {
     style(tints.water, strength('terrain'), [2, 4]);
     Object.values(map.waterways ?? {}).forEach(traceLine);
     for (const [kind, { tint }] of Object.entries(outlines)) {
-      style(tint, strength('terrain'));
-      for (const { points } of map[kind] ?? []) trace(points, true);
+      for (const { points, level, depth } of Object.values(map[kind] ?? {})) {
+        style(tint, strength('terrain'), level !== undefined && !depth ? [6, 6] : []);
+        trace(points, true);
+      }
     }
-    style(tints.water, strength('terrain'), [6, 6]);
-    Object.values(map.lakes ?? {}).filter(({ depth }) => !depth).forEach(({ points }) => trace(points, true));
     style(ink, strength('terrain'), [4, 5]);
     if (layer === 'terrain') map.stamps.forEach(({ x, z, radius }) => circle([x, z], radius));
     style(tints.plants, 1, [4, 5]);
     if (layer === 'plants') map.vegetation.forEach(({ zone }) => zone && circle(zone, zone[2]));
     if (layer !== 'units' && layer !== 'mission') return;
+    for (const { points, width } of [...mission.breaks ?? [], ...(mission.floods ?? []).flatMap(({ pours }) => pours ?? [])]) channel(points, width, strength('mission'));
     for (const [name, { at, radius }] of Object.entries(mission.marks ?? {})) {
       style(ink, strength('mission'), [2, 3]);
       circle(at, radius);
       const [x, y] = toScreen(at);
       if (layer === 'units' && view.scale < labelScale) write(name, x + 14, y - 8);
     }
+  };
+
+  const flooded = (data, selected) => {
+    if (!selected?.startsWith('floods.')) return;
+    const lake = lakeOf(data, data.mission.floods[selected.split('.')[1]]);
+    style(tints.water, 1, [], 2.5);
+    if (lake) trace(lake.points, true);
+  };
+
+  const band = ({ turn, width }, { size, area }) => {
+    const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+    const spot = (along, across) => [sin * along + cos * across, cos * along - sin * across];
+    style(tints.water, 1, [10, 6]);
+    trace([spot(-width / 2, -size), spot(-width / 2, size), spot(width / 2, size), spot(width / 2, -size)], true);
+    pen.globalAlpha = 0.14;
+    pen.fill();
+    style(tints.water, 1, [], 2.5);
+    const far = area * squallReach;
+    trace([spot(-far, 0), spot(far, 0)]);
+    trace([spot(far * 0.86, -far * 0.08), spot(far, 0), spot(far * 0.86, far * 0.08)]);
   };
 
   const outline = ({ at: [x, z], model, turn, side }, footprint) => {
@@ -191,6 +228,9 @@ export const createOverlay = canvas => {
     draw({ data, layer, selected, handles, footprint, ghost }) {
       pen.clearRect(0, 0, view.width, view.height);
       base(data, layer);
+      flooded(data, selected);
+      const squall = squallOf(data, layer, selected);
+      if (squall) band(squall, data.map);
       const owners = new Map(handles.filter(({ id, owner }) => id === owner).map(handle => [handle.id, handle]));
       if (layer === 'units') {
         data.mission.groups.forEach(({ at, radius }, i) => {

@@ -10,6 +10,7 @@ import { bound } from './items.js';
 import { marksOf, routeOf } from './marks.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
+import { hasCarrier, mayCarry } from './unit-rules.js';
 import { view } from './view.js';
 
 export const defaults = { road: 9, stamp: { radius: 160, height: 25 }, square: { radius: 30, island: 10 }, group: { count: 8, radius: 15 }, plants: { density: 5, clear: 12, radius: 120 }, sea: { depth: 12, shore: 3 }, voyage: { departs: 540, gangway: { ship: 25, truck: 7 }, course: 200 }, warning: 70, time: 60 };
@@ -60,9 +61,10 @@ export const placeVehicle = kind => start(`vehicle.${kind}`, t('hint.place', { n
   const route = routeOf(doc.data);
   const { side, afloat } = vehicles[kind];
   const convoy = route && side === 'friendly' && !afloat;
+  const isCarrier = afloat && mayCarry({ kind }) && !hasCarrier(doc.data.mission.vehicles);
   const place = convoy
     ? { offset: Math.round(bound(route.nearest({ x, z }).along - doc.data.mission.escort.from, limits.offset)) }
-    : { at: [x, z], ...side === 'hostile' ? { when: startTrigger(x, z) } : side === 'friendly' && afloat && { voyage: newVoyage({ kind, at: [x, z] }) } };
+    : { at: [x, z], ...side === 'hostile' ? { when: startTrigger(x, z) } : isCarrier && { voyage: newVoyage({ kind, at: [x, z] }) } };
   return add('vehicles', doc.data.mission.vehicles, { kind, ...place });
 }, true);
 
@@ -101,11 +103,9 @@ export const plantCircle = layer => {
   layer.zone = [Math.round(view.x), Math.round(view.z), defaults.plants.radius];
 };
 
-const past = new WeakMap();
-
 export const setEscort = async road => {
   const { mission } = doc.data;
-  const escort = mission.escort ?? past.get(mission) ?? structuredClone(await loadMission(templateId)).escort;
+  const escort = mission.escort ?? structuredClone(await loadMission(templateId)).escort;
   mission.escort = { ...escort, road };
   const { length, samples } = routeOf(doc.data);
   const reach = doc.data.map.area - tactics.contactRange;
@@ -119,7 +119,6 @@ export const setEscort = async road => {
 
 export const removeEscort = () => {
   const { mission } = doc.data;
-  past.set(mission, mission.escort);
   delete mission.escort;
   mission.vehicles = mission.vehicles.filter(({ offset }) => offset === undefined);
   for (const { when } of triggersOf(mission)) {

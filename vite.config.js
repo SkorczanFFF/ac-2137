@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
@@ -6,6 +6,7 @@ const machine = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
 const hosts = ['localhost', '127.0.0.1', '[::1]'];
 const quietTime = 3000;
 const orderFile = 'src/config/order.json';
+const missionFolders = ['src/missions', 'src/missions/contracts'];
 const written = new Map();
 
 const isTrusted = ({ method, headers, socket }) => {
@@ -47,13 +48,20 @@ const saveMaps = {
         const problems = validateMission(data, locales[0].locale);
         if (!problems.length) problems.push(...validateTexts(data), ...read(fileOf(name, !isContract(mission))) ? [{ code: 'sameName', path: 'name' }] : []);
         if (problems.length) return answer(422, { problems });
+        const mapFile = `src/maps/${mission.map}.json`;
         const files = {
-          [`src/maps/${mission.map}.json`]: pretty(map),
+          [mapFile]: pretty(map),
           [fileOf(name, isContract(mission))]: pretty(mission),
           ...Object.fromEntries(locales.map(({ language, path, locale }) => [path, prettyTexts(withTexts(locale, language, data))])),
           [orderFile]: pretty(arrange(JSON.parse(read(orderFile)), data)),
         };
         const changed = Object.keys(files).filter(path => read(path) !== `${files[path]}\n`);
+        const missionsIn = folder => readdirSync(fileAt(folder)).filter(file => file.endsWith('.json')).map(file => ({ name: file.slice(0, -5), map, mission: JSON.parse(read(`${folder}/${file}`)) }));
+        const others = (changed.includes(mapFile) ? missionFolders.flatMap(missionsIn) : [])
+          .filter(other => other.name !== name && other.mission.map === mission.map)
+          .map(other => ({ name: other.name, problems: validateMission(other, locales[0].locale) }))
+          .filter(other => other.problems.length);
+        if (others.length) return answer(422, { others });
         for (const path of changed) {
           written.set(fileAt(path).replaceAll('\\', '/'), Date.now());
           writeFileSync(fileAt(path), `${files[path]}\n`);

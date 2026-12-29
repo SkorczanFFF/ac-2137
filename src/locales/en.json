@@ -235,7 +235,7 @@
   "radioCityChase": "They are after us on the embankment from the west! Stop them before they catch up!",
   "radioCityEast": "The last column is heading for the bridge from the east! Stop it before we get there!",
   "radioCityPast": "We are past the tower! Bring it down on the ones behind us!",
-  "radioCityLeans": "The tower is leaning, it is about to come down!",
+  "radioTowerLeans": "The tower is leaning, it is about to come down!",
   "radioCityBlocked": "The tower lies across the embankment! Nobody will get through there now!",
   "radioJunction": "The points have no power. We are crossing the tracks to the roundhouse, cover us!",
   "radioJunctionWagons": "Something is moving between the wagons! They are cold, so a man shows up in infrared.",

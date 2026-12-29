@@ -7,6 +7,7 @@ import { pan, toScreen, toWorld, view, zoomAt } from './view.js';
 
 const slack = { mouse: 5, pen: 5, touch: 10 };
 const grips = { mouse: 12, pen: 16, touch: 24 };
+const cloth = 15;
 const far = limits.size[1] / 2;
 
 export const bindPointer = (canvas, { redraw, footprint, onHover }) => {
@@ -30,7 +31,7 @@ export const bindPointer = (canvas, { redraw, footprint, onHover }) => {
       if (main && Math.hypot(x - toScreen(main.at)[0], y - toScreen(main.at)[1]) < grips[type]) continue;
       const [left, back, right, front] = handle.model ? footprint(handle.model) : [0, 0, 0, 0];
       const body = Math.min(right - left, front - back) / 2 / view.scale;
-      const gap = Math.max(Math.hypot(x - px, y - py) - body, 0);
+      const gap = Math.max(Math.min(...[0, handle.shape === 'flag' ? cloth : 0].map(rise => Math.hypot(x - px, y - rise - py))) - body, 0);
       if (gap > grips[type]) continue;
       const score = main?.model ? gap - grips[type] : gap;
       if (score >= lowest) continue;

@@ -2,24 +2,22 @@ import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { arrivals, startOrders } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
-import { wagons } from '../missions/validate.js';
+import { sides, wagons } from '../missions/validate.js';
 import { doc } from './document.js';
 import { button, make } from './dom.js';
-import { angle, choiceField, fold, idField, named, note, numberField, placeFields, row, switchField, title } from './fields.js';
+import { angle, choiceField, fold, idField, named, note, numberField, optionField, placeFields, row, switchField, title, yesNo } from './fields.js';
 import { locate } from './items.js';
-import { pathOf, routeOf } from './marks.js';
+import { pathOf, routeOf, voyageOf } from './marks.js';
 import { session } from './session.js';
 import { t } from './texts.js';
 import { defaults } from './tools.js';
-import { spotOf } from './unit-handles.js';
-import { fits, mayCarry, mayJoinConvoy, orderOf } from './unit-rules.js';
+import { fits, hasCarrier, mayCarry, mayJoinConvoy, orderOf } from './unit-rules.js';
 import { addWagon, extendCourse, purposeOf, purposes, railOf, renameTrain, setArrival, setDeparture, setDetour, setKind, setOrder, setPlace, setPost, setPurpose, setRail, setRoad, setSide, setVehicle, setVoyage, setWagon, spanMarks } from './units.js';
 import { triggerFields } from './when.js';
 import { lineFields, lossKeys } from './words.js';
 
-const guess = { metre: { start: 100 }, wait: { start: 60 } };
+const guess = { metre: { start: 100 }, wait: { start: 60 }, channel: { start: 16 } };
 
-const yesNo = (label, isOn, set, blocked = false) => choiceField(label, isOn ? 'yes' : '', [['', t('no')], ['yes', t('yes'), blocked && !isOn]], value => { set(Boolean(value)); });
 const nameField = (label, value, names, set, none) => choiceField(label, value ?? '', [...none ? [['', none]] : [], ...names.map(name => [name, name])], set);
 const metreField = (label, holder, key, path, options) => numberField(label, holder, key, [0, Math.floor(path.length)], options);
 const pointFields = home => {
@@ -27,21 +25,9 @@ const pointFields = home => {
   return placeFields(Array.isArray(value) ? value : home, 0, 1);
 };
 
-const triggerAs = (item, key, optional, words) => {
-  const own = name => name === 'when' ? key : name;
-  const holder = new Proxy(item, {
-    get: (target, name) => name === 'at' ? spotOf(doc.data, target) ?? target.at : target[own(name)],
-    set: (target, name, value) => Reflect.set(target, own(name), value),
-    deleteProperty: (target, name) => Reflect.deleteProperty(target, own(name)),
-  });
-  return triggerFields(holder, optional, words);
-};
 const signalFields = (label, item, key) => [
-  yesNo(label, item[key], isOn => {
-    if (isOn) item[key] = { time: defaults.time };
-    else delete item[key];
-  }),
-  item[key] && triggerAs(item, key, false, { label: t('signal') }),
+  optionField(label, item, key, () => ({ time: defaults.time })),
+  item[key] && triggerFields(item, false, { key, label: t('signal') }),
 ];
 
 const roadField = (item, isNeeded) => choiceField(t('road'), item.road ?? '', [['', t('straight'), isNeeded], ...Object.keys(doc.data.map.roads).map(name => [name, name])], value => setRoad(item, value));
@@ -83,6 +69,7 @@ const groupForm = group => {
   return [
     choiceField(t('kindName'), group.kind, named('kind', Object.keys(people)), value => setKind(group, value)),
     row(numberField(t('count'), group, 'count', limits.count), numberField(t('radius'), group, 'radius', limits.radius)),
+    switchField(t('white'), group, 'white'),
     arms && choiceField(t('orderName'), orderOf(group), named('order', Object.keys(startOrders)), value => setOrder(group, value)),
     fits('groups', group, 'road') && (group.order === 'advance' ? roadField(group, group.arrival === 'truck') : nameField(t('ambushRoad'), group.road, Object.keys(roads), value => setRoad(group, value), t('ownRoad'))),
     road && fits('groups', group, 'until') && metreField(t('until'), group, 'until', road, guess.metre),
@@ -97,7 +84,7 @@ const departureFields = voyage => {
   const isTimed = Number.isFinite(voyage.departs);
   return [
     choiceField(t('departsWhen'), isTimed ? '' : 'signal', [['', t('atSecond')], ['signal', t('atSignal')]], value => setDeparture(voyage, Boolean(value))),
-    isTimed ? numberField(t('departs'), voyage, 'departs', limits.trigger) : triggerAs(voyage, 'departs', false, { label: t('signal') }),
+    isTimed ? numberField(t('departs'), voyage, 'departs', limits.trigger) : triggerFields(voyage, false, { key: 'departs', label: t('signal') }),
     numberField(t('wait'), voyage, 'wait', limits.trigger, guess.wait),
   ];
 };
@@ -107,36 +94,40 @@ const extendButton = (key, course) => button(t('extendCourse'), () => extendCour
 const detourFields = (car, id) => {
   const { voyage } = car;
   const { detour } = voyage;
-  const path = pathOf([car.at, ...voyage.course]);
+  const path = voyageOf(doc.data.map, car);
   return fold('detour',
     yesNo(t('detourUse'), detour, isOn => setDetour(car, isOn)),
     detour && [
-      triggerAs(detour, 'when', false, { label: t('signal') }),
+      triggerFields(detour, false, { label: t('signal') }),
       row(metreField(t('detourFrom'), detour, 'from', path), metreField(t('detourUntil'), detour, 'until', path)),
       extendButton(`${id}.voyage.detour.course`, detour.course),
     ]);
 };
 
 const vehicleForm = (car, key) => {
-  const { map: { waterways = {} }, mission } = doc.data;
+  const { map, mission } = doc.data;
+  const { waterways = {} } = map;
   const id = `vehicles.${key}`;
   const { voyage } = car;
-  const isTaken = mission.vehicles.some(other => other !== car && other.voyage);
+  const isFetching = voyage && car.waterway;
+  const isTaken = hasCarrier(mission.vehicles, car);
   return [
     choiceField(t('kindName'), car.kind, named('vehicle', Object.keys(vehicles)), value => setVehicle(car, value)),
     routeOf(doc.data) && mayJoinConvoy(car) && choiceField(t('where'), car.at ? 'map' : 'convoy', named('standing', ['convoy', 'map']), value => setPlace(car, value === 'convoy')),
     car.at ? [
-      mayCarry(car) && yesNo(t('carries'), voyage, isOn => setVoyage(car, isOn), isTaken),
+      mayCarry(car) && yesNo(t('carries'), voyage, isOn => setVoyage(car, isOn), { blocked: isTaken }),
       isTaken && !voyage && mayCarry(car) && note(t('carriesTaken')),
       fits('vehicles', car, 'road') && roadField(car),
       fits('vehicles', car, 'waterway') && Object.keys(waterways).length > 0 && nameField(t('waterway'), car.waterway, Object.keys(waterways), value => {
         if (value) car.waterway = value;
         else delete car.waterway;
-      }, t('openWater')),
+      }, t(voyage ? 'atBerth' : 'openWater')),
+      fits('vehicles', car, 'cuts') && (map.ice?.length > 0 || car.cuts !== undefined) && numberField(t('cuts'), car, 'cuts', limits.cuts, guess.channel),
+      isFetching && triggerFields(car, true, { label: t('fetches') }),
       voyage ? departureFields(voyage) : triggerFields(car, true),
       numberField(t('turn'), car, 'turn', limits.turn, angle),
       pointFields(car.at),
-      voyage && [extendButton(`${id}.voyage.course`, voyage.course), detourFields(car, id), fold('noticed', note(t('noticedAbout')), triggerFields(car, true))],
+      voyage && [extendButton(`${id}.voyage.course`, voyage.course), detourFields(car, id), !isFetching && fold('noticed', note(t('noticedAbout')), triggerFields(car, true))],
     ] : numberField(t('offset'), car, 'offset', limits.offset),
   ];
 };
@@ -146,16 +137,16 @@ const trainForm = train => {
   const { voyage } = train;
   const path = Object.hasOwn(rails, train.rail) ? railOf(train) : { length: limits.trigger[1] };
   const purpose = purposeOf(train);
-  const mayTake = train.side === 'friendly' && !trains.some(other => other !== train && other.voyage);
+  const mayTake = train.side === 'friendly' && !hasCarrier(trains, train);
   const others = trains.filter(other => other !== train).map(({ id }) => id);
   return [
-    row(idField(t('name'), train.id, value => renameTrain(train, value), others), choiceField(t('sideName'), train.side, named('kind', ['friendly', 'hostile']), value => setSide(train, value))),
+    row(idField(t('name'), train.id, value => renameTrain(train, value), others), choiceField(t('sideName'), train.side, named('kind', sides), value => setSide(train, value))),
     nameField(t('rail'), train.rail, Object.keys(rails), value => setRail(train, value)),
     row(metreField(t('trainAt'), train, 'at', path), numberField(t('trainSpeed'), train, 'speed', limits.trainSpeed)),
     choiceField(t('purposeName'), purpose, named('purpose', Object.keys(purposes)).map(([name, text]) => [name, text, name === 'carries' && !voyage && !mayTake]), value => setPurpose(train, value)),
     purpose === 'stops' && metreField(t('trainStop'), train, 'stop', path),
     purpose === 'passes' && metreField(t('trainTo'), train, 'to', path, guess.metre),
-    voyage ? [departureFields(voyage), metreField(t('trainTo'), voyage, 'to', path, guess.metre), title(t('gangway')), placeFields(voyage.gangway, 0, 1)] : triggerAs(train, 'when', true),
+    voyage ? [departureFields(voyage), metreField(t('trainTo'), voyage, 'to', path, guess.metre), title(t('gangway')), placeFields(voyage.gangway, 0, 1)] : triggerFields(train, true),
     switchField(t('brakes'), train, 'brakes'),
     title(t('wagons')),
     make('div', { className: 'palette' }, train.wagons.map((model, i) => choiceField(String(i + 1), model, [...named('model', wagons), ['', t('removeWagon')]], value => setWagon(train, i, value)))),
@@ -166,7 +157,7 @@ const trainForm = train => {
 const liftForm = lift => [
   nameField(t('span'), lift.span, [...new Set([lift.span, ...spanMarks(doc.data)])], value => { lift.span = value; }),
   numberField(t('liftTime'), lift, 'seconds', limits.liftTime),
-  triggerAs(lift, 'when', false),
+  triggerFields(lift, false),
 ];
 
 const lossForm = loss => [

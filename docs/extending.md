@@ -9,36 +9,33 @@ Run `npm run check` after every change to the data. It lists, in Polish, what is
 3. The layers on the left are the steps to follow: map, terrain, roads, objects, plants, units, mission.
 4. The mission layer starts with "Name and briefing": the name, place and briefing in Polish and English, and the place in the menu. In a radio message pick a text that exists, or press "Write your own text" and fill in both languages.
 5. "Play" opens the mission in the same tab without saving it to the project. "Editor" in the pause and on the result screen leads back to it.
-6. "Save to project", which only the development server has, writes everything the menu needs, and the mission is there at once: `src/maps/<map>.json` and `src/missions/<name>.json`, named under "File names" in the map layer, the texts in `src/locales` and the place in `src/config/order.json`. Files without a change stay as they are. Players keep their missions as files on their own disk ("Export file" and "Import file"). It asks before it replaces a file that you did not open or that has changed since.
+6. "Save to project", which only the development server has, writes everything the menu needs, and the mission is there at once: `src/maps/<map>.json` and `src/missions/<name>.json`, named under "File names" in the map layer, the texts in `src/locales` and the place in `src/config/order.json`. Files without a change stay as they are. Players keep their missions as files on their own disk ("Export file" and "Import file"). It asks before it replaces a file that you did not open or that has changed since. When the map has changed and other missions or contracts use it, they are checked too: if one of them would get errors, nothing is saved and the list says what and where. Correct the map, or give it a new file name to keep the old one for them.
 
-Roads, tracks and waterways are drawn point by point, fields and yards corner by corner. A corner placed or dragged close to a corner of the water lands exactly on it, so a quay follows the shore. The ring in the middle moves the whole outline. A road of the escort, a track with a train and a waterway with a boat cannot be removed, and a new name goes into the mission too. In the map step the moon stands over the mission area as in the sky seen from its middle: above the head in the middle, low at the edge.
+Roads, tracks and waterways are drawn point by point, fields, yards and lakes corner by corner. A corner placed or dragged close to a corner of the water, a yard or a lake lands exactly on it, so a quay follows the shore and a lake the dam. The ring in the middle moves the whole outline. A road of the escort, a track with a train and a waterway with a boat cannot be removed, and a new name goes into the mission too. In the map step the moon stands over the mission area as in the sky seen from its middle: above the head in the middle, low at the edge.
 
 The editor sets every field of a map and a mission. Only conditions in `wins` of a contract that do not wreck are shown there and set by hand.
 
-Metres of a road, a track or a `voyage` follow when its points move. A ferry gets its route as soon as it is placed.
+A yard or a road lies on the ground until it gets "its own" height. The `heights` of a road are flags in the roads step: "Add a height on the road" puts one where you click, at the height the ground or the yard has there, and a flag can be dragged up to the next one. A new lake is water; under "Inside" it becomes dry ground for a flood. The line under the map shows the height of the ground at the pointer, and "How to build a dam" in the terrain step lists the order of the work.
 
-Groups, vehicles and `trains` are set in the units step, and `losses` and `lifts` in the mission step. A train needs tracks on the map, and a lift needs a mark with the span in it. A friendly vehicle is placed in the convoy; its field "Place" puts it on the map, where it can stand or take people away. Whatever is a point or a metre can also be dragged on the map once the unit is selected.
+Metres of a road, a track or a `voyage` follow when its points move. A ferry gets its route as soon as it is placed, unless another vehicle already takes people away.
+
+Groups, vehicles and `trains` are set in the units step, and `losses` and `lifts` in the mission step. A train needs tracks on the map, and a lift needs a mark with the span in it. A friendly vehicle is placed in the convoy; its field "Place" puts it on the map, where it can stand or take people away. Whatever is a point or a metre can also be dragged on the map once the unit is selected. A ship that takes people away can have a `waterway` as well: its route then starts at the end of that line, and the form asks when it sets out.
+
+[Ice](#ice) is drawn in the terrain step, once the map has a sea. With ice on the map a boat or a ship has the field for `cuts`, and the mission step has "Break up the ice" for `breaks`: point at the line from its start to its end. The band on the map is the ice that opens and the arrows show which way. The ring at its side moves the whole line, and the dot at the other side sets the width. "Snow clothes" of a group is `white`.
 
 Triggers, places and stages:
 
-- A trigger starts with one condition. "And at the same time" adds the next one, and "none" removes one. A condition that cannot be met yet is grey: `route` needs an escort, `voyage` a transport, `stage` a stage. A condition about a place takes the nearest one, or asks for a new one on the map. The metres of the selected item are a flag that can be dragged.
-- "Marked places" in the mission step are the `marks`. A new name follows wherever the old one was used. The form lists what uses the place, and so does the warning before it is deleted.
+- A trigger starts with one condition. "And at the same time" adds the next one, and "none" removes one. A condition that cannot be met yet is grey: `broken` and `whole` need ice, `route` an escort, `voyage` a transport, `stage` a stage. A condition about a place takes the nearest one, or asks for a new one on the map. The metres of the selected item are a flag that can be dragged.
+- "Marked places" in the mission step are the `marks`. A new name follows wherever the old one was used. The form lists what uses the place, and so does the warning before it is deleted. The `haven` is chosen below the list, and in a stage where people go home on foot.
 - "Stages" in the mission step is the list of `stages` in their order, with the start and the changes of each. "Add another way" turns a stage into a branch, and a branch with one way left becomes a plain stage again. The form of a stage also lists everything that waits for it.
 
-A new kind of outline, a list of `{ "points": [...] }` in the map as `fields` and `yards` are, needs these lines to appear in the editor with its drawing, moving, copying, removing, undo and names:
+A new kind of outline, a list of `{ "points": [...] }` in the map as `fields` and `yards` are, or named ones as `lakes`, needs these lines to appear in the editor with its drawing, moving, copying, removing, undo and names:
 
-1. One entry in `outlines` in `src/editor/outlines.js`: `count` and `points` from `limits.js`, the colour of its outline (`tint`) and `start`, the values of a new one besides its points.
+1. One entry in `outlines` in `src/editor/outlines.js`: `count` and `points` from `limits.js`, the colour of its outline (`tint`), `values`, the fields of its form, and `start`, the values of a new one besides its points. `onWater` keeps the button grey until the map has a sea. With `name` the outlines are named, `lake1`, `lake2` and so on.
 2. Its name under `newOutline`, `outlines` and `outlineRow` in `src/locales/editor.pl.json` and `editor.en.json`.
-3. For a value that no outline has yet, its field in `outlineValues` in `src/editor/forms.js`. `crop` and `turn` are there.
+3. For a value that no outline has yet, its field in `outlineValues` in `src/editor/forms.js`. `crop`, `turn`, `height`, `level`, `depth` and `holds` are there.
 
-The form of a unit shows only the fields that make sense for its kind and order, and a change of either removes the rest. To add a field:
-
-1. Say in `belongs` in `src/editor/unit-rules.js` when it makes sense, below the fields it depends on. A field that always does needs no entry.
-2. Add its input to `groupForm`, `vehicleForm` or `trainForm` in `src/editor/unit-forms.js`, behind `fits` if it has an entry: `switchField` for `true`, `numberField` for a number (with `start` it may stay empty), `nameField` for a road, track or mark, `signalFields` for an optional trigger.
-3. Add its label to `src/locales/editor.pl.json` and `editor.en.json`.
-4. If it is a point or a metre, add it to `src/editor/unit-handles.js`, and a metre also to `marksOf` in `src/editor/marks.js`.
-
-A new list next to `losses` and `lifts` needs a form in `unitForms`, a name in `names.js`, its place in `homes` in `items.js`, and a title, a list and a button in the mission step of `panel.js`.
+A form shows only the fields that make sense for the kind, order or goal picked in it. Another pick removes the rest, and only undo brings them back: a form never remembers old settings, because the names in them may have changed. How to add a field is [below](#a-new-field-in-the-editor).
 
 ### Texts
 
@@ -161,6 +158,8 @@ Weather changes neither the ground nor the temperatures, so set the rest of the 
 
 The band of a `squall` is `width` metres wide and moves at `speed` metres a second towards `turn`, measured like the `turn` of a building. Each number in `passes` is the second in which its middle crosses the middle of the map. The seconds run on the clock of the triggers `time` and `after`, so a warning on the radio 20 seconds before the band can be `"when": { "time": 75 }`: this band reaches the middle at 95 and leaves it at 145. Leave a pause between two passes longer than the band is wide. Outside the band the sky is clear.
 
+In the editor the weather is set under "Weather" in the map step. A squall is drawn as a band where it crosses the middle, with an arrow to drag for its `turn`. The view of the editor shows only the snow on the roofs, the rest is seen in the game. A kind with the sound of `rain` in `src/config/weather.js` gets the field for `lightning`, any other the one for `snowRoofs`; the check allows both everywhere. A new kind needs its name in `weatherKind` in both editor files.
+
 A stage can change the weather, see [Stages](#stages). `snowRoofs` stays with the map.
 
 ### Lakes, high roads and dams
@@ -176,7 +175,7 @@ A stage can change the weather, see [Stages](#stages). `snowRoofs` stays with th
 
 A lake with a `depth` is water at its `level`: the ground inside is dug out, the shore outside rises or is cut to the level, and boats, ships, a `waterways` line and shells treat it like the sea. A lake without a `depth` stays dry ground until one of the `floods` of the mission fills it. Give it a `level` a little below the ground. A map can have 8 lakes.
 
-`heights` of a road are pairs of a metre and a height, straight between them and level before the first and after the last. The ground follows the road, filled or cut beside it, and the steepest slope is 25% (`grade` in `src/config/limits.js`). A road without `heights` lies on the ground as before. A narrow road with one height, such as `[[0, 7]]`, is a dyke that keeps a flood on its side. The metres do not follow when the points of the road move.
+`heights` of a road are pairs of a metre and a height, straight between them and level before the first and after the last. The ground follows the road, filled or cut beside it, and the steepest slope is 25% (`grade` in `src/config/limits.js`). A road without `heights` lies on the ground as before. A narrow road with one height, such as `[[0, 7]]`, is a dyke that keeps a flood on its side. The metres do not follow when the points of the road are changed by hand in the file; in the editor they do.
 
 A yard with a `height` is a slab at that height with a steep drop around it. People and vehicles do not step over ground steeper than `slopes.climb` in `src/config/ground.js`, so they stay on it. A road that crosses it needs the same height there.
 
@@ -378,7 +377,9 @@ A lake can have two or more entries: the first one whose `when` is met floods it
 ]
 ```
 
-To lose the mission with the dam, put a mark over it: `"losses": [{ "when": { "fallen": "dam" }, "say": "lostDam" }]`. With `"models": ["damWall", "spillway"]` in the mark only these objects count for `fallen`, `standing`, `leaning` and `damaged`, not the crates and huts on the crest.
+In the editor "Add a flood" stands in the mission step when the map has a lake without a `depth`; it takes a lake that has no flood yet, and then the first one again. `people` has its field once there is an `alarm`. The point `from` can be dragged. "Stream of water" adds `pours`: its points can be dragged, added at a plus and with "Extend the stream", and a selected one has its height. A new point starts 0.3 m above the ground, and one added at a plus halfway between its neighbours.
+
+To lose the mission with the dam, put a mark over it: `"losses": [{ "when": { "fallen": "dam" }, "say": "lostDam" }]`. With `"models": ["damWall", "spillway"]` in the mark only these objects count for `fallen`, `standing`, `leaning` and `damaged`, not the crates and huts on the crest. The editor offers the kinds of objects that stand in the mark.
 
 #### A flooded city
 
@@ -490,7 +491,7 @@ A contract (Demolka, Wrecking) is one order in an empty district: this building 
   "objective": [435, -160],
   "goal": { "type": "contract", "wins": { "fallen": "tower" }, "spares": ["north", "south"], "shells": { "g40": 42, "g105": 22 }, "thrifty": 12 },
   "marks": { "tower": { "at": [435, -160], "radius": 8 }, "north": { "at": [402, -183], "radius": 16 }, "south": { "at": [410, -140], "radius": 28 } },
-  "radio": [{ "when": { "leaning": "tower" }, "say": "radioCityLeans" }],
+  "radio": [{ "when": { "leaning": "tower" }, "say": "radioTowerLeans" }],
   "groups": [],
   "vehicles": []
 }
@@ -731,9 +732,14 @@ A new place for a trigger goes to `triggersOf` in the same file, because the che
 First add the field to the check in `src/missions/validate.js` and its range to `limits.js`. Then:
 
 - **A stage:** one line in `stageFields` in `src/editor/story.js` and its name as `stage.<field>` in both editor files. The list of stages then shows it too.
-- **A group or a vehicle:** one line in `groups` or `vehicles` in `src/editor/forms.js`, made of the fields from `fields.js`: `numberField`, with `start` when the number may be missing, `switchField`, `choiceField`, and `markField` from `when.js` for a place.
+- **A group, a vehicle or a train:**
+  1. Say in `belongs` in `src/editor/unit-rules.js` when it makes sense, below the fields it depends on. A field that always does needs no entry.
+  2. Add its input to `groupForm`, `vehicleForm` or `trainForm` in `src/editor/unit-forms.js`, behind `fits` if it has an entry: `switchField` for `true`, `numberField` for a number (with `start` it may stay empty), `nameField` for a road, track or waterway, `markField` from `when.js` for a place, `signalFields` for an optional trigger.
+  3. Add its label to both editor files.
+  4. If it is a point or a metre, add it to `src/editor/unit-handles.js`, and a metre also to `marksOf` in `src/editor/marks.js`.
+- **Anything else:** its input in the form of the item in `src/editor/forms.js`, made of the fields from `fields.js`, and its label in both editor files.
 - **A trigger** under any name: `triggerFields(item, optional, { key, label, none })` from `when.js`. `none` is the text for no trigger. Add it to `triggersOf` in `validate.js`, or the names in it will not follow when a place or a stage is renamed.
-- **A new list:** its group in `homes` in `src/editor/items.js`, `names` in `names.js` and `forms` in `forms.js`, and a list with an "add" button in `panel.js`. Radio messages are the shortest example.
+- **A new list:** its group in `homes` in `src/editor/items.js`, `names` in `names.js`, its form in `forms` in `forms.js` or `unitForms` in `unit-forms.js`, and a title, a list and an "add" button in `panel.js`. Radio messages are the shortest example.
 - **A field with the name of a place** that is not a trigger: also `linksOf` in `src/editor/links.js`.
 
 ## A new mission goal

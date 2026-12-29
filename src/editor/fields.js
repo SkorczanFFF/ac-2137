@@ -45,14 +45,16 @@ export const choiceField = (label, value, options, set) => {
   return wrap(label, input);
 };
 
-export const switchField = (label, item, key) => choiceField(label, item[key] ? 'yes' : '', [['', t('no')], ['yes', t('yes')]], value => {
-  if (value) item[key] = true;
+export const yesNo = (label, isOn, set, { yes = t('yes'), blocked = false } = {}) => choiceField(label, isOn ? 'yes' : '', [['', t('no')], ['yes', yes, blocked && !isOn]], value => set(Boolean(value)));
+export const optionField = (label, item, key, start, options) => yesNo(label, (item[key] ?? false) !== false, isOn => {
+  if (isOn) item[key] = start();
   else delete item[key];
-});
+}, options);
+export const switchField = (label, item, key) => optionField(label, item, key, () => true);
 
 export const placeFields = (holder, x, z) => {
   const far = doc.data.map.size / 2 + limits.roadMargin;
-  return row(numberField('X', holder, x, [-far, far]), numberField('Z', holder, z, [-far, far]));
+  return row(numberField('X', holder, x, [-far, far], fine), numberField('Z', holder, z, [-far, far], fine));
 };
 
 export const textField = (label, holder, key, [least, maxLength], { long = false, lang } = {}) => {

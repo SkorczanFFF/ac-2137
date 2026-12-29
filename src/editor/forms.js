@@ -1,19 +1,25 @@
 import { hasWindows, models } from '../config/assets.js';
 import { buildings } from '../config/destruction.js';
 import { crops } from '../config/ground.js';
+import { ice } from '../config/ice.js';
 import { limits } from '../config/limits.js';
 import { surfaces } from '../config/scene.js';
 import { doc } from './document.js';
+import { breakForm } from './breaks.js';
 import { button } from './dom.js';
-import { extendLine, isNeeded, removeLine, removeOutline, renameLine } from './drawing.js';
-import { angle, choiceField, fine, idField, named, note, numberField, placeFields as place, precise, row, switchField } from './fields.js';
+import { extendLine, isNeeded, removeLine, removeOutline, renameLine, renameOutline } from './drawing.js';
+import { angle, choiceField, fine, idField, named, note, numberField, optionField, placeFields as place, precise, row, switchField } from './fields.js';
+import { floodForm } from './floods.js';
+import { groundAt } from './ground.js';
+import { heightFields, heightForm } from './heights.js';
 import { locate } from './items.js';
 import { routeOf } from './marks.js';
 import { partOf } from './names.js';
+import { middleOf, outlines } from './outlines.js';
 import { session } from './session.js';
 import { markForm, stageForm } from './story.js';
 import { t } from './texts.js';
-import { plantCircle, removePond } from './tools.js';
+import { defaults, plantCircle, removePond } from './tools.js';
 import { unitForms } from './unit-forms.js';
 import { triggerFields } from './when.js';
 import { lineFields, radioKeys } from './words.js';
@@ -21,23 +27,21 @@ import { lineFields, radioKeys } from './words.js';
 const nearStart = 60;
 const scarredRooms = 8;
 
-const optionField = (label, item, key, start) => choiceField(label, item[key] === undefined ? '' : 'yes', [['', t('no')], ['yes', t('yes')]], value => {
-  if (value) item[key] = start();
-  else delete item[key];
-});
-
 const modelField = item => choiceField(t('modelName'), item.model, named('model', Object.keys(models)), value => {
   item.model = value;
   if (!buildings[value]?.frame) delete item.scars;
   if (!hasWindows(value)) delete item.lit;
 });
 
+const nameField = (kind, name, set) => idField(t('name'), name, value => set(kind, name, value), Object.keys(doc.data.map[kind]).filter(other => other !== name));
+
 const lineForm = (kind, name, ...fields) => {
   const needed = isNeeded(kind, name);
+  const [, , part, i] = session.selected.split('.');
   return [
-    idField(t('name'), name, value => renameLine(kind, name, value), Object.keys(doc.data.map[kind]).filter(other => other !== name)),
+    nameField(kind, name, renameLine),
+    part === 'heights' ? heightForm(doc.data.map.roads[name], Number(i)) : place(locate(doc.data, session.selected).value, 0, 1),
     ...fields,
-    place(locate(doc.data, session.selected).value, 0, 1),
     button(t(`extendLine.${kind}`), () => extendLine(kind, name)),
     button(t(`removeLine.${kind}`), () => removeLine(kind, name), { className: 'risky', disabled: needed }),
     needed && note(t(`lineInUse.${kind}`)),
@@ -47,19 +51,36 @@ const lineForm = (kind, name, ...fields) => {
 const outlineValues = {
   crop: item => choiceField(t('cropName'), item.crop, named('crop', Object.keys(crops)), value => { item.crop = value; }),
   turn: item => numberField(t('rows'), item, 'turn', limits.turn, angle),
+  height: item => [
+    choiceField(t('yardHeight'), item.height === undefined ? '' : 'own', [['', t('onGround')], ['own', t('ownHeight')]], value => {
+      if (value) item.height = groundAt(middleOf(item.points));
+      else delete item.height;
+    }),
+    item.height !== undefined && numberField(t('height'), item, 'height', limits.wayHeight, fine),
+  ],
+  level: item => numberField(t('waterLevel'), item, 'level', limits.lakeLevel, fine),
+  depth: item => [
+    choiceField(t('inside'), item.depth ? 'water' : '', [['water', t('lakeWater')], ['', t('lakeDry')]], value => {
+      if (value) item.depth = defaults.sea.depth;
+      else delete item.depth;
+    }),
+    item.depth ? numberField(t('depth'), item, 'depth', limits.seaDepth) : note(t('dryAbout')),
+  ],
+  holds: item => numberField(t('holds'), item, 'holds', limits.holds, { start: ice.holds }),
 };
-const outlineForm = item => {
-  const [kind, i, , point] = session.selected.split('.');
+const outlineForm = (item, key) => {
+  const [kind, , , point] = session.selected.split('.');
   return [
-    Object.keys(item).map(key => outlineValues[key]?.(item)),
-    point && [place(item.points[point], 0, 1), button(t('removeOutline'), () => removeOutline(`${kind}.${i}`), { className: 'risky' })],
+    outlines[kind].name && nameField(kind, key, renameOutline),
+    outlines[kind].values.map(value => outlineValues[value](item)),
+    point && [place(item.points[point], 0, 1), button(t('removeOutline'), () => removeOutline(`${kind}.${key}`), { className: 'risky' })],
   ];
 };
 
 const forms = {
   ...unitForms,
 
-  stamps: stamp => [row(numberField(t('radius'), stamp, 'radius', limits.stampRadius), numberField(t('height'), stamp, 'height', limits.stampHeight)), place(stamp, 'x', 'z')],
+  stamps: stamp => [row(numberField(t('radius'), stamp, 'radius', limits.stampRadius), numberField(t('height'), stamp, 'height', limits.stampHeight, fine)), place(stamp, 'x', 'z')],
 
   sea: (_, key) => [
     place(locate(doc.data, session.selected).value, 0, 1),
@@ -71,9 +92,12 @@ const forms = {
       numberField(t('width'), road, 'width', limits.roadWidth, fine),
       choiceField(t('surfaceName'), road.surface ?? '', [['', t('unpaved')], ...named('surface', surfaces)], value => {
         if (value) road.surface = value;
-        else for (const key of ['surface', 'tram', 'lamps']) delete road[key];
+        else for (const key of ['surface', 'tram']) delete road[key];
       }),
-      road.surface && row(switchField(t('tram'), road, 'tram'), switchField(t('lamps'), road, 'lamps')));
+      road.surface && switchField(t('tram'), road, 'tram'),
+      switchField(t('lamps'), road, 'lamps'),
+      (!road.surface || road.hidden) && switchField(t('hiddenRoad'), road, 'hidden'),
+      ...heightFields(road, name));
   },
 
   rails: (_, name) => lineForm('rails', name),
@@ -121,6 +145,8 @@ const forms = {
     triggerFields(message, false),
   ],
 
+  breaks: breakForm,
+  floods: floodForm,
   marks: markForm,
   stages: stageForm,
 };

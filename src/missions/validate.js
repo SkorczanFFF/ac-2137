@@ -19,7 +19,9 @@ import { isOwnLine } from './texts.js';
 export const idPattern = /^(?!(?:con|prn|aux|nul|com\d|lpt\d|local)$)[a-z][a-z0-9-]{0,23}$/;
 export const radioKeysOf = texts => Object.keys(texts).filter(key => key.startsWith('radio'));
 export const lossKeysOf = texts => Object.keys(texts).filter(key => /^lost[A-Z]/.test(key));
-const riskKeysOf = texts => Object.keys(texts).filter(key => /^risk[A-Z]/.test(key));
+export const riskKeysOf = texts => Object.keys(texts).filter(key => /^risk[A-Z]/.test(key));
+export const transports = ['vehicle', 'train', 'foot'];
+export const sides = ['friendly', 'hostile'];
 export const escorts = Object.keys(people).filter(kind => people[kind].arms && people[kind].side === 'friendly');
 
 const problem = (code, path, values) => [{ code, path, ...values }];
@@ -114,7 +116,7 @@ const goal = (value, path) => {
 const on = oneOf([true]);
 const departure = (value, path) => (isObject(value) ? trigger : number(limits.trigger))(value, path);
 const section = { road: id, from: number(limits.trigger), to: number(limits.trigger) };
-const stage = shape({ id }, { when: trigger, goal, objective: point, area: number(limits.area), escort: shape(section, { boards: on }), transport: oneOf(['train', 'vehicle', 'foot']), blackout: on, waits: on, quench: id, weather: nullable(shape(sky.required, sky.optional)) });
+const stage = shape({ id }, { when: trigger, goal, objective: point, area: number(limits.area), escort: shape(section, { boards: on }), transport: oneOf(transports), blackout: on, waits: on, quench: id, weather: nullable(shape(sky.required, sky.optional)) });
 const step = (value, path) => (Array.isArray(value) ? list(stage, limits.branches) : stage)(value, path);
 
 const missionShape = texts => shape({
@@ -135,7 +137,7 @@ const missionShape = texts => shape({
   }),
   objective: point,
   trains: list(shape(
-    { id, side: oneOf(['friendly', 'hostile']), rail: id, at: number(limits.trigger), speed: number(limits.trainSpeed), wagons: list(oneOf(wagons), limits.wagons) },
+    { id, side: oneOf(sides), rail: id, at: number(limits.trigger), speed: number(limits.trainSpeed), wagons: list(oneOf(wagons), limits.wagons) },
     { stop: number(limits.trigger), to: number(limits.trigger), when: trigger, brakes: on, voyage: shape({ departs: departure, gangway: point }, { wait: number(limits.trigger), to: number(limits.trigger) }) },
   ), limits.trains),
   losses: list(shape({ when: trigger, say: oneOf(lossKeysOf(texts)) }, { until: trigger }), limits.losses),
@@ -269,7 +271,7 @@ const heightSense = ({ heights, points }, path) => {
   });
 };
 
-const isSpan = ({ model: kind }) => Boolean(buildings[kind]?.rises);
+export const isSpan = ({ model: kind }) => Boolean(buildings[kind]?.rises);
 
 const spanSense = ({ objects }) => objects.flatMap((span, i) => {
   if (!isSpan(span)) return [];
@@ -351,6 +353,8 @@ const rideSense = ({ kind, order, when, arrival, ride }, trains, path) => {
   ];
 };
 
+const secondVoyage = (items, i, path) => items[i].voyage && items.findIndex(({ voyage }) => voyage) < i ? problem('secondVoyage', `${path}.voyage`) : [];
+
 const trainSense = ({ id: name, side, rail, at, stop = Infinity, to, when, voyage }, i, { trains }, map) => {
   const path = `trains[${i}]`;
   const { rails = {} } = map;
@@ -363,11 +367,17 @@ const trainSense = ({ id: name, side, rail, at, stop = Infinity, to, when, voyag
     ...voyage && (stop < Infinity || to !== undefined || when) ? problem('voyageStop', `${path}.voyage`) : [],
     ...to !== undefined && (stop < Infinity || to === at) ? problem('backwards', `${path}.to`) : [],
     ...voyage && side !== 'friendly' ? problem('foreignVoyage', `${path}.voyage`) : [],
+    ...secondVoyage(trains, i, path),
     ...voyage ? manned(map, voyage.gangway, `${path}.voyage.gangway`) : [],
   ];
 };
 
 const routeOf = ({ roads }, { road }) => Object.hasOwn(roads, road) ? createPath(roads[road].points) : null;
+
+const teamSense = ({ teams }) => teams.flatMap(({ name, count, needed }, i) => [
+  ...teams.findIndex(team => team.name === name) < i ? problem('sameTeam', `escort.teams[${i}].name`) : [],
+  ...needed > count ? problem('goalTooHigh', `escort.teams[${i}].needed`) : [],
+]);
 
 const sectionSense = (mission, map) => {
   const { road, from, to } = mission.escort;
@@ -376,7 +386,6 @@ const sectionSense = (mission, map) => {
     ...knownRoad(map, road, 'escort.road'),
     ...route && to > route.length ? problem('pastRoad', 'escort.to', { max: Math.floor(route.length) }) : [],
     ...from >= to ? problem('backwards', 'escort.from') : [],
-    ...mission.escort.teams.flatMap(({ count, needed }, i) => needed > count ? problem('goalTooHigh', `escort.teams[${i}].needed`) : []),
     ...route ? inReach(map, marched(mission, route), 'escort.from') : [],
   ];
 };
@@ -390,7 +399,7 @@ const redirectSense = (mission, escort, map) => {
   ];
 };
 
-const placesOf = ({ stages = [] }) => stages.flatMap((step, turn) => [step].flat().map((stage, i) => ({ stage, turn, path: `stages[${turn}]${Array.isArray(step) ? `[${i}]` : ''}` })));
+export const placesOf = ({ stages = [] }) => stages.flatMap((step, turn) => [step].flat().map((stage, i) => ({ stage, turn, path: `stages[${turn}]${Array.isArray(step) ? `[${i}]` : ''}` })));
 
 const stageSense = (mission, map) => placesOf(mission).flatMap(({ stage: { id: name, goal, objective, area, escort, transport, quench }, path }, i, all) => [
   ...all.findIndex(({ stage }) => stage.id === name) < i ? problem('sameStage', `${path}.id`) : [],
@@ -473,7 +482,8 @@ const detourSense = (car, map, path) => {
   ];
 };
 
-const floodSense = ({ lake: name, to, from }, i, { lakes = {} }) => {
+const floodSense = ({ lake: name, to, from, pours }, i, map) => {
+  const { lakes = {} } = map;
   const path = `floods[${i}]`;
   if (!Object.hasOwn(lakes, name)) return problem('unknown', `${path}.lake`, { value: name, options: Object.keys(lakes).join(', ') });
   const { level, depth, points } = lakes[name];
@@ -481,6 +491,7 @@ const floodSense = ({ lake: name, to, from }, i, { lakes = {} }) => {
     ...depth ? problem('fullLake', `${path}.lake`) : [],
     ...to <= level ? problem('fallingFlood', `${path}.to`, { min: level }) : [],
     ...from && depthInside(points, ...from) < 0 ? problem('floodOutside', `${path}.from`) : [],
+    ...(pours?.points ?? []).flatMap(([x, z], n) => placed({ ...map, sea: null, lakes: {} }, [x, z], `${path}.pours.points[${n}]`)),
   ];
 };
 
@@ -521,7 +532,7 @@ const missionSense = (mission, map) => {
   const wet = flooded(map, name => floods.some(({ lake }) => lake === name));
   return [
     ...!escort && !objective ? problem('noObjective', 'objective') : [],
-    ...escort ? sectionSense(mission, map) : [],
+    ...escort ? [...sectionSense(mission, map), ...teamSense(escort)] : [],
     ...triggerSense(mission, map),
     ...objective ? placed(map, objective, 'objective') : [],
     ...goalSense(mission, map),
@@ -559,6 +570,8 @@ const missionSense = (mission, map) => {
         ...waterway ? oneOf(Object.keys(map.waterways ?? {}))(waterway, `${path}.waterway`) : [],
         ...afloat ? lineOnWater(cars[i], mission, land, path) : [],
         ...side === 'friendly' && !voyage ? inReach(map, [at], `${path}.at`) : [],
+        ...voyage && (side !== 'friendly' || arms) ? problem('foreignVoyage', `${path}.voyage`) : [],
+        ...secondVoyage(cars, i, path),
         ...voyage ? [...manned(map, voyage.gangway, `${path}.voyage.gangway`), ...voyage.course.flatMap((spot, n) => placed(land, spot, `${path}.voyage.course[${n}]`, vehicles[kind])), ...voyage.detour ? detourSense(cars[i], land, `${path}.voyage.detour`) : []] : [],
       ];
       return escort ? [] : problem('convoyWithoutEscort', path);
