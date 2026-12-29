@@ -2,7 +2,7 @@ import { t } from '../core/i18n.js';
 import { modeId } from '../core/profile.js';
 import { missionIds } from '../missions/index.js';
 import { missionState, nextMission, saveTicks, saveWin, ticksOf, wonCount } from '../missions/progress.js';
-import { earned, isContract, score, tickList } from './contract.js';
+import { earned, hasAll, isContract, score, tickList } from './contract.js';
 import { field } from './dial.js';
 import { clock, missionTitle, rows } from './format.js';
 import { exit, missionId, openMission, restart } from './navigation.js';
@@ -12,7 +12,7 @@ import { openScreen } from './screen.js';
 const showContract = ({ state: { result: { won, reason, ticks, shells }, center }, mission: { goal } }) => {
   const { isLost } = saveTicks(missionId, ticks);
   const best = ticksOf(missionId);
-  const isPerfect = earned(ticks) === 3;
+  const isPerfect = hasAll(ticks);
   document.exitPointerLock?.();
 
   const draw = () => `

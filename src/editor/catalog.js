@@ -1,4 +1,3 @@
-import { goalNumbers } from '../config/goals.js';
 import { limits } from '../config/limits.js';
 import { loadMap } from '../maps/index.js';
 import { loadMission, templateId } from '../missions/index.js';
@@ -10,7 +9,7 @@ import { nextName } from './links.js';
 import { contractNames, mapNames, missionNames, openBuiltIn, openOnMap } from './files.js';
 import { agree } from './problems.js';
 import { t } from './texts.js';
-import { defaults } from './tools.js';
+import { defaults, newGoal } from './tools.js';
 import { rename } from './words.js';
 
 const blankSize = 3200;
@@ -36,7 +35,7 @@ export const openBlank = async () => {
       stamps: [], sea: null, vegetation, objects: [],
     },
     mission: {
-      map: name, victims: 3, goal: { type: 'escort', ...goalNumbers.escort },
+      map: name, victims: 3, goal: newGoal('escort'),
       escort: { ...mission.escort, road: 'main', from: 900, to: 2300 },
       radio: [{ when: { time: 0 }, say: 'radioStart' }], groups: [], vehicles: mission.vehicles.filter(({ offset }) => offset !== undefined),
     },

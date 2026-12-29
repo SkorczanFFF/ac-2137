@@ -60,6 +60,7 @@ export const placeOf = (data, path) => {
   const id = path.replace(/^(map|mission)\./, '').replace(/\[(\d+)\]/g, '.$1');
   const [group, key, branch] = id.split('.');
   const { marks = {}, stages = [] } = data.mission;
+  if (isContract(data.mission) && path.startsWith('map.')) return { layer: 'mission', selected: null, name: t('layer.map') };
   if (group === 'texts') return { layer: 'mission', selected: null, name: `${t(`settings.${key}`)}, ${cardName(branch)}` };
   if (group === 'haven') return { layer: 'mission', selected: null, name: t('haven') };
   if (group === 'marks' && marks[key]) return { layer: 'mission', selected: `marks.${key}`, at: marks[key].at };

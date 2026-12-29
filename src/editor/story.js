@@ -7,7 +7,7 @@ import { stagesOf } from '../missions/stages.js';
 import { transports } from '../missions/validate.js';
 import { commit, doc } from './document.js';
 import { button, make } from './dom.js';
-import { choiceField, idField, named, note, numberField, placeFields, row, switchField, title } from './fields.js';
+import { choiceField, idField, named, note, numberField, placeFields, put, row, switchField, title } from './fields.js';
 import { edge, locate, mark, pin } from './items.js';
 import { nextName, relink, usesOf } from './links.js';
 import { marksOf, pathOf } from './marks.js';
@@ -17,6 +17,7 @@ import { placeName } from './problems.js';
 import { select, selectPath } from './selection.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
+import { add, finish, newGoal, sectionOn } from './tools.js';
 import { markField, placeMark, triggerFields, whenText } from './when.js';
 import { view } from './view.js';
 import { weatherFields, weatherText } from './weather.js';
@@ -27,22 +28,20 @@ const linked = /^stages\.|^(marks|lakes)\.[^.]+$/;
 
 const idsOf = mission => stagesOf(mission).map(({ id }) => id);
 const keysOf = id => id.split('.').slice(1).map(Number);
-const lengthOf = road => Math.floor(pathOf(doc.data.map.roads[road].points).length);
 
 const usersOf = (group, name) => usesOf(doc.data.mission, group, name).map(path => [`mission.${path}`, placeName(doc.data, `mission.${path}`)]);
 const userList = users => make('ol', {}, users.map(([path, text]) => make('li', {}, button(text, () => selectPath(path), { chosen: false }))));
 
-const goalFields = stage => {
-  const { goal } = stage;
-  const numbers = goal ? [...Object.keys(goalNumbers[goal.type]).map(name => [name]), ...(goalOptions[goal.type] ?? []).map(name => [name, { start: 1 }])] : [];
-  return [
-    choiceField(t('goalName'), goal?.type ?? '', [['', t('asBefore')], ...named('goal', Object.keys(goalNumbers))], type => {
-      if (type) stage.goal = { type, ...goalNumbers[type] };
-      else delete stage.goal;
-    }),
-    ...numbers.map(([name, options]) => numberField(t(`goalNumber.${name}`), goal, name, limits.goal[name], options)),
-  ];
-};
+export const goalNumberFields = goal => [
+  ...Object.keys(goalNumbers[goal.type]).map(name => numberField(t(`goalNumber.${name}`), goal, name, limits.goal[name])),
+  ...(goalOptions[goal.type] ?? []).map(name => numberField(t(`goalOption.${name}`), goal, name, limits.goal[name], { start: 1 })),
+];
+export const sectionFields = escort => row(...['from', 'to'].map(key => numberField(t(`escort.${key}`), escort, key, limits.trigger)));
+
+const goalFields = stage => [
+  choiceField(t('goalName'), stage.goal?.type ?? '', [['', t('asBefore')], ...named('goal', Object.keys(goalNumbers))], type => put(stage, 'goal', type && newGoal(type))),
+  stage.goal && goalNumberFields(stage.goal),
+];
 
 const escortFields = stage => {
   const { map, mission } = doc.data;
@@ -50,31 +49,25 @@ const escortFields = stage => {
   if (!mission.escort) return null;
   const roads = Object.keys(map.roads);
   return [
-    choiceField(t('stage.escort'), escort?.road ?? '', [['', t('asBefore')], ...roads.map(name => [name, name])], road => {
-      if (road) stage.escort = { ...escort, road, from: 0, to: lengthOf(road) };
-      else delete stage.escort;
-    }),
+    choiceField(t('stage.escort'), escort?.road ?? '', [['', t('asBefore')], ...roads.map(name => [name, name])], road => put(stage, 'escort', road && { ...escort, road, ...sectionOn(road) })),
     escort && [
-      row(numberField(t('escort.from'), escort, 'from', limits.trigger), numberField(t('escort.to'), escort, 'to', limits.trigger)),
+      sectionFields(escort),
       switchField(t('boards'), escort, 'boards'),
     ],
   ];
 };
 
 const objectiveFields = stage => !doc.data.mission.escort && [
-  choiceField(t('stage.objective'), stage.objective ? 'new' : '', [['', t('asBefore')], ['new', t('newPlace')]], value => {
-    if (value) stage.objective = [view.x, view.z].map(Math.round);
-    else delete stage.objective;
-  }),
+  choiceField(t('stage.objective'), stage.objective ? 'new' : '', [['', t('asBefore')], ['new', t('newPlace')]], value => put(stage, 'objective', value && [view.x, view.z].map(Math.round))),
   stage.objective && placeFields(stage.objective, 0, 1),
 ];
 
 const havenField = () => markField(t('haven'), doc.data.mission, 'haven', t('noHaven'));
 
-const transportFields = stage => [choiceField(t('stage.transport'), stage.transport ?? '', [['', t('asBefore')], ...named('transport', transports)], value => {
-  if (value) stage.transport = value;
-  else delete stage.transport;
-}), stage.transport === 'foot' && havenField()];
+const transportFields = stage => [
+  choiceField(t('stage.transport'), stage.transport ?? '', [['', t('asBefore')], ...named('transport', transports)], value => put(stage, 'transport', value)),
+  stage.transport === 'foot' && havenField(),
+];
 
 const stageFields = {
   goal: goalFields,
@@ -102,19 +95,13 @@ const changesOf = stage => Object.keys(stageFields).filter(key => stage[key] !==
 
 const freshStage = () => ({ id: nextName(t('stageStem'), idsOf(doc.data.mission)) });
 
-const addStage = () => {
-  const { mission } = doc.data;
-  mission.stages ??= [];
-  updateSession({ selected: `stages.${mission.stages.push(freshStage()) - 1}` });
-  commit();
-};
+const addStage = () => finish(add('stages', freshStage()));
 
 const addWay = i => {
   const { stages } = doc.data.mission;
   const ways = [stages[i]].flat();
   stages[i] = [...ways, { ...freshStage(), when: { after: 60 } }];
-  updateSession({ selected: `stages.${i}.${ways.length}` });
-  commit();
+  finish(`stages.${i}.${ways.length}`);
 };
 
 const move = (keys, by) => {
@@ -123,8 +110,7 @@ const move = (keys, by) => {
   const from = keys.at(-1);
   const to = from + by;
   [list[from], list[to]] = [list[to], list[from]];
-  updateSession({ selected: `stages.${[...keys.slice(0, -1), to, ...session.selected.split('.').slice(keys.length + 1)].join('.')}` });
-  commit();
+  finish(`stages.${[...keys.slice(0, -1), to, ...session.selected.split('.').slice(keys.length + 1)].join('.')}`);
 };
 
 const moveButtons = (keys, count, [before, after]) => row(

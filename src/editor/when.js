@@ -1,9 +1,11 @@
 import { limits } from '../config/limits.js';
 import { conditionTypes } from '../config/conditions.js';
+import { furnish } from '../maps/furnish.js';
 import { stagesOf } from '../missions/stages.js';
+import { needs } from '../missions/validate.js';
 import { commit, doc } from './document.js';
 import { make } from './dom.js';
-import { choiceField, named, numberField } from './fields.js';
+import { choiceField, named, numberField, put } from './fields.js';
 import { nextName } from './links.js';
 import { courseOf, pathOf } from './marks.js';
 import { valueText } from './names.js';
@@ -12,14 +14,9 @@ import { t } from './texts.js';
 import { defaults, startTrigger } from './tools.js';
 import { spotOf } from './unit-handles.js';
 import { view } from './view.js';
-import { hasGrain } from './wildfire.js';
 
 const markRadius = 12;
 const someWay = 100;
-const hasHostileTrain = ({ trains = [] }) => trains.some(({ side }) => side === 'hostile');
-const hasIce = () => doc.data.map.ice?.length;
-const isRipe = () => hasGrain(doc.data.map);
-const needs = { route: ({ escort }) => escort, voyage: () => courseOf(doc.data), halted: hasHostileTrain, short: hasHostileTrain, broken: hasIce, whole: hasIce, flooded: ({ floods }) => floods?.length, burnt: isRipe, ablaze: isRipe, crossable: ({ haven }) => haven || courseOf(doc.data) };
 
 export const whenText = when => Object.entries(when).map(([name, value]) => `${t(`condition.${name}`)}: ${valueText(name, value)}`).join(' + ');
 
@@ -42,9 +39,7 @@ const pickField = (label, holder, key, names, { none, more = [] } = {}) => {
   const lost = value !== undefined && !names.includes(value) ? [[value, t('gone', { name: value })]] : [];
   return choiceField(label, value ?? '', [...none ? [['', none]] : [], ...lost, ...names.map(name => [name, name]), ...more], next => {
     if (next === '+') return placeMark(name => { holder[key] = name; });
-    if (next) holder[key] = next;
-    else delete holder[key];
-    return undefined;
+    return put(holder, key, next);
   });
 };
 
@@ -66,8 +61,10 @@ const firstValue = {
 };
 
 const canAsk = (name, { known, begins }) => {
-  if (needs[name] && !needs[name](doc.data.mission)) return false;
-  return Boolean(known.length) || conditionTypes[name].takes !== 'stage' && (name !== 'after' || begins);
+  const { map, mission } = doc.data;
+  const { takes, needs: need } = conditionTypes[name];
+  if (need && !needs[need].isMet(mission, furnish(map, mission))) return false;
+  return Boolean(known.length) || takes !== 'stage' && (name !== 'after' || begins);
 };
 
 export const triggerFields = (item, optional, { key = 'when', label = t('trigger'), none = t('atStart'), known = stagesOf(doc.data.mission).map(({ id }) => id), begins = false, clear = () => { delete item[key]; } } = {}) => {

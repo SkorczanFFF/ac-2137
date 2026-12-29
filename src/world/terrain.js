@@ -29,7 +29,7 @@ const measureWays = (ways, line, cell, half) => {
     if (size > smallest) {
       const [midX, midZ] = [left, top].map(start => (start + size / 2) * cell - half);
       const far = spots.map(({ x, z }) => Math.sqrt((x - midX) ** 2 + (z - midZ) ** 2));
-      const reach = Math.min(...far) + size * cell * Math.SQRT2;
+      const reach = far.reduce((least, gap) => Math.min(least, gap), Infinity) + size * cell * Math.SQRT2;
       const near = spots.filter((_, i) => far[i] <= reach);
       for (const [right, down] of quarters) measure(near, left + right * size / 2, top + down * size / 2, size / 2);
       return;

@@ -37,6 +37,14 @@ export const numberField = (label, holder, key, range, { step = 1, factor = 1, n
   return wrap(label, input, nudger('−', -nudge), nudger('+', nudge));
 };
 
+export const metreField = (label, holder, key, path, options) => numberField(label, holder, key, [0, Math.floor(path.length)], options);
+
+// An empty value means no field, so a number that can be 0 is not for this.
+export const put = (holder, key, value) => {
+  if (value) holder[key] = value;
+  else delete holder[key];
+};
+
 export const choiceField = (label, value, options, set) => {
   const input = make('select', { onchange: async () => {
     await set(input.value);
@@ -57,7 +65,7 @@ export const placeFields = (holder, x, z) => {
   return row(numberField('X', holder, x, [-far, far], fine), numberField('Z', holder, z, [-far, far], fine));
 };
 
-export const textField = (label, holder, key, [least, maxLength], { long = false, lang } = {}) => {
+export const textField = (label, holder, key, [, maxLength], { long = false, lang } = {}) => {
   const input = make(long ? 'textarea' : 'input', { value: holder[key], maxLength, lang, ...long && { rows: Math.ceil(maxLength / 70) } });
   input.oninput = () => input.setCustomValidity(input.value.includes('<') ? t('problem.text', { max: maxLength }) : '');
   input.onchange = () => {

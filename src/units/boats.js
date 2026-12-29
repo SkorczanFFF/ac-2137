@@ -83,7 +83,7 @@ export const createClosures = ({ obstacles, spans, ice }, vehicles) => {
     ...vehicles.filter(ship => ship.afloat && !ship.arms && !isSunk(ship)).map(ship => ({ source: ship, afloat: true, isLasting: !isUnderWay(ship), isShip: true, rounds: roundsOf(shapeOf(ship)) })),
   ].flatMap(({ rounds, ...closure }) => rounds.map(({ x, z, radius }) => ({ ...closure, x, z, radius })));
 
-  const puddles = ({ samples, length }) => samples.flatMap(({ x, z }, i) => isFlooded({ x, z }) ? [{ source: { x, z, turn: 0, hull: { x: 0, z: 0 } }, isLasting: true, radius: 0, gap: 0, along: i / (samples.length - 1) * length }] : []);
+  const puddles = ({ samples, step }) => samples.flatMap(({ x, z }, i) => isFlooded({ x, z }) ? [{ source: { x, z, turn: 0, hull: { x: 0, z: 0 } }, isLasting: true, radius: 0, gap: 0, along: i * step }] : []);
 
   const ahead = (vehicle, path, from, way) => {
     if (!places.has(path)) places.set(path, [...closures.map(closure => ({ ...closure, ...path.nearest(closure) })), ...puddles(path)]);

@@ -1,5 +1,5 @@
 import { escortsOf } from '../missions/stages.js';
-import { triggersOf } from '../missions/validate.js';
+import { transportOf, triggersOf, voyageLine } from '../missions/validate.js';
 import { createPath } from '../world/paths.js';
 
 const kept = 80;
@@ -21,12 +21,10 @@ export const routeOf = ({ map, mission }) => {
 
 export const isOnRoute = ({ when }) => when?.route !== undefined && !when.stage;
 
-const transportOf = ({ vehicles = [] }) => vehicles.find(({ at, voyage }) => at && voyage);
-export const berthOf = ({ waterways = {} }, { at, waterway }) => Object.hasOwn(waterways, waterway) ? waterways[waterway].at(-1) : at;
-export const voyageOf = (map, car) => pathOf([berthOf(map, car), ...car.voyage.course]);
+export const voyageOf = (map, car) => pathOf(voyageLine(map, car));
 export const courseOf = ({ map, mission }) => {
   const transport = transportOf(mission);
-  return transport && [berthOf(map, transport), ...transport.voyage.course];
+  return transport && voyageLine(map, transport);
 };
 
 export const marksOf = mission => {
@@ -41,7 +39,7 @@ export const marksOf = mission => {
     }
   }
   const onRoad = (road, holder, key) => ({ road, holder, key, line: ({ map: { roads } }) => Object.hasOwn(roads, road) && roads[road].points });
-  const onRail = (train, holder, key) => ({ holder, key, line: ({ map: { rails = {} } }) => rails[train.rail] });
+  const onRail = (train, holder, key) => ({ holder, key, line: ({ map: { rails = {} } }) => Object.hasOwn(rails, train.rail) && rails[train.rail] });
   const onCourse = (holder, key) => ({ holder, key, line: courseOf });
   const triggers = triggersOf(mission);
   const detour = transportOf(mission)?.voyage.detour;

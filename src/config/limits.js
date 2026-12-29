@@ -7,7 +7,7 @@ export const limits = {
   squares: [0, 12], squareRadius: [8, 80], island: [0, 60],
   stamps: [0, 64], stampRadius: [10, 3000], stampHeight: [-100, 400], seaPoints: [3, 128], ponds: [0, 8], seaDepth: [1, 60], shore: [0, 30],
   lakes: [0, 8], lakeLevel: [-20, 200], heights: [1, 24], wayHeight: [-20, 200], grade: 0.25, floods: [0, 6], floodTime: [5, 600], pourWidth: [2, 60], pourPoints: [2, 24],
-  fields: [0, 60], fieldPoints: [3, 24], fieldsArea: 400, yards: [0, 20], quay: 1, ice: [0, 12], holds: [3, 20],
+  fields: [0, 60], fieldPoints: [3, 24], fieldsArea: 400, yards: [0, 20], yardsArea: 400, quay: 1, ice: [0, 12], holds: [3, 20],
   roadsLength: 60000, railsLength: 40000, waterwaysLength: 40000, layers: [0, 24], density: [0, 60], clear: [0, 300], near: [5, 500], zoneRadius: [5, 3000], plants: 150000,
   objects: [0, 800], extras: [0, 24], turn: [-7, 7], scars: [1, 40],
   wind: [-12, 12], grain: [1, 99], fires: [0, 12], fireRadius: [4, 40],

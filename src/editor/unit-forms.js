@@ -2,16 +2,16 @@ import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { arrivals, startOrders } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
-import { sides, wagons } from '../missions/validate.js';
+import { hasCarrier, mayCarry, mayJoinConvoy, sides, wagons } from '../missions/validate.js';
 import { doc } from './document.js';
 import { button, make } from './dom.js';
-import { angle, choiceField, fold, idField, named, note, numberField, optionField, placeFields, row, switchField, title, yesNo } from './fields.js';
+import { angle, choiceField, fold, idField, metreField, named, note, numberField, optionField, placeFields, put, row, switchField, title, yesNo } from './fields.js';
 import { locate } from './items.js';
 import { pathOf, routeOf, voyageOf } from './marks.js';
 import { session } from './session.js';
 import { t } from './texts.js';
 import { defaults } from './tools.js';
-import { fits, hasCarrier, mayCarry, mayJoinConvoy, orderOf } from './unit-rules.js';
+import { fits, orderOf } from './unit-rules.js';
 import { addWagon, extendCourse, purposeOf, purposes, railOf, renameTrain, setArrival, setDeparture, setDetour, setKind, setOrder, setPlace, setPost, setPurpose, setRail, setRoad, setSide, setVehicle, setVoyage, setWagon, spanMarks } from './units.js';
 import { triggerFields } from './when.js';
 import { lineFields, lossKeys } from './words.js';
@@ -19,7 +19,6 @@ import { lineFields, lossKeys } from './words.js';
 const guess = { metre: { start: 100 }, wait: { start: 60 }, channel: { start: 16 } };
 
 const nameField = (label, value, names, set, none) => choiceField(label, value ?? '', [...none ? [['', none]] : [], ...names.map(name => [name, name])], set);
-const metreField = (label, holder, key, path, options) => numberField(label, holder, key, [0, Math.floor(path.length)], options);
 const pointFields = home => {
   const { value } = locate(doc.data, session.selected);
   return placeFields(Array.isArray(value) ? value : home, 0, 1);
@@ -33,7 +32,7 @@ const signalFields = (label, item, key) => [
 const roadField = (item, isNeeded) => choiceField(t('road'), item.road ?? '', [['', t('straight'), isNeeded], ...Object.keys(doc.data.map.roads).map(name => [name, name])], value => setRoad(item, value));
 
 const riderFields = group => {
-  const { trains } = doc.data.mission;
+  const { trains = [] } = doc.data.mission;
   const { ride } = group;
   const train = trains.find(({ id }) => id === ride.train);
   return [
@@ -118,10 +117,7 @@ const vehicleForm = (car, key) => {
       mayCarry(car) && yesNo(t('carries'), voyage, isOn => setVoyage(car, isOn), { blocked: isTaken }),
       isTaken && !voyage && mayCarry(car) && note(t('carriesTaken')),
       fits('vehicles', car, 'road') && roadField(car),
-      fits('vehicles', car, 'waterway') && Object.keys(waterways).length > 0 && nameField(t('waterway'), car.waterway, Object.keys(waterways), value => {
-        if (value) car.waterway = value;
-        else delete car.waterway;
-      }, t(voyage ? 'atBerth' : 'openWater')),
+      fits('vehicles', car, 'waterway') && Object.keys(waterways).length > 0 && nameField(t('waterway'), car.waterway, Object.keys(waterways), value => put(car, 'waterway', value), t(voyage ? 'atBerth' : 'openWater')),
       fits('vehicles', car, 'cuts') && (map.ice?.length > 0 || car.cuts !== undefined) && numberField(t('cuts'), car, 'cuts', limits.cuts, guess.channel),
       isFetching && triggerFields(car, true, { label: t('fetches') }),
       voyage ? departureFields(voyage) : triggerFields(car, true),

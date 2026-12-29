@@ -1,15 +1,13 @@
 import { people } from '../config/people.js';
 import { defaultOrder } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
+import { mayCarry, mayJoinConvoy } from '../missions/validate.js';
 import { nextName } from './links.js';
 
 const isArmed = ({ kind }) => Boolean(people[kind].arms);
 const isPost = group => isArmed(group) && (orderOf(group) === 'guard' || group.order === 'advance' && people[group.kind].side === 'friendly');
 const isAfloat = ({ kind }) => Boolean(vehicles[kind].afloat);
 export const orderOf = ({ order, when }) => order ?? defaultOrder(when);
-export const mayCarry = ({ kind }) => vehicles[kind].side === 'friendly' && !vehicles[kind].arms;
-export const hasCarrier = (items, except) => items.some(item => item !== except && item.voyage);
-export const mayJoinConvoy = car => vehicles[car.kind].side === 'friendly' && !isAfloat(car);
 
 // A field stands before the ones that depend on it.
 const belongs = {

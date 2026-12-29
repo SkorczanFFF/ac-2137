@@ -37,7 +37,7 @@ updateHud          texts and buttons, only what has changed
 
 | File | Contents |
 |---|---|
-| `conditions.js` | what each start condition takes and which of them wreck, for the check, the editor and the contracts |
+| `conditions.js` | what each start condition takes and needs, and which of them wreck, for the check, the editor and the contracts |
 | `guns.js` | guns: rate of fire, velocity, spread in milliradians, recoil (`kick`), blast, damage; which of them get stronger or faster in free fire (`boosts`) and which are only there (`free`, `gunsFor`) |
 | `people.js` | body, walking and running (`gait`), kinds of people, their weapons and pace |
 | `vehicles.js` | vehicles, boats, the ferry, trains, tyre tracks, vehicle explosions and wrecks |

@@ -1,4 +1,4 @@
-import { commit, doc } from './document.js';
+import { doc } from './document.js';
 import { button, iconButton, make, refill } from './dom.js';
 import { lakeOf } from './floods.js';
 import { copyItem, handlesOf, locate, removeItem } from './items.js';
@@ -7,6 +7,7 @@ import { middleOf } from './outlines.js';
 import { session, updateSession } from './session.js';
 import { mayRemove } from './story.js';
 import { t } from './texts.js';
+import { finish } from './tools.js';
 import { spotOf } from './unit-handles.js';
 import { fitView, view } from './view.js';
 
@@ -37,15 +38,12 @@ export const selectPath = path => {
 
 export const removeSelected = async () => {
   if (!session.selected || !await mayRemove(session.selected) || !removeItem(doc.data, session.selected)) return;
-  updateSession({ selected: null });
-  commit();
+  finish(null);
 };
 
 export const copySelected = () => {
   const selected = session.selected && copyItem(doc.data, session.selected);
-  if (!selected) return;
-  updateSession({ selected });
-  commit();
+  if (selected) finish(selected);
 };
 
 const works = action => Boolean(action(structuredClone(doc.data), session.selected));

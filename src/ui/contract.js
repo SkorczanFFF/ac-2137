@@ -13,6 +13,7 @@ const names = ['done', 'clean', 'thrifty'];
 const glyph = isEarned => `<svg class="tick" viewBox="0 0 24 24">${isEarned ? '<path d="M3 12L9 18L21 5"/>' : '<circle cx="12" cy="12" r="5"/>'}</svg>`;
 
 export const earned = ticks => names.filter(name => ticks?.[name]).length;
+export const hasAll = ticks => earned(ticks) === names.length;
 export const score = ticks => `${earned(ticks)}/${names.length}`;
 export const tickRow = ticks => `<span class="ticks" role="img" aria-label="${score(ticks)}">${names.map(name => glyph(ticks?.[name])).join('')}</span>`;
 

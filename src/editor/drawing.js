@@ -7,7 +7,7 @@ import { addOutline, outlines, toShore } from './outlines.js';
 import { session, updateSession } from './session.js';
 import { mayRemove } from './story.js';
 import { t } from './texts.js';
-import { defaults, start } from './tools.js';
+import { defaults, finish, start } from './tools.js';
 
 const lines = {
   roads: { key: 'road', make: points => ({ width: defaults.road, points }), needs: escortsOf, follows: ({ groups, vehicles: cars }) => [...groups, ...cars] },
@@ -33,8 +33,7 @@ export const removeLine = (kind, name) => {
   const { key, follows } = lines[kind];
   delete map[kind][name];
   for (const item of follows(mission)) if (item[key] === name) for (const field of [key, 'until', 'stop']) delete item[field];
-  updateSession({ selected: null });
-  commit();
+  finish(null);
 };
 
 export const extendLine = (kind, name) => start(`extend.${kind}.${name}`, t('hint.extend', { name }), (x, z) => {
@@ -89,6 +88,5 @@ export const renameOutline = (kind, name, next) => {
 export const removeOutline = async id => {
   if (!await mayRemove(id)) return;
   removeItem(doc.data, id);
-  updateSession({ selected: null });
-  commit();
+  finish(null);
 };

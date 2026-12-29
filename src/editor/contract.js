@@ -5,7 +5,7 @@ import { furnish } from '../maps/furnish.js';
 import { isFree } from '../missions/order.js';
 import { commit } from './document.js';
 import { button, make } from './dom.js';
-import { choiceField, note, numberField, row, title } from './fields.js';
+import { choiceField, note, numberField, put, row, title } from './fields.js';
 import { valueText } from './names.js';
 import { t } from './texts.js';
 
@@ -49,16 +49,10 @@ const orderFields = ({ goal: { wins, spares, shells }, goal, marks = {} }) => {
   const names = [...new Set([...Object.keys(marks), ...wrecking.flatMap(key => wins[key] ?? []), ...spares])];
   const others = Object.entries(wins).filter(([key]) => !wrecking.includes(key));
   const needed = wrecking.filter(key => wins[key]);
-  const second = { get g40() { return shells.g40 ?? 0; }, set g40(value) {
-    if (value) shells.g40 = value;
-    else delete shells.g40;
-  } };
+  const second = { get g40() { return shells.g40 ?? 0; }, set g40(value) { put(shells, 'g40', value); } };
   return [
     title(t('wins')),
-    ...wrecking.map(key => choiceField(t(`condition.${key}`), wins[key] ?? '', [['', t('notWanted'), needed.length === 1 && needed[0] === key], ...names.map(name => [name, name])], name => {
-      if (name) wins[key] = name;
-      else delete wins[key];
-    })),
+    ...wrecking.map(key => choiceField(t(`condition.${key}`), wins[key] ?? '', [['', t('notWanted'), needed.length === 1 && needed[0] === key], ...names.map(name => [name, name])], name => put(wins, key, name))),
     others.length > 0 && note(t('otherWins', { list: others.map(([key, value]) => `${t(`condition.${key}`)} (${valueText(key, value)})`).join(', ') })),
     title(t('spares')),
     make('div', { className: 'palette' }, names.map(name => {

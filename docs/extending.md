@@ -25,7 +25,7 @@ Groups, vehicles and `trains` are set in the units step, and `losses` and `lifts
 
 Triggers, places and stages:
 
-- A trigger starts with one condition. "And at the same time" adds the next one, and "none" removes one. A condition that cannot be met yet is grey: `broken` and `whole` need ice, `burnt` and `ablaze` grain that burns, `route` an escort, `voyage` a transport, `stage` a stage. A condition about a place takes the nearest one, or asks for a new one on the map. The metres of the selected item are a flag that can be dragged.
+- A trigger starts with one condition. "And at the same time" adds the next one, and "none" removes one. A condition that cannot be met yet is grey: `broken` and `whole` need ice, `burnt` and `ablaze` grain that burns, `raised` and `lowered` a lift bridge, `flooded` a flood, `halted` and `short` an enemy train, `route` an escort, `voyage` a transport, `crossable` a transport or a `haven`, `stage` a stage. A condition about a place takes the nearest one, or asks for a new one on the map. The metres of the selected item are a flag that can be dragged.
 - "Marked places" in the mission step are the `marks`. A new name follows wherever the old one was used. The form lists what uses the place, and so does the warning before it is deleted. The `haven` is chosen below the list, and in a stage where people go home on foot.
 - "Stages" in the mission step is the list of `stages` in their order, with the start and the changes of each. "Add another way" turns a stage into a branch, and a branch with one way left becomes a plain stage again. The form of a stage also lists everything that waits for it.
 
@@ -66,7 +66,7 @@ They are under `mission.<name>` in `src/locales/pl.json` and `en.json`, and a ra
 | `stamps` | hills and flat areas of fixed height |
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
 | `fields` | optional farmland: the `crop`, the direction of the rows and the outline of each field, see [below](#fields) |
-| `yards` | optional paved yards and quays: the direction of the slabs and the outline of each, see [below](#yards-and-quays) |
+| `yards` | optional paved yards and quays, 400 ha in total at most: the direction of the slabs and the outline of each, see [below](#yards-and-quays) |
 | `lakes` | optional water at its own level, and ground that a flood can cover, see [below](#lakes-high-roads-and-dams) |
 | `ice` | optional ice on the water: the outline of each sheet and optionally how many seconds it `holds` a standing vehicle, see [below](#ice) |
 | `vegetation` | layers of plants: the `model`, its `density` per hectare and the distance from the middle of a road (`clear`), on the whole map, in a strip along the roads (`near`) or in a circle (`zone`); new layers and roads go to the end of their lists, because their place there decides where plants grow |
@@ -816,7 +816,7 @@ Outside a convoy, a vehicle with a weapon finds targets and changes position by 
 
 1. Add its function to `conditions` in `src/core/triggers.js`, and to `conditionTypes` in `src/config/conditions.js` what it `takes`: `seconds`, `metres`, a `mark` or a `stage`. The check and the editor read this table. The form of a trigger in the editor is built from it, so a new condition appears there by itself. `wrecks` marks those that can win a [contract](#a-contract), because only destruction meets them.
 2. Add its name to `condition` in both editor files.
-3. If it needs something else in the mission, such as an escort or a train, add that to `triggerSense` in `src/missions/validate.js` and to `needs` in `src/editor/when.js`, which makes it grey until then.
+3. If it needs something else in the mission or on the map, such as an escort or a train, name that under `needs` in `conditionTypes`. A new need is one entry in `needs` in `src/missions/validate.js`: the editor keeps the condition grey until it is met, and the check reports its `code`.
 
 A new place for a trigger goes to `triggersOf` in the same file, because the check and the editor find all triggers there.
 
@@ -832,7 +832,7 @@ First add the field to the check in `src/missions/validate.js` and its range to 
   4. If it is a point or a metre, add it to `src/editor/unit-handles.js`, and a metre also to `marksOf` in `src/editor/marks.js`.
 - **Anything else:** its input in the form of the item in `src/editor/forms.js`, made of the fields from `fields.js`, and its label in both editor files.
 - **A trigger** under any name: `triggerFields(item, optional, { key, label, none })` from `when.js`. `none` is the text for no trigger. Add it to `triggersOf` in `validate.js`, or the names in it will not follow when a place or a stage is renamed.
-- **A new list:** its group in `homes` in `src/editor/items.js`, `names` in `names.js`, its form in `forms` in `forms.js` or `unitForms` in `unit-forms.js`, and a title, a list and an "add" button in `panel.js`. Radio messages are the shortest example.
+- **A new list:** its group in `homes` in `src/editor/items.js`, `names` in `names.js`, its form in `forms` in `forms.js` or `unitForms` in `unit-forms.js`, and a title, a list and an "add" button in `panel.js`. `add` from `tools.js` makes the list when there is none yet, and `dropEmpty` in `items.js` names the ones that go when they are empty. Radio messages are the shortest example.
 - **A field with the name of a place** that is not a trigger: also `linksOf` in `src/editor/links.js`.
 
 ## A new mission goal
@@ -848,7 +848,7 @@ An order is one function in the `orders` object in `src/units/squads.js`. If mis
 
 ## Texts and languages
 
-The keys are the same in both languages, and `npm run check` makes sure none is missing. A new language needs two files in `src/locales`, for the game and the editor, its name under `settings` in every game file, an entry in `src/core/i18n.js` and `src/editor/texts.js`, and in `src/core/settings.js` a place in `choices.language` and a rule for the browsers that start in it (`defaults`).
+The keys are the same in both languages, and `npm run check` makes sure none is missing. A new language needs two files in `src/locales`, for the game and the editor, its name under `settings` in every game file, an entry in `src/core/i18n.js`, `src/editor/texts.js` and `locales` in `src/editor/words.js`, a place in `src/config/languages.js`, and in `src/core/settings.js` a rule for the browsers that start in it (`defaults`).
 
 ## Difficulty
 

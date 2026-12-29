@@ -141,8 +141,8 @@ export const createRules = (mission, battle, weather) => {
     return gap < span.radius && along > start && along - span.radius < end;
   });
 
-  const between = ({ samples, length }, start, end) => {
-    const [first, last] = [start, end].map(along => along / length * (samples.length - 1));
+  const between = ({ samples, step }, start, end) => {
+    const [first, last] = [start, end].map(along => along / step);
     return samples.filter((_, i) => i > first && i < last);
   };
 

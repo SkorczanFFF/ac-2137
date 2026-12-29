@@ -1,11 +1,11 @@
 import { kinds, models } from '../config/assets.js';
-import { goalNumbers, goalOptions } from '../config/goals.js';
+import { goalNumbers } from '../config/goals.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { vehicles } from '../config/vehicles.js';
 import { isContract } from '../missions/order.js';
 import { stagesOf } from '../missions/stages.js';
-import { escorts, sides } from '../missions/validate.js';
+import { escorts, needs, sides } from '../missions/validate.js';
 import { watersOf } from '../world/polygon.js';
 import { breakSection } from './breaks.js';
 import { freeName } from './catalog.js';
@@ -22,10 +22,10 @@ import { layerKey, nameOf } from './names.js';
 import { outlines } from './outlines.js';
 import { createSelection, select } from './selection.js';
 import { session, updateSession } from './session.js';
-import { markSection, stageSection } from './story.js';
+import { goalNumberFields, markSection, sectionFields, stageSection } from './story.js';
 import { t } from './texts.js';
-import { addPlants, addPond, addSea, placeGroup, placeObject, placeObjective, placeSquare, placeStamp, placeVehicle, removeEscort, setEscort, setGoal } from './tools.js';
-import { addLift, addLoss, hasSpans, placeTrain, spanMarks } from './units.js';
+import { add, addPlants, addPond, addSea, finish, newGoal, placeGroup, placeObject, placeObjective, placeSquare, placeStamp, placeVehicle, removeEscort, setEscort } from './tools.js';
+import { addLift, addLoss, placeTrain, spanMarks } from './units.js';
 import { weatherFields } from './weather.js';
 import { grainSection, windFields } from './wildfire.js';
 import { cardFields, radioKeys, rename } from './words.js';
@@ -49,7 +49,7 @@ const nameField = () => idField(t('missionFile'), doc.data.name, value => rename
 const radioSection = ({ radio }) => [
   title(t('radio')),
   list(idsOf('radio', radio)),
-  button(t('addRadio'), change(() => updateSession({ selected: `radio.${radio.push({ when: { time: 0 }, say: radioKeys()[0] }) - 1}` })), { disabled: radio.length >= limits.radio[1] }),
+  button(t('addRadio'), () => finish(add('radio', { when: { time: 0 }, say: radioKeys()[0] })), { disabled: radio.length >= limits.radio[1] }),
 ];
 
 const contractSection = data => [
@@ -142,9 +142,8 @@ const sections = {
     const isLedOn = stagesOf(mission).some(stage => stage.escort);
     return [
       fold('cardTitle', ...cardFields()),
-      choiceField(t('goalName'), goal.type, named('goal', Object.keys(goalNumbers)), setGoal),
-      ...Object.keys(goalNumbers[goal.type]).map(name => numberField(t(`goalNumber.${name}`), goal, name, limits.goal[name])),
-      ...(goalOptions[goal.type] ?? []).map(name => numberField(t(`goalOption.${name}`), goal, name, limits.goal[name], { start: 1 })),
+      choiceField(t('goalName'), goal.type, named('goal', Object.keys(goalNumbers)), type => { mission.goal = newGoal(type); }),
+      goalNumberFields(goal),
       numberField(t('victims'), mission, 'victims', limits.victims),
       windFields(mission, t('anyWind')),
       button(t(objective ? 'moveObjective' : 'addObjective'), () => {
@@ -157,7 +156,7 @@ const sections = {
       roads.length ? choiceField(t('escortRoad'), escort?.road ?? '', [['', t('noEscort'), isLedOn], ...roads.map(name => [name, name])], value => value ? setEscort(value) : removeEscort()) : note(t('needRoad')),
       isLedOn && note(t('escortInStages')),
       escort && [
-        row(numberField(t('escort.from'), escort, 'from', limits.trigger), numberField(t('escort.to'), escort, 'to', limits.trigger)),
+        sectionFields(escort),
         row(choiceField(t('escortKind'), escort.kind, named('kind', escorts), value => { escort.kind = value; }), numberField(t('pace'), escort, 'pace', limits.pace, fine)),
         ...escort.teams.map((team, i) => make('fieldset', {},
           row(idField(t('teamName'), team.name, value => { team.name = value; }, escort.teams.filter(other => other !== team).map(({ name }) => name)), numberField(t('count'), team, 'count', limits.teamCount)),
@@ -169,7 +168,7 @@ const sections = {
       title(t('losses')),
       list(idsOf('losses', losses)),
       button(t('addLoss'), addLoss, { disabled: losses.length >= limits.losses[1] }),
-      (hasSpans(map) || lifts.length > 0) && [
+      (needs.span.isMet(mission, map) || lifts.length > 0) && [
         title(t('lifts')),
         list(idsOf('lifts', lifts)),
         spans.length ? button(t('addLift'), addLift, { disabled: lifts.length >= limits.lifts[1] }) : note(t('needSpan')),

@@ -107,7 +107,6 @@ const choose = () => {
     if (goalType === 'intercept' && thing.vehicle && !thing.arms) score = travel * 0.6 - 200;
     const crowd = thing.vehicle || !thing.position ? 3 : foes.filter(f => flat(f.position, place) < 12).length;
     const gap = near(friends.map(u => flat(u.position, place)));
-    const reach = thing.charge ? thing.charge.blast : 0;
     const gun = thing.charge ? (!scare ? 'g105' : state.time - (scared.get(thing) ?? -99) > 12 ? 'g40' : null) : crowd >= 3 && gap > guns.g105.blast + 4 ? 'g105' : gap > guns.g40.blast + 3 ? 'g40' : gap > guns.g25.blast + 2.5 ? 'g25' : null;
     if (!gun || !thing.burn && kindles(place, gun) && gap <= guns.g25.blast + 2.5) continue;
     if (score < lowest) { lowest = score; best = { thing, gun: thing.burn ? 'g40' : kindles(place, gun) ? 'g25' : gun, scare }; }

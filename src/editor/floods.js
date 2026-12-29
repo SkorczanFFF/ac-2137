@@ -1,14 +1,14 @@
 import { limits } from '../config/limits.js';
 import { depthInside } from '../world/polygon.js';
-import { commit, doc } from './document.js';
+import { doc } from './document.js';
 import { button } from './dom.js';
-import { choiceField, fine, numberField, placeFields, title, yesNo } from './fields.js';
+import { choiceField, fine, numberField, placeFields, put, title, yesNo } from './fields.js';
 import { groundAt } from './ground.js';
 import { bound, chain, locate, pin, tints } from './items.js';
 import { middleOf } from './outlines.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
-import { add, defaults, start } from './tools.js';
+import { add, defaults, finish, start } from './tools.js';
 import { markField, triggerFields } from './when.js';
 import { lineText, riskKeys } from './words.js';
 
@@ -24,12 +24,10 @@ const sourceOf = ({ points }) => {
 };
 
 const addFlood = () => {
-  const { map, mission } = doc.data;
-  mission.floods ??= [];
+  const { map, mission: { floods = [] } } = doc.data;
   const lakes = dryLakes(map);
-  const lake = lakes.find(name => !mission.floods.some(flood => flood.lake === name)) ?? lakes[0];
-  updateSession({ selected: add('floods', mission.floods, { lake, when: { time: defaults.time }, to: topOf(lake), seconds: usual.seconds }) });
-  commit();
+  const lake = lakes.find(name => !floods.some(flood => flood.lake === name)) ?? lakes[0];
+  finish(add('floods', { lake, when: { time: defaults.time }, to: topOf(lake), seconds: usual.seconds }));
 };
 
 export const floodSection = (data, list) => {
@@ -83,18 +81,12 @@ export const floodForm = (flood, key) => {
     triggerFields(flood, false),
     numberField(t('floodTo'), flood, 'to', limits.lakeLevel, fine),
     numberField(t('floodTime'), flood, 'seconds', limits.floodTime),
-    choiceField(t('floodFrom'), flood.from ? 'point' : '', [['', t('everywhere')], ['point', t('fromPoint'), !lake]], value => {
-      if (value) flood.from = sourceOf(lake);
-      else delete flood.from;
-    }),
+    choiceField(t('floodFrom'), flood.from ? 'point' : '', [['', t('everywhere')], ['point', t('fromPoint'), !lake]], value => put(flood, 'from', value && sourceOf(lake))),
     flood.from && placeFields(flood.from, 0, 1),
     markField(t('floodBursts'), flood, 'bursts', t('no')),
     pourFields(flood, key, lake),
     triggerFields(flood, true, { key: 'alarm', label: t('floodAlarm'), none: t('noAlarm') }),
-    (flood.alarm || flood.people) && choiceField(t('atRisk'), flood.people ?? '', [['', t('no')], ...riskKeys().map(key => [key, lineText(key)])], value => {
-      if (value) flood.people = value;
-      else delete flood.people;
-    }),
+    (flood.alarm || flood.people) && choiceField(t('atRisk'), flood.people ?? '', [['', t('no')], ...riskKeys().map(key => [key, lineText(key)])], value => put(flood, 'people', value)),
   ];
 };
 

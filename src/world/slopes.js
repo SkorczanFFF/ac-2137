@@ -42,10 +42,10 @@ export const shapeSlopes = ({ heights, cells, cell, half }, { roads, slabs, lake
   };
   const marginAt = (level, steep) => Math.max(level - low, high - level) / steep;
 
-  for (const { width, samples, length, heights: climb } of tall) {
+  for (const { width, samples, step, heights: climb } of tall) {
     samples.forEach((sample, k) => {
       if (slabs.some(({ points }) => depthInside(points, sample.x, sample.z) > 0)) return;
-      const level = heightAlong(climb, k / (samples.length - 1) * length);
+      const level = heightAlong(climb, k * step);
       const verge = width / 2 + cell;
       visit([[sample.x, sample.x], [sample.z, sample.z]], verge + marginAt(level, slopes.road), (i, x, z) => {
         const distance = Math.hypot(x - sample.x, z - sample.z);

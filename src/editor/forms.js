@@ -8,7 +8,7 @@ import { doc } from './document.js';
 import { breakForm } from './breaks.js';
 import { button } from './dom.js';
 import { extendLine, isNeeded, removeLine, removeOutline, renameLine, renameOutline } from './drawing.js';
-import { angle, choiceField, fine, idField, named, note, numberField, optionField, placeFields as place, precise, row, switchField } from './fields.js';
+import { angle, choiceField, fine, idField, metreField, named, note, numberField, optionField, placeFields as place, precise, put, row, switchField } from './fields.js';
 import { floodForm } from './floods.js';
 import { fireForm } from './wildfire.js';
 import { groundAt } from './ground.js';
@@ -61,10 +61,7 @@ const outlineValues = {
   ],
   level: item => numberField(t('waterLevel'), item, 'level', limits.lakeLevel, fine),
   depth: item => [
-    choiceField(t('inside'), item.depth ? 'water' : '', [['water', t('lakeWater')], ['', t('lakeDry')]], value => {
-      if (value) item.depth = defaults.sea.depth;
-      else delete item.depth;
-    }),
+    choiceField(t('inside'), item.depth ? 'water' : '', [['water', t('lakeWater')], ['', t('lakeDry')]], value => put(item, 'depth', value && defaults.sea.depth)),
     item.depth ? numberField(t('depth'), item, 'depth', limits.seaDepth) : note(t('dryAbout')),
   ],
   holds: item => numberField(t('holds'), item, 'holds', limits.holds, { start: ice.holds }),
@@ -137,7 +134,7 @@ const forms = {
     layer.zone && [numberField(t('radius'), layer.zone, 2, limits.zoneRadius), place(layer.zone, 0, 1)],
   ],
 
-  escort: (_, mark) => numberField(t(`escort.${mark}`), doc.data.mission.escort, mark, [0, Math.floor(routeOf(doc.data).length)]),
+  escort: (_, mark) => metreField(t(`escort.${mark}`), doc.data.mission.escort, mark, routeOf(doc.data)),
 
   objective: () => place(doc.data.mission.objective, 0, 1),
 

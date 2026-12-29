@@ -1,16 +1,16 @@
-import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { defaultOrder, startOrders } from '../config/tactics.js';
 import { isAt } from '../core/marks.js';
-import { isSpan } from '../missions/validate.js';
+import { berthOf, isSpan, mayJoinConvoy } from '../missions/validate.js';
 import { bank, waterDepth } from '../world/polygon.js';
 import { commit, doc } from './document.js';
-import { bound, locate } from './items.js';
-import { berthOf, pathOf, routeOf, voyageOf } from './marks.js';
+import { put } from './fields.js';
+import { bound, locate, offsetAt } from './items.js';
+import { pathOf, routeOf, voyageOf } from './marks.js';
 import { updateSession } from './session.js';
 import { t } from './texts.js';
-import { add, defaults, newVoyage, start, startTrigger } from './tools.js';
-import { freeId, mayJoinConvoy, settleRiders, trim } from './unit-rules.js';
+import { add, defaults, finish, newVoyage, start, startTrigger } from './tools.js';
+import { freeId, settleRiders, trim } from './unit-rules.js';
 import { lossKeys } from './words.js';
 
 const newTrain = { speed: 12, wagons: ['boxcar', 'boxcar'], run: 400, gangway: 8 };
@@ -55,8 +55,7 @@ export const setArrival = (group, value) => {
 };
 
 export const setRoad = (group, road) => {
-  if (road) group.road = road;
-  else delete group.road;
+  put(group, 'road', road);
   for (const key of ['until', 'stop']) delete group[key];
 };
 
@@ -67,8 +66,7 @@ const isDry = ([x, z]) => {
 
 export const setPost = (group, key, isOn) => {
   const spots = [[0, sight], [sight, 0], [-sight, 0], [0, -sight]].map(([x, z]) => [group.at[0] + x, group.at[1] + z]);
-  if (isOn) group[key] = key === 'inner' && spots.find(isDry) || spots.at(-1);
-  else delete group[key];
+  put(group, key, isOn && (key === 'inner' && spots.find(isDry) || spots.at(-1)));
   trim('groups', group);
 };
 
@@ -80,9 +78,8 @@ const leaveConvoy = car => {
 
 export const setPlace = (car, inConvoy) => {
   if (!inConvoy) return leaveConvoy(car);
-  const [x, z] = car.at;
+  car.offset = offsetAt(doc.data, ...car.at);
   delete car.at;
-  car.offset = Math.round(bound(routeOf(doc.data).nearest({ x, z }).along - doc.data.mission.escort.from, limits.offset));
   return trim('vehicles', car);
 };
 
@@ -93,8 +90,7 @@ export const setVehicle = (car, kind) => {
 };
 
 export const setVoyage = (car, isOn) => {
-  if (isOn) car.voyage = newVoyage({ ...car, at: berthOf(doc.data.map, car) });
-  else delete car.voyage;
+  put(car, 'voyage', isOn && newVoyage({ ...car, at: berthOf(doc.data.map, car) }));
   trim('vehicles', car);
 };
 
@@ -122,12 +118,10 @@ export const extendCourse = key => start(`extend.${key}`, t('hint.course'), (x, 
 });
 
 export const placeTrain = side => start(`train.${side}`, t('hint.train'), (x, z) => {
-  const { map, mission } = doc.data;
+  const { map, mission: { trains = [] } } = doc.data;
   const { name: rail, along } = nearestLine(map.rails, [x, z]);
-  mission.trains ??= [];
   const { speed, wagons } = newTrain;
-  const train = { id: freeId(t('trainStem'), mission.trains.map(({ id }) => id)), side, rail, at: Math.round(along), speed, when: startTrigger(x, z), wagons: [...wagons] };
-  return add('trains', mission.trains, train);
+  return add('trains', { id: freeId(t('trainStem'), trains.map(({ id }) => id)), side, rail, at: Math.round(along), speed, when: startTrigger(x, z), wagons: [...wagons] });
 }, true);
 
 export const purposes = { stops: ({ stop }) => stop !== undefined, carries: ({ voyage }) => voyage, passes: () => true };
@@ -182,17 +176,9 @@ export const setWagon = (train, i, model) => {
   settleRiders(doc.data.mission);
 };
 
-export const hasSpans = ({ objects }) => objects.some(isSpan);
 export const spanMarks = ({ map, mission }) => Object.entries(mission.marks ?? {})
   .filter(([, mark]) => map.objects.some(item => isSpan(item) && isAt(mark, item)))
   .map(([name]) => name);
 
-const addTo = (key, item) => {
-  const { mission } = doc.data;
-  mission[key] ??= [];
-  updateSession({ selected: add(key, mission[key], item) });
-  commit();
-};
-
-export const addLift = () => addTo('lifts', { span: spanMarks(doc.data)[0], when: { time: defaults.time }, seconds: newLift });
-export const addLoss = () => addTo('losses', { when: { time: defaults.time }, say: lossKeys()[0] });
+export const addLift = () => finish(add('lifts', { span: spanMarks(doc.data)[0], when: { time: defaults.time }, seconds: newLift }));
+export const addLoss = () => finish(add('losses', { when: { time: defaults.time }, say: lossKeys()[0] }));

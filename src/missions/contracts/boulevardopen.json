@@ -9,5 +9,5 @@
     "east": { "at": [-315, 176], "radius": 14 },
     "west": { "at": [-404, 178], "radius": 8 }
   },
-  "radio": [{ "when": { "leaning": "tower" }, "say": "radioTowerLeans" }]
+  "radio": [{ "when": { "leaning": "tower" }, "say": "radioCityLeans" }]
 }

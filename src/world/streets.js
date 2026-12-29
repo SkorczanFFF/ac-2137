@@ -10,8 +10,8 @@ const cells = quality.detail ? 2048 : 1024;
 const far = 1000;
 const decimal = value => value.toFixed(3);
 
-const alongStreet = ({ samples, nearest, at, length }, { width, lamps, tram }) => ({
-  width, lamps, tram, at, length, samples,
+const alongStreet = ({ samples, step, nearest, at, length }, { width, lamps, tram }) => ({
+  width, lamps, tram, at, step, samples,
   gap: spot => nearest(spot).gap - width / 2,
   parts: samples.slice(1).map((end, i) => [samples[i], end]),
   poles: step => Array.from({ length: Math.floor(length / step) }, (_, i) => {
@@ -107,9 +107,9 @@ const createField = (shapes, pools, size) => {
 };
 
 const markJunctions = (shape, others) => {
-  const { at, length, samples, width } = shape;
+  const { at, samples, width } = shape;
   const steps = (samples.length - 1) * 2;
-  const step = length / steps;
+  const step = shape.step / 2;
   const [gate, walk] = [0, 1].map(() => new Float32Array(steps + 1).fill(far));
   for (const other of others) {
     for (let i = 0; i <= steps; i++) {

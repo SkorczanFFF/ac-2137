@@ -4,5 +4,5 @@
   "objective": [199, -143],
   "goal": { "type": "contract", "wins": { "fallen": "tower" }, "spares": ["west", "north"], "shells": { "g40": 36, "g105": 12 }, "thrifty": 9 },
   "marks": { "tower": { "at": [199, -143], "radius": 8 }, "west": { "at": [143, -128], "radius": 32 }, "north": { "at": [215, -203], "radius": 16 } },
-  "radio": [{ "when": { "leaning": "tower" }, "say": "radioTowerLeans" }]
+  "radio": [{ "when": { "leaning": "tower" }, "say": "radioCityLeans" }]
 }

@@ -1,8 +1,7 @@
-import { crops } from '../config/ground.js';
 import { limits } from '../config/limits.js';
-import { doc } from './document.js';
+import { needs } from '../missions/validate.js';
 import { button } from './dom.js';
-import { angle, choiceField, fine, note, numberField, placeFields, row, title } from './fields.js';
+import { angle, choiceField, fine, note, numberField, placeFields, put, row, title } from './fields.js';
 import { edge, locate, pin, tints } from './items.js';
 import { session } from './session.js';
 import { t } from './texts.js';
@@ -13,8 +12,6 @@ import { squallReach } from './weather.js';
 const fireRadius = 6;
 const newWind = [5, 0];
 const forces = [0, limits.wind[1]];
-
-export const hasGrain = ({ fields = [] }) => fields.some(({ crop }) => crops[crop].burns);
 
 const gauge = wind => {
   const blow = (force, turn) => wind.splice(0, 2, ...[Math.sin(turn), Math.cos(turn)].map(part => Number((part * force).toFixed(1))));
@@ -30,10 +27,7 @@ export const windFields = (holder, none) => {
   const { wind } = holder;
   const shown = wind && gauge(wind);
   return [
-    choiceField(t('wind'), wind ? 'own' : '', [['', none], ['own', t('ownWind')]], value => {
-      if (value) holder.wind = [...newWind];
-      else delete holder.wind;
-    }),
+    choiceField(t('wind'), wind ? 'own' : '', [['', none], ['own', t('ownWind')]], value => put(holder, 'wind', value && [...newWind])),
     shown && row(numberField(t('windForce'), shown, 'force', forces, fine), numberField(t('windTurn'), shown, 'turn', limits.turn, angle)),
   ];
 };
@@ -51,20 +45,17 @@ export const windHandle = (data, selected) => {
   }];
 };
 
-const placeFire = () => start('fire', t('hint.place', { name: t('fire') }), (x, z) => {
-  const { mission } = doc.data;
-  mission.fires ??= [];
-  return add('fires', mission.fires, { when: { time: defaults.time }, at: [x, z], radius: fireRadius });
-}, true);
+const placeFire = () => start('fire', t('hint.place', { name: t('fire') }), (x, z) => add('fires', { when: { time: defaults.time }, at: [x, z], radius: fireRadius }), true);
 
 export const grainSection = ({ map, mission }, list) => {
   const { fires = [] } = mission;
-  if (!hasGrain(map) && !fires.length && !mission.grain) return null;
+  const isRipe = needs.grain.isMet(mission, map);
+  if (!isRipe && !fires.length && !mission.grain) return null;
   return [
     title(t('fires')),
     numberField(t('grain'), mission, 'grain', limits.grain, { start: 35 }),
     list(fires.map((_, i) => `fires.${i}`)),
-    hasGrain(map) ? button(t('addFire'), placeFire, { chosen: session.tool?.key === 'fire', disabled: fires.length >= limits.fires[1] }) : note(t('needGrain')),
+    isRipe ? button(t('addFire'), placeFire, { chosen: session.tool?.key === 'fire', disabled: fires.length >= limits.fires[1] }) : note(t('needGrain')),
   ];
 };
 

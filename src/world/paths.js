@@ -29,5 +29,5 @@ export const createPath = points => {
     return { along: best * step, gap: Math.sqrt(lowest) };
   };
 
-  return { length, samples, at, nearest };
+  return { length, samples, step, at, nearest };
 };

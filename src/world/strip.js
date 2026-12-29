@@ -3,14 +3,14 @@ import { heightAt } from './terrain.js';
 
 const lift = 0.05;
 
-export const createStrip = ({ samples, length, at }, edge, strips, marks = {}) => {
+export const createStrip = ({ samples, step, at }, edge, strips, marks = {}) => {
   const positions = [];
   const sides = [];
   const alongs = [];
   const indices = [];
   const row = strips * 2 + 1;
   samples.forEach((_, i) => {
-    const along = i / (samples.length - 1) * length;
+    const along = i * step;
     for (let k = 0; k < row; k++) {
       const side = (k / strips - 1) * edge;
       const { x, z } = at(along, side);

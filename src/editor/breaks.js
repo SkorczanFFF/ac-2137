@@ -1,5 +1,4 @@
 import { limits } from '../config/limits.js';
-import { doc } from './document.js';
 import { button } from './dom.js';
 import { draw, removeOutline } from './drawing.js';
 import { fine, note, numberField, placeFields, row, title } from './fields.js';
@@ -14,11 +13,7 @@ import { view } from './view.js';
 const newBreak = { width: 60, speed: 6 };
 const ringReach = 34;
 
-const drawBreak = () => draw('break', t('hint.line', { name: t('addBreak') }), limits.breakPoints[0], points => {
-  const { mission } = doc.data;
-  mission.breaks ??= [];
-  return `${add('breaks', mission.breaks, { when: { time: defaults.time }, points, ...newBreak })}.points`;
-});
+const drawBreak = () => draw('break', t('hint.line', { name: t('addBreak') }), limits.breakPoints[0], points => `${add('breaks', { when: { time: defaults.time }, points, ...newBreak })}.points`);
 
 export const breakSection = ({ map, mission: { breaks = [] } }, list) => {
   if (!map.ice?.length && !breaks.length) return null;

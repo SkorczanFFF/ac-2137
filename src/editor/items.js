@@ -30,6 +30,7 @@ const isPoint = /\.(points|course|ponds)\.|^(rails|waterways)\./;
 const needed = /^escort\.|\.gangway$/;
 
 export const bound = (value, [min, max]) => Math.min(Math.max(value, min), max);
+export const offsetAt = (data, x, z) => Math.round(bound(routeOf(data).nearest({ x, z }).along - data.mission.escort.from, limits.offset));
 
 export const locate = (data, id) => {
   const keys = id.split('.');
@@ -40,13 +41,13 @@ export const locate = (data, id) => {
 };
 
 const dropEmpty = mission => {
-  for (const key of ['marks', 'stages', 'floods', 'fires']) if (mission[key] && !Object.keys(mission[key]).length) delete mission[key];
+  for (const key of ['marks', 'stages', 'floods', 'fires', 'trains', 'lifts', 'breaks', 'losses']) if (mission[key] && !Object.keys(mission[key]).length) delete mission[key];
   return true;
 };
 
 export const removeItem = (data, id) => {
   const { holder, key, value } = locate(data, id);
-  if (value === undefined || needed.test(id)) return false;
+  if (value === undefined || needed.test(id) || id === 'objective' && isContract(data.mission)) return false;
   const [group] = id.split('.');
   if (!Array.isArray(holder)) {
     delete holder[key];
@@ -245,7 +246,7 @@ const collect = {
         ];
         if (!route || car.offset === undefined) return [];
         const { x, z } = route.at(escort.from + car.offset);
-        return [{ id, owner: id, at: [x, z], shape: 'car', tint, move(a, b) { car.offset = Math.round(bound(route.nearest({ x: a, z: b }).along - escort.from, limits.offset)); } }];
+        return [{ id, owner: id, at: [x, z], shape: 'car', tint, move(a, b) { car.offset = offsetAt(data, a, b); } }];
       }),
       ...route ? [mark('escort.from', 'escort.from', route, escort, 'from', { shape: 'start' }), mark('escort.to', 'escort.to', route, escort, 'to', { shape: 'finish' })] : [],
       ...trainHandles(data, selected),
