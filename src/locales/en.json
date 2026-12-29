@@ -56,6 +56,8 @@
   "lostDefenders": "Too many defenders were killed.",
   "lostCivilians": "Too few civilians made it aboard.",
   "lostBridge": "The bridge fell before everyone got across.",
+  "lostFlood": "The water covered the only way out.",
+  "lostDam": "The dam broke and the water took the valley.",
   "lostChannel": "The channel is closed and the ship has no way out.",
   "lostTarget": "The target came down, but not the way it had to.",
   "lostGate": "The gate fell and cut off the only way out.",

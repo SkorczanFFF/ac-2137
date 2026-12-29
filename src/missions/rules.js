@@ -9,7 +9,7 @@ import { clock, isAt } from '../core/triggers.js';
 import { enterOrbit } from '../render/flight.js';
 import { flatDistance, hullGap, isFoe } from '../units/targets.js';
 import { isNear } from '../world/hull.js';
-import { grounded } from '../world/terrain.js';
+import { grounded, isFlooded } from '../world/terrain.js';
 import { goals } from './goals.js';
 
 const surveyStep = 0.25;
@@ -108,18 +108,23 @@ export const createRules = (mission, battle, weather) => {
     return gap < span.radius && along > start && along - span.radius < end;
   });
 
+  const isUnderWater = ({ samples, length }, start, end = length) => samples.some((spot, i) => {
+    const along = i / (samples.length - 1) * length;
+    return along > start && along < end && isFlooded(spot);
+  });
+
   const isShutOff = ({ path, joined, detour, diverted, along }, isShut) => {
     const place = along - joined;
     if (!isShut(path, place)) return false;
     return !detour || !diverted && along >= detour.until || isShut(path, place, detour.from) || isShut(detour.path, 0);
   };
 
-  const isWayCut = () => {
-    const { route, ferry } = battle;
+  const isWayClosed = (isShut, ridden = battle.ferry) => {
+    const { route } = battle;
     const { anchor, to, members } = objective;
     const walking = anchor < to ? members.filter(({ alive, aboard }) => alive && !aboard) : [];
-    if (walking.length && isCut(route, Math.min(...walking.map(({ position }) => route.nearest(position).along)), to)) return true;
-    return Boolean(ferry?.path) && isShutOff(ferry, isCut);
+    if (walking.length && isShut(route, Math.min(...walking.map(({ position }) => route.nearest(position).along)), to)) return true;
+    return Boolean(ridden?.path) && isShutOff(ridden, isShut);
   };
 
   const isChannelClosed = () => {
@@ -135,7 +140,8 @@ export const createRules = (mission, battle, weather) => {
     if (loss) return { won: false, reason: loss.say };
     if (isStranded()) return { won: false, reason: 'lostFerry' };
     if (isChannelClosed()) return { won: false, reason: 'lostChannel' };
-    return isWayCut() ? { won: false, reason: 'lostBridge' } : goal.outcome();
+    if (isWayClosed(isCut)) return { won: false, reason: 'lostBridge' };
+    return isWayClosed(isUnderWater, battle.ferry?.afloat ? null : battle.ferry) ? { won: false, reason: 'lostFlood' } : goal.outcome();
   };
 
   const judge = () => {

@@ -1,8 +1,9 @@
 import { Vector3 } from 'three';
-import { falls } from '../config/destruction.js';
+import { falls, floods as flooding } from '../config/destruction.js';
 import { trains as rails, vehicleCharge } from '../config/vehicles.js';
 import { emit } from '../core/events.js';
 import { createTriggers } from '../core/triggers.js';
+import { createFloods } from '../units/floods.js';
 import { createPeople } from '../units/people.js';
 import { createRoster } from '../units/roster.js';
 import { hullGap } from '../units/targets.js';
@@ -57,6 +58,12 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
     const killed = [...crowd.crush(isUnder, at, falls.push), ...crowd.bury(losses, falls.push), ...destroyed, ...wreck(destroyed, guilty), ...ignite(losses, guilty)];
     if (guilty) battle.playerKills.push(...killed);
   };
+  const drown = depthAt => {
+    const isDeep = place => depthAt(place) > flooding.deep;
+    const houses = buildings.drown(depthAt);
+    const swept = vehicles.drown(isDeep);
+    battle.playerKills.push(...crowd.crush(isDeep, new Vector3(), 0), ...crowd.bury([...houses, ...swept.map(house => ({ house, share: 1 }))], 0), ...swept);
+  };
   const collide = car => {
     const nose = new Vector3(Math.sin(car.heading), 0, Math.cos(car.heading)).multiplyScalar(car.size.z / 2).add(car.position);
     crush({ losses: buildings.ram(nose, rails.ram), isUnder: place => place !== car.position && isNear(car.block, place, rails.ram.margin), at: car.position });
@@ -73,6 +80,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
   field.trains = vehicles.trains.list;
   const crowd = createPeople(scene, roster, field);
   field.units.push(...crowd.list, ...vehicles.list, ...vehicles.trains.cars);
+  const floods = createFloods(mission, terrain, field, drown);
   const battle = { units: field.units, objective, route, isDue: field.isDue, squads: roster.squads, people: crowd, vehicles, obstacles, ferry: field.ferry, playerKills: [] };
   const weapons = createWeapons(state, camera, tracers, mission.goal, (from, to, gun) => {
     state.shake = Math.max(state.shake, gun.shake * impactShake);
@@ -96,7 +104,7 @@ export const createBattle = ({ state, scene, camera, library, map, terrain, grou
     update(dt) {
       for (const layer of [weapons, tracers, physics, buildings, lifts, trees, vehicles]) layer.update(dt);
       vehicles.trains.leads().forEach(collide);
-      for (const layer of [crowd, effects]) layer.update(dt);
+      for (const layer of [floods, crowd, effects]) layer.update(dt);
     },
     draw() {
       for (const layer of [buildings, tracers, vehicles, crowd, effects]) layer.draw();

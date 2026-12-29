@@ -3,12 +3,12 @@ import { craters as rules, heavyBlast } from '../config/destruction.js';
 import { groundOrder, splash } from '../config/scene.js';
 import { quality } from '../core/profile.js';
 import { surfaceMaterial } from './surface.js';
-import { heightAt, normalAt, onWater, spanAt } from './terrain.js';
+import { heightAt, levelAt, normalAt, onWater, spanAt } from './terrain.js';
 
 const lift = 0.08;
 const up = new Vector3(0, 1, 0);
 const land = { height: heightAt, normal: normalAt, order: groundOrder.crater };
-const sea = { height: () => 0, normal: () => up, order: groundOrder.foam };
+const sea = { height: levelAt, normal: () => up, order: groundOrder.foam };
 const layout = { position: 3, normal: 3, vertex_spot: 2, vertex_born: 1, vertex_cooling: 1, vertex_seed: 1 };
 const inputs = { spot: 'vec2', born: 'float', cooling: 'float', seed: 'float' };
 
@@ -80,10 +80,10 @@ const createLayer = (scene, material, segments, { height, normal, order }) => {
   };
 };
 
-export const createCraters = (scene, { climate, sea: water }, clock) => {
+export const createCraters = (scene, { climate, sea: water, lakes }, clock) => {
   const material = craterMaterial(climate, (quality.detail ? crumbledEdge : plainEdge)(climate), clock);
   const [light, heavy] = [1, 4].map(segments => createLayer(scene, material, segments, land));
-  const foam = water && createLayer(scene, foamMaterial(climate, clock), 1, sea);
+  const foam = (water || lakes) && createLayer(scene, foamMaterial(climate, clock), 1, sea);
 
   return {
     dig(at, blast) {

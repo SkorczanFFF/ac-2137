@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { tactics } from '../config/tactics.js';
 import { wreck } from '../config/vehicles.js';
 import { outOfHull, roundsOf } from '../world/hull.js';
-import { isOnSpan, landAt, seaDepth } from '../world/terrain.js';
+import { isFlooded, isOnSpan, landAt, levelAt, seaDepth } from '../world/terrain.js';
 import { hullGap } from './targets.js';
 
 const { offing, shallows, lookAhead, detours, berth, trim, watch } = tactics.boat;
@@ -23,7 +23,7 @@ const isClear = (boat, course, others) => [0.4, 1].every(share => {
 export const openCourse = (boat, course, others) => course + (detours.find(turn => isClear(boat, course + turn, others)) ?? Math.PI);
 
 export const float = boat => {
-  boat.position.y = -boat.draft;
+  boat.position.y = levelAt(boat.position.x, boat.position.z) - boat.draft;
   boat.quaternion.setFromAxisAngle(up, boat.heading).multiply(tilt.setFromAxisAngle(across, -trim * boat.pace / boat.speed));
 };
 
@@ -44,7 +44,7 @@ export const sink = (boat, dt) => {
   boat.quaternion.multiply(tilt.setFromAxisAngle(along, lean * speed / boat.size.y * dt));
 };
 
-export const isSunk = boat => boat.afloat && boat.position.y < -boat.size.y;
+export const isSunk = boat => boat.afloat && boat.position.y < levelAt(boat.position.x, boat.position.z) - boat.size.y;
 
 export const drift = (boat, others) => {
   for (const other of others) {
@@ -68,8 +68,10 @@ export const createClosures = ({ obstacles, spans }, vehicles) => {
     ...vehicles.filter(ship => ship.afloat && !ship.arms && !isSunk(ship)).map(ship => ({ source: ship, afloat: true, isLasting: !isUnderWay(ship), isShip: true, rounds: roundsOf(shapeOf(ship)) })),
   ].flatMap(({ rounds, ...closure }) => rounds.map(({ x, z, radius }) => ({ ...closure, x, z, radius })));
 
+  const puddles = ({ samples, length }) => samples.flatMap(({ x, z }, i) => isFlooded({ x, z }) ? [{ source: { x, z, turn: 0, hull: { x: 0, z: 0 } }, isLasting: true, radius: 0, gap: 0, along: i / (samples.length - 1) * length }] : []);
+
   const ahead = (vehicle, path, from, way) => {
-    if (!places.has(path)) places.set(path, closures.map(closure => ({ ...closure, ...path.nearest(closure) })));
+    if (!places.has(path)) places.set(path, [...closures.map(closure => ({ ...closure, ...path.nearest(closure) })), ...puddles(path)]);
     return places.get(path).flatMap(({ source, afloat = false, isLasting, isShip, radius, along, gap }) => {
       const reach = radius + vehicle.size.x / 2;
       const distance = (along - from) * way;

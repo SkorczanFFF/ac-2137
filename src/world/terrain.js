@@ -1,8 +1,12 @@
 import { MathUtils, Vector3 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
+import { floods as flooding } from '../config/destruction.js';
+import { slopes } from '../config/ground.js';
 import { intoHull, outOfHull } from './hull.js';
+import { createLakes, insideLake, levelOf } from './lakes.js';
 import { createPath } from './paths.js';
-import { bank, createArea, waterDepth } from './polygon.js';
+import { bank, createArea, depthInside, waterDepth } from './polygon.js';
+import { shapeSlopes } from './slopes.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const valley = [30, 480];
@@ -64,14 +68,17 @@ export const buildTerrain = map => {
   const line = cells + 1;
   const cell = map.size / cells;
   const half = map.size / 2;
-  const roads = Object.fromEntries(Object.entries(map.roads).map(([id, { width, points }]) => [id, { width, ...createPath(points) }]));
+  const roads = Object.fromEntries(Object.entries(map.roads).map(([id, { width, heights, points }]) => [id, { width, heights, ...createPath(points) }]));
   const rails = Object.fromEntries(Object.entries(map.rails ?? {}).map(([id, points]) => [id, createPath(points)]));
   const waterways = Object.fromEntries(Object.entries(map.waterways ?? {}).map(([id, points]) => [id, createPath(points)]));
   const ways = [...Object.values(roads), ...Object.values(rails), ...(map.yards ?? []).map(({ points }) => createArea(points))];
   const gaps = measureWays(ways, line, cell, half);
   const depthAt = depthFinder(map.sea);
   const heights = gaps.map((gap, i) => sculpt(map, i % line * cell - half, Math.floor(i / line) * cell - half, gap, depthAt));
-  terrain = { heights, gaps, cells, cell, half, size: map.size, seed: map.seed, sea: map.sea, roads, rails, waterways, ways, spans: [] };
+  const slabs = (map.yards ?? []).filter(({ height }) => height !== undefined).map(({ points, height }) => ({ points, level: height }));
+  const lakes = createLakes(map.lakes);
+  terrain = { heights, gaps, cells, cell, half, size: map.size, seed: map.seed, sea: map.sea, roads, rails, waterways, ways, spans: [], slabs, lakes };
+  shapeSlopes(terrain, { roads: Object.values(roads), slabs, lakes });
   return terrain;
 };
 
@@ -103,7 +110,9 @@ export const laySpans = spans => {
   terrain.spans = spans;
 };
 
-export const heightAt = (x, z) => spanAt(x, z)?.level ?? landAt(x, z);
+const slabAt = (x, z) => terrain.slabs.find(({ points }) => depthInside(points, x, z) > 0);
+
+export const heightAt = (x, z) => spanAt(x, z)?.level ?? slabAt(x, z)?.level ?? landAt(x, z);
 
 export const normalAt = (x, z) => new Vector3(heightAt(x - 1, z) - heightAt(x + 1, z), 2, heightAt(x, z - 1) - heightAt(x, z + 1)).normalize();
 
@@ -119,10 +128,22 @@ export const roadGap = (x, z) => {
   return rough > cell * 3 ? rough : ways.reduce((least, way) => Math.min(least, way.nearest({ x, z }).gap), Infinity);
 };
 
-export const surfaceAt = (x, z, depth = 0) => terrain.sea ? Math.max(heightAt(x, z), -depth) : heightAt(x, z);
+export const levelAt = (x, z) => terrain.lakes.reduce((most, lake) => insideLake(lake, x, z) > -bank ? Math.max(most, levelOf(lake, x, z)) : most, terrain.sea ? 0 : -Infinity);
 
-export const onWater = ({ x, y, z }) => y === 0 && heightAt(x, z) < -0.3;
+export const surfaceAt = (x, z, depth = 0) => Math.max(heightAt(x, z), levelAt(x, z) - depth);
 
-export const seaDepth = (x, z) => terrain.sea && !spanAt(x, z) ? waterDepth(terrain.sea, x, z) : -Infinity;
+export const onWater = ({ x, y, z }) => y === levelAt(x, z) && heightAt(x, z) < y - 0.3;
+
+export const floodAt = (x, z) => terrain.lakes.reduce((most, lake) => !lake.depth && insideLake(lake, x, z) > 0 ? Math.max(most, levelOf(lake, x, z) - heightAt(x, z)) : most, -Infinity);
+
+export const isDoomed = ({ x, z }) => terrain.lakes.some(lake => !lake.depth && lake.swell.gain.value > 0 && insideLake(lake, x, z) > 0 && lake.level + lake.swell.gain.value - heightAt(x, z) > flooding.ford);
+
+export const isFlooded = ({ x, z }) => floodAt(x, z) > flooding.ford;
+
+const lakeDepth = (x, z) => terrain.lakes.reduce((most, lake) => lake.depth ? Math.max(most, insideLake(lake, x, z)) : most, isFlooded({ x, z }) ? 0 : -Infinity);
+
+export const seaDepth = (x, z) => spanAt(x, z) || slabAt(x, z) ? -Infinity : Math.max(terrain.sea ? waterDepth(terrain.sea, x, z) : -Infinity, lakeDepth(x, z));
 
 export const isWater = (x, z) => seaDepth(x, z) > -bank;
+
+export const isCliff = (from, to) => terrain.slabs.length > 0 && Math.abs(heightAt(from.x, from.z) - heightAt(to.x, to.z)) > slopes.climb * Math.hypot(from.x - to.x, from.z - to.z);

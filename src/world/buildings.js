@@ -1,10 +1,11 @@
 import { Box3, MathUtils, Matrix4, Quaternion, Ray, Vector3 } from 'three';
 import { blastDamage } from '../combat/blast.js';
-import { armor, buildings as kinds, falls, rooms, rubble as rules } from '../config/destruction.js';
+import { armor, buildings as kinds, falls, floods, leaks, rooms, rubble as rules } from '../config/destruction.js';
+import { emit } from '../core/events.js';
 import { isVisible, moveInstance } from '../render/visibility.js';
-import { intoHull } from './hull.js';
+import { intoHull, outOfHull } from './hull.js';
 import { createRuins } from './ruins.js';
-import { grounded, sunken } from './terrain.js';
+import { grounded, sunken, surfaceAt } from './terrain.js';
 
 const hidden = new Matrix4().makeScale(0, 0, 0);
 const longestShadow = 2;
@@ -119,6 +120,25 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
     return [{ house: building, share }];
   };
 
+  const dryFace = building => {
+    const faces = [-1, 1].map(side => outOfHull(building, [0, side * (building.box.max.z + 1)]));
+    const { x, z } = faces.toSorted((a, b) => surfaceAt(a.x, a.z) - surfaceAt(b.x, b.z))[0];
+    return new Vector3(x, MathUtils.lerp(surfaceAt(x, z), building.level + building.box.max.y, leaks.height), z);
+  };
+
+  const crack = (building, at) => {
+    building.leak = { at: dryFace(building), wait: 0 };
+    effects.dust(at, leaks.dust);
+    emit('cracked', { at });
+  };
+
+  const gush = ({ leak }, dt) => {
+    leak.wait -= dt;
+    if (leak.wait > 0 || !isVisible(leak.at, 12)) return;
+    leak.wait = leaks.every;
+    effects.spray(leak.at, leaks.size);
+  };
+
   const burst = (fall, dt) => {
     const { building } = fall;
     fall.age += dt;
@@ -197,14 +217,34 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
         const gap = building.box.distanceToPoint(toLocal(building, at, local));
         if (gap >= charge.blast) return [];
         if (building.frame) return batter(building, at, charge, guilty);
-        building.health -= Math.max(blastDamage(gap, charge) - armor, 0);
-        if (building.health < kinds[building.model]?.health / 2) building.fire = rules.fire;
+        const isWhole = building.health >= kinds[building.model]?.health / 2;
+        building.health -= Math.max(blastDamage(gap, charge) - (building.armor ?? armor), 0);
+        if (building.health < kinds[building.model]?.health / 2) {
+          if (!building.armor) building.fire = rules.fire;
+          else if (isWhole) crack(building, at);
+        }
         if (building.health > 0) return [];
         collapse(building, at, charge.push);
         return [{ house: building, share: 1 }];
       });
       rubble.blast(at, charge);
       return losses;
+    },
+    drown(depthAt) {
+      return list.flatMap(building => {
+        const depth = depthAt(building);
+        if (depth < floods.deep) return [];
+        building.fire = 0;
+        if (!building.alive) return [];
+        const isSwept = !building.frame && building.health <= floods.light;
+        if (isSwept) {
+          lose(building);
+          building.fire = 0;
+          moveInstance(building, hidden);
+          effects.spray(baseOf(building).setY(building.level + depth), leaks.size);
+        }
+        return isSwept || building.box.max.y < depth + floods.upstairs ? [{ house: building, share: 1 }] : [];
+      });
     },
     ram(at, { blast, damage }) {
       return list.filter(building => building.alive && !building.frame && building.health <= damage && building.box.distanceToPoint(toLocal(building, at, local)) < blast).map(building => flatten(building, at));
@@ -215,6 +255,7 @@ export const createBuildings = (scene, library, obstacles, { rubble, effects, cl
       falling.forEach(fall => fall.move(fall, dt));
       lift(dt);
       for (const building of list) {
+        if (building.leak && building.alive) gush(building, dt);
         if (!(building.fire > 0)) continue;
         building.fire -= dt;
         building.smoke -= dt;

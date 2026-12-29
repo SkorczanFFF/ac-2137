@@ -409,6 +409,7 @@
     "gablehouse": "Kamienica ze szczytem",
     "cornerhouse": "Kamienica narożna",
     "casemate": "Fort: kazamata",
+    "damWall": "Zapora: segment ściany",
     "fortGate": "Fort: brama",
     "caponier": "Fort: kaponiera",
     "garage": "Segment garaży",
@@ -484,7 +485,8 @@
     "halted": "Pociąg wroga stanął tutaj",
     "short": "Pociąg wroga stanął wcześniej",
     "raised": "Przęsło w górze",
-    "lowered": "Przęsło na dole"
+    "lowered": "Przęsło na dole",
+    "flooded": "Pod wodą"
   },
   "takes": {
     "seconds": "Sekundy",
@@ -635,6 +637,12 @@
     "text": "Najwyżej {max} znaków, bez znaku <.",
     "emptyText": "Brakuje tekstu.",
     "foreignLine": "Ten tekst należy do innej misji.",
-    "sameName": "Misja i zlecenie nie mogą mieć tej samej nazwy pliku."
+    "sameName": "Misja i zlecenie nie mogą mieć tej samej nazwy pliku.",
+    "tooSteep": "Droga jest tu za stroma, najwyżej {max}%.",
+    "fullLake": "Zalać można tylko jezioro bez głębokości, czyli suchy teren.",
+    "sameFlood": "To jezioro ma już swoją powódź.",
+    "fallingFlood": "Woda musi podnieść się powyżej {min} m.",
+    "floodOutside": "Woda musi zacząć płynąć wewnątrz obrysu jeziora.",
+    "dryMark": "Tego miejsca nie zalewa żadna powódź."
   }
 }

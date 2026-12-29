@@ -1,5 +1,6 @@
 import { buildings } from '../config/destruction.js';
 import { hullGap } from '../units/targets.js';
+import { isFlooded } from '../world/terrain.js';
 import { haltOf } from '../units/trains.js';
 import { state } from './state.js';
 
@@ -32,6 +33,7 @@ export const conditions = {
   short: (id, field) => hasHalted(id, 'before', field),
   raised: (id, { marks, spans }) => spans.some(span => span.isUp && isAt(marks[id], span)),
   lowered: (id, { marks, spans }) => spans.some(span => span.isDown && span.alive && isAt(marks[id], span)),
+  flooded: (id, { marks: { [id]: { at: [x, z] } } }) => isFlooded({ x, z }),
 };
 
 export const conditionTypes = {
@@ -52,6 +54,7 @@ export const conditionTypes = {
   short: { takes: 'mark' },
   raised: { takes: 'mark' },
   lowered: { takes: 'mark' },
+  flooded: { takes: 'mark' },
 };
 
 export const createTriggers = field => when => Object.entries(when).every(([name, value]) => conditions[name](value, field, when));

@@ -110,11 +110,16 @@ export const roadDetail = (climate, edge) => {
   };
 };
 
-export const seaDetail = ({ water, contrast, albedo, light }, sea, clock, depths, scale) => ({
+export const depthsOf = (depths, scale) => ({
+  uniforms: { depths: { value: depths } },
+  measure: `float depth = ${decimal(shallows)} - ${decimal(shallows * 2)} * texture2D(depths, at * ${scale.toFixed(8)} + 0.5).r;`,
+});
+
+export const seaDetail = ({ water, contrast, albedo, light }, sea, clock, { uniforms, measure }) => ({
   helpers,
-  uniforms: { time: clock, soil: { value: soilTexture('soil') }, depths: { value: depths } },
+  uniforms: { time: clock, soil: { value: soilTexture('soil') }, ...uniforms },
   prepare: `
-    float depth = ${decimal(shallows)} - ${decimal(shallows * 2)} * texture2D(depths, at * ${scale.toFixed(8)} + 0.5).r;
+    ${measure}
     vec4 swell = wave(soil, at / 41.0 + time * vec2(0.012, 0.02));
     vec4 chop = wave(soil, aside * at / 13.0 + time * vec2(-0.05, 0.035));
     vec4 calm = grit(soil, aside * at.yx / 170.0 + time * 0.002);

@@ -409,6 +409,7 @@
     "gablehouse": "Tenement with a gable",
     "cornerhouse": "Corner tenement",
     "casemate": "Fort: casemate",
+    "damWall": "Dam: wall segment",
     "fortGate": "Fort: gate",
     "caponier": "Fort: caponier",
     "garage": "Row of garages",
@@ -484,7 +485,8 @@
     "halted": "Enemy train stopped here",
     "short": "Enemy train stopped before",
     "raised": "Span is up",
-    "lowered": "Span is down"
+    "lowered": "Span is down",
+    "flooded": "Under water"
   },
   "takes": {
     "seconds": "Seconds",
@@ -635,6 +637,12 @@
     "text": "Up to {max} characters, without the < sign.",
     "emptyText": "The text is missing.",
     "foreignLine": "This text belongs to another mission.",
-    "sameName": "A mission and a contract cannot share a file name."
+    "sameName": "A mission and a contract cannot share a file name.",
+    "tooSteep": "The road is too steep here, {max}% at most.",
+    "fullLake": "Only a lake without a depth can be flooded, that is dry ground.",
+    "sameFlood": "This lake already has a flood.",
+    "fallingFlood": "The water has to rise above {min} m.",
+    "floodOutside": "The water has to start inside the outline of the lake.",
+    "dryMark": "No flood covers this place."
   }
 }

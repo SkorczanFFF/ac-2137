@@ -6,6 +6,7 @@ export const limits = {
   roads: [0, 20], roadPoints: [2, 200], roadWidth: [3, 60], roadMargin: 300, looseEnd: [1, 25], rails: [0, 40], waterways: [0, 12],
   squares: [0, 12], squareRadius: [8, 80], island: [0, 60],
   stamps: [0, 64], stampRadius: [10, 3000], stampHeight: [-100, 400], seaPoints: [3, 128], ponds: [0, 8], seaDepth: [1, 60], shore: [0, 30],
+  lakes: [0, 8], lakeLevel: [-20, 200], heights: [1, 24], wayHeight: [-20, 200], grade: 0.25, floods: [0, 6], floodTime: [5, 600],
   fields: [0, 60], fieldPoints: [3, 24], fieldsArea: 400, yards: [0, 20], quay: 1,
   roadsLength: 60000, railsLength: 40000, waterwaysLength: 40000, layers: [0, 24], density: [0, 60], clear: [0, 300], near: [5, 500], zoneRadius: [5, 3000], plants: 150000,
   objects: [0, 800], turn: [-7, 7], scars: [1, 40],
@@ -17,6 +18,6 @@ export const limits = {
   lifts: [0, 4], liftTime: [1, 600],
   trains: [0, 4], trainSpeed: [1, 30], wagons: [0, 20], wagon: [1, 20],
   stages: [0, 12], branches: [1, 4], marks: [0, 24],
-  model: { shapes: [1, 120], place: [-60, 60], length: [0.05, 80], taper: [0, 5], sides: [3, 24], seed: [0, 9999], heat: [-2, 2], triangles: [4, 1200], detail: [1, 10], warmer: [-10, 100], cover: [0.1, 5], sunk: [0, 10], storey: [2, 8], rooms: [1, 12], cores: [0, 12], splits: [0, 3] },
+  model: { shapes: [1, 120], place: [-60, 60], length: [0.05, 80], taper: [0, 5], sides: [3, 24], seed: [0, 9999], heat: [-2, 2], triangles: [4, 1200], detail: [1, 10], warmer: [-10, 100], cover: [0.1, 5], sunk: [0, 60], storey: [2, 8], rooms: [1, 12], cores: [0, 12], splits: [0, 3] },
   radio: [0, 30], losses: [0, 10], trigger: [0, 20000], problems: 40, bytes: 2000000,
 };

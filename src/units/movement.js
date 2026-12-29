@@ -2,7 +2,7 @@ import { MathUtils } from 'three';
 import { tactics } from '../config/tactics.js';
 import { state } from '../core/state.js';
 import { intoHull, outOfHull } from '../world/hull.js';
-import { heightAt, isWater } from '../world/terrain.js';
+import { heightAt, isCliff, isDoomed, isWater } from '../world/terrain.js';
 import { strideAt } from './pose.js';
 import { between, flatDistance, turnTo } from './targets.js';
 
@@ -47,9 +47,10 @@ export const avoid = (mover, obstacle, clearance, from, stride) => {
 };
 
 export const keepAshore = (position, x, z) => {
-  if (!isWater(position.x, position.z) || isWater(x, z)) return;
-  if (!isWater(position.x, z)) position.z = z;
-  else if (!isWater(x, position.z)) position.x = x;
+  const isBarred = (toX, toZ) => isWater(toX, toZ) || isCliff({ x, z }, { x: toX, z: toZ }) || isDoomed({ x: toX, z: toZ }) && !isDoomed({ x, z });
+  if (!isBarred(position.x, position.z) || isWater(x, z)) return;
+  if (!isBarred(position.x, z)) position.z = z;
+  else if (!isBarred(x, position.z)) position.x = x;
   else Object.assign(position, { x, z });
 };
 

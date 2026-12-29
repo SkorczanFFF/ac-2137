@@ -42,7 +42,7 @@ export const createBlaze = scene => {
     const spray = { offset: somewhere(), heat: water.heat, cooling: 9, albedo: water.albedo, scale: 1 + radius * 0.5 };
     throwWater(at, radius, drop => smoke({ ...spray, ...drop, blur: 0.2, density: 0.8 }));
     if (radius <= heavyBlast) return;
-    for (let i = 0; i < 2 + radius * 0.3; i++) smoke({ ...spray, position: at.clone().setY(radius * between(0.1, 0.8)), velocity: outward().multiplyScalar(radius * 0.15), drag: 0.8, drift: wind(0.5, -0.5), from: radius * 0.15, to: radius * between(0.35, 0.6), density: 0.25, life: between(2, 5) });
+    for (let i = 0; i < 2 + radius * 0.3; i++) smoke({ ...spray, position: at.clone().setY(at.y + radius * between(0.1, 0.8)), velocity: outward().multiplyScalar(radius * 0.15), drag: 0.8, drift: wind(0.5, -0.5), from: radius * 0.15, to: radius * between(0.35, 0.6), density: 0.25, life: between(2, 5) });
   };
 
   return {
@@ -97,6 +97,7 @@ export const createBlaze = scene => {
       const breadth = Math.sin(velocity.clone().multiplyScalar(0.5).add(lift).angleTo(state.plane.clone().sub(at)));
       smoke({ position: position.clone().setY(position.y + 1.5 * size), velocity, drag: 0.5, drift: lift, offset: lift.clone().multiplyScalar(-state.time), from: 0.8 * size, to: 4.5 * size, heat: 0.02, cooling: 1.5 * pace, glow: 1, fading: 0.35 * size ** 1.3, density: soot.density * Math.max(breadth, 0.25) * size ** 0.5, albedo: soot.albedo, scale: 7 * size, life: between(5, 8) * pace });
     },
+    spray: splash,
     wake(at, width) {
       churn(at, width, drop => smoke({ ...drop, offset: somewhere(), density: 0.6, albedo: 0.7, scale: width * 2 }));
     },

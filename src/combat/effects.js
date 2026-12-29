@@ -117,14 +117,16 @@ export const createEffects = scene => {
   const smoke = createPool(scene, new PlaneGeometry(2, 2), softMaterial(), quality.puffs);
   const shocks = createPool(scene, shockGeometry(), glow({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 12);
   const random = () => Math.random() - 0.5;
+  const spray = (at, radius) => throwWater(at, radius, drop => smoke.add({ ...drop, light: water.albedo }));
 
   return {
     ...beacons,
+    spray,
     explode(at, charge) {
       const { blast: radius } = charge;
       const position = at.clone().setY(at.y + radius * 0.1);
       puffs.add({ position, from: radius * 0.3, to: radius * 0.75, heat: 1.4, light: lights.flash, life: 0.16 + radius * 0.012 });
-      if (onWater(at)) return throwWater(at, radius, drop => smoke.add({ ...drop, light: water.albedo }));
+      if (onWater(at)) return spray(at, radius);
       smoke.push(at, charge);
       for (let i = 0; i < 3 + radius; i++) {
         const velocity = new Vector3(random(), Math.random() * 0.7, random()).multiplyScalar(radius * 3);

@@ -12,15 +12,15 @@ const shared = `${hashShader}
 
 const overlay = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
 
-export const surfaceMaterial = ({ celsius, albedo, alpha, slope, glow, prepare = '', helpers = '', inputs = {}, uniforms = {} }) => {
+export const surfaceMaterial = ({ celsius, albedo, alpha, slope, glow, rise, prepare = '', helpers = '', inputs = {}, uniforms = {} }) => {
   const material = sensorMaterial(alpha ? overlay : {});
   const declare = write => Object.entries(inputs).map(([name, type]) => write(name, type)).join('');
   const varyings = `varying vec2 at;${declare((name, type) => `varying ${type} ${name};`)}`;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${varyings}${declare((name, type) => `attribute ${type} vertex_${name};`)}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nat = position.xz;${declare(name => `${name} = vertex_${name};`)}`);
+      .replace('#include <common>', `#include <common>\n${varyings}${declare((name, type) => `attribute ${type} vertex_${name};`)}${rise ? Object.keys(uniforms).filter(name => rise.includes(name)).map(name => `uniform float ${name};`).join('') : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nat = position.xz;${declare(name => `${name} = vertex_${name};`)}${rise ? `float lifted = ${rise};transformed.y += lifted;depth += lifted;` : ''}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${varyings}${Object.entries(uniforms).map(([name, { value }]) => `uniform ${value.isTexture ? 'sampler2D' : 'float'} ${name};`).join('')}${shared}${helpers}`)
       .replace('#include <color_fragment>', `
@@ -31,6 +31,6 @@ export const surfaceMaterial = ({ celsius, albedo, alpha, slope, glow, prepare =
         ${glow ? `totalEmissiveRadiance.g = diffuseColor.g * ${glow};` : ''}`)
       .replace('#include <normal_fragment_maps>', slope ? `vec2 tilt = ${slope};\nnormal = normalize(normal - mat3(viewMatrix) * vec3(tilt.x, 0.0, tilt.y));` : '');
   };
-  material.customProgramCacheKey = () => prepare + celsius + albedo + alpha + slope + glow;
+  material.customProgramCacheKey = () => prepare + celsius + albedo + alpha + slope + glow + rise;
   return material;
 };

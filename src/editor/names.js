@@ -26,7 +26,7 @@ const names = {
   stages: ({ id }) => t('stageName', { name: id }),
   ...Object.fromEntries(Object.keys(outlines).map(kind => [kind, ({ crop, points }) => t(`outlineRow.${kind}`, { crop: crop && t(`crop.${crop}`), area: hectares(points).toFixed(1) })])),
 };
-const layerOf = { stamps: 'terrain', sea: 'terrain', waterways: 'terrain', roads: 'roads', rails: 'roads', squares: 'roads', objects: 'objects', vegetation: 'plants', groups: 'units', vehicles: 'units', trains: 'units', ...Object.fromEntries(Object.keys(outlines).map(kind => [kind, 'terrain'])) };
+const layerOf = { stamps: 'terrain', sea: 'terrain', waterways: 'terrain', lakes: 'terrain', roads: 'roads', rails: 'roads', squares: 'roads', objects: 'objects', vegetation: 'plants', groups: 'units', vehicles: 'units', trains: 'units', ...Object.fromEntries(Object.keys(outlines).map(kind => [kind, 'terrain'])) };
 const twinned = new RegExp(`^(groups|vehicles|squares|stamps|${Object.keys(outlines).join('|')}|sea\\.ponds)\\.(\\d+)`);
 
 export const partOf = (data, id) => {

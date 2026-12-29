@@ -11,7 +11,7 @@ import { vehicles } from '../config/vehicles.js';
 import { weathers } from '../config/weather.js';
 import { conditionTypes, housesAt } from '../core/triggers.js';
 import { createPath } from '../world/paths.js';
-import { bank, depthInside, waterDepth } from '../world/polygon.js';
+import { bank, depthInside, watersOf } from '../world/polygon.js';
 import { escortsOf } from './stages.js';
 import { isOwnLine } from './texts.js';
 
@@ -75,7 +75,7 @@ export const wagons = Object.keys(buildings).filter(key => buildings[key].long &
 
 const mapShape = shape({
   size: number(limits.size), seed: whole(limits.seed), area: number(limits.area), relief: number(limits.relief), climate,
-  roads: record(shape({ width: number(limits.roadWidth), points: list(point, limits.roadPoints) }, { surface: oneOf(surfaces), tram: flag, lamps: flag }), limits.roads),
+  roads: record(shape({ width: number(limits.roadWidth), points: list(point, limits.roadPoints) }, { surface: oneOf(surfaces), tram: flag, lamps: flag, heights: list(tuple(number(limits.trigger), number(limits.wayHeight)), limits.heights) }), limits.roads),
   stamps: list(shape({ x: coordinate, z: coordinate, radius: number(limits.stampRadius), height: number(limits.stampHeight) }), limits.stamps),
   sea: nullable(shape({ depth: number(limits.seaDepth), shore: number(limits.shore), points: shoreline }, { ponds: list(shoreline, limits.ponds) })),
   vegetation: list(shape({ model, density: number(limits.density), clear: number(limits.clear) }, { near: number(limits.near), zone: tuple(coordinate, coordinate, number(limits.zoneRadius)) }), limits.layers),
@@ -85,7 +85,8 @@ const mapShape = shape({
   waterways: record(list(point, limits.roadPoints), limits.waterways),
   squares: list(shape({ x: coordinate, z: coordinate, radius: number(limits.squareRadius) }, { island: number(limits.island), lamps: flag }), limits.squares),
   fields: list(shape({ crop: oneOf(Object.keys(crops)), turn: number(limits.turn), points: list(point, limits.fieldPoints) }), limits.fields),
-  yards: list(shape({ turn: number(limits.turn), points: list(point, limits.fieldPoints) }), limits.yards),
+  yards: list(shape({ turn: number(limits.turn), points: list(point, limits.fieldPoints) }, { height: number(limits.wayHeight) }), limits.yards),
+  lakes: record(shape({ level: number(limits.lakeLevel), points: shoreline }, { depth: number(limits.seaDepth) }), limits.lakes),
 });
 
 const markConditions = Object.keys(conditionTypes).filter(name => conditionTypes[name].takes === 'mark');
@@ -137,6 +138,7 @@ const missionShape = texts => shape({
   losses: list(shape({ when: trigger, say: oneOf(lossKeysOf(texts)) }, { until: trigger }), limits.losses),
   marks: record(shape({ at: point, radius: number(limits.radius) }), limits.marks),
   lifts: list(shape({ span: id, when: trigger, seconds: number(limits.liftTime) }), limits.lifts),
+  floods: list(shape({ lake: id, when: trigger, to: number(limits.lakeLevel), seconds: number(limits.floodTime) }, { from: point, alarm: trigger }), limits.floods),
   stages: list(step, limits.stages),
 });
 
@@ -155,10 +157,13 @@ const mapBudget = map => [
   ...plantCount(map) > limits.plants ? problem('tooManyPlants', 'vegetation', { max: limits.plants }) : [],
 ];
 
-const placed = ({ size, sea }, [x, z], path, { margin = 0, shore = 0, afloat = false } = {}) => {
-  if (Math.max(Math.abs(x), Math.abs(z)) > size / 2 + margin) return problem('outside', path);
-  const depth = sea ? waterDepth(sea, x, z) : -Infinity;
+const depthOf = (map, x, z) => Math.max(...watersOf(map).map(outline => depthInside(outline, x, z)));
+
+const placed = (map, [x, z], path, { margin = 0, shore = 0, afloat = false } = {}) => {
+  if (Math.max(Math.abs(x), Math.abs(z)) > map.size / 2 + margin) return problem('outside', path);
+  const depth = depthOf(map, x, z);
   if (afloat) return depth > 0 ? [] : problem('ashore', path);
+  if (shore > 0 && map.yards?.some(({ height, points }) => height !== undefined && depthInside(points, x, z) > 0)) return [];
   return depth > -shore ? problem('inSea', path) : [];
 };
 const manned = (map, at, path, vehicle) => placed(map, at, path, { shore: bank, ...vehicle });
@@ -239,7 +244,20 @@ const lineSense = (map, points, path) => [
 
 const waterSense = (map, points, path) => {
   const strays = points.flatMap((spot, i) => placed(map, spot, `${path}[${i}]`, { afloat: true }));
-  return strays.length || createPath(points).samples.every(({ x, z }) => waterDepth(map.sea, x, z) > 0) ? strays : problem('ashore', path);
+  return strays.length || createPath(points).samples.every(({ x, z }) => depthOf(map, x, z) > 0) ? strays : problem('ashore', path);
+};
+
+const heightSense = ({ heights, points }, path) => {
+  if (!heights) return [];
+  const { length } = createPath(points);
+  return heights.flatMap(([metre, height], i) => {
+    const [before, low] = heights[i - 1] ?? [];
+    return [
+      ...metre <= before ? problem('backwards', `${path}[${i}]`) : [],
+      ...metre > length ? problem('pastRoad', `${path}[${i}]`, { max: Math.floor(length) }) : [],
+      ...Math.abs(height - low) > (metre - before) * limits.grade ? problem('tooSteep', `${path}[${i}]`, { max: limits.grade * 100 }) : [],
+    ];
+  });
 };
 
 const isSpan = ({ model: kind }) => Boolean(buildings[kind]?.rises);
@@ -257,6 +275,7 @@ const mapSense = map => [
   ...Object.entries(map.roads).flatMap(([name, { points }]) => lineSense(map, points, `roads.${name}.points`)),
   ...Object.entries(map.rails ?? {}).flatMap(([name, points]) => lineSense(map, points, `rails.${name}`)),
   ...Object.entries(map.waterways ?? {}).flatMap(([name, points]) => waterSense(map, points, `waterways.${name}`)),
+  ...Object.entries(map.roads).flatMap(([name, road]) => heightSense(road, `roads.${name}.heights`)),
   ...looseEnds(map),
   ...Object.entries(map.roads).flatMap(([name, { surface, tram, lamps }]) => !surface && (tram || lamps) ? problem('needAsphalt', `roads.${name}.points[0]`) : []),
   ...(map.squares ?? []).flatMap(({ x, z }, i) => placed(map, [x, z], `squares[${i}]`)),
@@ -365,7 +384,7 @@ const stageSense = (mission, map) => placesOf(mission).flatMap(({ stage: { id: n
 ]);
 
 export const triggersOf = mission => {
-  const { goal, radio, losses = [], groups, vehicles: cars, trains = [], lifts = [] } = mission;
+  const { goal, radio, losses = [], groups, vehicles: cars, trains = [], lifts = [], floods = [] } = mission;
   const stages = placesOf(mission);
   const before = last => stages.filter(({ turn }) => turn < last).map(({ stage }) => stage.id);
   const every = before(Infinity);
@@ -379,6 +398,7 @@ export const triggersOf = mission => {
     ...trains.map(({ when }, i) => ({ when, path: `trains[${i}].when`, known: every })),
     ...trains.map(({ voyage }, i) => ({ when: voyage?.departs, path: `trains[${i}].voyage.departs`, known: every })),
     ...lifts.map(({ when }, i) => ({ when, path: `lifts[${i}].when`, known: every })),
+    ...floods.flatMap(({ when, alarm }, i) => [[when, 'when'], [alarm, 'alarm']].map(([when, field]) => ({ when, path: `floods[${i}].${field}`, known: every }))),
     ...stages.map(({ stage: { id: begins, when }, turn, path }) => ({ when, path: `${path}.when`, known: before(turn), begins })),
   ].filter(({ when }) => isObject(when));
 };
@@ -412,9 +432,10 @@ const markSense = (mission, map) => Object.entries(mission.marks ?? {}).flatMap(
   const houses = housesAt({ at: [x, z], radius }, map.objects);
   const isLift = mission.lifts?.some(({ span }) => span === name);
   return [
-    ...placed({ ...map, sea: null }, [x, z], `marks.${name}.at`),
+    ...placed({ ...map, sea: null, lakes: {} }, [x, z], `marks.${name}.at`),
     ...['fallen', 'standing', 'damaged'].some(isNamed) && !mission.trains?.length && !map.objects.some(isTarget) || isHouse && !houses.length ? problem('emptyMark', `marks.${name}`) : [],
     ...isNamed('leaning') && !houses.length ? problem('emptyLeaning', `marks.${name}`) : [],
+    ...isNamed('flooded') && !mission.floods?.some(({ lake }) => depthInside(map.lakes?.[lake]?.points ?? [[x, z]], x, z) > 0) ? problem('dryMark', `marks.${name}`) : [],
     ...(isLift || ['raised', 'lowered'].some(isNamed)) && !map.objects.some(item => isSpan(item) && isNear(item)) ? problem('noSpan', `marks.${name}`) : [],
   ];
 });
@@ -425,6 +446,18 @@ const detourSense = ({ kind, at, voyage: { course, detour } }, map, path) => {
     ...detour.from >= detour.until ? problem('backwards', `${path}.from`) : [],
     ...detour.until > length ? problem('pastRoad', `${path}.until`, { max: Math.floor(length) }) : [],
     ...detour.course.flatMap((spot, n) => placed(map, spot, `${path}.course[${n}]`, vehicles[kind])),
+  ];
+};
+
+const floodSense = ({ lake: name, to, from }, i, { floods }, { lakes = {} }) => {
+  const path = `floods[${i}]`;
+  if (!Object.hasOwn(lakes, name)) return problem('unknown', `${path}.lake`, { value: name, options: Object.keys(lakes).join(', ') });
+  const { level, depth, points } = lakes[name];
+  return [
+    ...depth ? problem('fullLake', `${path}.lake`) : [],
+    ...floods.findIndex(({ lake }) => lake === name) < i ? problem('sameFlood', `${path}.lake`) : [],
+    ...to <= level ? problem('fallingFlood', `${path}.to`, { min: level }) : [],
+    ...from && depthInside(points, ...from) < 0 ? problem('floodOutside', `${path}.from`) : [],
   ];
 };
 
@@ -439,6 +472,7 @@ const missionSense = (mission, map) => {
     ...goalSense(mission, map),
     ...trains.flatMap((train, i) => trainSense(train, i, mission, map)),
     ...stageSense(mission, map),
+    ...(mission.floods ?? []).flatMap((flood, i) => floodSense(flood, i, mission, map)),
     ...markSense(mission, map),
     ...(mission.lifts ?? []).flatMap(({ span }, i) => oneOf(Object.keys(mission.marks ?? {}))(span, `lifts[${i}].span`)),
     ...groups.flatMap(({ kind, at, radius, order, when, road: along, inner, retreat }, i) => [

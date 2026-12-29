@@ -1,4 +1,4 @@
-import { outlinesOf } from '../world/polygon.js';
+import { watersOf } from '../world/polygon.js';
 import { pathOf } from './marks.js';
 import { tints } from './items.js';
 import { outlines } from './outlines.js';
@@ -105,13 +105,15 @@ export const createOverlay = canvas => {
     style(ink, strength('roads'), [2, 4]);
     Object.values(map.rails ?? {}).forEach(traceLine);
     style(tints.water, strength('terrain'));
-    if (map.sea) outlinesOf(map.sea).forEach(points => trace(points, true));
+    watersOf(map).forEach(points => trace(points, true));
     style(tints.water, strength('terrain'), [2, 4]);
     Object.values(map.waterways ?? {}).forEach(traceLine);
     for (const [kind, { tint }] of Object.entries(outlines)) {
       style(tint, strength('terrain'));
       for (const { points } of map[kind] ?? []) trace(points, true);
     }
+    style(tints.water, strength('terrain'), [6, 6]);
+    Object.values(map.lakes ?? {}).filter(({ depth }) => !depth).forEach(({ points }) => trace(points, true));
     style(ink, strength('terrain'), [4, 5]);
     if (layer === 'terrain') map.stamps.forEach(({ x, z, radius }) => circle([x, z], radius));
     style(tints.plants, 1, [4, 5]);

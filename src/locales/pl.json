@@ -56,6 +56,8 @@
   "lostDefenders": "Zginęło zbyt wielu obrońców.",
   "lostCivilians": "Za mało cywilów weszło na pokład.",
   "lostBridge": "Most runął, zanim wszyscy przeszli.",
+  "lostFlood": "Woda zalała jedyną drogę.",
+  "lostDam": "Zapora pękła i woda poszła na dolinę.",
   "lostChannel": "Kanał zamknięty, statek nie ma którędy płynąć.",
   "lostTarget": "Cel runął, ale nie tak, jak trzeba.",
   "lostGate": "Brama runęła i odcięła jedyny wyjazd.",

@@ -70,6 +70,7 @@ They are under `mission.<name>` in `src/locales/pl.json` and `en.json`, and a ra
 | `sea` | depth (`depth`), height of the land above the water (`shore`) and the outline of the sea (`points`), or `null`; `ponds` is an optional list of further outlines at the same level, such as a pond or the part of a river behind a bridge |
 | `fields` | optional farmland: the `crop`, the direction of the rows and the outline of each field, see [below](#fields) |
 | `yards` | optional paved yards and quays: the direction of the slabs and the outline of each, see [below](#yards-and-quays) |
+| `lakes` | optional water at its own level, and ground that a flood can cover, see [below](#lakes-high-roads-and-dams) |
 | `vegetation` | layers of plants: the `model`, its `density` per hectare and the distance from the middle of a road (`clear`), on the whole map, in a strip along the roads (`near`) or in a circle (`zone`); new layers and roads go to the end of their lists, because their place there decides where plants grow |
 | `objects` | buildings and other models: position and rotation, and optionally `scars` from earlier fighting and `lit`, the share of its windows that shine, from 0 to 1, in place of the `lit` of the climate |
 
@@ -159,6 +160,25 @@ The band of a `squall` is `width` metres wide and moves at `speed` metres a seco
 
 A stage can change the weather, see [Stages](#stages). `snowRoofs` stays with the map.
 
+### Lakes, high roads and dams
+
+```json
+"lakes": {
+  "reservoir": { "level": 40, "depth": 26, "points": [[-178, -153], [178, -153], [300, -470], [-300, -540]] },
+  "left-bank": { "level": 1.5, "points": [[-34, -140], [-290, 0], [-390, 740], [-34, 740]] }
+},
+"roads": { "crest": { "width": 7, "heights": [[200, 46], [370, 42.5], [780, 42.5], [1200, 3]], "points": [[-560, -60], [-200, -145], [-100, -145], [100, -145], [200, -145], [260, 0], [150, 340]] } },
+"yards": [{ "turn": 1.57, "height": 42.5, "points": [[-178, -153], [178, -153], [173, -137], [-173, -137]] }]
+```
+
+A lake with a `depth` is water at its `level`: the ground inside is dug out, the shore outside rises or is cut to the level, and boats, ships, a `waterways` line and shells treat it like the sea. A lake without a `depth` stays dry ground until one of the `floods` of the mission fills it. Give it a `level` a little below the ground. A map can have 8 lakes.
+
+`heights` of a road are pairs of a metre and a height, straight between them and level before the first and after the last. The ground follows the road, filled or cut beside it, and the steepest slope is 25% (`grade` in `src/config/limits.js`). A road without `heights` lies on the ground as before. A narrow road with one height, such as `[[0, 7]]`, is a dyke that keeps a flood on its side. The metres do not follow when the points of the road move.
+
+A yard with a `height` is a slab at that height with a steep drop around it. People and vehicles do not step over ground steeper than `slopes.climb` in `src/config/ground.js`, so they stay on it. A road that crosses it needs the same height there.
+
+A dam is the three together: the yard is its crest, the outline of the lake runs along one side of the yard, and `damWall` segments, 20.6 m wide with y 0 at the crest, stand every 20 m along its middle. A road with `heights` leads over the crest and down.
+
 ### City streets
 
 ```json
@@ -187,6 +207,7 @@ Windows appear on models that people can shelter in (`shelter` in `src/config/de
 | `trains` | optional trains on the tracks, described below |
 | `losses` | optional: what loses the mission at once, described below |
 | `lifts` | optional spans of lift bridges that go up, described below |
+| `floods` | optional water that covers a lake without a `depth`, described below |
 | `marks` | named circles for the conditions that ask about a place: `{ "north-gate": { "at": [-84, -32], "radius": 8 } }` |
 | `stages` | what comes after the first goal, see "Stages" |
 
@@ -297,6 +318,18 @@ A lift bridge goes up when a mission says so:
 
 While the span is not down, trucks, pickups and the convoy wait in front of it and people stop at the edge. While it is not all the way up, the ferry stops in front of it. The mission is lost with `lostChannel` as soon as the rest of the ship's route is closed for good, by a span that is down and has lost a tower or by a ship, see above, and no `detour` is left: there is none, the ship is past its `until`, or it is closed as well. Before `until` the ship takes the `detour` by itself.
 
+A flood covers a dry lake of the map:
+
+```json
+"floods": [{ "lake": "left-bank", "when": { "fallen": "left-gate" }, "to": 6, "seconds": 70, "from": [-70, -118], "alarm": { "time": 20 } }]
+```
+
+At `when` the water starts at the point `from`, or everywhere at once without it, and in `seconds` rises to the height `to`. Everyone on low ground runs for the nearest ground 1 m above it, except the squad of the escort. With `alarm`, civilians leave earlier. Whoever stands in more than 1.1 m of water drowns and vehicles there are lost, tents and other light things are swept away, and people hiding in a building lower than the water and 4 m more drown too. They all count as killed by the player, so drowned civilians are `victims`. Fires in the water go out. The numbers are `floods` in `src/config/destruction.js`.
+
+Water deeper than 0.6 m closes a road: vehicles stop in front of it, the transport takes its `detour`, and the mission is lost with `lostFlood` when the rest of the way of the escort or of the transport is under water. Trains take no notice of it. A lake can have one flood, and the water never falls.
+
+To lose the mission with the dam, put a mark over it: `"losses": [{ "when": { "fallen": "dam" }, "say": "lostDam" }]`.
+
 The mission can have one such train and one such vehicle. People go to the train first. A stage with `"transport": "vehicle"` sends them to the vehicle instead, and those aboard get off.
 
 The `when` trigger needs all its conditions at once. In an evacuation, `when` on civilians says when they set off for the transport.
@@ -316,6 +349,7 @@ The `when` trigger needs all its conditions at once. In an evacuation, `when` on
 | `"damaged": "tower"` | an object at this mark has lost half its strength but still stands; a building with a `frame` as soon as a part of it is gone |
 | `"raised": "span"` | the span of a lift bridge at this mark is all the way up |
 | `"lowered": "span"` | the span at this mark lies down, as it does from the start; neither this nor `raised` is met while it moves |
+| `"flooded": "low-road"` | the middle of this mark is under more than 0.6 m of a flood |
 | `"cleared": "square"` | no active enemy is at this mark; one who still waits for a trigger does not count, so name a `stage` or `route` too |
 | `"reached": "landing"` | the opposite: at least one active enemy is at this mark |
 | `"halted": "joint"` | an enemy train that has set off stands on this mark |
@@ -466,6 +500,7 @@ Add a tree that should sway and fall over in an explosion to `trees.models` in `
 | `health`, `walls` | strength, and the part of the height left standing as walls at the moment of collapse |
 | `frame`, `reserve` | the building breaks room by room, see below; `health` is then the strength of one room |
 | `roof` | the armor of a roof stronger than the walls, in points of damage, for a building with a `frame`: a shell of up to this `damage` does nothing to it, and a stronger one loses that much |
+| `armor` | for a building without a `frame`: a shell takes this much less damage from it, 9 when missing. With 100 only the 105 mm gun hurts it. At half its `health` it does not burn but cracks, and water comes out of the lower side |
 | `shelter` | civilians hide inside, and squads with `arrival` can step out |
 | `charge` | explodes when destroyed and sets off nearby charges |
 | `fire`, `blaze` | for how many seconds it burns from the start, and how big the fire is |

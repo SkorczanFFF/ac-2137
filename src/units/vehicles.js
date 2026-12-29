@@ -10,7 +10,7 @@ import { signal } from '../render/thermal.js';
 import { addLod, isVisible, showInstances } from '../render/visibility.js';
 import { crossesHull, isNear, roundsOf } from '../world/hull.js';
 import { createModelMaterial } from '../world/library.js';
-import { grounded, heightAt, isOnSpan, isWater, normalAt } from '../world/terrain.js';
+import { grounded, heightAt, isCliff, isFlooded, isOnSpan, isWater, normalAt } from '../world/terrain.js';
 import { hide } from './arrivals.js';
 import { createClosures, drift, float, isOpenSea, isShallow, isSunk, openCourse, pointsOf, sink } from './boats.js';
 import { moor, sail, steam } from './ferry.js';
@@ -101,7 +101,7 @@ export const createVehicles = (scene, library, mission, field) => {
 
   const isBuried = (vehicle, road) => {
     const ahead = road.at(vehicle.along + tactics.convoy.lookAhead, vehicle.lane);
-    return heaps.some(heap => flatDistance(heap, ahead) < heap.radius + vehicle.size.x / 2);
+    return isFlooded(ahead) || heaps.some(heap => flatDistance(heap, ahead) < heap.radius + vehicle.size.x / 2);
   };
 
   const findLane = (vehicle, road, direction, blocks) => {
@@ -218,7 +218,7 @@ export const createVehicles = (scene, library, mission, field) => {
     ].map(({ dx, dz, radius }) => ({ dx, dz, ring: Math.min(radius + clearance + margin, Math.hypot(dx, dz), Math.hypot(dx - toX, dz - toZ)) })).filter(({ dx, dz, ring }) => Math.hypot(dx, dz) < sight + ring);
     const isOpen = heading => {
       const [aheadX, aheadZ] = [Math.sin(heading), Math.cos(heading)];
-      return [0.4, 1].every(share => !isWater(x + aheadX * sight * share, z + aheadZ * sight * share)) && hurdles.every(({ dx, dz, ring }) => {
+      return [0.4, 1].map(share => ({ x: x + aheadX * sight * share, z: z + aheadZ * sight * share })).every(ahead => !isWater(ahead.x, ahead.z) && !isCliff(vehicle.position, ahead)) && hurdles.every(({ dx, dz, ring }) => {
         const along = MathUtils.clamp(dx * aheadX + dz * aheadZ, 0, sight);
         return Math.hypot(dx - aheadX * along, dz - aheadZ * along) > ring - 0.1;
       });
@@ -296,7 +296,7 @@ export const createVehicles = (scene, library, mission, field) => {
     boat.smoke -= dt;
     if (boat.smoke > 0 || boat.pace < 2 || !isVisible(boat.position, 12)) return;
     boat.smoke = boat.size.x * 0.8 / boat.pace;
-    path.set(Math.sin(boat.heading), 0, Math.cos(boat.heading)).multiplyScalar(-boat.size.z * 0.45).add(boat.position);
+    path.set(Math.sin(boat.heading), 0, Math.cos(boat.heading)).multiplyScalar(-boat.size.z * 0.45).add(boat.position).setY(boat.position.y + boat.draft);
     effects.wake(path, boat.size.x);
   };
 
@@ -335,6 +335,11 @@ export const createVehicles = (scene, library, mission, field) => {
       });
     },
     closures,
+    drown(isUnder) {
+      const swept = list.filter(vehicle => vehicle.alive && !vehicle.afloat && !vehicle.escaped && isUnder(vehicle.position));
+      for (const vehicle of swept) Object.assign(vehicle, { alive: false, health: 0, deadFor: Infinity });
+      return swept;
+    },
     crush: isUnder => all.filter(vehicle => !vehicle.escaped && (vehicle.afloat ? pointsOf(vehicle) : [vehicle.position]).some(isUnder) && hurt(vehicle, Infinity)),
     update(dt) {
       closures.update(dt);

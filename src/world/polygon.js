@@ -31,4 +31,6 @@ export const createArea = points => {
 
 export const outlinesOf = ({ points, ponds = [] }) => [points, ...ponds];
 
+export const watersOf = ({ sea, lakes = {} }) => [...sea ? outlinesOf(sea) : [], ...Object.values(lakes).flatMap(({ depth, points }) => depth ? [points] : [])];
+
 export const waterDepth = (sea, x, z) => Math.max(...outlinesOf(sea).map(outline => depthInside(outline, x, z)));

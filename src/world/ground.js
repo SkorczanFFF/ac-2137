@@ -1,8 +1,9 @@
 import { Box3, BufferAttribute, BufferGeometry, DataTexture, Group, LinearFilter, Mesh, PlaneGeometry, RedFormat, Sphere, Vector3 } from 'three';
-import { groundOrder, widestDirt } from '../config/scene.js';
+import { groundOrder, splash, widestDirt } from '../config/scene.js';
 import { quality } from '../core/profile.js';
-import { concrete, landDetail, roadDetail, seaDetail, shallows } from './detail.js';
+import { concrete, depthsOf, landDetail, roadDetail, seaDetail, shallows } from './detail.js';
 import { createField } from './fields.js';
+import { drapeLake, swellShader } from './lakes.js';
 import { createRails } from './rails.js';
 import { createStreets } from './streets.js';
 import { createStrip } from './strip.js';
@@ -11,6 +12,7 @@ import { createYard } from './yards.js';
 
 const tiles = 16;
 const seaMargin = 3000;
+const lakeShelf = { dry: 2, deep: 8 };
 const point = new Vector3();
 
 const tileGeometry = ({ attributes, index }, cells, row, column) => {
@@ -84,8 +86,35 @@ const createSea = (terrain, climate, clock) => {
   const geometry = new PlaneGeometry(size + seaMargin, size + seaMargin).rotateX(-Math.PI / 2);
   if (!quality.detail) return new Mesh(geometry, surfaceMaterial(plainSea(climate, clock)));
   const depths = createDepths(terrain);
-  const mesh = new Mesh(geometry, surfaceMaterial(seaDetail(climate, terrain.sea, clock, depths, terrain.cells / (terrain.cells + 1) / size)));
+  const mesh = new Mesh(geometry, surfaceMaterial(seaDetail(climate, terrain.sea, clock, depthsOf(depths, terrain.cells / (terrain.cells + 1) / size))));
   return Object.assign(mesh, { renderOrder: groundOrder.sea, dispose: () => depths.dispose() });
+};
+
+const plainLake = (climate, clock) => {
+  const { uniforms, celsius, albedo } = plainSea(climate, clock);
+  return { uniforms, celsius, albedo, alpha: 'smoothstep(0.0, 0.3, depth + grain(at / 3.0) * 0.3)' };
+};
+
+const createLake = (land, terrain, lake, climate, clock) => {
+  const { prepare = '', uniforms, celsius, albedo, ...paint } = quality.detail ? seaDetail(climate, { depth: Math.min(lake.depth || lakeShelf.dry, lakeShelf.deep) }, clock, { uniforms: {}, measure: '' }) : plainLake(climate, clock);
+  const water = {
+    ...paint,
+    inputs: { depth: 'float' },
+    uniforms: { ...uniforms, ...lake.swell },
+    rise: swellShader,
+    prepare: `
+      ${prepare}
+      vec2 away = at - vec2(originX, originZ);
+      float gap = length(away);
+      float rush = step(0.01, gain) * step(gap * delay, age) * (1.0 - smoothstep(0.7, 1.3, (age - gap * delay) / fill));
+      vec2 flow = away / max(gap, 1.0) * time;
+      float churn = grain(at / 9.0 - flow * 0.9) + grain(at / 3.7 - flow * 2.0) * 0.8 + grain(vec2(atan(away.x, away.y) * 17.0, gap / 21.0 - time * 0.6)) * 0.7 * smoothstep(25.0, 90.0, gap);
+      float foam = rush * smoothstep(-0.5, 1.1, churn + 1.4 * exp(-gap / 35.0) + 0.6 * smoothstep(1.2, 0.0, depth));
+    `,
+    celsius: `${celsius} + ${climate.contrast.toFixed(2)} * foam * 1.5`,
+    albedo: `mix(${albedo}, ${splash.foam.albedo.toFixed(2)}, foam)`,
+  };
+  return Object.assign(new Mesh(drapeLake(land, terrain, lake), surfaceMaterial(water)), { renderOrder: groundOrder.sea });
 };
 
 export const createGround = (terrain, map) => {
@@ -100,5 +129,6 @@ export const createGround = (terrain, map) => {
   if (streets) Object.assign(group.add(...streets.paint), { dispose: streets.dispose });
   if (Object.keys(terrain.rails).length) group.add(createRails(terrain.rails, climate));
   if (sea) group.add(createSea(terrain, climate, clock));
+  for (const lake of terrain.lakes) group.add(createLake(land[0].geometry.attributes.position, terrain, lake, climate, clock));
   return { group, clock, darken: streets?.darken };
 };

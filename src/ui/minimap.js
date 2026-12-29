@@ -1,14 +1,15 @@
 import { loadMap } from '../maps/index.js';
 import { loadMission } from '../missions/index.js';
 import { outOfHull } from '../world/hull.js';
-import { outlinesOf } from '../world/polygon.js';
+import { watersOf } from '../world/polygon.js';
 import { isHouse, planOf, reachOf } from './plan.js';
 
 const reach = 0.4;
 const dash = 10;
 const leastCross = 0.26;
 
-const waterOf = ({ sea }) => sea ? outlinesOf(sea).map(points => `<polygon points="${points}"/>`).join('') : '';
+const waterOf = map => watersOf(map).map(points => `<polygon points="${points}"/>`).join('');
+const floodsOf = ({ lakes = {} }) => Object.values(lakes).filter(({ depth }) => !depth).map(({ points }) => `<polygon class="flood" points="${points}"/>`).join('');
 
 const wreckingPlan = async (mission, map) => {
   const { models } = await import('../config/assets.js');
@@ -48,7 +49,7 @@ const minimap = (map, view) => {
   const marks = objects.map(({ x, z, turn }) => `M${x} ${z}l${(Math.cos(turn) * dash).toFixed(1)} ${(-Math.sin(turn) * dash).toFixed(1)}`);
   return `
     <svg class="terrain" viewBox="${view ?? `${-edge} ${-edge} ${edge * 2} ${edge * 2}`}">
-      <g class="shore">${water}</g>${water}
+      <g class="shore">${water}</g>${water}${floodsOf(map)}
       ${yards.map(({ points }) => `<polygon class="yard" points="${points}"/>`).join('')}
       ${Object.values(rails).map(points => `<polyline class="rail" points="${points}"/>`).join('')}
       ${Object.values(roads).map(({ points }) => `<polyline points="${points}"/>`).join('')}

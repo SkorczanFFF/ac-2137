@@ -38,8 +38,8 @@ const build = (points, level) => {
   return geometry;
 };
 
-export const createYard = ({ turn, points }, climate, streets) => {
-  const level = Math.max(...points.map(([x, z]) => landAt(x, z)), ...createArea(points).samples.map(({ x, z }) => landAt(x, z)));
+export const createYard = ({ turn, height, points }, climate, streets) => {
+  const level = height ?? Math.max(...points.map(([x, z]) => landAt(x, z)), ...createArea(points).samples.map(({ x, z }) => landAt(x, z)));
   const { prepare, celsius, albedo } = concrete(climate, 'vec2(at.x * cos(turn) - at.y * sin(turn), at.x * sin(turn) + at.y * cos(turn))');
   const surface = {
     prepare,

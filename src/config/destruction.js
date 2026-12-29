@@ -67,9 +67,14 @@ export const buildings = {
   crane: { health: 260, walls: 0.5 },
   lighthouse: { health: 330, walls: 0.5 },
   elevator: { health: 600, frame: 'core', walls: 0.5 },
+  damWall: { health: 1100, armor: 100, walls: 0.3, deck: true, cover: 0.4 },
 };
 
 export const lifts = { reach: 40, patience: 30, gravity: 9.8, slack: 0.3 };
+
+export const floods = { ford: 0.6, deep: 1.1, upstairs: 4, light: 60, spread: 0.6, every: 0.25, dry: 1, escape: { step: 10, furthest: 640, bearings: 16, together: 12, crowd: 5 }, spray: { every: 0.4, size: 7 } };
+
+export const leaks = { every: 0.3, size: 5, height: 0.35, dust: 9 };
 
 export const blasts = {
   speed: 5, reach: 1.5, lift: 0.6, stray: 0.25, luck: [0.6, 1.3], weight: 90, smoke: 250, body: 110, still: 0.7,
