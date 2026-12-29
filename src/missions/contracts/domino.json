@@ -1,0 +1,18 @@
+{
+  "map": "works",
+  "objects": [
+    { "model": "elevator", "x": 316, "z": -117, "turn": 0 },
+    { "model": "plant", "x": 316, "z": -166, "turn": 0 },
+    { "model": "warehouse", "x": 355, "z": -117, "turn": 1.57 }
+  ],
+  "objective": [312, -125],
+  "goal": { "type": "contract", "wins": { "razed": "both" }, "spares": ["avenue", "ring", "east"], "shells": { "g40": 52, "g105": 16 }, "thrifty": 10 },
+  "marks": {
+    "both": { "at": [316, -141], "radius": 30 },
+    "silo": { "at": [316, -117], "radius": 8 },
+    "avenue": { "at": [316, -67], "radius": 13 },
+    "ring": { "at": [253, -117], "radius": 9 },
+    "east": { "at": [355, -117], "radius": 6 }
+  },
+  "radio": [{ "when": { "leaning": "silo" }, "say": "radioSiloLeans" }]
+}

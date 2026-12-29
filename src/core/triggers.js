@@ -2,14 +2,12 @@ import { buildings } from '../config/destruction.js';
 import { hullGap } from '../units/targets.js';
 import { isFlooded } from '../world/terrain.js';
 import { haltOf } from '../units/trains.js';
+import { housesAt, isAt, isMarked } from './marks.js';
 import { state } from './state.js';
 
 export const clock = () => state.time + state.rush;
 
 const begun = id => state.stages.findLast(stage => !id || stage.id === id);
-export const isAt = ({ at: [x, z], radius }, place) => Math.hypot(place.x - x, place.z - z) < radius;
-export const housesAt = (mark, things) => things.filter(thing => buildings[thing.model]?.frame && isAt(mark, thing));
-const isMarked = (mark, thing) => isAt(mark, thing) && (!mark.models || mark.models.includes(thing.model));
 const hasHalted = (id, place, { marks, trains }) => trains.some(train => train.side === 'hostile' && haltOf(train, marks[id]) === place);
 const isAcross = (ship, { at: [x, z], radius }) => ship.side === 'hostile' && ship.afloat && !ship.arms && (!ship.alive || ship.sailed) && hullGap(ship, { x, y: ship.position.y, z }) < radius;
 const isDamaged = ({ alive, veil, health, left, model }) => alive && !veil && (left < 1 || health < buildings[model]?.health / 2);
@@ -37,29 +35,6 @@ export const conditions = {
   flooded: (id, { marks: { [id]: { at: [x, z] } } }) => isFlooded({ x, z }),
   broken: (id, { marks, ice }) => Boolean(ice?.hasHole(marks[id])),
   whole: (id, { marks, ice }) => Boolean(ice) && !ice.hasHole(marks[id]),
-};
-
-export const conditionTypes = {
-  time: { takes: 'seconds' },
-  route: { takes: 'metres' },
-  voyage: { takes: 'metres' },
-  stage: { takes: 'stage' },
-  after: { takes: 'seconds' },
-  fallen: { takes: 'mark', wrecks: true },
-  razed: { takes: 'mark', wrecks: true },
-  standing: { takes: 'mark' },
-  leaning: { takes: 'mark' },
-  damaged: { takes: 'mark' },
-  blocked: { takes: 'mark', wrecks: true },
-  cleared: { takes: 'mark' },
-  reached: { takes: 'mark' },
-  halted: { takes: 'mark' },
-  short: { takes: 'mark' },
-  raised: { takes: 'mark' },
-  lowered: { takes: 'mark' },
-  flooded: { takes: 'mark' },
-  broken: { takes: 'mark' },
-  whole: { takes: 'mark' },
 };
 
 export const createTriggers = field => when => Object.entries(when).every(([name, value]) => conditions[name](value, field, when));

@@ -1,0 +1,17 @@
+{
+  "map": "junction",
+  "objects": [
+    { "model": "warehouse", "x": -472.2, "z": 284.1, "turn": 1.77 },
+    { "model": "warehouse", "x": -430.4, "z": 281.2, "turn": 1.77 },
+    { "model": "factory", "x": -447, "z": 304.8, "turn": 0.2 }
+  ],
+  "objective": [-452, 280],
+  "goal": { "type": "contract", "wins": { "fallen": "foundry" }, "spares": ["west", "east", "south"], "shells": { "g40": 36, "g105": 10 }, "thrifty": 6 },
+  "marks": {
+    "foundry": { "at": [-452, 280], "radius": 5 },
+    "west": { "at": [-472, 284], "radius": 5 },
+    "east": { "at": [-430, 281], "radius": 5 },
+    "south": { "at": [-447, 305], "radius": 5 }
+  },
+  "radio": []
+}

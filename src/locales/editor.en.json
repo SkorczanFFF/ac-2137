@@ -378,7 +378,9 @@
     "objects": "Objects",
     "plants": "Plants",
     "units": "Units",
-    "mission": "Mission"
+    "mission": "Mission",
+    "own": "Own objects",
+    "contract": "Contract"
   },
   "about": {
     "selected": "What lies on the map can be dragged. The cross goes back to the list.",
@@ -388,7 +390,9 @@
     "objects": "Pick a model from the list, then a place on the map.",
     "plants": "Each layer plants one kind.",
     "units": "A flag on the road shows how far the squad must get before the group moves.",
-    "mission": "Set the name, the goal, the stages, the places, the escort and the radio messages, then play."
+    "mission": "Set the name, the goal, the stages, the places, the escort and the radio messages, then play.",
+    "own": "Add buildings for this contract only. The map does not change.",
+    "contract": "Set the name, what must fall, what must stand and how many shells there are, then play."
   },
   "hint": {
     "train": "Point at a track.",
@@ -734,8 +738,6 @@
     "alreadyMet": "This goal is met from the start. Add a building that must fall or a road to bury.",
     "tooThrifty": "The thrifty limit is above the number of 105 mm shells: {max}.",
     "sparedTarget": "The same building must fall and is protected. Make the mark smaller or move it.",
-    "contractStages": "A contract cannot have stages or be one.",
-    "contractEscort": "A contract has no escort. Choose no escort, then place the objective.",
     "text": "Up to {max} characters, without the < sign.",
     "emptyText": "The text is missing.",
     "foreignLine": "This text belongs to another mission.",

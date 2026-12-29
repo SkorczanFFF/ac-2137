@@ -1,7 +1,7 @@
 import { Matrix4, Vector3 } from 'three';
 import { lifts as rules } from '../config/destruction.js';
 import { emit } from '../core/events.js';
-import { isAt } from '../core/triggers.js';
+import { isAt } from '../core/marks.js';
 import { moveInstance } from '../render/visibility.js';
 import { isNear, outOfHull } from './hull.js';
 import { isOnSpan, sunken } from './terrain.js';

@@ -1,6 +1,7 @@
 import { buildings } from '../config/destruction.js';
 import { limits } from '../config/limits.js';
-import { conditionTypes } from '../core/triggers.js';
+import { conditionTypes } from '../config/conditions.js';
+import { furnish } from '../maps/furnish.js';
 import { commit } from './document.js';
 import { button, make } from './dom.js';
 import { choiceField, note, numberField, row, title } from './fields.js';
@@ -27,7 +28,7 @@ const orderFor = (map, mission) => {
 };
 
 export const newContract = (name, map) => {
-  const mission = { map: name, victims: 1, objective: [0, 0], goal: { type: 'contract' }, marks: {}, radio: [], groups: [], vehicles: [] };
+  const mission = { map: name, objects: [], objective: [0, 0], goal: { type: 'contract' }, marks: {}, radio: [] };
   const wanted = orderFor(map, mission);
   return wanted ? { ...wanted, objective: [...wanted.marks.target.at] } : mission;
 };
@@ -69,7 +70,10 @@ const orderFields = ({ goal: { wins, spares, shells }, goal, marks = {} }) => {
   ];
 };
 
-export const contractFields = ({ map, mission }) => [
-  choiceField(t('contractKind'), mission.goal.wins ? 'order' : 'free', [['free', t('contractFree')], ['order', t('contractOrder'), !mission.goal.wins && !pairOf(map)]], kind => setKind(map, mission, kind)),
-  ...mission.goal.wins ? orderFields(mission) : [note(t(pairOf(map) ? 'freeAbout' : 'needHouses'))],
-];
+export const contractFields = ({ map, mission }) => {
+  const site = furnish(map, mission);
+  return [
+    choiceField(t('contractKind'), mission.goal.wins ? 'order' : 'free', [['free', t('contractFree')], ['order', t('contractOrder'), !mission.goal.wins && !pairOf(site)]], kind => setKind(site, mission, kind)),
+    ...mission.goal.wins ? orderFields(mission) : [note(t(pairOf(site) ? 'freeAbout' : 'needHouses'))],
+  ];
+};

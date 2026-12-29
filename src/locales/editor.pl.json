@@ -378,7 +378,9 @@
     "objects": "Obiekty",
     "plants": "Rośliny",
     "units": "Jednostki",
-    "mission": "Misja"
+    "mission": "Misja",
+    "own": "Własne obiekty",
+    "contract": "Zlecenie"
   },
   "about": {
     "selected": "To, co leży na mapie, możesz przeciągnąć. Krzyżyk wraca do listy.",
@@ -388,7 +390,9 @@
     "objects": "Wybierz model z listy, a potem miejsce na mapie.",
     "plants": "Każda warstwa sadzi jeden rodzaj roślin.",
     "units": "Chorągiewka na drodze pokazuje, gdzie musi dojść oddział, żeby grupa ruszyła.",
-    "mission": "Ustal nazwę, cel, etapy, miejsca, eskortę i komunikaty radiowe, a potem zagraj."
+    "mission": "Ustal nazwę, cel, etapy, miejsca, eskortę i komunikaty radiowe, a potem zagraj.",
+    "own": "Dostaw budynki tylko dla tego zlecenia. Mapa się przez to nie zmieni.",
+    "contract": "Ustal nazwę, co ma runąć, co ma stać i ile jest pocisków, a potem zagraj."
   },
   "hint": {
     "train": "Wskaż miejsce na torze.",
@@ -734,8 +738,6 @@
     "alreadyMet": "Ten cel jest spełniony od początku. Dodaj budynek, który ma runąć, albo drogę do zasypania.",
     "tooThrifty": "Próg oszczędności jest wyższy niż liczba pocisków 105 mm: {max}.",
     "sparedTarget": "Ten sam budynek ma runąć i ma być chroniony. Zmniejsz albo przesuń znacznik.",
-    "contractStages": "Zlecenie nie może mieć etapów ani być etapem.",
-    "contractEscort": "Zlecenie nie ma eskorty. Wybierz brak eskorty i wskaż cel.",
     "text": "Najwyżej {max} znaków, bez znaku <.",
     "emptyText": "Brakuje tekstu.",
     "foreignLine": "Ten tekst należy do innej misji.",

@@ -6,7 +6,7 @@ import { vehicles } from '../config/vehicles.js';
 import { loadMission, templateId } from '../missions/index.js';
 import { columnOf, triggersOf } from '../missions/validate.js';
 import { commit, doc } from './document.js';
-import { bound } from './items.js';
+import { bound, thingsOf } from './items.js';
 import { marksOf, routeOf } from './marks.js';
 import { session, updateSession } from './session.js';
 import { t } from './texts.js';
@@ -31,7 +31,7 @@ export const startTrigger = (x, z) => {
   return route ? { route: Math.round(bound(route.nearest({ x, z }).along - defaults.warning, [doc.data.mission.escort.from, route.length])) } : { time: defaults.time };
 };
 
-export const placeObject = model => start(`object.${model}`, t('hint.place', { name: t(`model.${model}`) }), (x, z) => add('objects', doc.data.map.objects, { model, x, z, turn: 0 }));
+export const placeObject = model => start(`object.${model}`, t('hint.place', { name: t(`model.${model}`) }), (x, z) => add('objects', thingsOf(doc.data), { model, x, z, turn: 0 }));
 
 export const placeStamp = () => start('stamp', t('hint.stamp'), (x, z) => add('stamps', doc.data.map.stamps, { x, z, ...defaults.stamp }), true);
 

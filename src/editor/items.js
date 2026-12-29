@@ -1,6 +1,7 @@
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { vehicles } from '../config/vehicles.js';
+import { isContract } from '../missions/order.js';
 import { breakHandles } from './breaks.js';
 import { floodHandles } from './floods.js';
 import { heightHandles } from './heights.js';
@@ -14,7 +15,9 @@ import { freeId, settleRiders, trim } from './unit-rules.js';
 import { view } from './view.js';
 import { squallHandle } from './weather.js';
 
-export const layers = ['map', 'terrain', 'roads', 'objects', 'plants', 'units', 'mission'];
+const layers = ['map', 'terrain', 'roads', 'objects', 'plants', 'units', 'mission'];
+export const layersOf = mission => isContract(mission) ? ['objects', 'mission'] : layers;
+export const thingsOf = ({ map, mission }) => (isContract(mission) ? mission : map).objects;
 export const tints = { hostile: '#ff6a4d', friendly: '#7cc4ff', neutral: '#f2f2ee', water: '#79b8d8', plants: '#a5cf74', chosen: '#ffffff' };
 
 const midpointGap = 44;
@@ -29,7 +32,8 @@ export const bound = (value, [min, max]) => Math.min(Math.max(value, min), max);
 
 export const locate = (data, id) => {
   const keys = id.split('.');
-  let holder = data[homes[keys[0]] ?? 'map'];
+  const isOwn = keys[0] === 'objects' && isContract(data.mission);
+  let holder = data[isOwn ? 'mission' : homes[keys[0]] ?? 'map'];
   for (const key of keys.slice(0, -1)) holder = holder?.[key];
   return { holder, key: keys.at(-1), value: holder?.[keys.at(-1)] };
 };
@@ -194,7 +198,7 @@ const collect = {
     ...Object.entries(map.rails ?? {}).flatMap(([name, points]) => track(`rails.${name}`, points, selected)),
   ],
 
-  objects: ({ map }, selected) => map.objects.flatMap((item, i) => {
+  objects: (data, selected) => thingsOf(data).flatMap((item, i) => {
     const id = `objects.${i}`;
     const at = [item.x, item.z];
     return [
@@ -253,6 +257,7 @@ const collect = {
     const route = routeOf(data);
     return [
       ...route ? data.mission.radio.flatMap((message, i) => isOnRoute(message) ? [mark(`radio.${i}`, `radio.${i}`, route, message.when, 'route', { label: String(i + 1) })] : []) : [],
+      ...isContract(data.mission) ? [pin('objective', data.mission.objective, { shape: 'finish' })] : [],
       ...startHandles(data, selected),
       ...storyHandles(data, selected),
       ...breakHandles(data, selected),

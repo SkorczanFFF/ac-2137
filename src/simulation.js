@@ -16,7 +16,7 @@ import { createWeather } from './world/weather.js';
 
 export const createGame = (mission, map) => {
   selectGun(startGun);
-  return { state, mission, map, camera: new PerspectiveCamera(state.fov, 1, 100, flight.radius * 5) };
+  return { state, mission: { groups: [], vehicles: [], ...mission }, map, camera: new PerspectiveCamera(state.fov, 1, 100, flight.radius * 5) };
 };
 
 export const worldOrder = [

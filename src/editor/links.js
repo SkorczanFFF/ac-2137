@@ -1,4 +1,4 @@
-import { conditionTypes } from '../core/triggers.js';
+import { conditionTypes } from '../config/conditions.js';
 import { placesOf, triggersOf } from '../missions/validate.js';
 
 const linksOf = mission => [

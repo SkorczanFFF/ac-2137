@@ -1,4 +1,5 @@
 import { hasWindows, models } from '../config/assets.js';
+import { conditionTypes } from '../config/conditions.js';
 import { buildings, lifts as liftRules } from '../config/destruction.js';
 import { goalNumbers, goalOptions } from '../config/goals.js';
 import { crops } from '../config/ground.js';
@@ -9,11 +10,13 @@ import { surfaces } from '../config/scene.js';
 import { arrivals, startOrders, tactics } from '../config/tactics.js';
 import { vehicles } from '../config/vehicles.js';
 import { weathers } from '../config/weather.js';
-import { conditionTypes, housesAt } from '../core/triggers.js';
+import { housesAt } from '../core/marks.js';
+import { furnish } from '../maps/furnish.js';
 import { createPath } from '../world/paths.js';
 import { bank, depthInside, iceDepth, outlinesOf, waterDepth, watersOf } from '../world/polygon.js';
-import { escortsOf } from './stages.js';
 import { heightAlong } from '../world/slopes.js';
+import { isContract } from './order.js';
+import { escortsOf } from './stages.js';
 import { isOwnLine } from './texts.js';
 
 export const idPattern = /^(?!(?:con|prn|aux|nul|com\d|lpt\d|local)$)[a-z][a-z0-9-]{0,23}$/;
@@ -77,13 +80,15 @@ const shoreline = list(point, limits.seaPoints);
 const model = oneOf(Object.keys(models));
 export const wagons = Object.keys(buildings).filter(key => buildings[key].long && models[key].kind === 'rail');
 
+const thing = shape({ model, x: coordinate, z: coordinate, turn: number(limits.turn) }, { scars: shape({ side: number(limits.turn), rooms: whole(limits.scars) }), lit: number(limits.lit) });
+
 const mapShape = shape({
   size: number(limits.size), seed: whole(limits.seed), area: number(limits.area), relief: number(limits.relief), climate,
   roads: record(shape({ width: number(limits.roadWidth), points: list(point, limits.roadPoints) }, { surface: oneOf(surfaces), tram: flag, lamps: flag, hidden: flag, heights: list(tuple(number(limits.trigger), number(limits.wayHeight)), limits.heights) }), limits.roads),
   stamps: list(shape({ x: coordinate, z: coordinate, radius: number(limits.stampRadius), height: number(limits.stampHeight) }), limits.stamps),
   sea: nullable(shape({ depth: number(limits.seaDepth), shore: number(limits.shore), points: shoreline }, { ponds: list(shoreline, limits.ponds) })),
   vegetation: list(shape({ model, density: number(limits.density), clear: number(limits.clear) }, { near: number(limits.near), zone: tuple(coordinate, coordinate, number(limits.zoneRadius)) }), limits.layers),
-  objects: list(shape({ model, x: coordinate, z: coordinate, turn: number(limits.turn) }, { scars: shape({ side: number(limits.turn), rooms: whole(limits.scars) }), lit: number(limits.lit) }), limits.objects),
+  objects: list(thing, limits.objects),
 }, {
   rails: record(list(point, limits.roadPoints), limits.rails),
   waterways: record(list(point, limits.roadPoints), limits.waterways),
@@ -101,17 +106,17 @@ const trigger = (value, path) => [
   ...isObject(value) && !Object.keys(value).length ? problem('emptyTrigger', path) : [],
 ];
 
-const contract = {
-  wins: trigger, spares: list(id, limits.spares), thrifty: whole(limits.shells),
-  shells: shape({ g105: whole(limits.shells) }, { g40: whole(limits.shells) }),
-};
 const goalShape = keys => Object.fromEntries(keys.map(key => [key, number(limits.goal[key])]));
 const goal = (value, path) => {
   const type = isObject(value) && Object.hasOwn(goalNumbers, value.type) ? value.type : null;
   if (!type) return oneOf(Object.keys(goalNumbers))(value?.type, `${path}.type`);
-  const isLimited = type === 'contract' && Object.keys(value).length > 1;
-  return shape({ type: () => [], ...isLimited ? contract : goalShape(Object.keys(goalNumbers[type])) }, goalShape(goalOptions[type] ?? []))(value, path);
+  return shape({ type: () => [], ...goalShape(Object.keys(goalNumbers[type])) }, goalShape(goalOptions[type] ?? []))(value, path);
 };
+const freeFire = shape({ type: () => [] });
+const wreckingOrder = shape({
+  type: () => [], wins: trigger, spares: list(id, limits.spares), thrifty: whole(limits.shells),
+  shells: shape({ g105: whole(limits.shells) }, { g40: whole(limits.shells) }),
+});
 
 const on = oneOf([true]);
 const departure = (value, path) => (isObject(value) ? trigger : number(limits.trigger))(value, path);
@@ -119,9 +124,16 @@ const section = { road: id, from: number(limits.trigger), to: number(limits.trig
 const stage = shape({ id }, { when: trigger, goal, objective: point, area: number(limits.area), escort: shape(section, { boards: on }), transport: oneOf(transports), blackout: on, waits: on, quench: id, weather: nullable(shape(sky.required, sky.optional)) });
 const step = (value, path) => (Array.isArray(value) ? list(stage, limits.branches) : stage)(value, path);
 
+const messages = texts => list(shape({ when: trigger, say: oneOf(radioKeysOf(texts)) }), limits.radio);
+const marked = record(shape({ at: point, radius: number(limits.radius) }, { models: list(model, limits.markModels) }), limits.marks);
+
+const contractShape = texts => shape({
+  map: id, objects: list(thing, limits.extras), objective: point, radio: messages(texts),
+  goal: (value, path) => (Object.keys(value).length > 1 ? wreckingOrder : freeFire)(value, path),
+}, { marks: marked });
+
 const missionShape = texts => shape({
-  map: id, victims: whole(limits.victims), goal,
-  radio: list(shape({ when: trigger, say: oneOf(radioKeysOf(texts)) }), limits.radio),
+  map: id, victims: whole(limits.victims), goal, radio: messages(texts),
   groups: list(shape(
     { kind: oneOf(Object.keys(people)), count: whole(limits.count), at: point, radius: number(limits.radius) },
     { order: oneOf(Object.keys(startOrders)), when: trigger, road: id, until: number(limits.trigger), arrival: oneOf(arrivals), stop: number(limits.trigger), ride: shape({ train: id, wagon: whole(limits.wagon) }), sector: point, inner: point, retreat: trigger, white: on },
@@ -142,7 +154,7 @@ const missionShape = texts => shape({
   ), limits.trains),
   losses: list(shape({ when: trigger, say: oneOf(lossKeysOf(texts)) }, { until: trigger }), limits.losses),
   haven: id,
-  marks: record(shape({ at: point, radius: number(limits.radius) }, { models: list(model, limits.markModels) }), limits.marks),
+  marks: marked,
   lifts: list(shape({ span: id, when: trigger, seconds: number(limits.liftTime) }), limits.lifts),
   floods: list(shape({ lake: id, when: trigger, to: number(limits.lakeLevel), seconds: number(limits.floodTime) }, { from: point, alarm: trigger, people: oneOf(riskKeysOf(texts)), pours: shape({ width: number(limits.pourWidth), points: list(tuple(coordinate, coordinate, number(limits.wayHeight)), limits.pourPoints) }) }), limits.floods),
   breaks: list(shape({ when: trigger, points: list(point, limits.breakPoints), width: number(limits.breakWidth), speed: number(limits.breakSpeed) }), limits.breaks),
@@ -197,7 +209,6 @@ const available = mission => {
     defense: { defenders: defenders + squad, vehicles: fleet('friendly').length },
     rescue: { civilians, squad },
     demolition: { defenders: defenders + squad },
-    contract: {},
     intercept: { escaped: fleet('hostile').filter(({ road }) => road).length + trains.filter(({ side, stop }) => side === 'hostile' && stop === undefined).length, squad },
   };
 };
@@ -207,9 +218,7 @@ const hasTransport = ({ vehicles: cars, trains = [] }) => {
   return Math.max(...counts) === 1;
 };
 
-const contractSense = ({ goal: { wins, spares, shells, thrifty }, marks = {}, escort, stages }, objects) => {
-  if (stages) return problem('contractStages', 'stages');
-  if (escort) return problem('contractEscort', 'escort');
+const orderSense = ({ goal: { wins, spares, shells, thrifty }, marks = {} }, { objects }) => {
   if (!wins) return [];
   const at = name => Object.hasOwn(marks, name) ? housesAt(marks[name], objects) : [];
   const targets = [wins.fallen, wins.razed].flatMap(at);
@@ -229,7 +238,6 @@ const goalSense = (mission, { objects }) => {
     ...goal.type === 'evacuation' && !hasTransport(mission) ? problem('noFerry', 'vehicles') : [],
     ...goal.type === 'rescue' && !mission.haven && !hasTransport(mission) ? problem('noHaven', 'goal.type') : [],
     ...goal.type === 'demolition' && !objects.some(({ model }) => buildings[model]?.charge) ? problem('noTargets', 'goal.type') : [],
-    ...goal.type === 'contract' ? contractSense(mission, objects) : [],
   ];
 };
 
@@ -287,6 +295,16 @@ const iceSense = ({ sea, ice = [] }) => {
   return ice.flatMap(({ points }, i) => points.some(([x, z]) => waterDepth(sea, x, z) > 0) || shore.some(([x, z]) => depthInside(points, x, z) > 0) ? [] : problem('dryIce', `ice[${i}]`));
 };
 
+const thingSense = (map, things) => things.flatMap((item, i) => {
+  const { model: kind, x, z, scars, lit } = item;
+  const { frame } = buildings[kind] ?? {};
+  return [
+    ...placed(frame ? ashore(map) : map, [x, z], `objects[${i}]`, { afloat: models[kind].afloat || isSpan(item) }),
+    ...scars && !frame ? problem('noFrame', `objects[${i}].scars`) : [],
+    ...lit !== undefined && !(map.climate.light.lit && hasWindows(kind)) ? problem('noWindows', `objects[${i}].lit`) : [],
+  ];
+});
+
 const mapSense = map => [
   ...iceSense(map),
   ...narrow(map.climate.window, 'climate.window'),
@@ -301,10 +319,8 @@ const mapSense = map => [
   ...(map.squares ?? []).flatMap(({ x, z }, i) => placed(ashore(map), [x, z], `squares[${i}]`)),
   ...(map.fields ?? []).flatMap(({ points }, i) => points.flatMap((at, n) => placed(ashore(map), at, `fields[${i}].points[${n}]`))),
   ...(map.yards ?? []).flatMap(({ points }, i) => points.flatMap((at, n) => placed(ashore(map), at, `yards[${i}].points[${n}]`, { shore: -limits.quay }))),
-  ...map.objects.flatMap((item, i) => placed(buildings[item.model]?.frame ? ashore(map) : map, [item.x, item.z], `objects[${i}]`, { afloat: models[item.model].afloat || isSpan(item) })),
+  ...thingSense(map, map.objects),
   ...spanSense(map),
-  ...map.objects.flatMap(({ model: kind, scars }, i) => scars && !buildings[kind]?.frame ? problem('noFrame', `objects[${i}].scars`) : []),
-  ...map.objects.flatMap(({ model: kind, lit }, i) => lit !== undefined && !(map.climate.light.lit && hasWindows(kind)) ? problem('noWindows', `objects[${i}].lit`) : []),
 ];
 
 const arrivalSense = ({ kind, order, road, arrival }, { objects }, path) => {
@@ -412,7 +428,7 @@ const stageSense = (mission, map) => placesOf(mission).flatMap(({ stage: { id: n
 ]);
 
 export const triggersOf = mission => {
-  const { goal, radio, losses = [], groups, vehicles: cars, trains = [], lifts = [], floods = [], breaks = [] } = mission;
+  const { goal, radio, losses = [], groups = [], vehicles: cars = [], trains = [], lifts = [], floods = [], breaks = [] } = mission;
   const stages = placesOf(mission);
   const before = last => stages.filter(({ turn }) => turn < last).map(({ stage }) => stage.id);
   const every = before(Infinity);
@@ -435,8 +451,8 @@ export const triggersOf = mission => {
 const voyageOf = ({ at, waterway, voyage: { course } }, { waterways = {} }) => createPath([waterways[waterway]?.at(-1) ?? at, ...course]);
 
 const triggerSense = (mission, map) => {
-  const { escort, marks = {}, trains = [] } = mission;
-  const [sailing] = mission.vehicles.filter(({ at, voyage }) => at && voyage).map(car => voyageOf(car, map).length);
+  const { escort, marks = {}, trains = [], vehicles: cars = [] } = mission;
+  const [sailing] = cars.filter(({ at, voyage }) => at && voyage).map(car => voyageOf(car, map).length);
   const sectionOf = name => placesOf(mission).find(({ stage }) => stage.id === name)?.stage.escort;
   return triggersOf(mission).flatMap(({ when, path, known, begins }) => {
     const end = sectionOf(when.stage)?.to ?? Math.max(...[escort, ...known.map(sectionOf)].flatMap(section => section?.to ?? []));
@@ -461,7 +477,7 @@ const markSense = (mission, map) => Object.entries(mission.marks ?? {}).flatMap(
   const { wins, spares } = mission.goal;
   const isStreet = Object.values(map.roads).some(({ width, points }) => createPath(points).nearest({ x, z }).gap < width / 2);
   const isHouse = isNamed('razed') || wins?.fallen === name || spares?.includes(name) && !isStreet;
-  const houses = housesAt({ at: [x, z], radius }, map.objects);
+  const houses = housesAt(mission.marks[name], map.objects);
   const isLift = mission.lifts?.some(({ span }) => span === name);
   return [
     ...placed({ ...map, sea: null, lakes: {} }, [x, z], `marks.${name}.at`),
@@ -512,8 +528,8 @@ const lineOnWater = ({ kind, waterway }, { haven, marks = {}, floods = [] }, map
   if (!line) return seats && !waterway ? problem('needWaterway', path) : [];
   if (waterSense(map, line, path).length) return problem('dryWaterway', `${path}.waterway`);
   if (!seats) return [];
-  if (!haven) return problem('noHaven', path);
   if (isShallow(line, { kind }, floods, map)) return problem('shallowWaterway', `${path}.waterway`);
+  if (!haven) return problem('noHaven', path);
   const { at: [x, z] } = marks[haven] ?? { at: line.at(-1) };
   return Math.hypot(x - line.at(-1)[0], z - line.at(-1)[1]) > tactics.lifeboat.shore ? problem('farHaven', `${path}.waterway`, { max: tactics.lifeboat.shore }) : [];
 };
@@ -579,11 +595,23 @@ const missionSense = (mission, map) => {
   ];
 };
 
+const contractSense = (contract, map) => {
+  const site = furnish(map, contract);
+  return [
+    ...thingSense(map, contract.objects),
+    ...spanSense(contract),
+    ...placed(map, contract.objective, 'objective'),
+    ...triggerSense(contract, site),
+    ...orderSense(contract, site),
+    ...markSense(contract, site),
+  ];
+};
+
 const under = (prefix, problems) => problems.map(item => ({ ...item, path: item.path ? `${prefix}.${item.path}` : prefix }));
 const orElse = (problems, next) => problems.length ? problems : next();
 
 const mapStructure = map => orElse(mapShape(map, ''), () => mapBudget(map));
-const missionStructure = (mission, texts) => orElse(missionShape(texts)(mission, ''), () => sum(mission.groups, group => group.count) > limits.people ? problem('tooManyPeople', 'groups', { max: limits.people }) : []);
+const missionStructure = (mission, texts) => mission?.goal && isContract(mission) ? contractShape(texts)(mission, '') : orElse(missionShape(texts)(mission, ''), () => sum(mission.groups, group => group.count) > limits.people ? problem('tooManyPeople', 'groups', { max: limits.people }) : []);
 
 const text = ([, max]) => (value, path) => typeof value === 'string' && value.length <= max && !value.includes('<') ? [] : problem('text', path, { max });
 const card = shape({ name: text(limits.texts.name), place: text(limits.texts.place), briefing: text(limits.texts.briefing) });
@@ -612,6 +640,6 @@ export const checkStructure = ({ name, map, mission, texts, after = null }, know
   ...under('map', mapStructure(map)),
   ...under('mission', missionStructure(mission, { ...known, ...texts?.lines })),
 ]).slice(0, limits.problems);
-const checkSense = ({ map, mission, texts }) => [...under('map', mapSense(map)), ...under('mission', [...missionSense(mission, map), ...speechSense({ mission, texts })])].slice(0, limits.problems);
+const checkSense = ({ map, mission, texts }) => [...under('map', mapSense(map)), ...under('mission', [...(isContract(mission) ? contractSense : missionSense)(mission, map), ...speechSense({ mission, texts })])].slice(0, limits.problems);
 export const validateMap = map => orElse(mapStructure(map), () => mapSense(map));
 export const validateMission = (data, texts) => orElse(checkStructure(data, texts), () => checkSense(data));

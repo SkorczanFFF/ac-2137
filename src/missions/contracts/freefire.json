@@ -1,9 +1,7 @@
 {
   "map": "city",
-  "victims": 1,
+  "objects": [],
   "objective": [-4, 60],
   "goal": { "type": "contract" },
-  "radio": [],
-  "groups": [],
-  "vehicles": []
+  "radio": []
 }

@@ -1,7 +1,7 @@
 import { limits } from '../config/limits.js';
 import { bindZoom } from '../core/zoom.js';
 import { commit, doc, travel } from './document.js';
-import { handlesOf, layers } from './items.js';
+import { handlesOf, layersOf } from './items.js';
 import { session, updateSession } from './session.js';
 import { pan, toScreen, toWorld, view, zoomAt } from './view.js';
 
@@ -66,7 +66,7 @@ export const bindPointer = (canvas, { redraw, footprint, onHover }) => {
       return commit();
     }
     if (grab.id) return updateSession({ selected: grab.owner });
-    const layer = layers.find(name => pick(name, spot, type)?.owner);
+    const layer = layersOf(doc.data.mission).find(name => pick(name, spot, type)?.owner);
     return updateSession(layer ? { layer, selected: pick(layer, spot, type).owner } : { selected: null });
   };
 

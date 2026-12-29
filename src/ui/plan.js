@@ -1,14 +1,13 @@
-import { buildings } from '../config/destruction.js';
+import { conditionTypes } from '../config/conditions.js';
+import { housesAt } from '../core/marks.js';
 
 const margin = 16;
 const sights = [40, 76];
 
-const isIn = ({ at: [x, z], radius }, place) => Math.hypot(place.x - x, place.z - z) < radius;
-export const isHouse = ({ model }) => Boolean(buildings[model]?.frame);
-
 export const planOf = ({ goal, marks = {} }, things) => {
-  const read = ids => ids.filter(id => marks[id]).map(id => ({ mark: marks[id], houses: things.filter(thing => isHouse(thing) && isIn(marks[id], thing)) }));
-  return { target: read(Object.values(goal?.wins ?? {})), spared: read(goal?.spares ?? []) };
+  const read = ids => ids.filter(id => marks[id]).map(id => ({ mark: marks[id], houses: housesAt(marks[id], things) }));
+  const wrecked = Object.entries(goal?.wins ?? {}).filter(([name]) => conditionTypes[name].wrecks);
+  return { target: read(wrecked.map(([, id]) => id)), spared: read(goal?.spares ?? []) };
 };
 
 export const reachOf = ({ objective: [x, z], marks }) => {

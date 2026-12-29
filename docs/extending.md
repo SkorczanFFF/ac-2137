@@ -211,7 +211,7 @@ A road without `surface` is dirt with wheel ruts, and one wider than `widestDirt
 
 Buildings have to stand further from the middle of a street than half its width and the pavement. The same goes for `clear` of the plants, which is also measured from the middle. Nothing grows on a road that is wider than that.
 
-Windows appear on models that people can shelter in (`shelter` in `src/config/destruction.js`) and that have no `skin` of their own, on every wall wide and high enough for one. Their rows are `rooms.storey` apart and start at the bottom of the wall, so begin a wall at a multiple of it, or a hole in the wall shows floors across the windows. A house that people live in can stand out with its own `lit`, for example `1` on a map whose `light.lit` is 0.01. A building opened by a shell goes back to the share of the map. Lamps and windows shine as brightly as `lights` in `src/core/state.js` says: 1 is full light, 0 a blackout. Fires do not depend on it.
+Windows appear on models that people can shelter in (`shelter` in `src/config/destruction.js`) and that have no `skin` of their own, on every wall wide and high enough for one. A map without `light.lit` shows none, except in a contract. Their rows are `rooms.storey` apart and start at the bottom of the wall, so begin a wall at a multiple of it, or a hole in the wall shows floors across the windows. A house that people live in can stand out with its own `lit`, for example `1` on a map whose `light.lit` is 0.01. A building opened by a shell goes back to the share of the map. Lamps and windows shine as brightly as `lights` in `src/core/state.js` says: 1 is full light, 0 a blackout. Fires do not depend on it.
 
 ## Mission fields
 
@@ -482,24 +482,24 @@ An ambush by a road the escort does not start on needs that `road`, so that it l
 
 ## A contract
 
-A contract (Demolka, Wrecking) is one order in an empty district: this building must fall, those must stand, and the heavy shells are counted. It is a mission file in `src/missions/contracts`:
+A contract (Demolka, Wrecking) is one order in an empty district: this building must fall, those must stand, and the heavy shells are counted. It takes place on the map of any mission and never changes that map; what it needs besides it brings along in `objects`. It is a file of its own kind in `src/missions/contracts`:
 
 ```json
 {
-  "map": "city",
-  "victims": 1,
-  "objective": [435, -160],
-  "goal": { "type": "contract", "wins": { "fallen": "tower" }, "spares": ["north", "south"], "shells": { "g40": 42, "g105": 22 }, "thrifty": 12 },
-  "marks": { "tower": { "at": [435, -160], "radius": 8 }, "north": { "at": [402, -183], "radius": 16 }, "south": { "at": [410, -140], "radius": 28 } },
-  "radio": [{ "when": { "leaning": "tower" }, "say": "radioTowerLeans" }],
-  "groups": [],
-  "vehicles": []
+  "map": "pass",
+  "objects": [{ "model": "tower", "x": -60, "z": -134, "turn": 0.55 }, { "model": "villa", "x": -44, "z": -108, "turn": 0.55 }],
+  "objective": [-66, -130],
+  "goal": { "type": "contract", "wins": { "fallen": "hotel", "blocked": "road" }, "spares": ["south"], "shells": { "g40": 42, "g105": 16 }, "thrifty": 9 },
+  "marks": { "hotel": { "at": [-60, -134], "radius": 6 }, "road": { "at": [-83, -120], "radius": 9 }, "south": { "at": [-44, -108], "radius": 6 } },
+  "radio": [{ "when": { "leaning": "hotel" }, "say": "radioHotelLeans" }]
 }
 ```
 
+These are all its fields. `objects` has the fields of the `objects` of a map, up to `limits.extras` of them, and is `[]` when the map has everything. `furnish` in `src/maps/furnish.js` puts them on the map when the contract loads, so the mission and the other contracts there never see them. `marks` may be left out in free fire. Enemies, vehicles, stages and an escort belong to missions only.
+
 | Field of the goal | Meaning |
 |---|---|
-| `wins` | a trigger like any other, with at least one of the conditions that `conditionTypes` marks with `wrecks`: `fallen`, `razed` or `blocked` (a road to bury in rubble). The rest are met by waiting or from the start |
+| `wins` | a trigger like any other, with at least one of the conditions that `conditionTypes` marks with `wrecks`: `fallen` (one building with a `frame` at the mark), `razed` (all of them) or `blocked` (a road to bury in rubble). The rest are met by waiting or from the start |
 | `spares` | marks with what must survive. Every building with a `frame` inside is protected, so one ring can hold a whole street. A mark without such a building, with its middle on a road, protects the road: no rubble may block it |
 | `shells` | shells for the whole contract: `g105` and optionally `g40`. A gun left out is not available. Realistic mode multiplies them by `shells` in `src/config/modes.js`, because wind and spread cost some. The 25 mm does not open rooms and never runs out |
 | `thrifty` | the most 105 mm shells for the third tick |
@@ -522,21 +522,22 @@ The goal is judged when no shell is in the air and nothing leans or falls any mo
 | Result | When |
 |---|---|
 | `lostSpared` | a protected building has fallen, that is, no part of it is higher than half of its storeys. This one is checked first |
-| `lostTarget` | rubble blocks a protected road, or every building named by `fallen` or `razed` has fallen and `wins` is still not met |
+| `lostTarget` | rubble blocks a protected road, or every building named by `fallen` or `razed` has fallen, none of what stands of them burns, and `wins` is still not met |
 | `wonContract` | `wins` is met |
-| `lostShells` | the counted shells are used up and `wins` is not met |
+| `lostShells` | the counted shells are used up, the target no longer burns and `wins` is not met. A fire weakens a building, so it can still fall by itself; the radio says that the game waits, at most 50 seconds after the last hit |
 
-A win gives the tick `done`, `clean` when no protected building has lost a room, and `thrifty`. A loss gives none. `state.result` then has `ticks` and `shells`, the number of 105 mm shells used, and `progress.js` keeps the ticks of the best attempt (`ticksOf`, `saveTicks`) apart from the times of the missions. `state.ammo` holds the shells left, and `state.danger` is true while the chosen gun would hit a protected building. A contract has no stages. Nobody is left in the district, so all its windows are dark, whatever the `lit` of the map says. Its rooms all have their plain strength, without `rooms.luck`, so the same hits always do the same, and the clock does not hurry although there is no enemy.
+A win gives the tick `done`, `clean` when no protected building has lost a room, and `thrifty`. A loss gives none. `state.result` then has `ticks` and `shells`, the number of 105 mm shells used, and `progress.js` keeps the ticks of the best attempt (`ticksOf`, `saveTicks`) apart from the times of the missions. `state.ammo` holds the shells left, and `state.danger` is true while the chosen gun would hit a protected building. A contract has no stages. Nobody is left in the district, so all its windows are dark, whatever the `lit` of the map says, also on a map that otherwise shows none. Its rooms all have their plain strength, without `rooms.luck`, so the same hits always do the same, and the clock does not hurry although there is no enemy.
 
 To add one:
 
 1. In the editor press "File", "New contract" and pick a map. The house nearest to its middle must fall and the one next to it is protected. A map without two such buildings gets free fire.
-2. In the mission layer set the texts (the place is the order in one sentence), the place in the menu, which marks must fall, be razed or be blocked, which are protected, the shells and the `thrifty` limit. "Save to project" writes the file to `src/missions/contracts` and the rest where it belongs. A contract must not have the file name of a mission or an escort. It counts neither for the campaign nor for the locks.
-3. Run `npm run check`. Besides the usual things it reports a mark without a building, a building that must fall and is protected too, a `thrifty` above the shells and a goal that is met from the start.
-4. Give the player a way to lose: something protected that the building can reach when it falls, or few shells. A target far from everything needs the tight limit.
-5. Play it from the editor or at `/?mission=<name>` and measure the shells before you set them. A careful player should have about a third left, and a careless one should win about every second time.
+2. In the objects layer add the buildings that the map lacks. Only they can be moved and removed; the map itself is a backdrop, and a contract has no other layers than this one and the mission.
+3. In the mission layer set the texts (the place is the order in one sentence), the place in the menu, which marks must fall, be razed or be blocked, which are protected, the shells and the `thrifty` limit. "Save to project" writes the file to `src/missions/contracts`, the texts and the place in the menu, and leaves the map alone. A contract must not have the file name of a mission or an escort. It counts neither for the campaign nor for the locks.
+4. Run `npm run check`. Besides the usual things it reports a mark without a building, a building that must fall and is protected too, a `thrifty` above the shells and a goal that is met from the start.
+5. Give the player a way to lose: something protected that the building can reach when it falls, or few shells. A target far from everything needs the tight limit.
+6. Play it from the editor or at `/?mission=<name>` and measure the shells before you set them. A careful player should have about a third left, and a careless one should win about every second time.
 
-What to know about the buildings: a `tower` or the `highrise` topples to the side with the most holes when one of its two lowest storeys gives way, and reaches about as far as it was tall. Broken higher up it sinks on the spot, like all lower buildings. The aircraft starts in the east and needs 84 s for a lap, so the south wall shows only after about 50 s. Leave 40 mm shells for the edges of a section: a 105 mm shell that strays by 3 m opens the next one.
+What to know about the buildings: a `tower`, the `highrise` or the `elevator` topples to the side with the most holes when one of its two lowest storeys gives way, and reaches about as far as it was tall. Broken higher up it sinks on the spot, like all lower buildings. The aircraft starts in the east and needs 84 s for a lap, so the south wall shows only after about 50 s. Leave 40 mm shells for the edges of a section: a 105 mm shell that strays by 3 m opens the next one.
 
 The form (`src/editor/contract.js`) follows the data: `limits.shells` and `limits.spares` are the ranges and `conditionTypes` gives the conditions marked with `wrecks`, so a new one appears by itself.
 
@@ -736,7 +737,7 @@ Outside a convoy, a vehicle with a weapon finds targets and changes position by 
 
 ## A new condition
 
-1. Add its function to `conditions` in `src/core/triggers.js`, and to `conditionTypes` below it what it `takes`: `seconds`, `metres`, a `mark` or a `stage`. The check and the editor read this table. The form of a trigger in the editor is built from it, so a new condition appears there by itself. `wrecks` marks those that can win a [contract](#a-contract), because only destruction meets them.
+1. Add its function to `conditions` in `src/core/triggers.js`, and to `conditionTypes` in `src/config/conditions.js` what it `takes`: `seconds`, `metres`, a `mark` or a `stage`. The check and the editor read this table. The form of a trigger in the editor is built from it, so a new condition appears there by itself. `wrecks` marks those that can win a [contract](#a-contract), because only destruction meets them.
 2. Add its name to `condition` in both editor files.
 3. If it needs something else in the mission, such as an escort or a train, add that to `triggerSense` in `src/missions/validate.js` and to `needs` in `src/editor/when.js`, which makes it grey until then.
 

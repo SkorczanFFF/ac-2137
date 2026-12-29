@@ -1,8 +1,9 @@
-import { loadMap } from '../maps/index.js';
+import { isHouse } from '../core/marks.js';
+import { loadMapOf } from '../maps/index.js';
 import { loadMission } from '../missions/index.js';
 import { outOfHull } from '../world/hull.js';
 import { outlinesOf, watersOf } from '../world/polygon.js';
-import { isHouse, planOf, reachOf } from './plan.js';
+import { planOf, reachOf } from './plan.js';
 
 const reach = 0.4;
 const dash = 10;
@@ -68,7 +69,7 @@ const minimap = (map, view) => {
 
 const sketch = async frame => {
   const mission = await loadMission(frame.dataset.map);
-  const map = await loadMap(mission.map);
+  const map = await loadMapOf(mission);
   const { view } = frame.dataset;
   frame.insertAdjacentHTML('afterbegin', mission.goal.wins && !view ? await wreckingPlan(mission, map) : minimap(map, view));
 };

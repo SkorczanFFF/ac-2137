@@ -37,9 +37,10 @@ export const loadLibrary = async (climate, isDeserted) => {
   const { light: { lit }, weather, ground } = climate;
   const roofed = () => weather?.snowRoofs ? coverRoofs(createModelMaterial({}), heat(ground)) : createModelMaterial({});
   const settled = roofed();
-  const glazed = lit && glaze(roofed(), lit, isDeserted);
+  const isGlazed = Boolean(lit) || isDeserted;
+  const glazed = isGlazed && glaze(roofed(), lit ?? 0, isDeserted);
   return Object.fromEntries(Object.entries(models).map(([id, model]) => {
-    const lived = lit && hasWindows(id);
+    const lived = isGlazed && hasWindows(id);
     const [near, far] = ['near', 'far'].map(level => {
       const { geometry } = scene.getObjectByName(`${id}_${level}`);
       return withSignals(lived ? withFacades(geometry) : geometry, model, climate);

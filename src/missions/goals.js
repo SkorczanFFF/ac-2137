@@ -1,7 +1,8 @@
 import { tactics } from '../config/tactics.js';
+import { housesAt, isHouse } from '../core/marks.js';
 import { say } from '../core/radio.js';
 import { state } from '../core/state.js';
-import { conditions, housesAt } from '../core/triggers.js';
+import { conditions } from '../core/triggers.js';
 import { isServed } from '../units/lifeboats.js';
 import { hasStopped } from '../units/trains.js';
 
@@ -205,19 +206,25 @@ export const goals = {
   contract({ goal: { wins, spares, shells, thrifty }, marks }, { obstacles, isDue, isStill }) {
     if (!wins) return { status: [], waits: true, update() {}, outcome() {} };
     const housesOf = ids => [...new Set(ids.flatMap(id => housesAt(marks[id], obstacles)))];
-    const targets = housesOf([wins.fallen, wins.razed].filter(Boolean));
+    const { fallen: felled, ...others } = wins;
+    const prey = housesOf(felled ? [felled] : []);
+    const targets = [...new Set([...prey, ...housesOf(wins.razed ? [wins.razed] : [])])];
+    const flammable = targets.length ? targets : obstacles.filter(isHouse);
     const kept = housesOf(spares);
     const streets = spares.filter(id => !housesOf([id]).length);
     const whole = kept.map(({ left }) => left);
     const destroyed = counter('destroyed', targets.length, 0);
     const spared = counter('spared', kept.length);
     const fallen = houses => houses.filter(house => house.fallen).length;
+    const isWon = () => isDue(others) && (!felled || fallen(prey) > 0);
+    const isBurning = () => flammable.some(({ alive, fire }) => alive && fire > 0);
     const leftOf = id => state.ammo[id].rounds + state.ammo[id].stock;
     const close = (won, reason) => {
       const used = shells.g105 - leftOf('g105');
       const isClean = kept.every(({ left }, i) => left === whole[i]);
       return { won, reason, ticks: { done: won, clean: won && isClean, thrifty: won && used <= thrifty }, shells: used };
     };
+    let told = false;
     return {
       kept,
       waits: true,
@@ -231,9 +238,15 @@ export const goals = {
         if (!isStill()) return null;
         if (spared.value < spared.total) return close(false, 'lostSpared');
         if (streets.some(blocked => isDue({ blocked }))) return close(false, 'lostTarget');
-        if (isDue(wins)) return close(true, 'wonContract');
-        if (targets.length && destroyed.value === destroyed.total) return close(false, 'lostTarget');
-        return !Object.keys(shells).some(leftOf) && close(false, 'lostShells');
+        if (isWon()) return close(true, 'wonContract');
+        const isDown = targets.length > 0 && destroyed.value === destroyed.total;
+        const isEmpty = !Object.keys(shells).some(leftOf);
+        if (!isDown && !isEmpty) return null;
+        if (isBurning()) {
+          if (isEmpty) told ||= say('radioBurning');
+          return null;
+        }
+        return close(false, isDown ? 'lostTarget' : 'lostShells');
       },
     };
   },

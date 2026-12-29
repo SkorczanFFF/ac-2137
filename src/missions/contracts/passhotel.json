@@ -1,0 +1,25 @@
+{
+  "map": "pass",
+  "objects": [
+    { "model": "tower", "x": -60, "z": -134, "turn": 0.55 },
+    { "model": "villa", "x": -44, "z": -108, "turn": 0.55 },
+    { "model": "villa", "x": -76, "z": -160, "turn": 0.55 },
+    { "model": "house", "x": -36, "z": -149, "turn": 0.55 }
+  ],
+  "objective": [-66, -130],
+  "goal": {
+    "type": "contract",
+    "wins": { "fallen": "hotel", "blocked": "road" },
+    "spares": ["south", "north", "east"],
+    "shells": { "g40": 42, "g105": 16 },
+    "thrifty": 9
+  },
+  "marks": {
+    "hotel": { "at": [-60, -134], "radius": 6 },
+    "road": { "at": [-83, -120], "radius": 9 },
+    "south": { "at": [-44, -108], "radius": 6 },
+    "north": { "at": [-76, -160], "radius": 6 },
+    "east": { "at": [-36, -149], "radius": 6 }
+  },
+  "radio": [{ "when": { "leaning": "hotel" }, "say": "radioHotelLeans" }]
+}

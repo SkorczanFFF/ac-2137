@@ -40,18 +40,20 @@ const saveMaps = {
         const [{ languages }, { limits }, { validateMission, validateTexts }, { arrange, fileOf, isContract }, { withTexts }, { pretty, prettyTexts }] = await Promise.all(
           ['config/languages', 'config/limits', 'missions/validate', 'missions/order', 'missions/texts', 'editor/format'].map(path => server.ssrLoadModule(`/src/${path}.js`)),
         );
-        const { name, map, mission, texts, after } = await readBody(request, limits.bytes);
-        const data = { name, map, mission, texts, after };
         const fileAt = path => resolve(server.config.root, path);
         const read = path => existsSync(fileAt(path)) ? readFileSync(fileAt(path), 'utf8').replaceAll('\r', '') : '';
+        const { name, map: sent, mission, texts, after } = await readBody(request, limits.bytes);
+        const isOrder = isContract(mission);
+        const mapFile = `src/maps/${mission.map}.json`;
+        const map = isOrder ? JSON.parse(read(mapFile) || 'null') : sent;
+        const data = { name, map, mission, texts, after };
         const locales = languages.map(language => ({ language, path: `src/locales/${language}.json`, locale: JSON.parse(read(`src/locales/${language}.json`)) }));
         const problems = validateMission(data, locales[0].locale);
-        if (!problems.length) problems.push(...validateTexts(data), ...read(fileOf(name, !isContract(mission))) ? [{ code: 'sameName', path: 'name' }] : []);
+        if (!problems.length) problems.push(...validateTexts(data), ...read(fileOf(name, !isOrder)) ? [{ code: 'sameName', path: 'name' }] : []);
         if (problems.length) return answer(422, { problems });
-        const mapFile = `src/maps/${mission.map}.json`;
         const files = {
-          [mapFile]: pretty(map),
-          [fileOf(name, isContract(mission))]: pretty(mission),
+          ...!isOrder && { [mapFile]: pretty(map) },
+          [fileOf(name, isOrder)]: pretty(mission),
           ...Object.fromEntries(locales.map(({ language, path, locale }) => [path, prettyTexts(withTexts(locale, language, data))])),
           [orderFile]: pretty(arrange(JSON.parse(read(orderFile)), data)),
         };

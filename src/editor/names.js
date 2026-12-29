@@ -1,6 +1,7 @@
-import { conditionTypes } from '../core/triggers.js';
+import { conditionTypes } from '../config/conditions.js';
+import { isContract } from '../missions/order.js';
 import { hectares } from '../missions/validate.js';
-import { handlesOf, layers, lengthOf, locate } from './items.js';
+import { handlesOf, layersOf, lengthOf, locate } from './items.js';
 import { outlines } from './outlines.js';
 import { t } from './texts.js';
 import { cardName, lineText } from './words.js';
@@ -36,6 +37,9 @@ export const partOf = (data, id) => {
   return { group, key, item: locate(data, group === 'stages' ? id : `${group}.${key}`).value };
 };
 
+const ownLayers = { objects: 'own', mission: 'contract' };
+export const layerKey = ({ mission }, layer) => isContract(mission) ? ownLayers[layer] : layer;
+
 const units = { seconds: ' s', metres: ' m' };
 export const valueText = (name, value) => `${value}${units[conditionTypes[name]?.takes] ?? ''}`;
 const startOf = ({ when = {} }) => Object.entries(when).map(([name, value]) => valueText(name, value));
@@ -59,7 +63,7 @@ export const placeOf = (data, path) => {
   if (group === 'haven') return { layer: 'mission', selected: null, name: t('haven') };
   if (group === 'marks' && marks[key]) return { layer: 'mission', selected: `marks.${key}`, at: marks[key].at };
   if (group === 'stages' && stages[key]) return { layer: 'mission', selected: Array.isArray(stages[key]) ? `stages.${key}.${Number(branch) || 0}` : `stages.${key}` };
-  const places = layers.flatMap(layer => handlesOf(data, layer, null).map(({ owner, at }) => ({ layer, selected: owner, at }))).filter(({ selected }) => selected);
+  const places = layersOf(data.mission).flatMap(layer => handlesOf(data, layer, null).map(({ owner, at }) => ({ layer, selected: owner, at }))).filter(({ selected }) => selected);
   const found = places.find(({ selected }) => id === selected || id.startsWith(`${selected}.`)) ?? places.find(({ selected }) => selected.startsWith(`${group}.${key}.`));
   return found ?? { layer: layerOf[group] ?? (path.startsWith('mission.') ? 'mission' : 'map'), selected: Number(key) >= 0 && names[group] ? `${group}.${key}` : null };
 };

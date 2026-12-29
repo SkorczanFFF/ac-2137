@@ -5,7 +5,6 @@ export const goalNumbers = {
   demolition: { seconds: 420, defenders: 4 },
   intercept: { escaped: 4 },
   rescue: { civilians: 18 },
-  contract: {},
 };
 
 export const goalOptions = { evacuation: ['squad'], intercept: ['squad'], rescue: ['squad'] };

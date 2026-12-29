@@ -236,6 +236,9 @@
   "radioCityEast": "Ostatnia kolumna jedzie ze wschodu na most! Zatrzymajcie ją, zanim tam będziemy!",
   "radioCityPast": "Minęliśmy wieżowiec! Zwalcie go na tych, co jadą za nami!",
   "radioTowerLeans": "Wieżowiec się przechyla, zaraz runie!",
+  "radioSiloLeans": "Silos się przechyla, zaraz runie!",
+  "radioHotelLeans": "Hotel się przechyla, zaraz runie!",
+  "radioBurning": "Pociski się skończyły, ale cel jeszcze płonie. Czekamy, czy runie!",
   "radioCityBlocked": "Wieżowiec leży w poprzek bulwaru! Tamtędy nikt już nie przejedzie!",
   "radioJunction": "Zwrotnice nie mają prądu. Idziemy przez tory do lokomotywowni, osłaniajcie nas!",
   "radioJunctionWagons": "Między wagonami ktoś się rusza! Wagony są zimne, człowieka widać w termowizji.",
@@ -605,6 +608,21 @@
       "name": "Otwarty bulwar",
       "place": "Zburz wieżowiec przy bulwarze, a jezdnię zostaw przejezdną.",
       "briefing": "Tym razem na jezdni nie może zostać gruz, a po obu stronach wieżowca stoją domy. Wolne miejsce jest tylko od strony rzeki, więc osłab ścianę, która na nią patrzy."
+    },
+    "passhotel": {
+      "name": "Hotel na przełęczy",
+      "place": "Zwal hotel w poprzek drogi, a domy obok zostaw.",
+      "briefing": "Hotel stoi pod zboczem, tuż przy drodze przez przełęcz. Ma runąć na zachód i zamknąć przejazd, a wille i dom wokół mają stać. Osłab tylko ścianę od strony drogi: w tę stronę się przewróci."
+    },
+    "foundryhalls": {
+      "name": "Odlewnia między halami",
+      "place": "Zburz odlewnię wciśniętą między hale, a hale zostaw.",
+      "briefing": "Od sąsiednich hal dzielą ją trzy metry, a od południa zasłania ją wysoka fabryka. Strzelaj z północy. Pociskiem 105 mm celuj w środek, a brzegi otwieraj z 40 mm."
+    },
+    "domino": {
+      "name": "Domino",
+      "place": "Zwal silos na halę: oba budynki mają runąć.",
+      "briefing": "Pocisków starczy najwyżej na jeden budynek, więc halę ma zmiażdżyć padający silos. Hala stoi na północ od niego: osłab tylko tę ścianę silosu, która na nią patrzy. Z dwóch stron są drogi, które mają zostać przejezdne, a od wschodu stoi magazyn."
     }
   }
 }

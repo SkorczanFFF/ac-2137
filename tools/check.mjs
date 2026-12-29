@@ -1,12 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { kinds, models } from '../src/config/assets.js';
+import { conditionTypes } from '../src/config/conditions.js';
 import { buildings, trees } from '../src/config/destruction.js';
 import { goalNumbers } from '../src/config/goals.js';
 import { people } from '../src/config/people.js';
 import { surfaces } from '../src/config/scene.js';
 import { arrivals, startOrders } from '../src/config/tactics.js';
 import { vehicles } from '../src/config/vehicles.js';
-import { conditions, conditionTypes } from '../src/core/triggers.js';
+import { conditions } from '../src/core/triggers.js';
 import { describe } from '../src/editor/describe.js';
 import { goals } from '../src/missions/goals.js';
 import { listOf } from '../src/missions/order.js';
@@ -81,7 +82,7 @@ for (const [name, mission] of [...Object.entries(missions), ...Object.entries(co
   }
 }
 
-for (const type of new Set(Object.keys(goals)).symmetricDifference(new Set(Object.keys(goalNumbers)))) report('config/goals.js', `cel ${type} musi być też w missions/goals.js`);
+for (const type of new Set(Object.keys(goals)).symmetricDifference(new Set([...Object.keys(goalNumbers), 'contract']))) report('config/goals.js', `cel ${type} musi być też w missions/goals.js`);
 
 for (const name of new Set(Object.keys(conditions)).symmetricDifference(new Set(Object.keys(conditionTypes)))) report('core/triggers.js', `warunek ${name} musi być w conditions i w conditionTypes`);
 

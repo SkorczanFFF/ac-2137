@@ -121,7 +121,7 @@ export const saveToProject = async () => {
   const isOrder = isContract(mission);
   const replaced = [
     ...await replacedBy(fileOf(name, isOrder), isOrder ? contractNames() : missionNames(), name, doc.source?.mission),
-    ...await replacedBy(`src/maps/${mission.map}.json`, mapNames(), mission.map, doc.source?.map),
+    ...isOrder ? [] : await replacedBy(`src/maps/${mission.map}.json`, mapNames(), mission.map, doc.source?.map),
   ];
   if (replaced.length && await ask({ title: t('overwrite'), lines: [replaced.join(', ')], actions: [['yes', t('replace')], ['', t('cancel')]] }) !== 'yes') return undefined;
   const response = await fetch('/editor/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }).catch(() => null);

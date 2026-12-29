@@ -2,7 +2,7 @@ import { Timer, WebGLRenderer } from 'three';
 import { createSound } from './audio/sound.js';
 import { bindInput, lockPointer } from './core/input.js';
 import { state } from './core/state.js';
-import { loadMap } from './maps/index.js';
+import { loadMapOf } from './maps/index.js';
 import { loadMission } from './missions/index.js';
 import { createShadows } from './render/shadows.js';
 import { createThermal } from './render/thermal.js';
@@ -42,7 +42,7 @@ const createFrame = (game, hud) => {
 
 export const loadGame = async ({ canvas, hud, report, fail, missionId }) => {
   const mission = await loadMission(missionId);
-  const game = createGame(mission, await loadMap(mission.map));
+  const game = createGame(mission, await loadMapOf(mission));
   game.renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' });
   game.renderer.debug.onShaderError = (gl, program, vertex, fragment) => { throw new Error([vertex, fragment].map(shader => gl.getShaderInfoLog(shader)).join(' ').trim() || gl.getProgramInfoLog(program)); };
   for (const [i, [label, load]] of loadOrder.entries()) {

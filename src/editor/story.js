@@ -1,6 +1,8 @@
 import { buildings } from '../config/destruction.js';
 import { goalNumbers, goalOptions } from '../config/goals.js';
 import { limits } from '../config/limits.js';
+import { furnish } from '../maps/furnish.js';
+import { isContract } from '../missions/order.js';
 import { stagesOf } from '../missions/stages.js';
 import { transports } from '../missions/validate.js';
 import { commit, doc } from './document.js';
@@ -19,7 +21,6 @@ import { markField, placeMark, triggerFields, whenText } from './when.js';
 import { view } from './view.js';
 import { weatherFields, weatherText } from './weather.js';
 
-const goalTypes = Object.keys(goalNumbers).filter(type => type !== 'contract');
 const shapes = { from: 'start', to: 'finish' };
 const linked = /^stages\.|^(marks|lakes)\.[^.]+$/;
 
@@ -34,7 +35,7 @@ const goalFields = stage => {
   const { goal } = stage;
   const numbers = goal ? [...Object.keys(goalNumbers[goal.type]).map(name => [name]), ...(goalOptions[goal.type] ?? []).map(name => [name, { start: 1 }])] : [];
   return [
-    choiceField(t('goalName'), goal?.type ?? '', [['', t('asBefore')], ...named('goal', goalTypes)], type => {
+    choiceField(t('goalName'), goal?.type ?? '', [['', t('asBefore')], ...named('goal', Object.keys(goalNumbers))], type => {
       if (type) stage.goal = { type, ...goalNumbers[type] };
       else delete stage.goal;
     }),
@@ -189,7 +190,7 @@ const toggleModel = (mark, model) => {
 
 const modelFields = mark => {
   const { at: [x, z], radius, models = [] } = mark;
-  const near = doc.data.map.objects.filter(item => buildings[item.model]?.health < Infinity && Math.hypot(item.x - x, item.z - z) < radius);
+  const near = furnish(doc.data.map, doc.data.mission).objects.filter(item => buildings[item.model]?.health < Infinity && Math.hypot(item.x - x, item.z - z) < radius);
   const names = [...new Set([...models, ...near.map(({ model }) => model)])];
   return names.length > 0 && [
     title(t('markModels')),
@@ -213,11 +214,11 @@ export const markForm = ({ at }, name) => {
   ];
 };
 
-export const markSection = ({ goal, haven, marks = {} }) => [
+export const markSection = ({ goal, marks = {} }) => [
   title(t('marks')),
   Object.keys(marks).length ? make('ol', {}, Object.keys(marks).map(name => make('li', {}, button(name, () => select(`marks.${name}`), { chosen: false })))) : note(t('marksAbout')),
   button(t('newMark'), () => placeMark(), { chosen: session.tool?.key === 'mark', disabled: Object.keys(marks).length >= limits.marks[1] }),
-  (goal.type !== 'contract' || haven) && havenField(),
+  !isContract({ goal }) && havenField(),
 ];
 
 export const mayRemove = async id => {

@@ -236,6 +236,9 @@
   "radioCityEast": "The last column is heading for the bridge from the east! Stop it before we get there!",
   "radioCityPast": "We are past the tower! Bring it down on the ones behind us!",
   "radioTowerLeans": "The tower is leaning, it is about to come down!",
+  "radioSiloLeans": "The silo is leaning, it is about to come down!",
+  "radioHotelLeans": "The hotel is leaning, it is about to come down!",
+  "radioBurning": "Out of shells, but the target is still burning. Wait and see if it falls!",
   "radioCityBlocked": "The tower lies across the embankment! Nobody will get through there now!",
   "radioJunction": "The points have no power. We are crossing the tracks to the roundhouse, cover us!",
   "radioJunctionWagons": "Something is moving between the wagons! They are cold, so a man shows up in infrared.",
@@ -605,6 +608,21 @@
       "name": "The Open Boulevard",
       "place": "Bring down the tower by the boulevard and keep the road clear.",
       "briefing": "This time no rubble may end up on the road, and houses stand on both sides of the tower. The only free ground is by the river, so weaken the wall that faces it."
+    },
+    "passhotel": {
+      "name": "The Hotel on the Pass",
+      "place": "Drop the hotel across the road and leave the houses by it.",
+      "briefing": "The hotel stands at the foot of the slope, right by the road over the pass. It must fall west and close the way, while the villas and the house around it stand. Weaken only the wall that faces the road: that is the way it will topple."
+    },
+    "foundryhalls": {
+      "name": "The Foundry between the Halls",
+      "place": "Bring down the foundry squeezed between the halls and leave the halls.",
+      "briefing": "Three metres part it from the halls next to it, and a tall factory hides it from the south. Shoot from the north. Aim the 105 mm at the middle and open the edges with the 40 mm."
+    },
+    "domino": {
+      "name": "Domino",
+      "place": "Drop the silo onto the hall: both must come down.",
+      "briefing": "There are shells for one building at most, so the falling silo has to crush the hall. The hall stands north of it: weaken only the wall of the silo that faces it. The roads on two sides must stay clear, and a warehouse stands to the east."
     }
   }
 }

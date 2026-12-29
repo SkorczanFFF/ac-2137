@@ -3,6 +3,7 @@ import { goalNumbers, goalOptions } from '../config/goals.js';
 import { limits } from '../config/limits.js';
 import { people } from '../config/people.js';
 import { vehicles } from '../config/vehicles.js';
+import { isContract } from '../missions/order.js';
 import { stagesOf } from '../missions/stages.js';
 import { escorts, sides } from '../missions/validate.js';
 import { watersOf } from '../world/polygon.js';
@@ -15,8 +16,9 @@ import { drawOutline, newLine } from './drawing.js';
 import { angle, choiceField, fine, fold, idField, named, note, numberField, precise, row, title } from './fields.js';
 import { floodSection } from './floods.js';
 import { formOf } from './forms.js';
+import { thingsOf } from './items.js';
 import { compass, moonHeight, moonOf } from './moon.js';
-import { nameOf } from './names.js';
+import { layerKey, nameOf } from './names.js';
 import { outlines } from './outlines.js';
 import { createSelection, select } from './selection.js';
 import { session, updateSession } from './session.js';
@@ -41,6 +43,23 @@ const lineList = (kind, lines = {}) => list(Object.entries(lines).map(([name, li
   return `${kind}.${name}${line.points ? '.points' : ''}.${Math.floor(points.length / 2)}`;
 }));
 
+const nameField = () => idField(t('missionFile'), doc.data.name, value => rename(doc.data, value));
+
+const radioSection = ({ radio }) => [
+  title(t('radio')),
+  list(idsOf('radio', radio)),
+  button(t('addRadio'), change(() => updateSession({ selected: `radio.${radio.push({ when: { time: 0 }, say: radioKeys()[0] }) - 1}` })), { disabled: radio.length >= limits.radio[1] }),
+];
+
+const contractSection = data => [
+  fold('cardTitle', ...cardFields()),
+  nameField(),
+  ...contractFields(data),
+  button(t('moveObjective'), placeObjective),
+  markSection(data.mission),
+  radioSection(data.mission),
+];
+
 const sections = {
   map({ map, mission }) {
     const { climate } = map;
@@ -48,7 +67,7 @@ const sections = {
       row(numberField(t('size'), map, 'size', limits.size, { step: 100 }), numberField(t('area'), map, 'area', limits.area, { step: 10 })),
       row(numberField(t('relief'), map, 'relief', limits.relief, fine), numberField(t('seed'), map, 'seed', limits.seed)),
       title(t('files')),
-      idField(t('missionFile'), doc.data.name, value => rename(doc.data, value)),
+      nameField(),
       idField(t('mapFile'), mission.map, value => { mission.map = value; }),
       fold('climate',
         row(numberField(t('ground'), climate, 'ground', limits.ground), numberField(t('road'), climate, 'road', limits.celsius)),
@@ -92,9 +111,9 @@ const sections = {
     titled(t('squares'), list(idsOf('squares', map.squares ?? []))),
   ],
 
-  objects: ({ map }) => [
+  objects: data => [
     ...kinds.map(kind => fold(`modelKind.${kind}`, palette('model', 'object', modelsOf(kind), placeObject))),
-    note(t('objectCount', { count: map.objects.length, max: limits.objects[1] })),
+    note(t('objectCount', { count: thingsOf(data).length, max: limits[isContract(data.mission) ? 'extras' : 'objects'][1] })),
   ],
 
   plants: ({ map }) => [
@@ -115,26 +134,25 @@ const sections = {
   ],
 
   mission({ map, mission }) {
-    const { goal, escort, radio, objective, lifts = [], losses = [] } = mission;
+    if (isContract(mission)) return contractSection(doc.data);
+    const { goal, escort, objective, lifts = [], losses = [] } = mission;
     const spans = spanMarks(doc.data);
     const roads = Object.keys(map.roads);
     const isLedOn = stagesOf(mission).some(stage => stage.escort);
-    const isMarch = goal.type !== 'contract' || escort;
     return [
       fold('cardTitle', ...cardFields()),
       choiceField(t('goalName'), goal.type, named('goal', Object.keys(goalNumbers)), setGoal),
       ...Object.keys(goalNumbers[goal.type]).map(name => numberField(t(`goalNumber.${name}`), goal, name, limits.goal[name])),
       ...(goalOptions[goal.type] ?? []).map(name => numberField(t(`goalOption.${name}`), goal, name, limits.goal[name], { start: 1 })),
-      goal.type === 'contract' && contractFields(doc.data),
       numberField(t('victims'), mission, 'victims', limits.victims),
       button(t(objective ? 'moveObjective' : 'addObjective'), () => {
         updateSession({ layer: 'units' });
         placeObjective();
       }),
-      (goal.type !== 'contract' || mission.stages) && stageSection(mission),
+      stageSection(mission),
       markSection(mission),
-      isMarch && title(t('escortTitle')),
-      isMarch && roads.length ? choiceField(t('escortRoad'), escort?.road ?? '', [['', t('noEscort'), isLedOn], ...roads.map(name => [name, name])], value => value ? setEscort(value) : removeEscort()) : isMarch && note(t('needRoad')),
+      title(t('escortTitle')),
+      roads.length ? choiceField(t('escortRoad'), escort?.road ?? '', [['', t('noEscort'), isLedOn], ...roads.map(name => [name, name])], value => value ? setEscort(value) : removeEscort()) : note(t('needRoad')),
       isLedOn && note(t('escortInStages')),
       escort && [
         row(numberField(t('escort.from'), escort, 'from', limits.trigger), numberField(t('escort.to'), escort, 'to', limits.trigger)),
@@ -156,9 +174,7 @@ const sections = {
       ],
       breakSection(doc.data, list),
       floodSection(doc.data, list),
-      title(t('radio')),
-      list(idsOf('radio', radio)),
-      button(t('addRadio'), change(() => updateSession({ selected: `radio.${radio.push({ when: { time: 0 }, say: radioKeys()[0] }) - 1}` })), { disabled: radio.length >= limits.radio[1] }),
+      radioSection(mission),
     ];
   },
 };
@@ -181,7 +197,7 @@ export const createPanel = root => {
     const name = labelOf(document.activeElement);
     const focused = controls().indexOf(document.activeElement);
     const { scrollTop } = content;
-    header.replaceChildren(make('h2', {}, chosen ? nameOf(doc.data, chosen) : t(`layer.${layer}`)), iconButton('close', t('close'), () => updateSession({ open: false })));
+    header.replaceChildren(make('h2', {}, chosen ? nameOf(doc.data, chosen) : t(`layer.${layerKey(doc.data, layer)}`)), iconButton('close', t('close'), () => updateSession({ open: false })));
     content.replaceChildren(...[chosen ? formOf(chosen) : sections[layer](doc.data)].flat(Infinity).filter(Boolean));
     content.scrollTop = shown === `${layer} ${chosen}` ? scrollTop : 0;
     shown = `${layer} ${chosen}`;

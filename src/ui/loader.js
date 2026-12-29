@@ -1,6 +1,6 @@
 import { gunsFor } from '../config/guns.js';
 import { t } from '../core/i18n.js';
-import { loadMap } from '../maps/index.js';
+import { loadMapOf } from '../maps/index.js';
 import { loadMission } from '../missions/index.js';
 import { ticksOf } from '../missions/progress.js';
 import { stagesOf } from '../missions/stages.js';
@@ -76,7 +76,7 @@ export const createLoader = root => {
       drawMaps(root);
       if (isFree) return;
       const mission = await loadMission(missionId);
-      root.querySelector('.limits').innerHTML = isContract ? terms(mission, await loadMap(mission.map)) : limits(mission);
+      root.querySelector('.limits').innerHTML = isContract ? terms(mission, await loadMapOf(mission)) : limits(mission);
       if (isContract) root.querySelector('.ticks').outerHTML = tickList(ticksOf(missionId), mission.goal.thrifty);
     },
     async ready() {

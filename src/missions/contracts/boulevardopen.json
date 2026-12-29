@@ -1,6 +1,6 @@
 {
   "map": "city",
-  "victims": 1,
+  "objects": [],
   "objective": [-360, 181],
   "goal": { "type": "contract", "wins": { "fallen": "tower" }, "spares": ["boulevard", "east", "west"], "shells": { "g40": 42, "g105": 18 }, "thrifty": 12 },
   "marks": {
@@ -9,7 +9,5 @@
     "east": { "at": [-315, 176], "radius": 14 },
     "west": { "at": [-404, 178], "radius": 8 }
   },
-  "radio": [{ "when": { "leaning": "tower" }, "say": "radioTowerLeans" }],
-  "groups": [],
-  "vehicles": []
+  "radio": [{ "when": { "leaning": "tower" }, "say": "radioTowerLeans" }]
 }

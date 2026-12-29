@@ -1,5 +1,5 @@
 import { limits } from '../config/limits.js';
-import { conditionTypes } from '../core/triggers.js';
+import { conditionTypes } from '../config/conditions.js';
 import { stagesOf } from '../missions/stages.js';
 import { commit, doc } from './document.js';
 import { make } from './dom.js';

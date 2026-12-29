@@ -1,11 +1,13 @@
 import { on } from '../core/events.js';
 import { blockPageZoom } from '../core/zoom.js';
+import { furnish } from '../maps/furnish.js';
 import { templateId } from '../missions/index.js';
+import { isContract } from '../missions/order.js';
 import { bindKeys, createBar } from './bar.js';
 import { doc, openDocument, readDraft } from './document.js';
 import { untilReleased } from './dom.js';
 import { openBuiltIn, rescueDraft } from './files.js';
-import { handlesOf, locate } from './items.js';
+import { handlesOf, layersOf, locate } from './items.js';
 import { createOverlay } from './overlay.js';
 import { createPanel } from './panel.js';
 import { bindPointer } from './pointer.js';
@@ -15,6 +17,7 @@ import { t } from './texts.js';
 import { fitView, view } from './view.js';
 import { createWorld } from './world.js';
 
+const siteReach = 150;
 const find = selector => document.querySelector(selector);
 const [cover, stage, ground, marks] = ['#cover', '#stage', '#ground', '#marks'].map(find);
 const world = createWorld(ground);
@@ -50,9 +53,9 @@ const fail = error => {
   throw error;
 };
 
-const rebuild = async ({ map }) => {
-  if (structureOf(doc.data).some(({ path }) => path.startsWith('map.'))) return;
-  await world.show(map);
+const rebuild = async ({ map, mission }) => {
+  if (structureOf(doc.data).some(({ path }) => /^map\.|^mission\.objects/.test(path))) return;
+  await world.show(furnish(map, mission));
   if (world.isBusy()) return;
   redraw(true, !cover.hidden);
   cover.hidden = true;
@@ -62,9 +65,10 @@ on('document', data => {
   if (world.isReady()) redraw(false, true);
   rebuild(data).catch(fail);
 });
-on('opened', ({ map }) => {
-  updateSession({ selected: null, tool: null });
-  fitView([0, 0], map.area);
+on('opened', ({ map, mission }) => {
+  const layers = layersOf(mission);
+  updateSession({ layer: layers.includes(session.layer) ? session.layer : layers.at(-1), selected: null, tool: null });
+  fitView(...isContract(mission) ? [mission.objective, siteReach] : [[0, 0], map.area]);
 });
 on('session', ({ moved }) => {
   session.moved = false;

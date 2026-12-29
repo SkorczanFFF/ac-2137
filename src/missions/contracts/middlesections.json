@@ -1,6 +1,6 @@
 {
   "map": "city",
-  "victims": 1,
+  "objects": [],
   "objective": [404, -142],
   "goal": { "type": "contract", "wins": { "razed": "middle" }, "spares": ["west", "east", "tower"], "shells": { "g40": 84, "g105": 32 }, "thrifty": 17 },
   "marks": {
@@ -9,7 +9,5 @@
     "east": { "at": [428, -133.5], "radius": 8 },
     "tower": { "at": [435, -160], "radius": 8 }
   },
-  "radio": [],
-  "groups": [],
-  "vehicles": []
+  "radio": []
 }

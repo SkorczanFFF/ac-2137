@@ -2,7 +2,7 @@ import pl from '../locales/pl.json';
 import { checkStructure, validateMission } from '../missions/validate.js';
 import { describe } from './describe.js';
 import { ask } from './dialog.js';
-import { nameOf, placeOf } from './names.js';
+import { layerKey, nameOf, placeOf } from './names.js';
 import { t } from './texts.js';
 
 export const structureOf = data => checkStructure(data, pl);
@@ -10,7 +10,7 @@ export const problemsOf = data => validateMission(data, pl);
 
 export const placeName = (data, path) => {
   const { layer, selected, name } = placeOf(data, path);
-  return selected ? nameOf(data, selected).replace(/[.!]$/, '') : name ?? t(`layer.${layer}`);
+  return selected ? nameOf(data, selected).replace(/[.!]$/, '') : name ?? t(`layer.${layerKey(data, layer)}`);
 };
 export const tell = (item, data) => describe(data ? { ...item, path: placeName(data, item.path) } : item, t('problem'));
 

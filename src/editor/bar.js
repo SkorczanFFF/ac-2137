@@ -11,7 +11,8 @@ import { canTravel, doc, readDraft, travel } from './document.js';
 import { button, iconButton, make, refill } from './dom.js';
 import { groundAt } from './ground.js';
 import { canSaveToProject, loadFile, saveFile, saveToProject } from './files.js';
-import { layers } from './items.js';
+import { layersOf } from './items.js';
+import { layerKey } from './names.js';
 import { play } from './play.js';
 import { problemsOf, showProblems } from './problems.js';
 import { copySelected, removeSelected, selectPath } from './selection.js';
@@ -91,9 +92,9 @@ export const createBar = ({ bar, tabs, status }) => {
           }, { className: problems.length ? 'risky' : '' }),
           button(t('play'), play, { className: 'main' })),
       );
-      refill(tabs, ...layers.map((layer, i) => button(`${i + 1} ${t(`layer.${layer}`)}`, () => openLayer(layer), { chosen: layer === session.layer })));
+      refill(tabs, ...layersOf(doc.data.mission).map((layer, i) => button(`${i + 1} ${t(`layer.${layerKey(doc.data, layer)}`)}`, () => openLayer(layer), { chosen: layer === session.layer })));
       status.classList.toggle('busy', Boolean(session.tool));
-      hint.textContent = session.tool?.hint ?? t(`about.${session.selected ? 'selected' : session.layer}`);
+      hint.textContent = session.tool?.hint ?? t(`about.${session.selected ? 'selected' : layerKey(doc.data, session.layer)}`);
       refill(status, hint, session.tool && button(t('finish'), () => updateSession({ tool: null }), { data: { key: 'Esc' } }), place);
     },
   };
