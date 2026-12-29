@@ -20,13 +20,14 @@ export const chooseMission = async () => {
 export const openBlank = async () => {
   if (!await agree('new')) return;
   const name = t('blankName');
-  const [map, mission] = await Promise.all([loadMap(templateId), loadMission(templateId)]);
+  const [{ climate, vegetation }, mission] = await Promise.all([loadMap(templateId), loadMission(templateId)]);
   const half = blankSize / 2;
   openDocument({
     name,
     map: {
-      ...map, size: blankSize, area: 1000, relief: 0.6, seed: Math.floor(Math.random() * limits.seed[1]), stamps: [], sea: null, objects: [],
+      size: blankSize, seed: Math.floor(Math.random() * limits.seed[1]), area: 1000, relief: 0.6, climate,
       roads: { main: { width: defaults.road, points: [[-120, -half], [40, -half / 3], [-40, half / 3], [120, half]] } },
+      stamps: [], sea: null, vegetation, objects: [],
     },
     mission: {
       map: name, victims: 3, goal: { type: 'escort', ...goalNumbers.escort },

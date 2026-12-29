@@ -78,7 +78,7 @@ export const renameRoad = (name, next) => {
 export const removeRoad = name => {
   const { map, mission } = doc.data;
   delete map.roads[name];
-  for (const item of [...mission.groups, ...mission.vehicles]) if (item.road === name) for (const key of ['road', 'until']) delete item[key];
+  for (const item of [...mission.groups, ...mission.vehicles]) if (item.road === name) for (const key of ['road', 'until', 'stop']) delete item[key];
   updateSession({ selected: null });
   commit();
 };

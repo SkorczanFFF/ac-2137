@@ -47,6 +47,7 @@ export const marksOf = mission => {
     ...triggers.filter(({ when }) => when.route !== undefined).map(({ when, begins }) => onRoad(begins ? before[begins] : during[when.stage] ?? escort?.road, when, 'route')),
     ...triggers.filter(({ when }) => when.voyage !== undefined).map(({ when }) => onCourse(when, 'voyage')),
     ...detour ? ['from', 'until'].map(key => onCourse(detour, key)) : [],
+    ...mission.groups.flatMap(group => ['until', 'stop'].filter(key => group[key] !== undefined).map(key => onRoad(group.road, group, key))),
   ];
 };
 
