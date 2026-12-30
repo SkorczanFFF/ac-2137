@@ -16,6 +16,7 @@ export const warmth = {
   funnel: ({ y, front }) => (1 - smooth(0.2, 0.26, Math.abs(front))) * (smooth(0.45, 0.55, y) * 0.15 + smooth(0.62, 0.76, y) * (1 - smooth(0.88, 0.92, y)) * 0.85),
   top: ({ y }) => y,
   engine: ({ node, y, front }) => node.startsWith('wheel') ? 0.3 : smooth(0.15, 0.42, front) * (1 - smooth(0.55, 0.8, y)) + 0.04,
+  diesel: ({ y, front }) => 0.1 + (1 - smooth(0.05, 0.2, front)) * (0.06 + smooth(0.6, 0.95, y) * 0.4),
 };
 warmth.crowd = spot => Math.max(warmth.engine(spot), smooth(0.05, 0.2, -spot.front) * smooth(0.35, 0.6, spot.y) * 0.3);
 

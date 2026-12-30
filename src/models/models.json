@@ -2209,7 +2209,7 @@
     "fit": { "x": 3.2, "y": 4.5, "z": 14 },
     "triangles": [900, 160],
     "detail": 3,
-    "warm": "engine",
+    "warm": "diesel",
     "warmer": [5, 86],
     "albedo": 0.36,
     "strength": { "health": 600, "walls": 0.72, "cover": 1, "long": true },
